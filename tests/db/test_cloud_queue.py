@@ -377,13 +377,14 @@ async def test_stale_worker_finalize_fetch_run_is_fenced(db_session) -> None:
     )
 
     # Simulate worker-b re-claiming after worker-a's lease expired.
+    claim_token_b = str(uuid4())
     await db_session.execute(
         text(
             "UPDATE serverless_task_queue "
             "SET claim_token = :new_token, heartbeat_at = now() "
             "WHERE id = :id AND state = 'running'"
         ),
-        {"new_token": "claim-token-b", "id": task_id},
+        {"new_token": claim_token_b, "id": task_id},
     )
     await db_session.flush()
 
@@ -391,7 +392,7 @@ async def test_stale_worker_finalize_fetch_run_is_fenced(db_session) -> None:
     await finalize_fetch_run(
         db_session,
         fetch_run_id=str(task["id"]),
-        claim_token="claim-token-b",
+        claim_token=claim_token_b,
         outcome="success",
         http_status=200,
         jobs_found=1,
@@ -440,13 +441,14 @@ async def test_stale_worker_source_update_is_fenced(db_session) -> None:
     claim_token_a = str(task["claim_token"])
 
     # Simulate worker-b re-claiming after worker-a's lease expired.
+    claim_token_b = str(uuid4())
     await db_session.execute(
         text(
             "UPDATE serverless_task_queue "
             "SET claim_token = :new_token, heartbeat_at = now() "
             "WHERE id = :id AND state = 'running'"
         ),
-        {"new_token": "claim-token-b", "id": task_id},
+        {"new_token": claim_token_b, "id": task_id},
     )
     await db_session.flush()
 
@@ -454,7 +456,7 @@ async def test_stale_worker_source_update_is_fenced(db_session) -> None:
     await update_source_after_run(
         db_session,
         str(source.id),
-        claim_token="claim-token-b",
+        claim_token=claim_token_b,
         success=True,
         backoff_seconds=0,
         tier_seconds=12 * 3600,
