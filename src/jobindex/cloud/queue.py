@@ -96,9 +96,15 @@ FINALIZE_FETCH_RUN_SQL = text(
         listing_complete = :listing_complete,
         duration_ms = :duration_ms,
         worker_id = :worker_id
-    FROM serverless_task_queue q
-    WHERE f.queue_id = q.id
-      AND q.claim_token = :claim_token
+    WHERE f.id = :fetch_run_id
+      AND EXISTS (
+          SELECT 1 FROM serverless_task_queue q
+          WHERE q.id = f.queue_id
+            AND q.source_id = f.source_id
+            AND q.state = 'running'
+            AND q.claim_token = :claim_token
+          FOR UPDATE OF q
+      )
       AND f.outcome IS NULL
     RETURNING f.id
     """
@@ -115,7 +121,7 @@ UPDATE_SOURCE_AFTER_RUN_SQL = text(
             WHEN :success THEN 0
             ELSE consecutive_failures + 1
         END,
-        health = CASE WHEN :success THEN 'healthy' ELSE 'degraded' END,
+        health = CAST(CASE WHEN :success THEN 'healthy' ELSE 'degraded' END AS source_health),
         backoff_until = CASE
             WHEN :success THEN NULL
             ELSE now() + (:backoff_seconds * interval '1 second')
@@ -192,14 +198,15 @@ RECLAIM_STALE_TASKS_SQL = text(
             heartbeat_at = NULL
         WHERE state = 'running'
           AND heartbeat_at < now() - (:lease_ttl_seconds * interval '1 second')
-        RETURNING id, source_id, run_id, claim_token
+        RETURNING id, source_id, run_id, claim_token, state
+    ), cleared_sources AS (
+        UPDATE source s
+        SET claimed_task_token = NULL
+        FROM reclaimed r
+        WHERE s.id = r.source_id
+          AND s.claimed_task_token = r.claim_token
     )
-    UPDATE source s
-    SET claimed_task_token = NULL
-    FROM reclaimed r
-    WHERE s.id = r.source_id
-      AND s.claimed_task_token = r.claim_token
-    RETURNING r.id, r.source_id, r.run_id
+    SELECT id, source_id, run_id, state FROM reclaimed
     """
 )
 
@@ -308,6 +315,7 @@ async def finalize_fetch_run(
         FINALIZE_FETCH_RUN_SQL,
         {
             "fetch_run_id": fetch_run_id,
+            "claim_token": claim_token,
             "outcome": outcome,
             "http_status": http_status,
             "error_class": error_class,

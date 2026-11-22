@@ -15,13 +15,17 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import httpx
 import pytest
+from fastapi import FastAPI
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from conftest import _ensure_platform
-from jobindex.api.monitoring import _fetch_source_rows, _source_summary
+from jobindex.api.monitoring import _fetch_source_rows, router
 from jobindex.db import Source
 from jobindex.db.enums import SourceHealth, TransportClass
+from jobindex.db.session import get_session
 
 pytestmark = pytest.mark.db
 
@@ -219,26 +223,48 @@ async def test_multiple_websites_same_platform(db_session) -> None:
 
 async def test_last_attempt_and_next_due_reported(db_session) -> None:
     """Last attempt, last success and next scheduled run are reported."""
-    await _make_source(db_session, tenant_key="mon_times")
+    source = await _make_source(db_session, tenant_key="mon_times")
+    expected = {"last_attempt_at": source.last_attempt_at, "next_due_at": source.next_due_at}
     await db_session.commit()
 
     rows = await _fetch_source_rows(db_session)
     row = rows[0]
-    assert row["last_attempt_at"] is not None
-    assert row["next_due_at"] is not None
-    # Parsable timestamps (ISO 8601 with UTC offset).
-    assert row["last_attempt_at"].tzinfo is not None
-    assert row["next_due_at"].tzinfo is not None
+    for field, instant in expected.items():
+        timestamp = row[field]
+        assert isinstance(timestamp, datetime)
+        assert timestamp.utcoffset() == timedelta(0)
+        assert timestamp == instant
 
 
-async def test_source_summary_shape(db_session) -> None:
-    """_source_summary returns the documented shape."""
-    await _make_source(db_session, tenant_key="mon_shape")
+async def test_source_summary_shape(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The authenticated HTTP response exposes UTC timestamps at second precision."""
+    source = await _make_source(db_session, tenant_key="mon_shape")
+    expected = {"last_attempt_at": source.last_attempt_at, "next_due_at": source.next_due_at}
+    source_id = str(source.id)
     await db_session.commit()
 
-    rows = await _fetch_source_rows(db_session)
-    assert len(rows) == 1
-    summary = _source_summary(rows[0])
+    app = FastAPI()
+    app.include_router(router)
+
+    async def test_session() -> AsyncSession:
+        return db_session
+
+    app.dependency_overrides[get_session] = test_session
+    monkeypatch.setenv("JOBINDEX_CRON_SECRET", "monitoring-test")
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.get(
+            f"/api/monitoring/sources/{source_id}",
+            headers={"Authorization": "Bearer monitoring-test"},
+        )
+    assert response.status_code == 200
+    summary = response.json()
+    for field, instant in expected.items():
+        assert isinstance(instant, datetime)
+        assert summary[field] == instant.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     required_keys = {
         "source_id",
         "platform_key",

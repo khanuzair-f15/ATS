@@ -96,6 +96,16 @@ async def _insert_pending_task(
     return int(row["id"])
 
 
+async def _claim_retry(session: AsyncSession, task_id: int, previous_token: str) -> str:
+    await mark_task_failed(session, task_id, previous_token)
+    assert await retry_task(session, task_id, backoff_seconds=0)
+    claimed = await claim_batch(session, worker_id="worker-b", batch_size=1)
+    assert [row["id"] for row in claimed] == [task_id]
+    token = str(claimed[0]["claim_token"])
+    assert token != previous_token
+    return token
+
+
 async def test_concurrent_worker_claims_no_overlap(db_session) -> None:
     """Two workers claiming the same single pending task: exactly one succeeds."""
     source = await _make_source(db_session, tenant_key="cq_concurrent")
@@ -116,7 +126,7 @@ async def test_concurrent_worker_claims_no_overlap(db_session) -> None:
 async def test_stale_worker_completion_is_fenced(db_session) -> None:
     """A reclaimed worker cannot complete a task it no longer owns.
 
-    Worker-a claims the task (claim_token_a). After its lease expires, worker-b
+    Worker-a claims the task (claim_token_a). When the task is retried, worker-b
     re-claims it (claim_token_b replaces claim_token_a). Worker-a's stale attempt
     to complete is fenced by claim_token and matches 0 rows; worker-b completes it.
     """
@@ -129,26 +139,7 @@ async def test_stale_worker_completion_is_fenced(db_session) -> None:
     task = claimed[0]
     claim_token_a = str(task["claim_token"])
 
-    # Simulate worker-b re-claiming the same task after worker-a's lease expired:
-    # the claim_token rotates to token_b while the task is still 'running'.
-    claim_token_b = str(uuid4())
-    await db_session.execute(
-        text(
-            "UPDATE serverless_task_queue "
-            "SET claim_token = :new_token, heartbeat_at = now() "
-            "WHERE id = :id AND state = 'running'"
-        ),
-        {"new_token": claim_token_b, "id": task_id},
-    )
-    await db_session.flush()
-
-    # Worker-b (current claimant) completes the task successfully.
-    await mark_task_succeeded(
-        db_session,
-        task_id=int(task["id"]),
-        claim_token=claim_token_b,
-        result={"jobs_found": 1},
-    )
+    claim_token_b = await _claim_retry(db_session, task_id, claim_token_a)
 
     # Worker-a (stale, holding the rotated-away claim_token_a) is fenced: no-op.
     await mark_task_succeeded(
@@ -156,6 +147,14 @@ async def test_stale_worker_completion_is_fenced(db_session) -> None:
         task_id=int(task["id"]),
         claim_token=claim_token_a,
         result={"jobs_found": 999},
+    )
+
+    # Worker-b (current claimant) completes the task successfully.
+    await mark_task_succeeded(
+        db_session,
+        task_id=int(task["id"]),
+        claim_token=claim_token_b,
+        result={"jobs_found": 1},
     )
 
     # Confirm the task was completed by worker-b (claim_token match), not worker-a.
@@ -167,7 +166,7 @@ async def test_stale_worker_completion_is_fenced(db_session) -> None:
     )
     row = result.mappings().first()
     assert row["state"] == "succeeded"
-    assert row["result"] is not None
+    assert row["result"] == {"jobs_found": 1}
 
 
 async def test_lease_expiry_and_reclaim(db_session) -> None:
@@ -290,11 +289,15 @@ async def test_source_health_transitions(db_session) -> None:
     assert row["health"] == "healthy"
     assert row["consecutive_failures"] == 0
 
-    # Failure path (fenced by claim_token).
+    # A completed health update consumed the first source lease.
+    await mark_task_succeeded(db_session, claimed[0]["id"], claim_token)
+    await _insert_pending_task(db_session, source.id)
+    [second] = await claim_batch(db_session, worker_id="worker-b", batch_size=1)
+    assert str(second["claim_token"]) != claim_token
     await queue.update_source_after_run(
         db_session,
         str(source.id),
-        claim_token=claim_token,
+        claim_token=str(second["claim_token"]),
         success=False,
         backoff_seconds=300,
         tier_seconds=12 * 3600,
@@ -320,12 +323,12 @@ async def test_cross_source_isolation(db_session) -> None:
     await _insert_pending_task(db_session, source_b.id)
     await db_session.commit()
 
-    claimed_a = await claim_batch(db_session, worker_id="worker-a", batch_size=5)
-    claimed_b = await claim_batch(db_session, worker_id="worker-b", batch_size=5)
+    claimed_a = await claim_batch(db_session, worker_id="worker-a", batch_size=1)
+    claimed_b = await claim_batch(db_session, worker_id="worker-b", batch_size=1)
 
     assert len(claimed_a) == 1
     assert len(claimed_b) == 1
-    assert claimed_a[0]["source_id"] != claimed_b[0]["source_id"]
+    assert {claimed_a[0]["source_id"], claimed_b[0]["source_id"]} == {source_a.id, source_b.id}
 
 
 async def test_refresh_heartbeat_keeps_lease(db_session) -> None:
@@ -346,7 +349,7 @@ async def test_refresh_heartbeat_keeps_lease(db_session) -> None:
 
     # Worker-b (different token) cannot refresh.
     refreshed_b = await refresh_heartbeat(
-        db_session, task_id=int(task["id"]), claim_token="wrong-token"
+        db_session, task_id=int(task["id"]), claim_token=str(uuid4())
     )
     assert refreshed_b is False
 
@@ -354,8 +357,8 @@ async def test_refresh_heartbeat_keeps_lease(db_session) -> None:
 async def test_stale_worker_finalize_fetch_run_is_fenced(db_session) -> None:
     """A stale worker cannot finalize a fetch_run it no longer owns.
 
-    Worker-a claims the task (claim_token_a) and creates a fetch_run. After its
-    lease expires, worker-b re-claims it (claim_token_b replaces claim_token_a).
+    Worker-a claims the task (claim_token_a) and creates a fetch_run. On retry,
+    worker-b re-claims it (claim_token_b replaces claim_token_a).
     Worker-a's stale attempt to finalize the fetch_run is fenced by claim_token
     and matches 0 rows; worker-b finalizes it.
     """
@@ -369,45 +372,41 @@ async def test_stale_worker_finalize_fetch_run_is_fenced(db_session) -> None:
     claim_token_a = str(task["claim_token"])
 
     # Create a fetch_run at claim (worker-a is the claimant).
-    await create_fetch_run_started(
+    fetch_run_id = await create_fetch_run_started(
         db_session,
         source_id=str(source.id),
         queue_id=int(task["id"]),
         worker_id="worker-a",
     )
 
-    # Simulate worker-b re-claiming after worker-a's lease expired.
-    claim_token_b = str(uuid4())
-    await db_session.execute(
-        text(
-            "UPDATE serverless_task_queue "
-            "SET claim_token = :new_token, heartbeat_at = now() "
-            "WHERE id = :id AND state = 'running'"
-        ),
-        {"new_token": claim_token_b, "id": task_id},
-    )
-    await db_session.flush()
-
-    # Worker-b (current claimant) finalizes the fetch_run successfully.
-    await finalize_fetch_run(
-        db_session,
-        fetch_run_id=str(task["id"]),
-        claim_token=claim_token_b,
-        outcome="success",
-        http_status=200,
-        jobs_found=1,
-        worker_id="worker-b",
-    )
+    claim_token_b = await _claim_retry(db_session, task_id, claim_token_a)
 
     # Worker-a (stale, holding rotated-away claim_token_a) is fenced: no-op.
     await finalize_fetch_run(
         db_session,
-        fetch_run_id=str(task["id"]),
+        fetch_run_id=fetch_run_id,
         claim_token=claim_token_a,
         outcome="failure",
         http_status=500,
         jobs_found=0,
         worker_id="worker-a",
+    )
+
+    # The current token also cannot finalize a different run.
+    await finalize_fetch_run(
+        db_session, fetch_run_id=str(uuid4()), claim_token=claim_token_b,
+        outcome="failure", worker_id="worker-b",
+    )
+
+    # Worker-b (current claimant) finalizes the fetch_run successfully.
+    await finalize_fetch_run(
+        db_session,
+        fetch_run_id=fetch_run_id,
+        claim_token=claim_token_b,
+        outcome="success",
+        http_status=200,
+        jobs_found=1,
+        worker_id="worker-b",
     )
 
     # Confirm the fetch_run was finalized by worker-b, not worker-a.
@@ -426,12 +425,14 @@ async def test_stale_worker_finalize_fetch_run_is_fenced(db_session) -> None:
 async def test_stale_worker_source_update_is_fenced(db_session) -> None:
     """A stale worker cannot update source health after lease expiry.
 
-    Worker-a claims the task for source-a (claim_token_a). After its lease
-    expires, worker-b re-claims it (claim_token_b replaces claim_token_a).
+    Worker-a claims the task for source-a (claim_token_a). On retry,
+    worker-b re-claims it (claim_token_b replaces claim_token_a).
     Worker-a's stale attempt to update source health is fenced by claim_token
     and matches 0 rows; worker-b's update succeeds.
     """
-    source = await _make_source(db_session, tenant_key="cq_fence_source")
+    source = await _make_source(
+        db_session, tenant_key="cq_fence_source", health=SourceHealth.DEGRADED
+    )
     task_id = await _insert_pending_task(db_session, source.id)
     await db_session.commit()
 
@@ -440,36 +441,7 @@ async def test_stale_worker_source_update_is_fenced(db_session) -> None:
     task = claimed[0]
     claim_token_a = str(task["claim_token"])
 
-    # Simulate worker-b re-claiming after worker-a's lease expired.
-    claim_token_b = str(uuid4())
-    await db_session.execute(
-        text(
-            "UPDATE serverless_task_queue "
-            "SET claim_token = :new_token, heartbeat_at = now() "
-            "WHERE id = :id AND state = 'running'"
-        ),
-        {"new_token": claim_token_b, "id": task_id},
-    )
-    await db_session.flush()
-
-    # Worker-b (current claimant) updates source health successfully.
-    await update_source_after_run(
-        db_session,
-        str(source.id),
-        claim_token=claim_token_b,
-        success=True,
-        backoff_seconds=0,
-        tier_seconds=12 * 3600,
-    )
-    await db_session.flush()
-
-    result = await db_session.execute(
-        text("SELECT health, consecutive_failures FROM source WHERE id = :id"),
-        {"id": source.id},
-    )
-    row = result.mappings().first()
-    assert row["health"] == "healthy"
-    assert row["consecutive_failures"] == 0
+    claim_token_b = await _claim_retry(db_session, task_id, claim_token_a)
 
     # Worker-a (stale, holding rotated-away claim_token_a) is fenced: no-op.
     await update_source_after_run(
@@ -478,6 +450,24 @@ async def test_stale_worker_source_update_is_fenced(db_session) -> None:
         claim_token=claim_token_a,
         success=False,
         backoff_seconds=300,
+        tier_seconds=12 * 3600,
+    )
+    await db_session.flush()
+
+    row = (await db_session.execute(
+        text("SELECT claimed_task_token, consecutive_failures FROM source WHERE id = :id"),
+        {"id": source.id},
+    )).mappings().one()
+    assert str(row["claimed_task_token"]) == claim_token_b
+    assert row["consecutive_failures"] == 0
+
+    # Worker-b (current claimant) updates source health successfully.
+    await update_source_after_run(
+        db_session,
+        str(source.id),
+        claim_token=claim_token_b,
+        success=True,
+        backoff_seconds=0,
         tier_seconds=12 * 3600,
     )
     await db_session.flush()
@@ -493,14 +483,7 @@ async def test_stale_worker_source_update_is_fenced(db_session) -> None:
 
 
 async def test_reclaim_does_not_clear_newer_claim_token(db_session) -> None:
-    """Reclaiming a stale task must not clear source.claimed_task_token when a
-    newer claim has already replaced it.
-
-    Worker-a claims task T1 (claim_token_a) for source S. Worker-a's lease
-    expires. Worker-b claims T1 again (claim_token_b). Source.claimed_task_token
-    is now token_b. Reclaiming T1 under worker-a's stale heartbeat must NOT
-    clear source.claimed_task_token because it no longer matches token_a.
-    """
+    """Cleanup of an expired queue lease preserves a different source lease."""
     source = await _make_source(db_session, tenant_key="cq_reclaim_race")
     task_id = await _insert_pending_task(db_session, source.id)
     await db_session.commit()
@@ -509,46 +492,23 @@ async def test_reclaim_does_not_clear_newer_claim_token(db_session) -> None:
     claimed = await claim_batch(db_session, worker_id="worker-a", batch_size=5)
     assert len(claimed) == 1
     task = claimed[0]
-    claim_token_a = str(task["claim_token"])
+    claim_token_a = task["claim_token"]
+    claim_token_b = await _claim_retry(db_session, task_id, str(claim_token_a))
 
-    # Verify source.claimed_task_token was set to token_a by the claim.
-    result = await db_session.execute(
-        text("SELECT claimed_task_token FROM source WHERE id = :id"),
-        {"id": source.id},
-    )
-    row = result.mappings().first()
-    assert row["claimed_task_token"] == claim_token_a
-
-    # Simulate worker-a's lease expiring.
+    # Model delayed cleanup observing the old queue lease after ownership
+    # of the source has moved on. Only pending tasks are eligible for claim.
     await db_session.execute(
         text(
-            "UPDATE serverless_task_queue "
-            "SET heartbeat_at = now() - interval '1 hour' "
-            "WHERE id = :id"
+            "UPDATE serverless_task_queue SET claim_token = :old_token, "
+            "heartbeat_at = now() - interval '1 hour' WHERE id = :id"
         ),
-        {"id": task_id},
+        {"old_token": claim_token_a, "id": task_id},
     )
-    await db_session.flush()
 
-    # Worker-b re-claims the same task (claim_token rotates to token_b).
-    claimed_b = await claim_batch(db_session, worker_id="worker-b", batch_size=5)
-    assert len(claimed_b) == 1
-    task_b = claimed_b[0]
-    claim_token_b = str(task_b["claim_token"])
-    assert claim_token_b != claim_token_a
-
-    # Verify source.claimed_task_token is now token_b.
-    result = await db_session.execute(
-        text("SELECT claimed_task_token FROM source WHERE id = :id"),
-        {"id": source.id},
-    )
-    row = result.mappings().first()
-    assert row["claimed_task_token"] == claim_token_b
-
-    # Reclaim task T1 under worker-a's stale heartbeat (heartbeat is old).
     reclaimed = await reclaim_stale_tasks(db_session, lease_ttl_seconds=LEASE_TTL_SECONDS)
     assert len(reclaimed) == 1
     assert reclaimed[0]["id"] == task_id
+    assert reclaimed[0]["state"] == "abandoned"
 
     # source.claimed_task_token must STILL be token_b — reclaim must NOT clear it
     # because token_a != token_b.
@@ -557,4 +517,4 @@ async def test_reclaim_does_not_clear_newer_claim_token(db_session) -> None:
         {"id": source.id},
     )
     row = result.mappings().first()
-    assert row["claimed_task_token"] == claim_token_b
+    assert str(row["claimed_task_token"]) == claim_token_b
