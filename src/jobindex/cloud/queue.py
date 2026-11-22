@@ -70,10 +70,13 @@ CLAIM_BATCH_SQL = text(
 INSERT_FETCH_RUN_STARTED_SQL = text(
     """
     INSERT INTO fetch_run (
-        source_id, queue_id, started_at, outcome, error_class, worker_id
-    ) VALUES (
-        :source_id, :queue_id, now(), NULL, 'none', :worker_id
+        source_id, queue_id, attempt, started_at, outcome, error_class, worker_id
     )
+    SELECT q.source_id, q.id, q.attempts, now(), NULL, 'none', :worker_id
+    FROM serverless_task_queue q
+    WHERE q.id = :queue_id AND q.source_id = :source_id
+      AND q.state = 'running' AND q.claim_token = :claim_token
+    FOR UPDATE OF q
     RETURNING id, started_at
     """
 )
@@ -101,6 +104,7 @@ FINALIZE_FETCH_RUN_SQL = text(
           SELECT 1 FROM serverless_task_queue q
           WHERE q.id = f.queue_id
             AND q.source_id = f.source_id
+            AND q.attempts = f.attempt
             AND q.state = 'running'
             AND q.claim_token = :claim_token
           FOR UPDATE OF q
@@ -218,7 +222,9 @@ ABANDON_FETCH_RUN_SQL = text(
         error_class = 'transient',
         error_detail = 'worker heartbeat expired',
         worker_id = :worker_id
-    WHERE f.queue_id = :task_id
+    FROM serverless_task_queue q
+    WHERE q.id = :task_id AND q.state = 'abandoned'
+      AND f.queue_id = q.id AND f.source_id = q.source_id AND f.attempt = q.attempts
       AND f.outcome IS NULL
     RETURNING f.id
     """
@@ -274,15 +280,21 @@ async def create_fetch_run_started(
     source_id: str,
     queue_id: int,
     worker_id: str,
+    claim_token: str,
 ) -> str:
     """Write a fetch_run at claim/start (outcome NULL). Returns the run id."""
     result = await session.execute(
         INSERT_FETCH_RUN_STARTED_SQL,
-        {"source_id": source_id, "queue_id": queue_id, "worker_id": worker_id},
+        {
+            "source_id": source_id,
+            "queue_id": queue_id,
+            "worker_id": worker_id,
+            "claim_token": claim_token,
+        },
     )
     row = result.mappings().first()
-    if row is None:  # pragma: no cover - INSERT ... RETURNING always yields a row
-        raise RuntimeError("fetch_run INSERT RETURNING produced no row")
+    if row is None:
+        raise RuntimeError("Cannot start a fetch run without the current queue lease")
     return str(row["id"])
 
 

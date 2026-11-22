@@ -393,7 +393,8 @@ class FetchRun(Base):
         UUID(as_uuid=True), ForeignKey("source.id", ondelete="RESTRICT"), nullable=False
     )
     # Deliberately NOT a foreign key: the queue is prunable, this is the audit record.
-    queue_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    queue_id: Mapped[int | None] = mapped_column(BigInteger)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -418,6 +419,8 @@ class FetchRun(Base):
     worker_id: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
+        UniqueConstraint("queue_id", "attempt", name="uq_fetch_run_queue_attempt"),
+        CheckConstraint("attempt > 0", name="positive_attempt"),
         Index("fetch_run_source_time", "source_id", text("started_at DESC")),
         Index(
             "fetch_run_failures",

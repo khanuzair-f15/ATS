@@ -305,7 +305,7 @@ def test_unique_constraints() -> None:
         "job": {"job_origin_identity"},  # (origin_source_id, origin_external_id)
         "job_cluster": {"uq_job_cluster_canonical_job_id"},  # canonical_job_id unique
         "job_occurrence": {"occurrence_identity"},  # (source_id, external_id)
-        "fetch_run": {"uq_fetch_run_queue_id"},  # queue_id unique
+        "fetch_run": {"uq_fetch_run_queue_attempt"},  # one run per queue attempt
         "change_event": {"change_event_idempotent"},
         # (occurrence_id, field, new_value, fetch_run_id)
     }

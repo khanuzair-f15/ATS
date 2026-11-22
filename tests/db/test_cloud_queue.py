@@ -11,17 +11,16 @@ ORM ``source``/``platform`` models for fixtures.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from json import dumps
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from jobindex.cloud import queue
+from jobindex.cloud import queue, worker
 from jobindex.cloud.queue import (
-    abandon_fetch_run,
     claim_batch,
     create_fetch_run_started,
     finalize_fetch_run,
@@ -194,70 +193,73 @@ async def test_lease_expiry_and_reclaim(db_session) -> None:
 
 
 async def test_retry_and_crash_recovery(db_session) -> None:
-    """A failed task is retried with backoff; after max_attempts it is exhausted."""
-    source = await _make_source(db_session, tenant_key="cq_retry")
+    """An expired lease abandons only the unfinished attempt."""
+    source = await _make_source(db_session, tenant_key="cq_crash")
     task_id = await _insert_pending_task(db_session, source.id)
-    await db_session.commit()
-
-    claimed = await claim_batch(db_session, worker_id="worker-a", batch_size=5)
-    assert len(claimed) == 1
-    task = claimed[0]
-    claim_token = str(task["claim_token"])
-
-    # A fetch_run is written at claim (queue_id links to the task id).
-    await create_fetch_run_started(
-        db_session,
-        source_id=str(source.id),
-        queue_id=task["id"],
-        worker_id="worker-a",
+    [task] = await claim_batch(db_session, "worker-a", 1)
+    run_id = await create_fetch_run_started(
+        db_session, str(source.id), task_id, "worker-a", str(task["claim_token"])
     )
-
-    # Mark failed; retry returns it to pending with backoff (attempt 1 < max 3).
-    await mark_task_failed(
-        db_session,
-        task_id=int(task["id"]),
-        claim_token=claim_token,
-        error_detail="simulated failure",
-    )
-    rescheduled = await retry_task(
-        db_session, task_id=int(task["id"]), backoff_seconds=30
-    )
-    assert rescheduled is True
-
-    # Verify next_claim_at moved into the future.
-    result = await db_session.execute(
-        text("SELECT state, next_claim_at FROM serverless_task_queue WHERE id = :id"),
-        {"id": task_id},
-    )
-    row = result.mappings().first()
-    assert row["state"] == "pending"
-    assert row["next_claim_at"] > datetime.now(UTC)
-
-    # Simulate exhausting all attempts: set attempts = max_attempts directly.
     await db_session.execute(
-        text(
-            "UPDATE serverless_task_queue SET attempts = max_attempts WHERE id = :id"
-        ),
-        {"id": task_id},
+        text("UPDATE serverless_task_queue SET heartbeat_at = now() - interval '1 hour' "
+             "WHERE id = :id"), {"id": task_id},
     )
-    await db_session.flush()
+    result = await worker.run_dispatch(db_session, "recovery")
+    assert result["claimed"] == 0
+    assert result["abandoned"] == 1
+    assert await db_session.scalar(
+        text("SELECT outcome FROM fetch_run WHERE id = :id"), {"id": run_id}
+    ) == "abandoned"
 
-    # Now retry must refuse (attempts >= max_attempts).
-    rescheduled = await retry_task(
-        db_session, task_id=int(task["id"]), backoff_seconds=30
-    )
-    assert rescheduled is False
 
-    # Crash recovery: an abandoned task's fetch_run is marked abandoned.
-    await abandon_fetch_run(db_session, task_id=int(task["id"]), worker_id="worker-a")
-    result = await db_session.execute(
-        text(
-            "SELECT outcome FROM fetch_run WHERE queue_id = :qid AND outcome IS NOT NULL"
-        ),
-        {"qid": task_id},
+@pytest.mark.parametrize("fail_count", [1, 2], ids=["retry-succeeds", "retry-exhausted"])
+async def test_dispatch_retry_history(db_session, fail_count: int) -> None:
+    source = await _make_source(db_session, tenant_key="cq_attempts")
+    task_id = await queue.insert_pending_task(
+        db_session, str(source.id), str(uuid4()), {"fail_count": fail_count}
     )
-    rows = result.mappings().all()
-    assert any(r["outcome"] == "abandoned" for r in rows)
+    params = {"id": task_id}
+    await db_session.execute(
+        text("UPDATE serverless_task_queue SET max_attempts = 2 WHERE id = :id"), params
+    )
+    first = await worker.run_dispatch(db_session, "first")
+    assert (first["claimed"], first["failed"], first["retried"]) == (1, 1, 1)
+    state, delayed = (await db_session.execute(
+        text("SELECT state, next_claim_at > now() FROM serverless_task_queue WHERE id = :id"),
+        params,
+    )).one()
+    assert (state, delayed) == ("pending", True)
+    assert not await claim_batch(db_session, "too-early", 1)
+    await db_session.execute(
+        text("UPDATE serverless_task_queue SET next_claim_at = now() WHERE id = :id"), params
+    )
+    second = await worker.run_dispatch(db_session, "second")
+    success = fail_count == 1
+    assert (second["claimed"], second["succeeded"], second["retried"]) == (1, int(success), 0)
+    state, attempts = (await db_session.execute(
+        text("SELECT state, attempts FROM serverless_task_queue WHERE id = :id"), params
+    )).one()
+    assert (state, attempts) == ("succeeded" if success else "failed", 2)
+    if not success:
+        assert not await retry_task(db_session, task_id, backoff_seconds=0)
+    assert not await claim_batch(db_session, "third", 1)
+    runs = (await db_session.execute(text(
+        "SELECT id, attempt, outcome, worker_id FROM fetch_run "
+        "WHERE queue_id = :id ORDER BY attempt"
+    ), params)).all()
+    assert [tuple(r[1:]) for r in runs] == [
+        (1, "failure", "first"), (2, "success" if success else "failure", "second")
+    ]
+    assert runs[0].id != runs[1].id
+    logs = (await db_session.execute(text(
+        "SELECT event, detail FROM serverless_execution_log WHERE task_id = :id ORDER BY id"
+    ), params)).all()
+    events = ["claimed", "failed", "retried", "claimed", "succeeded" if success else "failed"]
+    if not success:
+        events.append("exhausted")
+    assert [r.event for r in logs] == events
+    for idx, run in [(0, runs[0]), (1, runs[0]), (3, runs[1]), (4, runs[1])]:
+        assert logs[idx].detail["fetch_run_id"] == str(run.id)
 
 
 async def test_source_health_transitions(db_session) -> None:
@@ -371,55 +373,37 @@ async def test_stale_worker_finalize_fetch_run_is_fenced(db_session) -> None:
     task = claimed[0]
     claim_token_a = str(task["claim_token"])
 
-    # Create a fetch_run at claim (worker-a is the claimant).
-    fetch_run_id = await create_fetch_run_started(
-        db_session,
-        source_id=str(source.id),
-        queue_id=int(task["id"]),
-        worker_id="worker-a",
+    old_run = await create_fetch_run_started(
+        db_session, str(source.id), task_id, "worker-a", claim_token_a
     )
-
     claim_token_b = await _claim_retry(db_session, task_id, claim_token_a)
-
-    # Worker-a (stale, holding rotated-away claim_token_a) is fenced: no-op.
+    with pytest.raises(RuntimeError, match="current queue lease"):
+        await create_fetch_run_started(
+            db_session, str(source.id), task_id, "worker-a", claim_token_a
+        )
+    new_run = await create_fetch_run_started(
+        db_session, str(source.id), task_id, "worker-b", claim_token_b
+    )
+    with pytest.raises(IntegrityError, match="uq_fetch_run_queue_attempt"):
+        async with db_session.begin_nested():
+            await create_fetch_run_started(
+                db_session, str(source.id), task_id, "worker-b", claim_token_b
+            )
+    for run_id, token in [(new_run, claim_token_a), (old_run, claim_token_b)]:
+        await finalize_fetch_run(
+            db_session, run_id, token, outcome="failure", worker_id="wrong-owner"
+        )
     await finalize_fetch_run(
-        db_session,
-        fetch_run_id=fetch_run_id,
-        claim_token=claim_token_a,
-        outcome="failure",
-        http_status=500,
-        jobs_found=0,
-        worker_id="worker-a",
+        db_session, new_run, claim_token_b, outcome="success", http_status=200,
+        jobs_found=1, worker_id="worker-b",
     )
-
-    # The current token also cannot finalize a different run.
-    await finalize_fetch_run(
-        db_session, fetch_run_id=str(uuid4()), claim_token=claim_token_b,
-        outcome="failure", worker_id="worker-b",
-    )
-
-    # Worker-b (current claimant) finalizes the fetch_run successfully.
-    await finalize_fetch_run(
-        db_session,
-        fetch_run_id=fetch_run_id,
-        claim_token=claim_token_b,
-        outcome="success",
-        http_status=200,
-        jobs_found=1,
-        worker_id="worker-b",
-    )
-
-    # Confirm the fetch_run was finalized by worker-b, not worker-a.
-    result = await db_session.execute(
-        text(
-            "SELECT outcome, http_status, jobs_found FROM fetch_run WHERE queue_id = :qid"
-        ),
-        {"qid": task_id},
-    )
-    row = result.mappings().first()
-    assert row["outcome"] == "success"
-    assert row["http_status"] == 200
-    assert row["jobs_found"] == 1
+    runs = (await db_session.execute(
+        text("SELECT id, outcome, http_status, jobs_found FROM fetch_run "
+             "WHERE queue_id = :id ORDER BY attempt"), {"id": task_id}
+    )).all()
+    assert [(str(r.id), r.outcome, r.http_status, r.jobs_found) for r in runs] == [
+        (old_run, None, None, 0), (new_run, "success", 200, 1)
+    ]
 
 
 async def test_stale_worker_source_update_is_fenced(db_session) -> None:
@@ -510,7 +494,7 @@ async def test_reclaim_does_not_clear_newer_claim_token(db_session) -> None:
     assert reclaimed[0]["id"] == task_id
     assert reclaimed[0]["state"] == "abandoned"
 
-    # source.claimed_task_token must STILL be token_b — reclaim must NOT clear it
+    # source.claimed_task_token must STILL be token_b â€” reclaim must NOT clear it
     # because token_a != token_b.
     result = await db_session.execute(
         text("SELECT claimed_task_token FROM source WHERE id = :id"),
@@ -518,3 +502,53 @@ async def test_reclaim_does_not_clear_newer_claim_token(db_session) -> None:
     )
     row = result.mappings().first()
     assert str(row["claimed_task_token"]) == claim_token_b
+
+async def test_concurrent_claim_skips_locked_task(
+    committed_records, db_session_commit, db_engine
+) -> None:
+    """Hold a real claim open while an independent transaction tries the same task."""
+    task_id = await _insert_pending_task(db_session_commit, committed_records.source_id)
+    try:
+        await db_session_commit.commit()
+        async with AsyncSession(db_engine) as contender:
+            [claimed] = await claim_batch(db_session_commit, "first", 1)
+            assert claimed["id"] == task_id
+            assert not await claim_batch(contender, "second", 1)
+            await db_session_commit.rollback()
+            [available] = await claim_batch(contender, "second", 1)
+            assert available["id"] == task_id
+            assert available["attempts"] == 1
+            await contender.rollback()
+    finally:
+        await db_session_commit.rollback()
+        await db_session_commit.execute(
+            text("DELETE FROM serverless_task_queue WHERE id = :id AND source_id = :source"),
+            {"id": task_id, "source": committed_records.source_id},
+        )
+        await db_session_commit.commit()
+
+
+async def test_dispatch_rollback_preserves_pending_attempt(db_session, monkeypatch) -> None:
+    source = await _make_source(db_session, tenant_key="cq_attempt_rollback")
+    task_id = await _insert_pending_task(db_session, source.id)
+    await db_session.commit()
+    original_log = queue.log_event
+
+    async def fail_after_success(*args, **kwargs):
+        await original_log(*args, **kwargs)
+        if kwargs["event"] == "succeeded":
+            raise RuntimeError("injected log failure")
+
+    monkeypatch.setattr(queue, "log_event", fail_after_success)
+    with pytest.raises(RuntimeError, match="injected log failure"):
+        await worker.run_dispatch(db_session, "worker")
+    await db_session.rollback()
+    state = (await db_session.execute(text(
+        "SELECT state, attempts, claim_token FROM serverless_task_queue WHERE id = :id"
+    ), {"id": task_id})).one()
+    assert tuple(state) == ("pending", 0, None)
+    for query in (
+        "SELECT count(*) FROM fetch_run WHERE queue_id = :id",
+        "SELECT count(*) FROM serverless_execution_log WHERE task_id = :id",
+    ):
+        assert await db_session.scalar(text(query), {"id": task_id}) == 0

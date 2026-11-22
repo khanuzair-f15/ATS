@@ -140,7 +140,7 @@ async def process_task(
     started_at = now()
     started_at_monotonic = time.monotonic()
     fetch_run_id = await queue.create_fetch_run_started(
-        session, source_id=source_id, queue_id=task_id, worker_id=worker_id
+        session, source_id=source_id, queue_id=task_id, worker_id=worker_id, claim_token=claim_token
     )
     await queue.log_event(
         session,
@@ -148,7 +148,9 @@ async def process_task(
         run_id=run_id,
         worker_id=worker_id,
         event="claimed",
-        detail={"attempts": attempts, "started_at": started_at.isoformat()},
+        detail={
+            "attempts": attempts, "fetch_run_id": fetch_run_id, "started_at": started_at.isoformat()
+        },
     )
 
     # Enforce a hard extraction deadline bounded by the lease TTL and the
@@ -242,7 +244,11 @@ async def process_task(
             run_id=run_id,
             worker_id=worker_id,
             event="succeeded",
-            detail={"jobs_found": int(extraction.get("jobs_found", 0)), "duration_ms": duration_ms},
+            detail={
+                "fetch_run_id": fetch_run_id,
+                "jobs_found": int(extraction.get("jobs_found", 0)),
+                "duration_ms": duration_ms,
+            },
         )
     else:
         await queue.mark_task_failed(
@@ -258,6 +264,7 @@ async def process_task(
             worker_id=worker_id,
             event="failed",
             detail={
+                "fetch_run_id": fetch_run_id,
                 "error_class": error_class,
                 "error_detail": extraction.get("error_detail"),
                 "attempts": attempts,
