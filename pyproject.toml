@@ -72,6 +72,3 @@ strict = true
 plugins = ["pydantic.mypy"]
 files = ["src"]
 exclude = ["src/jobindex/connectors/_template"]
-
-[tool.vercel]
-entrypoint = "jobindex.api.app:app"
