@@ -211,7 +211,7 @@ jobs:
           import sys
           import xml.etree.ElementTree as ET
           cases = ET.parse(sys.argv[1]).findall(".//testcase")
-          assert len(cases) == 101, f"Expected 101 DB cases, got {len(cases)}"
+          assert len(cases) == 105, f"Expected 105 DB cases, got {len(cases)}"
           assert all(c.find("skipped") is None for c in cases), "Database tests skipped"
           PY
             snapshot > "$RUNNER_TEMP/db-after"

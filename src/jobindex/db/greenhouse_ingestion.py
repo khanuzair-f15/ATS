@@ -252,6 +252,43 @@ async def _persist(
         _event(session, run, job, occurrence, field, before, after)
 
 
+async def assess_greenhouse_listing(
+    connector: GreenhouseConnector, source: Source, run: FetchRun
+) -> dict[str, GreenhousePosting]:
+    """Fetch and validate one listing, filling run metrics without database access."""
+    try:
+        page = await connector.list_page(connector.context.config.tenant)
+    except (ValueError, httpx.HTTPError) as exc:
+        run.outcome = FetchOutcome.FAILURE
+        run.error_class = (
+            classify_error(exc) if isinstance(exc, httpx.HTTPError) else ErrorClass.PARSE
+        )
+        run.error_detail = type(exc).__name__
+        if isinstance(exc, InvalidListing):
+            run.jobs_found, run.jobs_rejected = exc.discovered, exc.rejected
+            run.pages_fetched = 1
+        if isinstance(exc, httpx.HTTPStatusError):
+            run.http_status = exc.response.status_code
+    else:
+        posts, run.jobs_rejected = _validate(page, source)
+        run.jobs_found = len({p.external_id for p in page.postings})
+        run.pages_fetched = 1
+        run.listing_complete = (
+            closure_eligible(connector.completeness)
+            and page.is_last
+            and page.next_cursor is None
+            and not run.jobs_rejected
+            and len(posts) >= source.expected_min_jobs
+        )
+        if run.listing_complete:
+            run.outcome, run.error_class = FetchOutcome.SUCCESS, ErrorClass.NONE
+            return posts
+        else:
+            run.outcome, run.error_class = FetchOutcome.PARTIAL, ErrorClass.PARSE
+            run.error_detail = "Incomplete, rejected or below expected minimum"
+    return {}
+
+
 async def ingest_greenhouse(
     session: AsyncSession, source_id: UUID, connector: GreenhouseConnector
 ) -> FetchRun:
@@ -302,36 +339,9 @@ async def ingest_greenhouse(
             listing_complete=False,
         )
         session.add(run)
-        try:
-            page = await connector.list_page(tenant)
-        except (ValueError, httpx.HTTPError) as exc:
-            run.outcome = FetchOutcome.FAILURE
-            run.error_class = (
-                classify_error(exc) if isinstance(exc, httpx.HTTPError) else ErrorClass.PARSE
-            )
-            run.error_detail = type(exc).__name__
-            if isinstance(exc, InvalidListing):
-                run.jobs_found, run.jobs_rejected = exc.discovered, exc.rejected
-                run.pages_fetched = 1
-            if isinstance(exc, httpx.HTTPStatusError):
-                run.http_status = exc.response.status_code
-        else:
-            posts, run.jobs_rejected = _validate(page, source)
-            run.jobs_found = len({p.external_id for p in page.postings})
-            run.pages_fetched = 1
-            run.listing_complete = (
-                closure_eligible(connector.completeness)
-                and page.is_last
-                and page.next_cursor is None
-                and not run.jobs_rejected
-                and len(posts) >= source.expected_min_jobs
-            )
-            if run.listing_complete:
-                run.outcome, run.error_class = FetchOutcome.SUCCESS, ErrorClass.NONE
-                await _persist(session, source, run, posts, datetime.now(UTC))
-            else:
-                run.outcome, run.error_class = FetchOutcome.PARTIAL, ErrorClass.PARSE
-                run.error_detail = "Incomplete, rejected or below expected minimum"
+        posts = await assess_greenhouse_listing(connector, source, run)
+        if run.listing_complete:
+            await _persist(session, source, run, posts, datetime.now(UTC))
         run.finished_at = datetime.now(UTC)
         run.duration_ms = int((run.finished_at - started).total_seconds() * 1000)
         source.last_attempt_at = started

@@ -53,3 +53,24 @@ The returned fetch run exposes discovered distinct IDs (`jobs_found`), inserted 
 1. Use a fresh PostgreSQL 16 test database and point `JOBINDEX_DATABASE_URL` at it. Run `python -m alembic upgrade head` and confirm `python -m alembic current` shows `0006_greenhouse_ingestion`.
 2. Run `python -m pytest -q tests/db/test_greenhouse_ingestion.py`. Fixtures supply all upstream responses and require no credentials. Run the full PostgreSQL workflow, including both passes, zero skips, nine-table snapshots and migration downgrade/re-upgrade.
 3. Review the fixture results and source configuration before separately authorizing any real-board persistence. No deployment endpoint or schedule invokes this function. The source lock spans the single-board request and bounded SDK retries; use a dedicated short-lived session. This path loads one source's jobs and occurrences into memory.
+
+### Controlled one-time Boulevard run
+
+Use `scripts/ingest_greenhouse_once.py` from an installed checkout. Supply the registered UUID, exact canonical URL, board confirmation and the staging project reference copied independently from the dashboard. The runner checks the configured asyncpg database destination before connecting. It supports a direct Supabase host or a shared Supavisor host with a project-qualified username. Keep the connection string in your existing secure configuration.
+
+Dry-run fetches the public listing in a read-only PostgreSQL transaction and rolls back. Its discovered and rejected counts describe that response. Its write counters are zero and do not predict what a future fetch would change. The earlier count of 12 is an observation, not an acceptance threshold.
+
+Commit mode locks only the approved disabled candidate and temporarily activates it inside the same transaction as ingestion. Before commit it restores disabled/candidate. A classified failed or partial response retains its fetch-run and source-health evidence and exits nonzero. A database exception rolls back the transaction. If the connection fails during commit, check the source and fetch-run history before retrying. Successful invocations print the fetch-run UUID and all seven counters. Each invocation fetches once through the shared connector retry policy.
+
+In PowerShell, with the project environment active and the staging connection already configured:
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path .\src).Path
+$stageRef = Read-Host 'Staging project reference from the Supabase dashboard'
+$boardArgs = @('--source-id', '882427ad-5ea0-4b78-b084-9cb99911f68e',
+               '--board-url', 'https://job-boards.greenhouse.io/boulevard',
+               '--confirm-board', 'boulevard', '--confirm-project', $stageRef)
+python scripts/ingest_greenhouse_once.py @boardArgs
+```
+
+Review the preview and obtain separate write authorization. To persist one attempt, run `python scripts/ingest_greenhouse_once.py @boardArgs --commit`. Verify exit code zero, the reported fetch-run UUID and disabled/candidate state. No deployment or scheduler invokes this command.
