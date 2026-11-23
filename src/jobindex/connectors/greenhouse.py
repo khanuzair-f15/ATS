@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from lxml import etree, html
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
-from jobindex.connectors.context import ConnectorContext, ConnectorParseError
+from jobindex.connectors.context import AccessRestricted, ConnectorContext, ConnectorParseError
 from jobindex.db.enums import TransportClass
 
 PLATFORM = "greenhouse"
@@ -128,7 +128,15 @@ class GreenhouseConnector:
         response.raise_for_status()
         data = response.json()
         if not isinstance(data, dict):
-            raise ValueError("Expected a Greenhouse JSON object")
+            raise ConnectorParseError("Expected a Greenhouse JSON object")
+        if self.context.config.detect_access_challenges and "jobs" not in data:
+            restriction = " ".join(str(data.get(k, ""))[:512].casefold()
+                                   for k in ("error", "message", "status", "challenge", "code"))
+            if data.get("captcha_required") or any(marker in restriction for marker in (
+                "captcha", "access denied", "access_denied", "forbidden", "unauthorized",
+                "authentication required", "login required",
+            )):
+                raise AccessRestricted("Public board access restricted")
         return data
 
     def _posting(

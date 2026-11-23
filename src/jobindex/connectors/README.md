@@ -281,3 +281,37 @@ headers = inject_secret_headers({}, secret)  # Adds Authorization: Bearer <secre
 - Connector registry and auto-registration
 - `jobindex.cli coverage` command
 See [Greenhouse public job boards](../../../docs/connectors/greenhouse/README.md) for source onboarding, mapping and the opt-in smoke test.
+
+## Selecting an extraction method
+
+`ExtractionStrategyManager` accepts a catalog of reviewed capabilities keyed by platform and method. A trusted caller supplies a `Target` containing the registered source UUID, platform, tenant, approved methods, expected minimum jobs and minimum request interval. Build approvals from operator-reviewed configuration. An inventory entry by itself grants no method access. Only the Greenhouse official API appears in `strategy_greenhouse.reviewed_capabilities()`.
+
+The manager intersects those two sets and tries official API, official feed, public HTML, then permitted browser rendering. Each capability specifies its actual upstream dependency (`domain`), completeness, attempt limit, failure threshold, timeout, retry backoff and recovery interval. Alternatives backed by the same failing upstream are skipped. Missing or unapproved methods consume zero attempts.
+
+| Observation | Decision |
+|---|---|
+| Valid complete primary inventory | Return healthy and record the successful method and time. |
+| Timeout, network error, 5xx, parse error or incomplete result | Back off exponentially. After two consecutive qualifying failures by default, suspend that method and consider an independent approved alternative. A smaller per-call budget carries the streak to the next eligible invocation. |
+| Valid complete fallback inventory | Return degraded with that inventory alone. Once the suspended method is due, the next invocation probes it in priority order. A successful primary probe restores healthy status. |
+| HTTP 429 or an upstream retry deadline | Stop the invocation. Apply the deadline across all methods and sources of that platform in this manager. A 429 waits at least 60 seconds. Both delta-seconds and HTTP dates are supported. |
+| Access denied or a recognized challenge | Block that source and stop. A blocked checkpoint stays blocked; operator review is required before resumption. |
+| Source identity mismatch, other terminal HTTP status or unexpected adapter error | Stop the invocation and return unavailable with the reason. |
+| Every eligible method exhausted | Return unavailable and the earliest pending probe time. |
+
+A capability attempt defaults to 20 seconds, two attempts per invocation, a one-second initial backoff and a five-minute recovery interval. Platform and source spacing both apply. A single manager serializes requests by platform, including receipt of a throttling response. There is no background probe or polling loop.
+
+### Adding a capability
+
+Implement an async `fetch(Target) -> ListingPage` for a reviewed public endpoint. Use the connector SDK for HTTP, host validation and rate limiting, with one transport attempt when the manager owns retries. Multi-page adapters must validate the complete inventory from that same method, including totals or other platform-specific completion evidence, before returning a terminal page. Preserve original application URLs and posting IDs. Return normalized postings with source UUID, tenant key and platform key. Recognize platform-specific challenges before parsing and raise `AccessRestricted` on access denial. Declare completeness and the actual upstream dependency, and cover failures and recovery with mocked fixtures before registering the capability. Source-specific approval is still required.
+
+Only a full, terminal, validated listing meeting the configured minimum can populate `Report.inventory`. A minimum of zero requires an explicit empty-board policy. A failed method contributes no postings to the next method. Existing ingestion remains responsible for closure evidence, transactional writes and fetch-run attribution.
+
+### Monitoring and serverless integration
+
+Each report includes the strategy-run UUID, source UUID, platform, ordered attempts and reason codes, selected method, consecutive failures, last successful method and timestamp, fallback flag, health, next eligible retry and method probe deadlines. Times are UTC Unix seconds. Structured events `strategy.start`, `strategy.attempt` and `strategy.decision` share the run identifier. Attempt events include available HTTP status. Strategy logs omit raw payloads and exception text.
+
+Aggregate each platform using the latest actual observation per distinct source plus a freshness window. The default quorum is two. Below quorum the result is unknown. Agreement yields the observed health; mixed evidence yields degraded unless all observed sources are blocked or unavailable. A cooldown-only lookup supplies no fresh platform evidence.
+
+S3C-1 performs no database writes. `checkpoint()` exports versioned decision state only while idle. Restore trusted checkpoint bytes in a new manager to retain cooldowns, failure streaks, recovery times and source blocks. Independent manager instances do not coordinate automatically. Before enabling a worker, S3C-2 must coordinate platform admission across invocations, restore and update state under fencing, correlate strategy attempts with the queue attempt's existing fetch run and persist only the winning inventory in the owning transaction. Honor the worker execution deadline and schedule delayed retries instead of sleeping past the lease.
+
+Run `python -m pytest -q tests/connectors/test_strategy.py` for the offline matrix. The API-to-feed-to-HTML scenarios use test doubles. Greenhouse compatibility cases exercise the registered connector against HTTPX MockTransport.

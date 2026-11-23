@@ -224,6 +224,22 @@ class RateLimiter:
 # -----------------------------------------------------------------------------
 
 
+class AccessRestricted(httpx.HTTPError):
+    """The upstream explicitly challenged or denied public access."""
+
+
+def check_access_restriction(response: httpx.Response) -> None:
+    """Recognize challenge responses before treating their HTML as a parser failure."""
+    prefix = response.content[:65536].strip().lower()
+    if response.headers.get("cf-mitigated", "").lower() == "challenge" or (
+        prefix.startswith(b"<") and any(marker in prefix for marker in (
+            b"captcha", b"/cdn-cgi/challenge-platform/", b"verify you are human",
+            b"access denied", b"just a moment...", b"sign in to continue",
+        ))
+    ):
+        raise AccessRestricted("Public access restricted")
+
+
 class ConnectorParseError(ValueError):
     """A connector received a payload that violates its expected schema."""
 
@@ -238,6 +254,8 @@ def classify_error(exc: BaseException | None, response: httpx.Response | None = 
     Returns:
         ErrorClass enum value.
     """
+    if isinstance(exc, AccessRestricted):
+        return ErrorClass.BLOCKED
     # No error case
     if exc is None and response is not None:
         if response.is_success:
@@ -435,7 +453,7 @@ class LogContext:
 MAX_RETRY_AFTER = 300  # 5 minutes
 
 
-def parse_retry_after(value: str) -> float | None:
+def parse_retry_after(value: str, *, now: datetime | None = None) -> float | None:
     """Parse HTTP Retry-After header value.
 
     Supports two formats per RFC 7231:
@@ -464,7 +482,7 @@ def parse_retry_after(value: str) -> float | None:
         from email.utils import parsedate_to_datetime
         retry_date = parsedate_to_datetime(value)
         if retry_date is not None:
-            now = datetime.now(UTC)
+            now = now or datetime.now(UTC)
             delay = (retry_date - now).total_seconds()
             return max(0.0, delay)
     except (ValueError, TypeError):
@@ -580,6 +598,7 @@ class ConnectorConfig:
     max_retries: int = DEFAULT_MAX_RETRIES
     timeout_s: float | None = None
     custom_headers: dict[str, str] = field(default_factory=dict)
+    detect_access_challenges: bool = False
     # Retry policy configuration
     retry_base_wait: float = 1.0
     retry_max_wait: float = 30.0
@@ -736,6 +755,8 @@ class ConnectorContext:
                             "User-Agent": client.headers["User-Agent"], "Accept": "application/json"
                         })
                         response = await client.send(request, auth=None, follow_redirects=False)
+                        if self.config.detect_access_challenges and response.status_code != 429:
+                            check_access_restriction(response)
                         delay = parse_retry_after(response.headers.get("Retry-After", ""))
                         if response.is_error and delay is not None and (
                             (response.status_code != 429 and delay > 0)

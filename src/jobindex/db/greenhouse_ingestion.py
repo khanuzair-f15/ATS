@@ -52,6 +52,12 @@ def _json(value: object) -> str:
 
 
 def _validate(page: ListingPage, source: Source) -> tuple[dict[str, GreenhousePosting], int]:
+    return validate_greenhouse_posts(page, source.id, source.tenant_key)
+
+
+def validate_greenhouse_posts(
+    page: ListingPage, source_id: UUID, tenant_key: str
+) -> tuple[dict[str, GreenhousePosting], int]:
     posts: dict[str, GreenhousePosting] = {}
     rejected = 0
     for item in page.postings:
@@ -61,14 +67,14 @@ def _validate(page: ListingPage, source: Source) -> tuple[dict[str, GreenhousePo
         raw_id = item.raw.get("id")
         if (
             item.platform_key != PLATFORM
-            or item.source_id != str(source.id)
-            or item.tenant_key != source.tenant_key
+            or item.source_id != str(source_id)
+            or item.tenant_key != tenant_key
             or type(raw_id) is not int
             or raw_id <= 0
             or str(raw_id) != item.external_id
             or not item.title.strip()
             or item.source_url
-            != f"https://job-boards.greenhouse.io/{source.tenant_key}/jobs/{raw_id}"
+            != f"https://job-boards.greenhouse.io/{tenant_key}/jobs/{raw_id}"
         ):
             rejected += 1
             continue

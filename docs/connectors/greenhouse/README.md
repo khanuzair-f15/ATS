@@ -74,3 +74,9 @@ python scripts/ingest_greenhouse_once.py @boardArgs
 ```
 
 Review the preview and obtain separate write authorization. To persist one attempt, run `python scripts/ingest_greenhouse_once.py @boardArgs --commit`. Verify exit code zero, the reported fetch-run UUID and disabled/candidate state. No deployment or scheduler invokes this command.
+
+## S3C strategy capability
+
+The reviewed strategy catalog exposes only the official Greenhouse API. The adapter uses the existing connector, minimum listing count, source attribution checks and posting validation. The strategy manager owns retries for this path. A successful result returns the complete original listing in memory. A blocked, incomplete or exhausted result supplies no inventory. The Boulevard one-time runner continues to call S3B ingestion directly.
+
+See the [connector strategy documentation](../../../src/jobindex/connectors/README.md#selecting-an-extraction-method) for source approvals, failure classification, recovery and monitoring.
