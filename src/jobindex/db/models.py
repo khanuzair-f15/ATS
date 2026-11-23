@@ -97,9 +97,16 @@ class Platform(Base):
     coverage_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    strategy_token: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    strategy_lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    strategy_next_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    strategy_cooldown_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     sources: Mapped[list[Source]] = relationship(back_populates="platform")
 
     __table_args__ = (
+        CheckConstraint("(strategy_token IS NULL) = (strategy_lease_until IS NULL)",
+                        name="strategy_lease_pair"),
         CheckConstraint(
             "coverage_state <> 'outstanding' OR coverage_reason IS NOT NULL",
             name="outstanding_requires_reason",
@@ -161,6 +168,9 @@ class Source(Base):
     )
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
+
+    strategy_checkpoint: Mapped[bytes | None] = mapped_column(LargeBinary)
+    strategy_status: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
     platform: Mapped[Platform] = relationship(back_populates="sources")
 

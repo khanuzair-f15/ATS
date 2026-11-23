@@ -103,6 +103,10 @@ async def _fetch_source_rows(
             s.next_due_at,
             s.refresh_tier,
             s.rate_limit_rps,
+            s.strategy_status,
+            p.strategy_cooldown_until,
+            (SELECT q.state FROM serverless_task_queue q WHERE q.source_id=s.id
+             ORDER BY q.created_at DESC, q.id DESC LIMIT 1) AS latest_task_state,
             p.display_name AS platform_display_name,
             p.family,
             p."class" AS platform_class,
@@ -112,7 +116,10 @@ async def _fetch_source_rows(
                     FROM serverless_task_queue q
                     WHERE q.source_id = s.id
                       AND q.state = 'running'
-                      AND q.heartbeat_at >= now() - (:lease_ttl * interval '1 second')
+                      AND q.heartbeat_at >= clock_timestamp() - (
+                          CASE WHEN q.task_kind='strategy_refresh'
+                          THEN CAST(:strategy_ttl AS int) ELSE CAST(:lease_ttl AS int) END
+                          * interval '1 second')
                 )
             ) AS actively_scraping,
             (
@@ -141,7 +148,11 @@ async def _fetch_source_rows(
         ORDER BY s.platform_key, s.tenant_key
         """
     )
-    result = await session.execute(sql, {"lease_ttl": LEASE_TTL_SECONDS})
+    from jobindex.cloud.strategy_worker import LEASE_SECONDS
+
+    result = await session.execute(
+        sql, {"lease_ttl": LEASE_TTL_SECONDS, "strategy_ttl": LEASE_SECONDS}
+    )
     return [dict(row) for row in result.mappings()]
 
 
@@ -171,6 +182,9 @@ def _source_summary(row: dict[str, Any]) -> dict[str, Any]:
         "health": row["health"],
         "actively_scraping": bool(row["actively_scraping"]),
         "claimed": bool(row["claimed"]),
+        "strategy": row.get("strategy_status"),
+        "task_state": row.get("latest_task_state"),
+        "platform_cooldown_until": _iso_z(row.get("strategy_cooldown_until")),
         "consecutive_failures": int(row["consecutive_failures"] or 0),
         "latest_outcome": row["latest_outcome"],
         "latest_error_class": row["latest_error_class"],
@@ -265,6 +279,7 @@ async def monitoring_platforms(
                 "platform_display_name": row["platform_display_name"],
                 "family": row["family"],
                 "platform_class": row["platform_class"],
+                "cooldown_until": _iso_z(row.get("strategy_cooldown_until")),
                 "sources": 0,
                 "healthy": 0,
                 "degraded": 0,
@@ -320,6 +335,13 @@ async def run_extract(
     except (TypeError, ValueError):
         batch_size = DEFAULT_BATCH_SIZE
     batch_size = max(1, min(batch_size, 100))
+
+    if body.get("mode") == "strategy":
+        from jobindex.cloud.strategy_worker import enabled, run_strategy_dispatch
+
+        if not enabled():
+            raise HTTPException(status_code=403, detail="real extraction is disabled")
+        return await run_strategy_dispatch(session, worker_id)
 
     result = await run_dispatch(session, worker_id=worker_id, batch_size=batch_size)
     return result

@@ -197,6 +197,7 @@ jobs:
           set -euo pipefail
           test "$(psql -XAtc "SELECT current_setting('server_version_num')::int / 10000")" = 16
           snapshot() {
+            # Full-row snapshots include the 0007 checkpoint, lease and cooldown columns.
             # Seven original Phase 4 tables plus the two Phase 5A tables:
             # serverless_task_queue and serverless_execution_log (migration 0004).
             for table in platform source job job_cluster job_occurrence fetch_run change_event serverless_task_queue serverless_execution_log; do
@@ -211,7 +212,7 @@ jobs:
           import sys
           import xml.etree.ElementTree as ET
           cases = ET.parse(sys.argv[1]).findall(".//testcase")
-          assert len(cases) == 105, f"Expected 105 DB cases, got {len(cases)}"
+          assert len(cases) == 118, f"Expected 118 DB cases, got {len(cases)}"
           assert all(c.find("skipped") is None for c in cases), "Database tests skipped"
           PY
             snapshot > "$RUNNER_TEMP/db-after"

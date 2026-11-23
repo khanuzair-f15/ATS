@@ -91,6 +91,10 @@ coverage generator cannot be DB-backed (review finding M13).
 | Column | Type | Notes |
 |---|---|---|
 | `key` | `text pk` | `greenhouse`, `workday`, `niceboard` |
+| `strategy_token` | `uuid` | Active real worker's claim token |
+| `strategy_lease_until` | `timestamptz` | Platform admission lease expiry |
+| `strategy_next_at` | `timestamptz` | Earliest next platform request |
+| `strategy_cooldown_until` | `timestamptz` | Shared upstream retry deadline |
 | `display_name` | `text not null` | brief-exact name, e.g. `Lever.co` |
 | `family` | `text not null` | `ats` / `board` |
 | `class` | `platform_class not null` | C1–C4; **no EX** (ADR 0005 §A) |
@@ -130,6 +134,8 @@ agree row-for-row, so the two cannot drift.
 | `refresh_tier` | `refresh_tier not null default 'warm'` | |
 | `health` | `source_health not null default 'healthy'` | |
 | `consecutive_failures` | `int not null default 0` | |
+| `strategy_checkpoint` | `bytea` | Versioned source decision state |
+| `strategy_status` | `jsonb` | Last fenced strategy report, excluding postings |
 | `expected_min_jobs` | `int not null default 1` | 0-job runs are anomalous, not "healthy" |
 | `last_success_at` | `timestamptz` | |
 | `last_attempt_at` | `timestamptz` | |

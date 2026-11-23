@@ -127,7 +127,7 @@ def _event(
     )
 
 
-async def _persist(
+async def persist_greenhouse_posts(
     session: AsyncSession,
     source: Source,
     run: FetchRun,
@@ -347,7 +347,7 @@ async def ingest_greenhouse(
         session.add(run)
         posts = await assess_greenhouse_listing(connector, source, run)
         if run.listing_complete:
-            await _persist(session, source, run, posts, datetime.now(UTC))
+            await persist_greenhouse_posts(session, source, run, posts, datetime.now(UTC))
         run.finished_at = datetime.now(UTC)
         run.duration_ms = int((run.finished_at - started).total_seconds() * 1000)
         source.last_attempt_at = started

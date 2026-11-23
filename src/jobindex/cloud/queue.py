@@ -36,8 +36,32 @@ __all__ = [
 # SQL statements
 # ---------------------------------------------------------------------------
 
-CLAIM_BATCH_SQL = text(
-    """
+STRATEGY_KIND = "strategy_refresh"
+
+
+def _claim_sql(*, strategy: bool = False) -> str:
+    joins = ""
+    condition = "AND q2.task_kind <> 'strategy_refresh'"
+    locks = "FOR UPDATE OF q2 SKIP LOCKED"
+    if strategy:
+        joins = "JOIN source s2 ON s2.id=q2.source_id JOIN platform p ON p.key=s2.platform_key"
+        condition = """AND q2.task_kind = 'strategy_refresh'
+              AND s2.platform_key = 'greenhouse' AND s2.connector = 'greenhouse'
+              AND s2.tenant_status = 'validated' AND s2.health NOT IN ('disabled','open')
+              AND s2.entry_url = 'https://job-boards.greenhouse.io/' || s2.tenant_key
+              AND s2.config->'strategy_methods' = '["official_api"]'::jsonb
+              AND s2.max_concurrency >= 1 AND s2.rate_limit_rps > 0 AND s2.expected_min_jobs >= 0
+              AND s2.claimed_task_token IS NULL
+              AND coalesce(s2.strategy_status->>'health','') <> 'blocked'
+              AND coalesce((s2.strategy_status->>'request_after')::double precision, 0)
+                  <= extract(epoch FROM clock_timestamp())
+              AND coalesce(s2.backoff_until, '-infinity') <= clock_timestamp()
+              AND coalesce(p.strategy_next_at, '-infinity') <= clock_timestamp()
+              AND coalesce(p.strategy_cooldown_until, '-infinity') <= clock_timestamp()
+              AND coalesce(p.strategy_lease_until, '-infinity') <= clock_timestamp()"""
+        locks = "FOR NO KEY UPDATE OF q2, s2, p SKIP LOCKED"
+    # Only the fixed clauses above differ; all runtime values remain bind parameters.
+    return f"""
     WITH claimed AS (
         UPDATE serverless_task_queue q
         SET state = 'running',
@@ -48,11 +72,12 @@ CLAIM_BATCH_SQL = text(
             attempts = q.attempts + 1
         WHERE q.id IN (
             SELECT q2.id
-            FROM serverless_task_queue q2
+            FROM serverless_task_queue q2 {joins}
             WHERE q2.state = 'pending'
               AND q2.next_claim_at <= now()
-            ORDER BY q2.next_claim_at ASC
-            FOR UPDATE OF q2 SKIP LOCKED
+            {condition}
+            ORDER BY q2.next_claim_at ASC, q2.id
+            {locks}
             LIMIT :batch_size
         )
         RETURNING q.id, q.source_id, q.run_id, q.claim_token, q.task_kind, q.payload,
@@ -64,8 +89,10 @@ CLAIM_BATCH_SQL = text(
     WHERE s.id = c.source_id
     RETURNING c.id, c.source_id, c.run_id, c.claim_token, c.task_kind, c.payload,
               c.attempts, c.max_attempts
-    """
-)
+    """  # noqa: S608
+
+CLAIM_BATCH_SQL = text(_claim_sql())
+STRATEGY_CLAIM_SQL = text(_claim_sql(strategy=True))
 
 INSERT_FETCH_RUN_STARTED_SQL = text(
     """
@@ -200,8 +227,10 @@ RECLAIM_STALE_TASKS_SQL = text(
             claimed_by = NULL,
             claimed_at = NULL,
             heartbeat_at = NULL
-        WHERE state = 'running'
+        WHERE id IN (SELECT id FROM serverless_task_queue
+          WHERE state = 'running' AND ((task_kind = 'strategy_refresh') = :strategy)
           AND heartbeat_at < now() - (:lease_ttl_seconds * interval '1 second')
+          ORDER BY heartbeat_at FOR UPDATE SKIP LOCKED LIMIT :limit)
         RETURNING id, source_id, run_id, claim_token, state
     ), cleared_sources AS (
         UPDATE source s
@@ -210,7 +239,7 @@ RECLAIM_STALE_TASKS_SQL = text(
         WHERE s.id = r.source_id
           AND s.claimed_task_token = r.claim_token
     )
-    SELECT id, source_id, run_id, state FROM reclaimed
+    SELECT id, source_id, run_id, state, claim_token FROM reclaimed
     """
 )
 
@@ -262,6 +291,7 @@ async def claim_batch(
     session: AsyncSession,
     worker_id: str,
     batch_size: int,
+    *, strategy: bool = False,
 ) -> list[dict[str, Any]]:
     """Claim up to ``batch_size`` pending tasks atomically (SKIP LOCKED).
 
@@ -270,7 +300,8 @@ async def claim_batch(
     workers process the same source concurrently.
     """
     result = await session.execute(
-        CLAIM_BATCH_SQL, {"worker_id": worker_id, "batch_size": batch_size}
+        STRATEGY_CLAIM_SQL if strategy else CLAIM_BATCH_SQL,
+        {"worker_id": worker_id, "batch_size": 1 if strategy else batch_size}
     )
     return [dict(row) for row in result.mappings()]
 
@@ -438,22 +469,25 @@ async def refresh_heartbeat(
 
 
 async def reclaim_stale_tasks(
-    session: AsyncSession, lease_ttl_seconds: int
+    session: AsyncSession, lease_ttl_seconds: int, *, strategy: bool = False
 ) -> list[dict[str, Any]]:
     """Mark running tasks whose lease expired as abandoned (worker crash recovery)."""
     result = await session.execute(
-        RECLAIM_STALE_TASKS_SQL, {"lease_ttl_seconds": lease_ttl_seconds}
+        RECLAIM_STALE_TASKS_SQL,
+        {"lease_ttl_seconds": lease_ttl_seconds, "strategy": strategy,
+         "limit": 1 if strategy else None},
     )
     return [dict(row) for row in result.mappings()]
 
 
 async def abandon_fetch_run(
     session: AsyncSession, task_id: int, worker_id: str
-) -> None:
+) -> str | None:
     """Finalize an in-progress fetch_run as abandoned (worker crash recovery)."""
-    await session.execute(
+    result = await session.scalar(
         ABANDON_FETCH_RUN_SQL, {"task_id": task_id, "worker_id": worker_id}
     )
+    return str(result) if result is not None else None
 
 
 async def log_event(

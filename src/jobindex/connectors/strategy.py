@@ -275,6 +275,9 @@ class ExtractionStrategyManager:
         self._cooldown = saved.platform_cooldowns
         self._locks: dict[str, asyncio.Lock] = {}
 
+    def platform_cooldown_until(self, platform: str) -> float | None:
+        return self._cooldown.get(platform)
+
     def checkpoint(self) -> bytes:
         """Export idle decision state for trusted, fenced persistence by the caller."""
         if any(lock.locked() for lock in self._locks.values()):

@@ -59,3 +59,8 @@ uvicorn jobindex.api.app:app --reload --port 8000
 - DB probe is injectable for testing
 
 **Current Implementation Status**: S1 complete — only `/healthz` and `/readyz` implemented. Search API deferred to S4.
+## Protected worker and monitoring
+
+POST `/api/extract` uses the existing cron-secret bearer authentication. The default request runs the synthetic worker. Sending `{"mode":"strategy"}` requests at most one separately authorized strategy task. The server requires `JOBINDEX_REAL_EXTRACTION=1`. The request body cannot grant this permission or select a URL, method or source to fetch.
+
+The protected source monitoring responses include `strategy` (latest decision and its fetch-run UUID), `task_state` and `platform_cooldown_until`. Platform responses expose a shared cooldown and counts of source states. A single blocked company does not change a platform-wide availability flag. The storage and activation procedure is documented in the [cloud worker README](../cloud/README.md).
