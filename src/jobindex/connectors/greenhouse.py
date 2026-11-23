@@ -94,6 +94,15 @@ def _application_url(value: object) -> tuple[str, ...]:
     return (url,)
 
 
+class InvalidListing(ConnectorParseError):
+    """Whole listing was rejected; preserve observed counts for the attempt audit."""
+
+    def __init__(self, message: str, discovered: int, rejected: int):
+        super().__init__(message)
+        self.discovered = discovered
+        self.rejected = rejected
+
+
 class GreenhouseConnector:
     platform_key = PLATFORM
     transport = TransportClass.API_JSON
@@ -167,15 +176,26 @@ class GreenhouseConnector:
         ):
             raise ConnectorParseError("Missing Greenhouse listing or total")
         posts: dict[str, GreenhousePosting] = {}
+        discovered = {
+            job["id"]
+            for job in jobs
+            if isinstance(job, dict) and type(job.get("id")) is int and job["id"] > 0
+        }
+        rejected = 0
         for job in jobs:
-            if not isinstance(job, dict):
-                raise ConnectorParseError("Invalid Greenhouse post")
-            posting = self._posting(job, board)
-            previous = posts.setdefault(posting.external_id, posting)
-            if previous.raw != posting.raw:
-                raise ConnectorParseError("Conflicting duplicate Greenhouse post")
-        if len(posts) != meta["total"]:
-            raise ConnectorParseError("Incomplete Greenhouse listing")
+            try:
+                if not isinstance(job, dict):
+                    raise ConnectorParseError("Invalid Greenhouse post")
+                posting = self._posting(job, board)
+                previous = posts.setdefault(posting.external_id, posting)
+                if previous.raw != posting.raw:
+                    rejected += 1
+            except (ValueError, etree.ParserError):
+                rejected += 1
+        if rejected or len(posts) != meta["total"]:
+            raise InvalidListing(
+                "Invalid or incomplete Greenhouse listing", len(discovered), rejected
+            )
         return ListingPage(tuple(posts.values()), is_last=True)
 
     async def fetch_detail(self, tenant: Tenant, posting: RawPosting) -> GreenhousePosting:

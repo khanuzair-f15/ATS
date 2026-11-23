@@ -323,6 +323,7 @@ CREATE TRIGGER job_first_seen_guard BEFORE UPDATE ON job
 | `location_as_posted` | `text` | **verbatim** |
 | `salary_raw_as_posted` | `text` | verbatim |
 | `raw_payload_ref` | `text` | fixture path or object-store key |
+| `raw_payload` | `jsonb` | Latest accepted upstream posting and optional listing snapshot |
 | `first_seen_at` | `timestamptz not null default now()` | |
 | `last_seen_at` | `timestamptz not null` | last time a listing contained it |
 | `last_verified_at` | `timestamptz` | last successful detail fetch |
@@ -374,6 +375,8 @@ the one case invariant 3 exists to cover.
 | `error_detail` | `text` | truncated |
 | `jobs_found` | `int not null default 0` | |
 | `jobs_new` | `int not null default 0` | |
+| `jobs_unchanged` | `int not null default 0` | Previously known posts with no material change |
+| `jobs_rejected` | `int not null default 0` | Invalid normalized posting identities in the received page |
 | `jobs_updated` | `int not null default 0` | |
 | `jobs_stale` | `int not null default 0` | |
 | `jobs_closed` | `int not null default 0` | |

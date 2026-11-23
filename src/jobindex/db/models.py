@@ -357,6 +357,7 @@ class JobOccurrence(Base):
     location_as_posted: Mapped[str | None] = mapped_column(Text)
     salary_raw_as_posted: Mapped[str | None] = mapped_column(Text)
     raw_payload_ref: Mapped[str | None] = mapped_column(Text)
+    raw_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -407,6 +408,8 @@ class FetchRun(Base):
     error_detail: Mapped[str | None] = mapped_column(Text)
     jobs_found: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     jobs_new: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    jobs_unchanged: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    jobs_rejected: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     jobs_updated: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     jobs_stale: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     jobs_closed: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
