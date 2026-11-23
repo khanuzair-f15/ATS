@@ -1,0 +1,16 @@
+{
+  "jobs": [
+    {
+      "id": 10,
+      "title": "Designer",
+      "internal_job_id": null,
+      "location": null,
+      "content": null,
+      "offices": null,
+      "departments": null
+    }
+  ],
+  "meta": {
+    "total": 1
+  }
+}

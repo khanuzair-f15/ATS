@@ -224,6 +224,10 @@ class RateLimiter:
 # -----------------------------------------------------------------------------
 
 
+class ConnectorParseError(ValueError):
+    """A connector received a payload that violates its expected schema."""
+
+
 def classify_error(exc: BaseException | None, response: httpx.Response | None = None) -> ErrorClass:
     """Classify an error or HTTP response into an ErrorClass.
 
@@ -278,6 +282,8 @@ def classify_error(exc: BaseException | None, response: httpx.Response | None = 
         return ErrorClass.PERMANENT
 
     # JSON/parsing errors
+    if isinstance(exc, ConnectorParseError):
+        return ErrorClass.PARSE
     if isinstance(exc, (ValueError, TypeError)) and "json" in str(exc).lower():
         return ErrorClass.PARSE
     # json.JSONDecodeError is a subclass of ValueError, but check explicitly
@@ -701,6 +707,7 @@ class ConnectorContext:
         *,
         operation: str = "request",
         attempt: int = 1,
+        public_read: bool = False,
         **kwargs: Any,
     ) -> httpx.Response:
         """Execute an HTTP request with rate limiting, retries, and logging."""
@@ -721,7 +728,23 @@ class ConnectorContext:
                 client = self._client
                 assert client is not None, "Client not initialized"
                 try:
-                    response = await client.request(method, url, **kwargs)
+                    if public_read:
+                        if method != "GET" or kwargs:
+                            raise ValueError("Public reads accept a GET URL only")
+                        # Do not forward source credentials, cookies or custom headers.
+                        request = httpx.Request("GET", url, headers={
+                            "User-Agent": client.headers["User-Agent"], "Accept": "application/json"
+                        })
+                        response = await client.send(request, auth=None, follow_redirects=False)
+                        delay = parse_retry_after(response.headers.get("Retry-After", ""))
+                        if response.is_error and delay is not None and (
+                            (response.status_code != 429 and delay > 0)
+                            or delay > min(self.config.retry_max_wait, MAX_RETRY_AFTER)
+                        ):
+                            return response  # Caller handles deferral beyond the retry budget.
+                        response.raise_for_status()
+                    else:
+                        response = await client.request(method, url, **kwargs)
                     duration_ms = int((time.monotonic() - start_time) * 1000)
 
                     self._logger.info(

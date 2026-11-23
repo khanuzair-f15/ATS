@@ -280,3 +280,4 @@ headers = inject_secret_headers({}, secret)  # Adds Authorization: Bearer <secre
 - Browser context pooling for Playwright
 - Connector registry and auto-registration
 - `jobindex.cli coverage` command
+See [Greenhouse public job boards](../../../docs/connectors/greenhouse/README.md) for source onboarding, mapping and the opt-in smoke test.
