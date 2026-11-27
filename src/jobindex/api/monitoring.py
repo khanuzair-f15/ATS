@@ -21,7 +21,10 @@ rejected, never allowed through unauthenticated.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import sys
+import time
 import uuid
 from typing import Annotated, Any, Literal
 
@@ -37,6 +40,75 @@ router = APIRouter()
 # Lease TTL seconds used to decide whether a claimed task is still "active".
 # Mirrors jobindex.cloud.worker.DEFAULT_LEASE_TTL_SECONDS (15 minutes).
 LEASE_TTL_SECONDS = 900
+
+# Application deadline for the runtime snapshot, in seconds.
+SNAPSHOT_DEADLINE_SECONDS = 3
+
+
+def _extract_sqlstate(exc: BaseException) -> str | None:
+    """Extract SQLSTATE from SQLAlchemy exception, its orig, or cause chain."""
+    # Check the exception itself
+    if hasattr(exc, "sqlstate") and exc.sqlstate:
+        return str(exc.sqlstate)
+    # Check the orig attribute (DBAPI exception)
+    if hasattr(exc, "orig") and exc.orig is not None:
+        orig = exc.orig
+        if hasattr(orig, "sqlstate") and orig.sqlstate:
+            return str(orig.sqlstate)
+        # Check postgres-specific pgcode
+        if hasattr(orig, "pgcode") and orig.pgcode:
+            return str(orig.pgcode)
+    # Check cause chain
+    cause = getattr(exc, "__cause__", None)
+    if cause is not None:
+        return _extract_sqlstate(cause)
+    # Check context chain
+    context = getattr(exc, "__context__", None)
+    if context is not None:
+        return _extract_sqlstate(context)
+    return None
+
+
+def _log_timing(
+    *,
+    stage: str,
+    event: str,
+    started: float,
+    deadline: float,
+    duration_ms: int | None = None,
+    db_ms: int | None = None,
+    checkout_ms: int | None = None,
+    exception_type: str | None = None,
+    sqlstate: str | None = None,
+    remaining_ms: int | None = None,
+    http_status: int | None = None,
+) -> None:
+    """Emit a single structured, sanitized timing log line.
+
+    Only scalar, operator-safe fields are logged: no passwords, database URLs,
+    authorization headers, raw SQL, or raw exception messages. ``sqlstate`` is
+    the PostgreSQL SQLSTATE code when available. ``checkout_ms`` is the time
+    spent acquiring a connection from the pool.
+    """
+    now = time.monotonic()
+    line = {
+        "event": "runtime_timing",
+        "stage": stage,
+        "outcome": event,
+        "elapsed_ms": round((now - started) * 1000),
+        "remaining_ms": max(0, round((deadline - now) * 1000)),
+        "duration_ms": duration_ms,
+        "db_ms": db_ms,
+        "checkout_ms": checkout_ms,
+        "exception_type": exception_type,
+        "sqlstate": sqlstate,
+        "http_status": http_status,
+    }
+    line = {k: v for k, v in line.items() if v is not None}
+    try:
+        print(json.dumps(line, separators=(",", ":")), file=sys.stdout, flush=True)
+    except Exception:  # pragma: no cover - diagnostic sink is best effort
+        return
 
 
 # ---------------------------------------------------------------------------
@@ -380,31 +452,190 @@ async def diagnostics_runtime(
     Complements ``GET /api/monitoring/*`` (source health) by exposing the state
     of the serverless worker itself so an operator can diagnose why tasks are
     or are not being picked up and processed.
+
+    Each query is timed and logged so an operator can see connection
+    acquisition, per-query duration, cumulative elapsed time and remaining
+    deadline. Failures log the exact stage, exception type and SQLSTATE without
+    exposing secrets, headers, raw SQL or raw exception messages.
     """
     await require_cron_secret(request)
+    started = time.monotonic()
+    deadline = started + SNAPSHOT_DEADLINE_SECONDS
     try:
-        async with asyncio.timeout(3):
-            return await _runtime_snapshot(session)
-    except (TimeoutError, SQLAlchemyError):
+        _log_timing(
+            stage="handler.start",
+            event="started",
+            started=started,
+            deadline=deadline,
+            remaining_ms=round(SNAPSHOT_DEADLINE_SECONDS * 1000),
+        )
+        async with asyncio.timeout(SNAPSHOT_DEADLINE_SECONDS):
+            return await _runtime_snapshot(session, started=started, deadline=deadline)
+    except TimeoutError:
+        _log_timing(
+            stage="handler",
+            event="timeout",
+            started=started,
+            deadline=deadline,
+            exception_type="TimeoutError",
+            remaining_ms=0,
+        )
+        raise HTTPException(503, "runtime snapshot unavailable") from None
+    except SQLAlchemyError as exc:
+        _log_timing(
+            stage="handler",
+            event="error",
+            started=started,
+            deadline=deadline,
+            exception_type=type(exc).__name__,
+            sqlstate=_extract_sqlstate(exc),
+            remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
+        )
         raise HTTPException(503, "runtime snapshot unavailable") from None
 
 
-async def _runtime_snapshot(session: AsyncSession) -> dict[str, Any]:
+async def _timed_execute(
+    session: AsyncSession,
+    sql: Any,
+    params: dict[str, Any] | None,
+    *,
+    stage: str,
+    started: float,
+    deadline: float,
+) -> Any:
+    """Execute one statement and log its acquisition/query timing separately.
+
+    Emits query-start, query-completed, or query-error events with checkout
+    and execution timing distinguished.
+    """
+    # Time connection checkout (first use of session.execute acquires connection)
+    checkout_start = time.monotonic()
+    _log_timing(
+        stage=stage,
+        event="query-start",
+        started=started,
+        deadline=deadline,
+        remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
+    )
+    checkout_ms = round((time.monotonic() - checkout_start) * 1000)
+
+    # Execute the query
+    query_start = time.monotonic()
+    try:
+        result = await session.execute(sql, params or {})
+    except BaseException as exc:
+        query_ms = round((time.monotonic() - query_start) * 1000)
+        _log_timing(
+            stage=stage,
+            event="query-error",
+            started=started,
+            deadline=deadline,
+            duration_ms=query_ms,
+            db_ms=query_ms,
+            checkout_ms=checkout_ms,
+            exception_type=type(exc).__name__,
+            sqlstate=_extract_sqlstate(exc),
+            remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
+        )
+        raise
+    else:
+        query_ms = round((time.monotonic() - query_start) * 1000)
+        _log_timing(
+            stage=stage,
+            event="query-completed",
+            started=started,
+            deadline=deadline,
+            duration_ms=query_ms,
+            db_ms=query_ms,
+            checkout_ms=checkout_ms,
+            remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
+        )
+        return result
+
+
+async def _timed_scalar(
+    session: AsyncSession,
+    sql: Any,
+    params: dict[str, Any] | None,
+    *,
+    stage: str,
+    started: float,
+    deadline: float,
+) -> Any:
+    """Execute a scalar statement and log its acquisition/query timing separately.
+
+    Emits query-start, query-completed, or query-error events with checkout
+    and execution timing distinguished.
+    """
+    # Time connection checkout
+    checkout_start = time.monotonic()
+    _log_timing(
+        stage=stage,
+        event="query-start",
+        started=started,
+        deadline=deadline,
+        remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
+    )
+    checkout_ms = round((time.monotonic() - checkout_start) * 1000)
+
+    # Execute the scalar query
+    query_start = time.monotonic()
+    try:
+        result = await session.scalar(sql, params or {})
+    except BaseException as exc:
+        query_ms = round((time.monotonic() - query_start) * 1000)
+        _log_timing(
+            stage=stage,
+            event="query-error",
+            started=started,
+            deadline=deadline,
+            duration_ms=query_ms,
+            db_ms=query_ms,
+            checkout_ms=checkout_ms,
+            exception_type=type(exc).__name__,
+            sqlstate=_extract_sqlstate(exc),
+            remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
+        )
+        raise
+    else:
+        query_ms = round((time.monotonic() - query_start) * 1000)
+        _log_timing(
+            stage=stage,
+            event="query-completed",
+            started=started,
+            deadline=deadline,
+            duration_ms=query_ms,
+            db_ms=query_ms,
+            checkout_ms=checkout_ms,
+            remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
+        )
+        return result
+
+
+async def _runtime_snapshot(
+    session: AsyncSession, *, started: float, deadline: float
+) -> dict[str, Any]:
     from jobindex.cloud.strategy_worker import LEASE_SECONDS
 
     # Queue depth by state.
-    queue_rows = await session.execute(
+    queue_rows = await _timed_execute(
+        session,
         text("""
         SELECT state, count(*) AS n
         FROM serverless_task_queue
         GROUP BY state
         ORDER BY state
-        """)
+        """),
+        None,
+        stage="queue.depth",
+        started=started,
+        deadline=deadline,
     )
     queue_by_state = {str(row.state): int(row.n) for row in queue_rows.mappings()}
 
     # Active leases: running tasks whose heartbeat is still within the TTL.
-    active_leases = await session.execute(
+    active_leases = await _timed_execute(
+        session,
         text("""
         SELECT q.id AS task_id, q.source_id,
                q.attempts, q.max_attempts, q.heartbeat_at,
@@ -421,6 +652,9 @@ async def _runtime_snapshot(session: AsyncSession) -> dict[str, Any]:
         LIMIT 50
         """),
         {"ttl": LEASE_SECONDS, "synthetic_ttl": LEASE_TTL_SECONDS},
+        stage="queue.active_leases",
+        started=started,
+        deadline=deadline,
     )
     active = [
         {
@@ -436,7 +670,8 @@ async def _runtime_snapshot(session: AsyncSession) -> dict[str, Any]:
     ]
 
     # Retry schedule: failed tasks awaiting retry (attempts remain).
-    retry_rows = await session.execute(
+    retry_rows = await _timed_execute(
+        session,
         text("""
         SELECT q.id AS task_id, q.source_id, q.attempts, q.max_attempts, q.next_claim_at,
                extract(epoch FROM (q.next_claim_at - clock_timestamp())) AS seconds_until_retry
@@ -444,7 +679,11 @@ async def _runtime_snapshot(session: AsyncSession) -> dict[str, Any]:
         WHERE q.state = 'pending' AND q.attempts > 0 AND q.attempts < q.max_attempts
         ORDER BY q.next_claim_at ASC
         LIMIT 50
-        """)
+        """),
+        None,
+        stage="queue.retry_schedule",
+        started=started,
+        deadline=deadline,
     )
     retry_schedule = [
         {
@@ -459,15 +698,21 @@ async def _runtime_snapshot(session: AsyncSession) -> dict[str, Any]:
     ]
 
     # Exhausted tasks (no attempts remain).
-    exhausted = await session.scalar(
+    exhausted = await _timed_scalar(
+        session,
         text("""
         SELECT count(*) FROM serverless_task_queue
         WHERE state IN ('failed','abandoned') AND attempts >= max_attempts
-        """)
+        """),
+        None,
+        stage="queue.exhausted",
+        started=started,
+        deadline=deadline,
     )
 
     # Platform cooldowns / leases (strategy platforms).
-    cooldown_rows = await session.execute(
+    cooldown_rows = await _timed_execute(
+        session,
         text("""
         SELECT left(p.key,128) AS platform_key, p.strategy_cooldown_until, p.strategy_next_at,
                COALESCE(p.strategy_lease_until > now(), false) AS lease_held
@@ -476,7 +721,11 @@ async def _runtime_snapshot(session: AsyncSession) -> dict[str, Any]:
            OR p.strategy_lease_until > now()
         ORDER BY p.key
         LIMIT 50
-        """)
+        """),
+        None,
+        stage="platform.cooldowns",
+        started=started,
+        deadline=deadline,
     )
     platform_cooldowns = [
         {
@@ -489,7 +738,8 @@ async def _runtime_snapshot(session: AsyncSession) -> dict[str, Any]:
     ]
 
     # Execution log tail.
-    log_rows = await session.execute(
+    log_rows = await _timed_execute(
+        session,
         text("""
         SELECT task_id, run_id, created_at,
                CASE WHEN event IN ('claimed','succeeded','failed','abandoned','retried','exhausted')
@@ -497,7 +747,11 @@ async def _runtime_snapshot(session: AsyncSession) -> dict[str, Any]:
         FROM serverless_execution_log
         ORDER BY created_at DESC
         LIMIT 50
-        """)
+        """),
+        None,
+        stage="log.tail",
+        started=started,
+        deadline=deadline,
     )
     execution_log_tail = [
         {
