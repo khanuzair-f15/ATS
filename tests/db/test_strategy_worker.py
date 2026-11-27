@@ -399,7 +399,11 @@ async def test_strategy_endpoint_failure_boundary(db_session, monkeypatch, fault
     assert result["fetch_run_id"] == str(run.id) and run.attempt == 1
     assert run.finished_at and run.outcome == ("success" if ok else "failure")
     assert "sensitive-fixture-detail" not in response.text + str(run.error_detail)
-    assert (await db_session.get(Source, sid)).claimed_task_token is None
+    source_claim = await db_session.execute(
+        text("SELECT claimed_task_token FROM source WHERE id = :sid"),
+        {"sid": sid},
+    )
+    assert source_claim.scalar_one() is None
     assert (
         await db_session.scalar(text("SELECT strategy_token FROM platform WHERE key='greenhouse'"))
         is None
