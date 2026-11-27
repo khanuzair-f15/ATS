@@ -36,3 +36,73 @@ async def test_default_calls_synthetic_even_when_flag_enabled(monkeypatch, mode)
     monkeypatch.setattr(strategy_worker, "run_strategy_dispatch", real)
     assert await run_extract(req, MagicMock()) == (mode or "synthetic")
     assert (synth.await_count, real.await_count) == ((0, 1) if mode else (1, 0))
+
+
+@pytest.mark.parametrize("recorder_available", [True, False])
+async def test_endpoint_post_admission_fault(monkeypatch, recorder_available):
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    import httpx
+
+    from jobindex.api.app import create_app
+    from jobindex.db.session import get_session
+
+    app = create_app()
+    db = MagicMock()
+    db.execute = AsyncMock()
+    db.scalar = AsyncMock(return_value=datetime.now(UTC))
+
+    async def fake_db():
+        yield db
+
+    app.dependency_overrides[get_session] = fake_db
+    monkeypatch.setenv("JOBINDEX_CRON_SECRET", "fixture")
+    monkeypatch.setenv("JOBINDEX_REAL_EXTRACTION", "1")
+    task = dict(id=11, run_id=uuid4(), source_id=uuid4(), claim_token=uuid4(), attempts=1)
+    fid = str(uuid4())
+    monkeypatch.setattr(strategy_worker, "_reserve", AsyncMock(return_value=(task, fid)))
+    monkeypatch.setattr(strategy_worker, "_recover", AsyncMock(return_value=0))
+    monkeypatch.setattr(strategy_worker, "_finish", AsyncMock(side_effect=RuntimeError("private")))
+    finalize = AsyncMock(side_effect=None if recorder_available else RuntimeError("private"))
+    monkeypatch.setattr(strategy_worker.queue, "finalize_fetch_run", finalize)
+    monkeypatch.setattr(strategy_worker.queue, "retry_task", AsyncMock(return_value=False))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
+        base_url="http://fixture",
+    ) as client:
+        response = await client.post(
+            "/api/extract", json={"mode": "strategy"}, headers={"Authorization": "Bearer fixture"}
+        )
+    assert response.status_code == (200 if recorder_available else 503)
+    assert "private" not in response.text
+    if recorder_available:
+        assert response.json()["failed"] == 1
+    assert finalize.await_args.args == (db, fid, str(task["claim_token"]))
+    assert db.begin.call_count == 3
+
+
+@pytest.mark.parametrize("auth", [False, True])
+async def test_maintenance_endpoint_independent_of_dispatch(monkeypatch, auth):
+    from uuid import uuid4
+
+    import httpx
+
+    from jobindex.api.app import create_app
+
+    monkeypatch.setenv("JOBINDEX_CRON_SECRET", "fixture")
+    monkeypatch.setenv("JOBINDEX_REAL_EXTRACTION", "0")
+    recover = AsyncMock(return_value={"recovered": 0})
+    monkeypatch.setattr(strategy_worker, "recover_attempt", recover)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=create_app()), base_url="http://fixture"
+    ) as client:
+        response = await client.post(
+            "/api/maintenance/strategy/3/preview",
+            params={k: str(uuid4()) for k in ("source_id", "run_id", "fetch_run_id")},
+            headers={"Authorization": "Bearer fixture"} if auth else {},
+        )
+    assert response.status_code == (200 if auth else 401)
+    assert recover.await_count == int(auth)
+    if auth:
+        assert recover.await_args.kwargs == {"execute": False}

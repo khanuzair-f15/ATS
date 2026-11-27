@@ -77,8 +77,10 @@ async def _limits(session: AsyncSession) -> None:
     await session.execute(text("SET LOCAL idle_in_transaction_session_timeout = '8s'"))
 
 
-async def _recover(session: AsyncSession, worker: str) -> int:
-    expired = await queue.reclaim_stale_tasks(session, LEASE_SECONDS, strategy=True)
+async def _recover(session: AsyncSession, worker: str, only_task: int | None = None) -> int:
+    expired = await queue.reclaim_stale_tasks(
+        session, LEASE_SECONDS, strategy=True, only_task=only_task
+    )
     for task in expired:
         run_id = await queue.abandon_fetch_run(session, task["id"], worker)
         await queue.log_event(
@@ -360,25 +362,179 @@ async def _finish(
     }
 
 
+async def _record_failure(
+    session: AsyncSession,
+    task: dict[str, Any],
+    run_id: str,
+    worker_id: str,
+    started: float,
+    reason: str,
+) -> bool:
+    """Publish failure only if the original attempt still owns all three leases."""
+    async with asyncio.timeout(2):
+        async with session.begin():
+            await _limits(session)
+            await _fence(session, task, run_id, worker_id)
+            token = str(task["claim_token"])
+            await queue.finalize_fetch_run(
+                session,
+                run_id,
+                token,
+                outcome="failure",
+                worker_id=worker_id,
+                error_class="transient",
+                error_detail=reason,
+                duration_ms=int(1000 * (time.monotonic() - started)),
+            )
+            await session.execute(
+                text("""
+                UPDATE source SET strategy_status =
+                    COALESCE(strategy_status, '{}'::jsonb) ||
+                    jsonb_build_object('health','unavailable',
+                        'reason',CAST(:reason AS text),
+                        'fetch_run_id',CAST(:run AS text),'attempts','[]'::jsonb,
+                        'fallback',false,'method',NULL)
+                WHERE id=:source AND claimed_task_token=:token
+            """),
+                {
+                    "reason": reason,
+                    "run": run_id,
+                    "source": task["source_id"],
+                    "token": token,
+                },
+            )
+            await queue.update_source_after_run(
+                session,
+                str(task["source_id"]),
+                token,
+                success=False,
+                backoff_seconds=30,
+                tier_seconds=30,
+            )
+            await session.execute(
+                text("""
+                UPDATE platform SET strategy_token=NULL, strategy_lease_until=NULL
+                WHERE strategy_token=:token AND key=(
+                    SELECT platform_key FROM source WHERE id=:source)
+            """),
+                {"token": token, "source": task["source_id"]},
+            )
+            await queue.mark_task_failed(session, task["id"], token, reason)
+            await queue.log_event(
+                session,
+                task["id"],
+                str(task["run_id"]),
+                worker_id,
+                "failed",
+                {"reason": reason, "fetch_run_id": run_id},
+            )
+            retry = await queue.retry_task(
+                session, task["id"], backoff_seconds(task["attempts"], 30, 3600)
+            )
+            await queue.log_event(
+                session,
+                task["id"],
+                str(task["run_id"]),
+                worker_id,
+                "retried" if retry else "exhausted",
+                {"fetch_run_id": run_id},
+            )
+    return retry
+
+
 async def run_strategy_dispatch(session: AsyncSession, worker_id: str) -> dict[str, Any]:
     if not enabled():
         raise PermissionError("Real extraction is disabled")
-    async with asyncio.timeout(8):
+    deadline = asyncio.get_running_loop().time() + 8
+    async with asyncio.timeout_at(deadline):
         async with session.begin():
             await _limits(session)
             abandoned = await _recover(session, worker_id)
             reservation = await _reserve(session, worker_id)
-        results = []
-        if reservation:
-            async with session.begin():
-                results.append(await _finish(session, worker_id, *reservation))
-        successes = sum(r["success"] for r in results)
+    results = []
+    if reservation:
+        task, run_id = reservation
+        started = time.monotonic()
+        try:
+            async with asyncio.timeout_at(deadline):
+                async with session.begin():
+                    result = await _finish(session, worker_id, task, run_id)
+        except LostClaim:
+            raise
+        except Exception as exc:
+            # The extraction transaction (including job changes) has rolled back.
+            # Do not copy exception text, SQL parameters or HTTP headers into evidence.
+            reason = (
+                "worker_timeout"
+                if isinstance(exc, TimeoutError)
+                else "worker_database_error"
+                if isinstance(exc, SQLAlchemyError)
+                else "worker_unexpected_error"
+            )
+            retry = await _record_failure(session, task, run_id, worker_id, started, reason)
+            result = {
+                "task_id": task["id"],
+                "fetch_run_id": run_id,
+                "reason": reason,
+                "success": False,
+                "retried": retry,
+            }
+        results.append(result)
+    successes = sum(r["success"] for r in results)
+    return {
+        "claimed": len(results),
+        "processed": len(results),
+        "succeeded": successes,
+        "failed": len(results) - successes,
+        "retried": sum(r["retried"] for r in results),
+        "abandoned": abandoned,
+        "tasks": results,
+    }
+
+
+async def recover_attempt(
+    session: AsyncSession,
+    task_id: int,
+    source_id: UUID,
+    run_id: UUID,
+    fetch_run_id: UUID,
+    execute: bool,
+) -> dict[str, Any]:
+    """Preview or reclaim one exact, expired attempt. Never enter dispatch."""
+    sql = """
+        SELECT q.attempts, q.max_attempts FROM serverless_task_queue q
+        JOIN fetch_run f ON f.queue_id=q.id AND f.source_id=q.source_id AND f.attempt=q.attempts
+        WHERE q.id=:task AND q.source_id=:source AND q.run_id=:run AND f.id=:fetch
+        AND q.task_kind='strategy_refresh' AND q.state='running' AND q.claim_token IS NOT NULL
+        AND f.outcome IS NULL AND f.finished_at IS NULL
+        AND q.heartbeat_at < now() - (:ttl * interval '1 second')
+    """
+    async with session.begin():
+        await _limits(session)
+        if execute:
+            sql += " FOR UPDATE OF q SKIP LOCKED"
+        row = (
+            (
+                await session.execute(
+                    text(sql),
+                    {
+                        "task": task_id,
+                        "source": source_id,
+                        "run": run_id,
+                        "fetch": fetch_run_id,
+                        "ttl": LEASE_SECONDS,
+                    },
+                )
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if row is None:
+            return {"eligible": False, "recovered": 0}
+        count = await _recover(session, "strategy-maintenance", task_id) if execute else 0
         return {
-            "claimed": len(results),
-            "processed": len(results),
-            "succeeded": successes,
-            "failed": len(results) - successes,
-            "retried": sum(r["retried"] for r in results),
-            "abandoned": abandoned,
-            "tasks": results,
+            "eligible": True,
+            "recovered": count,
+            "attempt": row["attempts"],
+            "disposition": "pending" if row["attempts"] < row["max_attempts"] else "abandoned",
         }

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import os
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import text
@@ -341,7 +341,33 @@ async def run_extract(
 
         if not enabled():
             raise HTTPException(status_code=403, detail="real extraction is disabled")
-        return await run_strategy_dispatch(session, worker_id)
+        try:
+            return await run_strategy_dispatch(session, worker_id)
+        except Exception:
+            raise HTTPException(
+                503, "strategy outcome unavailable; inspect attempt status"
+            ) from None
 
     result = await run_dispatch(session, worker_id=worker_id, batch_size=batch_size)
     return result
+
+
+@router.post(
+    "/api/maintenance/strategy/{task_id}/{action}", dependencies=[Depends(require_cron_secret)]
+)
+async def strategy_maintenance(
+    task_id: int,
+    action: Literal["preview", "recover"],
+    source_id: uuid.UUID,
+    run_id: uuid.UUID,
+    fetch_run_id: uuid.UUID,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> Any:
+    from jobindex.cloud.strategy_worker import recover_attempt
+
+    try:
+        return await recover_attempt(
+            session, task_id, source_id, run_id, fetch_run_id, execute=action == "recover"
+        )
+    except Exception:
+        raise HTTPException(503, "maintenance unavailable; preview again") from None

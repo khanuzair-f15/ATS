@@ -224,11 +224,15 @@ RECLAIM_STALE_TASKS_SQL = text(
     WITH reclaimed AS (
         UPDATE serverless_task_queue
         SET state = 'abandoned',
+            completed_at = CASE WHEN task_kind='strategy_refresh' THEN now() ELSE completed_at END,
+            error_detail = CASE WHEN task_kind='strategy_refresh' THEN 'worker heartbeat expired'
+                                ELSE error_detail END,
             claimed_by = NULL,
             claimed_at = NULL,
             heartbeat_at = NULL
         WHERE id IN (SELECT id FROM serverless_task_queue
           WHERE state = 'running' AND ((task_kind = 'strategy_refresh') = :strategy)
+          AND (CAST(:only_task AS bigint) IS NULL OR id=:only_task)
           AND heartbeat_at < now() - (:lease_ttl_seconds * interval '1 second')
           ORDER BY heartbeat_at FOR UPDATE SKIP LOCKED LIMIT :limit)
         RETURNING id, source_id, run_id, claim_token, state
@@ -250,7 +254,9 @@ ABANDON_FETCH_RUN_SQL = text(
         finished_at = now(),
         error_class = 'transient',
         error_detail = 'worker heartbeat expired',
-        worker_id = :worker_id
+        duration_ms = LEAST(2147483647,
+            GREATEST(0, EXTRACT(EPOCH FROM (now()-f.started_at))*1000))::int,
+        worker_id = CASE WHEN q.task_kind='strategy_refresh' THEN f.worker_id ELSE :worker_id END
     FROM serverless_task_queue q
     WHERE q.id = :task_id AND q.state = 'abandoned'
       AND f.queue_id = q.id AND f.source_id = q.source_id AND f.attempt = q.attempts
@@ -469,13 +475,14 @@ async def refresh_heartbeat(
 
 
 async def reclaim_stale_tasks(
-    session: AsyncSession, lease_ttl_seconds: int, *, strategy: bool = False
+    session: AsyncSession, lease_ttl_seconds: int, *, strategy: bool = False,
+    only_task: int | None = None,
 ) -> list[dict[str, Any]]:
     """Mark running tasks whose lease expired as abandoned (worker crash recovery)."""
     result = await session.execute(
         RECLAIM_STALE_TASKS_SQL,
         {"lease_ttl_seconds": lease_ttl_seconds, "strategy": strategy,
-         "limit": 1 if strategy else None},
+         "only_task": only_task, "limit": 1 if strategy else None},
     )
     return [dict(row) for row in result.mappings()]
 

@@ -336,3 +336,161 @@ async def test_committed_admission_and_completed_task_replay(db_session, replies
         == 1
     )
     assert not await db_session.scalar(select(FetchRun.id).where(FetchRun.source_id == b))
+
+
+@pytest.mark.parametrize(
+    "fault", ["admission", "context", "http", "manager", "finalize", "success"]
+)
+async def test_strategy_endpoint_failure_boundary(db_session, monkeypatch, fault):
+    from jobindex.api.app import create_app
+    from jobindex.db.session import get_session
+
+    sid = await source(db_session)
+    task = await enqueue(db_session, sid)
+    await db_session.execute(
+        text("UPDATE serverless_task_queue SET max_attempts=1 WHERE id=:id"), {"id": task}
+    )
+    await db_session.commit()
+    monkeypatch.setenv("JOBINDEX_CRON_SECRET", "fixture")
+    monkeypatch.setenv("JOBINDEX_REAL_EXTRACTION", "1")
+    app = create_app()
+
+    async def session_override():
+        yield db_session
+
+    app.dependency_overrides[get_session] = session_override
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("sensitive-fixture-detail")
+
+    def respond(request):
+        if fault == "http":
+            raise httpx.ReadError("sensitive-fixture-detail")
+        return listing()
+
+    # Keep real context construction, headers, retry policy, HTTPX and cleanup.
+    original = httpx.AsyncClient.__init__
+
+    def init(client, *args, **kwargs):
+        if "transport" not in kwargs:
+            kwargs["transport"] = httpx.MockTransport(respond)
+        return original(client, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "__init__", init)
+    if fault == "admission":
+        monkeypatch.setattr(worker, "_finish", fail)
+    elif fault == "context":
+        monkeypatch.setattr(ConnectorContext, "__aenter__", fail)
+    elif fault == "manager":
+        monkeypatch.setattr(worker.ExtractionStrategyManager, "run", fail)
+    elif fault == "finalize":
+        monkeypatch.setattr(queue, "mark_task_succeeded", fail)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://fixture"
+    ) as client:
+        response = await client.post(
+            "/api/extract", headers={"Authorization": "Bearer fixture"}, json={"mode": "strategy"}
+        )
+    assert response.status_code == 200
+    result = response.json()["tasks"][0]
+    run = (await db_session.scalars(select(FetchRun).where(FetchRun.queue_id == task))).one()
+    ok = fault == "success"
+    assert result["success"] is ok and run.listing_complete is ok
+    assert result["fetch_run_id"] == str(run.id) and run.attempt == 1
+    assert run.finished_at and run.outcome == ("success" if ok else "failure")
+    assert "sensitive-fixture-detail" not in response.text + str(run.error_detail)
+    assert (await db_session.get(Source, sid)).claimed_task_token is None
+    assert (
+        await db_session.scalar(text("SELECT strategy_token FROM platform WHERE key='greenhouse'"))
+        is None
+    )
+    assert await db_session.scalar(
+        text("SELECT state FROM serverless_task_queue WHERE id=:id"), {"id": task}
+    ) == ("succeeded" if ok else "failed")
+    assert await db_session.scalar(
+        select(func.count(Job.id)).where(Job.origin_source_id == sid)
+    ) == int(ok)
+
+
+async def test_exact_recovery_with_flag_off(db_session, monkeypatch):
+    sid = await source(db_session)
+    tid = await enqueue(db_session, sid)
+    await db_session.execute(
+        text("UPDATE serverless_task_queue SET max_attempts=1 WHERE id=:id"), {"id": tid}
+    )
+    task, fid = await worker._reserve(db_session, "original")
+    await db_session.commit()
+    args = (db_session, tid, sid, task["run_id"], UUID(fid))
+    monkeypatch.setenv("JOBINDEX_REAL_EXTRACTION", "0")
+    assert not (await worker.recover_attempt(*args, False))["eligible"]
+    await db_session.execute(
+        text(
+            "UPDATE serverless_task_queue SET heartbeat_at=now()-interval '1 minute' WHERE id=:id"
+        ),
+        {"id": tid},
+    )
+    await db_session.commit()
+    assert not (await worker.recover_attempt(*args[:-1], uuid4(), True))["eligible"]
+    preview = await worker.recover_attempt(*args, False)
+    assert preview == {"eligible": True, "recovered": 0, "attempt": 1, "disposition": "abandoned"}
+    assert (await worker.recover_attempt(*args, True))["recovered"] == 1
+    assert not (await worker.recover_attempt(*args, True))["eligible"]
+    with pytest.raises(worker.LostClaim):
+        async with db_session.begin():
+            await worker._finish(db_session, "original", task, fid)
+    run = await db_session.get(FetchRun, UUID(fid))
+    assert run.outcome == "abandoned" and run.worker_id == "original"
+    assert run.attempt == 1 and not run.listing_complete and run.jobs_closed == 0
+    assert (
+        await db_session.scalar(
+            text("SELECT count(*) FROM serverless_execution_log WHERE task_id=:id"), {"id": tid}
+        )
+        == 3
+    )
+
+
+async def test_recovery_skips_competing_lock(db_engine):
+    # Commit only owned source/task/run. Model a dead worker without changing a shared platform.
+    async with AsyncSession(db_engine) as setup:
+        sid = await source(setup)
+        tid = await enqueue(setup, sid)
+        token = uuid4()
+        rid = await setup.scalar(
+            text("""
+            UPDATE serverless_task_queue SET state='running', attempts=1, max_attempts=1,
+            claim_token=:token, claimed_by='fixture', claimed_at=now()-interval '1 minute',
+            heartbeat_at=now()-interval '1 minute' WHERE id=:id RETURNING run_id
+        """),
+            {"id": tid, "token": token},
+        )
+        fid = UUID(
+            await queue.create_fetch_run_started(setup, str(sid), tid, "fixture", str(token))
+        )
+        await setup.commit()
+    try:
+        async with db_engine.connect() as connection, AsyncSession(db_engine) as two:
+            outer = await connection.begin()
+            async with AsyncSession(
+                bind=connection, join_transaction_mode="create_savepoint"
+            ) as one:
+                assert (await worker.recover_attempt(one, tid, sid, rid, fid, True))[
+                    "recovered"
+                ] == 1
+                # First recovery holds the queue lock until the physical commit.
+                assert (await worker.recover_attempt(two, tid, sid, rid, fid, True))[
+                    "recovered"
+                ] == 0
+            await outer.commit()
+            assert (await worker.recover_attempt(two, tid, sid, rid, fid, True))["recovered"] == 0
+    finally:
+        async with AsyncSession(db_engine) as cleanup:
+            await cleanup.execute(
+                text("DELETE FROM serverless_execution_log WHERE task_id=:id"), {"id": tid}
+            )
+            await cleanup.execute(delete(FetchRun).where(FetchRun.id == fid))
+            await cleanup.execute(
+                text("DELETE FROM serverless_task_queue WHERE id=:id AND source_id=:sid"),
+                {"id": tid, "sid": sid},
+            )
+            await cleanup.execute(delete(Source).where(Source.id == sid))
+            await cleanup.commit()
