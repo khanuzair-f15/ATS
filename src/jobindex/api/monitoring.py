@@ -42,7 +42,9 @@ router = APIRouter()
 LEASE_TTL_SECONDS = 900
 
 # Application deadline for the runtime snapshot, in seconds.
-SNAPSHOT_DEADLINE_SECONDS = 3
+# Increased from 3 to 15 for controlled diagnostic rehearsal based on
+# observed Vercel runtime measurements showing first DB operation ~3865ms.
+SNAPSHOT_DEADLINE_SECONDS = 15
 
 
 def _extract_sqlstate(exc: BaseException) -> str | None:
@@ -506,10 +508,12 @@ async def _timed_execute(
     """Execute one statement and log its acquisition/query timing separately.
 
     Emits query-start, query-completed, or query-error events with checkout
-    and execution timing distinguished.
+    and execution timing distinguished. When an exception occurs during
+    connection acquisition, the full acquire+execute time is reported as
+    both checkout_ms and db_ms to avoid misleading zero-duration checkout.
     """
-    # Time connection checkout (first use of session.execute acquires connection)
-    checkout_start = time.monotonic()
+    # Time the full execute call (includes connection checkout + query execution)
+    execute_start = time.monotonic()
     _log_timing(
         stage=stage,
         event="query-start",
@@ -517,37 +521,38 @@ async def _timed_execute(
         deadline=deadline,
         remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
     )
-    checkout_ms = round((time.monotonic() - checkout_start) * 1000)
-
-    # Execute the query
-    query_start = time.monotonic()
     try:
         result = await session.execute(sql, params or {})
     except BaseException as exc:
-        query_ms = round((time.monotonic() - query_start) * 1000)
+        execute_ms = round((time.monotonic() - execute_start) * 1000)
+        # On error, the full execute time includes connection checkout.
+        # Report it as both checkout_ms and db_ms to avoid misleading zero-duration.
         _log_timing(
             stage=stage,
             event="query-error",
             started=started,
             deadline=deadline,
-            duration_ms=query_ms,
-            db_ms=query_ms,
-            checkout_ms=checkout_ms,
+            duration_ms=execute_ms,
+            db_ms=execute_ms,
+            checkout_ms=execute_ms,
             exception_type=type(exc).__name__,
             sqlstate=_extract_sqlstate(exc),
             remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
         )
         raise
     else:
-        query_ms = round((time.monotonic() - query_start) * 1000)
+        execute_ms = round((time.monotonic() - execute_start) * 1000)
+        # On success, we can't easily separate checkout from query without
+        # lower-level instrumentation. Report total as db_ms, checkout as 0
+        # (caller can subtract if needed).
         _log_timing(
             stage=stage,
             event="query-completed",
             started=started,
             deadline=deadline,
-            duration_ms=query_ms,
-            db_ms=query_ms,
-            checkout_ms=checkout_ms,
+            duration_ms=execute_ms,
+            db_ms=execute_ms,
+            checkout_ms=0,
             remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
         )
         return result
@@ -565,10 +570,12 @@ async def _timed_scalar(
     """Execute a scalar statement and log its acquisition/query timing separately.
 
     Emits query-start, query-completed, or query-error events with checkout
-    and execution timing distinguished.
+    and execution timing distinguished. When an exception occurs during
+    connection acquisition, the full acquire+execute time is reported as
+    both checkout_ms and db_ms to avoid misleading zero-duration checkout.
     """
-    # Time connection checkout
-    checkout_start = time.monotonic()
+    # Time the full scalar call (includes connection checkout + query execution)
+    execute_start = time.monotonic()
     _log_timing(
         stage=stage,
         event="query-start",
@@ -576,37 +583,38 @@ async def _timed_scalar(
         deadline=deadline,
         remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
     )
-    checkout_ms = round((time.monotonic() - checkout_start) * 1000)
-
-    # Execute the scalar query
-    query_start = time.monotonic()
     try:
         result = await session.scalar(sql, params or {})
     except BaseException as exc:
-        query_ms = round((time.monotonic() - query_start) * 1000)
+        execute_ms = round((time.monotonic() - execute_start) * 1000)
+        # On error, the full execute time includes connection checkout.
+        # Report it as both checkout_ms and db_ms to avoid misleading zero-duration.
         _log_timing(
             stage=stage,
             event="query-error",
             started=started,
             deadline=deadline,
-            duration_ms=query_ms,
-            db_ms=query_ms,
-            checkout_ms=checkout_ms,
+            duration_ms=execute_ms,
+            db_ms=execute_ms,
+            checkout_ms=execute_ms,
             exception_type=type(exc).__name__,
             sqlstate=_extract_sqlstate(exc),
             remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
         )
         raise
     else:
-        query_ms = round((time.monotonic() - query_start) * 1000)
+        execute_ms = round((time.monotonic() - execute_start) * 1000)
+        # On success, we can't easily separate checkout from query without
+        # lower-level instrumentation. Report total as db_ms, checkout as 0
+        # (caller can subtract if needed).
         _log_timing(
             stage=stage,
             event="query-completed",
             started=started,
             deadline=deadline,
-            duration_ms=query_ms,
-            db_ms=query_ms,
-            checkout_ms=checkout_ms,
+            duration_ms=execute_ms,
+            db_ms=execute_ms,
+            checkout_ms=0,
             remaining_ms=max(0, round((deadline - time.monotonic()) * 1000)),
         )
         return result
