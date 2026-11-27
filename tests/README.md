@@ -48,37 +48,13 @@ tests/
 | `test_schema_parity.py` | ORM ↔ Schema.md | ❌ | ❌ |
 | `db/test_platform_seed.py` | Seed verification | ❌ | ✅ (skipped if no DB) |
 
-**Running Tests**:
-```bash
-# All offline tests (default)
-pytest -q
+## Running the gates
 
-# Including DB tests (requires PostgreSQL)
-JOBINDEX_DATABASE_URL=postgresql+asyncpg://... pytest -q
+- Offline suite: `python -m pytest tests -q -m "not db"`. Connector HTTP is mocked. Timing and cancellation checks run under `tests/cloud`.
+- Static checks: `python -m ruff check src tests` and `python -m mypy src`.
+- Inventory and schema references: `python scripts/verify_phase0.py`.
+- Database suite: point `JOBINDEX_DATABASE_URL` only at a disposable PostgreSQL 16 database, apply migrations through 0007 there, and run `python -m pytest tests/db -q`. Run #37 passed 134 cases twice with zero skips and matching durable snapshots after each pass.
 
-# Specific test file
-pytest tests/test_health.py -v
+Coverage includes queue retries, stale claims, strategy coordination, Greenhouse ingestion and recovery. CI also rehearses downgrade and re-upgrade on its disposable database. Offline fixtures cannot establish Production readiness.
 
-# With coverage
-pytest --cov=jobindex --cov-report=term-missing
-```
-
-**Quality Gates**:
-- `ruff check src tests` — Linting (line length 100, strict)
-- `mypy src` — Strict type checking
-- `pytest -q` — All tests pass, 0 network calls
-
-**Phase 0 Verification**:
-- `python scripts/verify_phase0.py` — Manifest ↔ inventory, class/wave sums, schema refs
-
-**Current Implementation Status**: S1 complete — 33 tests pass (29 offline + 4 DB skipped), linting and type checking clean.
-
-**Future Test Requirements** (planned):
-| Step | Test Area | Description |
-|------|-----------|-------------|
-| S2 | Connector fixtures | Capture/replay, golden output comparison |
-| S3 | Greenhouse E2E | Live ingestion, idempotency, fixture capture |
-| S5 | Scheduler chaos | Forced 500s, backoff, zero closures |
-| S6 | Invariant suite | Table-driven closure vs failure tests |
-| S9 | Dedup evaluation | ≥400 true-duplicate pairs, Wilson 95% LB ≥ 0.95 |
-| S14 | NFR benchmarks | Search p95 at 500k, refresh wall time |
+For a focused check use `python -m pytest tests/test_health.py -v`. With the optional pytest-cov plugin installed, `python -m pytest -m "not db" --cov=jobindex --cov-report=term-missing` reports line coverage. Future gates in the blueprint include S5 scheduler failure exercises, S6 closure evidence, S9 deduplication evaluation and S14 search/refresh performance benchmarks.

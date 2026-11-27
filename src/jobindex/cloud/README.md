@@ -2,6 +2,10 @@
 
 The authenticated FastAPI endpoint serves the existing synthetic dispatcher and an explicit strategy mode. Synthetic tasks continue using the Phase 5A worker. The synthetic claimer and reclaimer exclude `strategy_refresh`. Only a server configured with `JOBINDEX_REAL_EXTRACTION=1` can service that task kind. A real invocation processes at most one task and recovers at most one expired real claim. No scheduler creates real tasks.
 
+## Production safety boundary
+
+Only the literal environment value `1` permits strategy dispatch. Missing, empty and `0` deny an authenticated strategy request before claim. This switch does not disable synthetic dispatch, scoped maintenance or the standalone staging CLI. Keep scheduler jobs inactive and restrict bearer access. Preview approval does not authorize Production. For the environment checklist see the [acceptance audit](../../../S3C2_FINAL_ACCEPTANCE_AUDIT.md).
+
 ## Authorization and admission
 
 The queue row supplies the source identity. The worker reads platform, canonical board URL, method approval, minimum count and rate from the source row. It accepts a validated Greenhouse tenant with the Greenhouse connector and exactly `config.strategy_methods = ["official_api"]`. Disabled/open circuit health, an active source claim, a blocked strategy, a retry deadline, or a platform cooldown prevent admission. The source's `enabled` field controls automatic scheduling independently; an approved manual strategy task can run with `enabled=false`. HTTP request and task payload fields cannot override source approval.

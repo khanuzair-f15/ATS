@@ -68,7 +68,9 @@ docs/
 - Silent reordering or substitution is a process defect
 - Platform name changes are scope changes, not edits
 
-**Current Implementation Status**: Phase 0 complete — all documents approved, frozen, and verified.
+**Runtime documentation**
+
+See [coverage](coverage.md) for connector evidence, [the Greenhouse guide](connectors/greenhouse/README.md) for board onboarding, and [the acceptance audit](../S3C2_FINAL_ACCEPTANCE_AUDIT.md) for the Production gate. The seven-table schema description above refers to the S1 baseline. Later migrations through 0007 add serverless execution and strategy coordination. Confirm the frozen inventory with `python scripts/verify_phase0.py`.
 
 **Future Documentation Requirements** (planned):
 | Step | Document | Description |

@@ -20,10 +20,10 @@ Cold-start time before handler entry and server/network portions of a database r
 
 ## Latency and operating decision
 
-Root-cause investigation (this revision): the 503 is a *symptom*, not a confirmed root cause. Latency is not assumed to be the cause. The endpoint runs six sequential read-only SQL statements under a hard 15-second application deadline (`asyncio.timeout(15)`, increased from 3s based on observed Vercel runtime measurements showing first DB operation ~3865ms) and swallows both `TimeoutError` and `SQLAlchemyError` into a single opaque `{"detail": "runtime snapshot unavailable"}` with no stage, exception type, or timing information. That makes the failure mode indistinguishable from a slow checkout, a slow query, a transient pooler error, or a region round-trip (Vercel `iad1` vs Supabase pooler `ap-southeast-2`).
+The original snapshot handler ran six sequential read-only statements within 3 seconds and returned a generic 503 on timeout or database error. One reported first database operation took approximately 3,865 ms. At the accepted commit the snapshot deadline is 15 seconds. The client still receives a generic error, while sanitized runtime logs identify the failing stage. The historical root cause remains unresolved.
 
 Instrumentation added (this revision v3):
-- `src/jobindex/api/monitoring.py` — `SNAPSHOT_DEADLINE_SECONDS = 15`; each of the six queries is wrapped in `_timed_execute` / `_timed_scalar` logging connection **checkout time** separately from **query execution time**. Emits `query-start`, `query-completed`, and `query-error` events with `checkout_ms` and `db_ms` fields. On query error, the full acquire+execute time is reported as both `checkout_ms` and `db_ms` to avoid misleading zero-duration checkout. The handler logs `handler.start`, and on failure logs the exact stage, exception type, and SQLSTATE (extracted from exception, its `orig`, or cause chain) without secrets, headers, raw SQL, or raw exception messages.
+- `src/jobindex/api/monitoring.py` — `SNAPSHOT_DEADLINE_SECONDS = 15`; each of the six queries is wrapped in `_timed_execute` / `_timed_scalar` timing the awaited session operation, including any lazy checkout. Emits `query-start`, `query-completed`, and `query-error` events with `checkout_ms` and `db_ms` fields. On query error, the full acquire+execute time is reported as both `checkout_ms` and `db_ms` to avoid misleading zero-duration checkout. The handler logs `handler.start`, and on failure logs the exact stage, exception type, and SQLSTATE (extracted from exception, its `orig`, or cause chain) without secrets, headers, raw SQL, or raw exception messages.
 - `src/jobindex/api/app.py` — `/readyz` now logs `readiness_timing` with elapsed/remaining duration, **configured connection timeout** (`connect_timeout_seconds`), and exception type on failure (exception class name only, no raw message). Distinguishes the pooler connect timeout from the end-to-end application deadline.
 - `src/jobindex/db/session.py` — reviewed: production engine is a lazily created singleton with `pool_pre_ping=True` and a 3-second connect timeout; `check_database` round-trips `SELECT 1`. Creating a session does not check out a connection; acquisition happens on first use. No change required.
 
@@ -39,7 +39,7 @@ Keep 8/2/30 seconds for the instrumented worker rehearsal. An ordinary admission
 
 ## Evidence
 
-The virtual-clock suite exercises checkout, admission, cumulative SQL latency, cancellation, execution expiry, recorder timeout/disconnect, lost ownership and completion with 250 ms left. Two new DB tests cover an in-flight asyncpg cancellation followed by session reuse, and expiry at the final fence after ingest writes flush. These await PostgreSQL CI.
+The virtual-clock suite exercises checkout, admission, cumulative SQL latency, cancellation, execution expiry, recorder timeout/disconnect, lost ownership and completion with 250 ms left. Two new DB tests cover an in-flight asyncpg cancellation followed by session reuse, and expiry at the final fence after ingest writes flush. Run #37 passed the full PostgreSQL suite twice.
 
 Selected fields from actual mock executions:
 
@@ -58,14 +58,14 @@ New offline timing tests (`tests/cloud/test_runtime_snapshot_timing.py`, real mo
 - no sensitive data (secrets, headers, raw SQL, raw exception messages) in any log output;
 - readiness probe logs `connect_timeout_seconds` separate from application deadline.
 
-PostgreSQL CI remains pending (no live database available in this environment; DB tests skip cleanly).
+The project operator verified PostgreSQL 16 Run #37 on the accepted commit: 134 cases passed twice with zero skips and matching durable snapshots.
 
 ## Monitoring and verification
 
 The authenticated GET performs six read-only queries under a 15-second application deadline. Aggregate counts can scan history. Detail lists each return at most 50 rows. Event names are allowlisted; free-form detail and worker IDs are excluded. The lease view uses 30 seconds for strategy and 900 seconds for synthetic tasks. Pending tasks with consumed attempts are retry candidates. This route cannot explain an error that happened between durable writes.
 
 Test counts:
-- Local offline suite: **433 passed**, 134 DB cases deselected, five warnings (425 baseline + 8 new offline timing cases; DB count unchanged at 134).
+- Earlier local offline marker selection: **433 passed**, 134 DB cases deselected, five warnings (425 baseline + 8 new offline timing cases; DB count unchanged at 134).
 - CI (`s1-postgresql-verification.yml`) asserts exactly 134 DB `testcase` elements per run and rejects skips; unchanged.
 - Ruff and production Mypy passed (35 modules); Phase 0 retains 78 platforms.
 

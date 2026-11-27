@@ -271,7 +271,7 @@ headers = inject_secret_headers({}, secret)  # Adds Authorization: Bearer <secre
 
 - **S1 complete** — Protocol and base types defined
 - **S2 complete** — Shared HTTP client, retry, rate limiting, error classification, structured logging, fixture capture/replay
-- **S3+** — Production connectors (Greenhouse first)
+- **S3** — Greenhouse official API, fixture-tested and exercised for Boulevard.
 
 ## Future Requirements (S2 Phase 3+)
 
@@ -317,3 +317,5 @@ S3C-1 performs no database writes. `checkpoint()` exports versioned decision sta
 Run `python -m pytest -q tests/connectors/test_strategy.py` for the offline matrix. The API-to-feed-to-HTML scenarios use test doubles. Greenhouse compatibility cases exercise the registered connector against HTTPX MockTransport.
 
 During traced strategy execution the Greenhouse adapter emits context initialization, public HTTP status and validation timings. See the [worker diagnostics](../cloud/README.md#reading-the-trace-and-selecting-budgets).
+
+The registry instantiates Greenhouse for its platform key. Unsupported keys have no live adapter. Greenhouse has no approved feed, HTML or browser fallback. Run `python -m pytest tests/connectors/test_greenhouse.py tests/connectors/test_strategy.py` offline.

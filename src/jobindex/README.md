@@ -12,16 +12,13 @@
 ```
 src/jobindex/
 ├── __init__.py          # Package exports, version
-├── cli.py               # Command-line interface
-├── platforms.py         # Platform registry (loads from docs/platforms.md)
-├── settings.py          # Pydantic settings (env vars, .env)
-├── api/                 # FastAPI application (read API)
-├── connectors/          # Connector Protocol and base classes
-├── db/                  # SQLAlchemy models, session, migrations
-├── normalize/           # Normalization functions (future: S9)
-├── scheduler/           # Queue scheduler (future: S5)
-├── dedup/               # Deduplication engine (future: S9)
-└── web/                 # Server-rendered UI (future: S11+)
+├── cli/                 # Inventory and evidence-based coverage commands
+├── platforms.py          # Loads the frozen platform inventory
+├── settings.py           # Cached process and connector settings
+├── api/                  # FastAPI routes and authenticated diagnostics
+├── cloud/                # Queue claims, strategy dispatch and recovery
+├── connectors/           # Connector contracts, shared HTTP and Greenhouse
+└── db/                   # Async sessions, models and transactional ingestion
 ```
 
 **Dependencies**:
@@ -50,12 +47,11 @@ uvicorn jobindex.api.app:app --reload
 ```
 
 **Testing**:
-- Offline tests: `pytest tests/ -q` (no network, no database)
-- Database tests: `pytest tests/db/ -q` (requires PostgreSQL, `@pytest.mark.db`)
+- Offline tests: `pytest tests/ -q -m "not db"` (offline)
+- Database tests: `pytest tests/db/ -q` (use disposable PostgreSQL 16, `@pytest.mark.db`)
 
-**Failure Handling**:
-- Configuration errors raise `ValueError` at startup
-- Missing `JOBINDEX_USER_AGENT` is a config error
-- Platform key collisions raise at import time
-
-**Current Implementation Status**: S1 complete — scaffold, fixture harness, first green test.
+**Operational limits**
+- The public Greenhouse API is the only registered live connector. Its strategy worker requires explicit server authorization. Production should use `JOBINDEX_REAL_EXTRACTION=0`.
+- A missing user-agent setting uses a placeholder default. Configure a real operator contact before approved outbound requests. A blank user agent fails validation when required.
+- Duplicate platform keys fail inventory validation. Run `python -m jobindex.cli coverage --no-db --dry-run` to inspect the evidence available offline.
+- Search and its minimal UI belong to S4. See [the acceptance audit](../../S3C2_FINAL_ACCEPTANCE_AUDIT.md) for S3 handoff criteria.
