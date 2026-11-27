@@ -15,7 +15,7 @@ import httpx
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
 
-from jobindex.api.app import create_app
+from jobindex.api.app import create_app, get_db_probe
 from jobindex.api.monitoring import SNAPSHOT_DEADLINE_SECONDS
 from jobindex.db.session import get_session
 
@@ -301,11 +301,18 @@ async def test_readiness_probe_logs_connection_timeout_separately(monkeypatch, c
     monkeypatch.setenv("JOBINDEX_CRON_SECRET", "timing-test-secret")
     app = create_app()
 
+    # Override the probe to explicitly raise TimeoutError, making the test
+    # deterministic regardless of database availability.
+    # get_db_probe() returns a DbProbe callable, so we override it to return our failing probe.
+    async def failing_probe() -> None:
+        raise TimeoutError("connection timeout")
+
+    app.dependency_overrides[get_db_probe] = lambda: failing_probe
+
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(
         transport=transport, base_url="http://test"
     ) as client:
-        # No database available - will fail
         response = await client.get("/readyz")
     assert response.status_code == 503
 
@@ -317,3 +324,33 @@ async def test_readiness_probe_logs_connection_timeout_separately(monkeypatch, c
     assert "connect_timeout_seconds" in entry
     assert entry["connect_timeout_seconds"] == 3
     assert "exception_type" in entry
+    assert entry["exception_type"] == "TimeoutError"
+
+
+async def test_readiness_probe_logs_success(monkeypatch, capsys):
+    """Readiness probe logs success with connection timeout field."""
+    monkeypatch.setenv("JOBINDEX_CRON_SECRET", "timing-test-secret")
+    app = create_app()
+
+    # Override the probe to succeed immediately
+    async def passing_probe() -> None:
+        return None
+
+    app.dependency_overrides[get_db_probe] = lambda: passing_probe
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://test"
+    ) as client:
+        response = await client.get("/readyz")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready", "database": "ok"}
+
+    lines = _log_lines(capsys)
+    assert len(lines) == 1
+    entry = lines[0]
+    assert entry["event"] == "readiness_timing"
+    assert entry["outcome"] == "ok"
+    assert "connect_timeout_seconds" in entry
+    assert entry["connect_timeout_seconds"] == 3
+    assert "exception_type" not in entry
