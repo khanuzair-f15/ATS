@@ -93,12 +93,18 @@ def _log_timing(
     spent acquiring a connection from the pool.
     """
     now = time.monotonic()
+    # Use explicit remaining_ms if provided (e.g., timeout handler passes 0),
+    # otherwise calculate from deadline.
+    if remaining_ms is not None:
+        calculated_remaining = remaining_ms
+    else:
+        calculated_remaining = max(0, round((deadline - now) * 1000))
     line = {
         "event": "runtime_timing",
         "stage": stage,
         "outcome": event,
         "elapsed_ms": round((now - started) * 1000),
-        "remaining_ms": max(0, round((deadline - now) * 1000)),
+        "remaining_ms": calculated_remaining,
         "duration_ms": duration_ms,
         "db_ms": db_ms,
         "checkout_ms": checkout_ms,
