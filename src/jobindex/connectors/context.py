@@ -34,6 +34,7 @@ from tenacity import (
     wait_exponential_jitter,
 )
 
+from jobindex import runtime_trace as diag
 from jobindex.connectors.base import Tenant
 from jobindex.db.enums import ErrorClass
 from jobindex.settings import get_settings
@@ -754,7 +755,9 @@ class ConnectorContext:
                         request = httpx.Request("GET", url, headers={
                             "User-Agent": client.headers["User-Agent"], "Accept": "application/json"
                         })
-                        response = await client.send(request, auth=None, follow_redirects=False)
+                        with diag.span("upstream.http"):
+                            response = await client.send(request, auth=None, follow_redirects=False)
+                            diag.event("upstream.http", "response", status=response.status_code)
                         if self.config.detect_access_challenges and response.status_code != 429:
                             check_access_restriction(response)
                         delay = parse_retry_after(response.headers.get("Retry-After", ""))

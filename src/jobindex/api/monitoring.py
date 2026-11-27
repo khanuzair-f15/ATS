@@ -20,12 +20,14 @@ rejected, never allowed through unauthenticated.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import uuid
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jobindex.db.session import get_session
@@ -317,7 +319,10 @@ async def run_extract(
     Triggered by Supabase Cron via pg_net, or directly for review. Protected by
     the cron secret; fail-closed when the secret is not configured.
     """
+    loop = asyncio.get_running_loop()
+    handler_start = loop.time()
     await require_cron_secret(request)
+    authenticated = loop.time()
 
     from jobindex.cloud.worker import DEFAULT_BATCH_SIZE, run_dispatch
 
@@ -337,19 +342,187 @@ async def run_extract(
     batch_size = max(1, min(batch_size, 100))
 
     if body.get("mode") == "strategy":
-        from jobindex.cloud.strategy_worker import enabled, run_strategy_dispatch
+        from jobindex import runtime_trace as diag
+        from jobindex.cloud.strategy_worker import EXECUTION_SECONDS, enabled, run_strategy_dispatch
 
-        if not enabled():
-            raise HTTPException(status_code=403, detail="real extraction is disabled")
-        try:
-            return await run_strategy_dispatch(session, worker_id)
-        except Exception:
-            raise HTTPException(
-                503, "strategy outcome unavailable; inspect attempt status"
-            ) from None
+        with diag.invocation(EXECUTION_SECONDS, started=handler_start):
+            diag.event(
+                "authentication",
+                "accepted",
+                measured_ms=round((authenticated - handler_start) * 1000),
+            )
+            diag.event("request.strategy", "parsed")
+            if not enabled():
+                raise HTTPException(status_code=403, detail="real extraction is disabled")
+            try:
+                result = await run_strategy_dispatch(session, worker_id)
+                diag.event("request.strategy", "completed")
+                return result
+            except Exception as exc:
+                diag.event("request.strategy", "unavailable", exc=exc, reason="inspect_attempt")
+                raise HTTPException(
+                    503, "strategy outcome unavailable; inspect attempt status"
+                ) from None
 
     result = await run_dispatch(session, worker_id=worker_id, batch_size=batch_size)
     return result
+
+
+@router.get("/api/diagnostics/runtime")
+async def diagnostics_runtime(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> Any:
+    """Worker/runtime diagnostics: queue depth, active leases, retry schedule,
+    platform cooldowns and recent execution log.
+
+    Read-only and authenticated; fail-closed on ``JOBINDEX_CRON_SECRET``.
+    Complements ``GET /api/monitoring/*`` (source health) by exposing the state
+    of the serverless worker itself so an operator can diagnose why tasks are
+    or are not being picked up and processed.
+    """
+    await require_cron_secret(request)
+    try:
+        async with asyncio.timeout(3):
+            return await _runtime_snapshot(session)
+    except (TimeoutError, SQLAlchemyError):
+        raise HTTPException(503, "runtime snapshot unavailable") from None
+
+
+async def _runtime_snapshot(session: AsyncSession) -> dict[str, Any]:
+    from jobindex.cloud.strategy_worker import LEASE_SECONDS
+
+    # Queue depth by state.
+    queue_rows = await session.execute(
+        text("""
+        SELECT state, count(*) AS n
+        FROM serverless_task_queue
+        GROUP BY state
+        ORDER BY state
+        """)
+    )
+    queue_by_state = {str(row.state): int(row.n) for row in queue_rows.mappings()}
+
+    # Active leases: running tasks whose heartbeat is still within the TTL.
+    active_leases = await session.execute(
+        text("""
+        SELECT q.id AS task_id, q.source_id,
+               q.attempts, q.max_attempts, q.heartbeat_at,
+               extract(epoch FROM (clock_timestamp() - q.heartbeat_at)) AS heartbeat_age_seconds,
+               CASE WHEN q.task_kind='strategy_refresh' THEN CAST(:ttl AS int)
+                    ELSE CAST(:synthetic_ttl AS int) END
+                   AS ttl_seconds
+        FROM serverless_task_queue q
+        WHERE q.state = 'running'
+          AND q.heartbeat_at >= clock_timestamp() -
+              ((CASE WHEN q.task_kind='strategy_refresh' THEN CAST(:ttl AS int)
+                     ELSE CAST(:synthetic_ttl AS int) END) * interval '1 second')
+        ORDER BY q.heartbeat_at DESC
+        LIMIT 50
+        """),
+        {"ttl": LEASE_SECONDS, "synthetic_ttl": LEASE_TTL_SECONDS},
+    )
+    active = [
+        {
+            "task_id": int(r.task_id),
+            "source_id": str(r.source_id),
+            "attempts": int(r.attempts),
+            "max_attempts": int(r.max_attempts),
+            "heartbeat_at": _iso_z(r.heartbeat_at),
+            "heartbeat_age_seconds": round(float(r.heartbeat_age_seconds or 0), 1),
+            "ttl_seconds": int(r.ttl_seconds),
+        }
+        for r in active_leases.mappings()
+    ]
+
+    # Retry schedule: failed tasks awaiting retry (attempts remain).
+    retry_rows = await session.execute(
+        text("""
+        SELECT q.id AS task_id, q.source_id, q.attempts, q.max_attempts, q.next_claim_at,
+               extract(epoch FROM (q.next_claim_at - clock_timestamp())) AS seconds_until_retry
+        FROM serverless_task_queue q
+        WHERE q.state = 'pending' AND q.attempts > 0 AND q.attempts < q.max_attempts
+        ORDER BY q.next_claim_at ASC
+        LIMIT 50
+        """)
+    )
+    retry_schedule = [
+        {
+            "task_id": int(r.task_id),
+            "source_id": str(r.source_id),
+            "attempts": int(r.attempts),
+            "max_attempts": int(r.max_attempts),
+            "next_claim_at": _iso_z(r.next_claim_at),
+            "seconds_until_retry": round(float(r.seconds_until_retry or 0), 1),
+        }
+        for r in retry_rows.mappings()
+    ]
+
+    # Exhausted tasks (no attempts remain).
+    exhausted = await session.scalar(
+        text("""
+        SELECT count(*) FROM serverless_task_queue
+        WHERE state IN ('failed','abandoned') AND attempts >= max_attempts
+        """)
+    )
+
+    # Platform cooldowns / leases (strategy platforms).
+    cooldown_rows = await session.execute(
+        text("""
+        SELECT left(p.key,128) AS platform_key, p.strategy_cooldown_until, p.strategy_next_at,
+               COALESCE(p.strategy_lease_until > now(), false) AS lease_held
+        FROM platform p
+        WHERE p.strategy_cooldown_until > now()
+           OR p.strategy_lease_until > now()
+        ORDER BY p.key
+        LIMIT 50
+        """)
+    )
+    platform_cooldowns = [
+        {
+            "platform_key": r.platform_key,
+            "cooldown_until": _iso_z(r.strategy_cooldown_until),
+            "next_at": _iso_z(r.strategy_next_at),
+            "lease_held": bool(r.lease_held),
+        }
+        for r in cooldown_rows.mappings()
+    ]
+
+    # Execution log tail.
+    log_rows = await session.execute(
+        text("""
+        SELECT task_id, run_id, created_at,
+               CASE WHEN event IN ('claimed','succeeded','failed','abandoned','retried','exhausted')
+                    THEN event ELSE 'other' END AS event
+        FROM serverless_execution_log
+        ORDER BY created_at DESC
+        LIMIT 50
+        """)
+    )
+    execution_log_tail = [
+        {
+            "task_id": int(r.task_id) if r.task_id is not None else None,
+            "run_id": str(r.run_id) if r.run_id is not None else None,
+            "event": r.event,
+            "created_at": _iso_z(r.created_at),
+        }
+        for r in log_rows.mappings()
+    ]
+
+    return {
+        "queue": {
+            "pending": int(queue_by_state.get("pending", 0)),
+            "running": int(queue_by_state.get("running", 0)),
+            "succeeded": int(queue_by_state.get("succeeded", 0)),
+            "failed": int(queue_by_state.get("failed", 0)),
+            "abandoned": int(queue_by_state.get("abandoned", 0)),
+        },
+        "active_leases": active,
+        "retry_schedule": retry_schedule,
+        "exhausted_tasks": int(exhausted or 0),
+        "platform_cooldowns": platform_cooldowns,
+        "execution_log_tail": execution_log_tail,
+    }
 
 
 @router.post(

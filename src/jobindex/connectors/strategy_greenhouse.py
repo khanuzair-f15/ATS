@@ -1,5 +1,8 @@
 """The reviewed production method catalog. Creating it never initiates a request."""
 
+from contextlib import AsyncExitStack
+
+from jobindex import runtime_trace as diag
 from jobindex.connectors.base import ListingPage
 from jobindex.connectors.context import (
     ConnectorConfig,
@@ -28,10 +31,14 @@ async def fetch_greenhouse(target: Target) -> ListingPage:
         detect_access_challenges=True,
         rate_limit_config=RateLimitConfig(1 / target.interval, 1, 1),
     )
-    async with ConnectorContext(config) as context:
-        connector = get_connector(PLATFORM, context)
-        page = await connector.list_page(target.tenant)
-        _, rejected = validate_greenhouse_posts(page, target.id, target.tenant.tenant_key)
+    async with AsyncExitStack() as stack:
+        with diag.span("connector.init"):
+            context = await stack.enter_async_context(ConnectorContext(config))
+            connector = get_connector(PLATFORM, context)
+        with diag.span("connector.listing"):
+            page = await connector.list_page(target.tenant)
+        with diag.span("connector.validate"):
+            _, rejected = validate_greenhouse_posts(page, target.id, target.tenant.tenant_key)
         if rejected:
             raise ConnectorParseError("Greenhouse posting failed ingestion validation")
         return page

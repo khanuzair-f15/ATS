@@ -498,3 +498,82 @@ async def test_recovery_skips_competing_lock(db_engine):
             )
             await cleanup.execute(delete(Source).where(Source.id == sid))
             await cleanup.commit()
+
+
+async def test_cancel_database_statement_then_reuse_session(db_engine, capsys):
+    """A cancelled in-flight asyncpg query must unwind before the recorder can reuse the session."""
+    import asyncio
+    import json
+
+    from sqlalchemy import event
+
+    from jobindex import runtime_trace as diag
+
+    entered = asyncio.Event()
+
+    def before_execute(conn, cursor, statement, parameters, context, executemany):
+        if statement == "SELECT pg_sleep(30)":
+            # Cancel once the driver yields during execution (no timing threshold).
+            asyncio.get_running_loop().call_soon(entered.set)
+
+    event.listen(db_engine.sync_engine, "before_cursor_execute", before_execute)
+    try:
+        async with AsyncSession(db_engine) as session:
+
+            async def query():
+                with diag.invocation(8):
+                    async with diag.transaction(session, "execution"):
+                        await session.execute(text("CREATE TEMP TABLE cancel_probe (id int)"))
+                        await session.execute(text("SELECT pg_sleep(30)"))
+
+            running = asyncio.create_task(query())
+            try:
+                await asyncio.wait_for(entered.wait(), 5)
+            finally:
+                running.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await running
+            assert not session.in_transaction()
+            async with session.begin():
+                assert (
+                    await session.scalar(text("SELECT to_regclass('pg_temp.cancel_probe')")) is None
+                )
+                assert await session.scalar(text("SELECT 1")) == 1
+    finally:
+        event.remove(db_engine.sync_engine, "before_cursor_execute", before_execute)
+    records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert any(
+        r["stage"] == "execution.rollback" and r["outcome"] == "context_unwound" for r in records
+    )
+
+
+async def test_lease_expires_at_final_fence(db_session, monkeypatch, replies, capsys):
+    import json
+
+    sid = await source(db_session)
+    await enqueue(db_session, sid)
+    await db_session.commit()
+    original = worker.persist_greenhouse_posts
+
+    async def expire(session, *args):
+        await original(session, *args)
+        await session.flush()
+        await session.execute(
+            text("""UPDATE platform SET strategy_lease_until=clock_timestamp()
+                                  WHERE key='greenhouse'""")
+        )
+
+    monkeypatch.setattr(worker, "persist_greenhouse_posts", expire)
+    replies.append(listing())
+    with pytest.raises(worker.LostClaim):
+        await worker.run_strategy_dispatch(db_session, "test")
+    assert not await db_session.scalar(select(Job.id).where(Job.origin_source_id == sid))
+    run = (await db_session.scalars(select(FetchRun).where(FetchRun.source_id == sid))).one()
+    assert run.finished_at is None and run.jobs_closed == 0
+    records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert any(
+        r["stage"] == "finish.final_fence"
+        and r["outcome"] == "error"
+        and r["fetch_run_id"] == str(run.id)
+        for r in records
+    )

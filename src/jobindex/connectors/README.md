@@ -315,3 +315,5 @@ Aggregate each platform using the latest actual observation per distinct source 
 S3C-1 performs no database writes. `checkpoint()` exports versioned decision state only while idle. Restore trusted checkpoint bytes in a new manager to retain cooldowns, failure streaks, recovery times and source blocks. Independent manager instances do not coordinate automatically. The [guarded serverless worker](../cloud/README.md) coordinates platform admission in PostgreSQL, restores the source checkpoint and publishes the winning inventory under the queue claim. Its real mode requires separate activation.
 
 Run `python -m pytest -q tests/connectors/test_strategy.py` for the offline matrix. The API-to-feed-to-HTML scenarios use test doubles. Greenhouse compatibility cases exercise the registered connector against HTTPX MockTransport.
+
+During traced strategy execution the Greenhouse adapter emits context initialization, public HTTP status and validation timings. See the [worker diagnostics](../cloud/README.md#reading-the-trace-and-selecting-budgets).

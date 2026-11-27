@@ -15,6 +15,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from jobindex import runtime_trace as diag
 from jobindex.cloud import queue
 from jobindex.cloud.worker import backoff_seconds, tier_seconds_for
 from jobindex.connectors.greenhouse import PLATFORM, discover_board
@@ -31,6 +32,8 @@ from jobindex.db.enums import ErrorClass, FetchOutcome, SourceHealth, TenantStat
 from jobindex.db.greenhouse_ingestion import persist_greenhouse_posts, validate_greenhouse_posts
 from jobindex.db.models import FetchRun, Platform, Source
 
+EXECUTION_SECONDS = 8
+RECORD_SECONDS = 2
 LEASE_SECONDS = 30
 PLATFORM_INTERVAL = 2.0
 CONFIG_VERSION = 1
@@ -72,9 +75,16 @@ async def _fence(session: AsyncSession, task: dict[str, Any], run_id: str, worke
 
 
 async def _limits(session: AsyncSession) -> None:
-    await session.execute(text("SET LOCAL lock_timeout = '500ms'"))
-    await session.execute(text("SET LOCAL statement_timeout = '2500ms'"))
-    await session.execute(text("SET LOCAL idle_in_transaction_session_timeout = '8s'"))
+    await diag.measured(
+        "limits.execute.lock", session.execute(text("SET LOCAL lock_timeout = '500ms'"))
+    )
+    await diag.measured(
+        "limits.execute.statement", session.execute(text("SET LOCAL statement_timeout = '2500ms'"))
+    )
+    await diag.measured(
+        "limits.execute.idle",
+        session.execute(text("SET LOCAL idle_in_transaction_session_timeout = '8s'")),
+    )
 
 
 async def _recover(session: AsyncSession, worker: str, only_task: int | None = None) -> int:
@@ -117,33 +127,47 @@ async def _recover(session: AsyncSession, worker: str, only_task: int | None = N
 
 
 async def _reserve(session: AsyncSession, worker: str) -> tuple[dict[str, Any], str] | None:
-    tasks = await queue.claim_batch(session, worker, 1, strategy=True)
+    tasks = await diag.measured(
+        "reserve.claim_batch", queue.claim_batch(session, worker, 1, strategy=True)
+    )
     if not tasks:
         return None
     task = tasks[0]
+    diag.identify(task["id"], task["attempts"], task["run_id"])
+    diag.event("task.claim", "acquired")
     token = task["claim_token"]
-    await session.execute(
-        text("""UPDATE platform p SET strategy_token=:token,
+    await diag.measured(
+        "reserve.execute",
+        session.execute(
+            text("""UPDATE platform p SET strategy_token=:token,
         strategy_lease_until=clock_timestamp()+(:ttl * interval '1 second'),
         strategy_next_at=clock_timestamp()+(:spacing * interval '1 second')
         FROM source s WHERE s.id=:source AND p.key=s.platform_key"""),
-        {
-            "source": task["source_id"],
-            "ttl": LEASE_SECONDS,
-            "spacing": PLATFORM_INTERVAL,
-            "token": token,
-        },
+            {
+                "source": task["source_id"],
+                "ttl": LEASE_SECONDS,
+                "spacing": PLATFORM_INTERVAL,
+                "token": token,
+            },
+        ),
     )
-    run_id = await queue.create_fetch_run_started(
-        session, str(task["source_id"]), task["id"], worker, str(token)
+    run_id = await diag.measured(
+        "reserve.create_fetch_run_started",
+        queue.create_fetch_run_started(
+            session, str(task["source_id"]), task["id"], worker, str(token)
+        ),
     )
-    await queue.log_event(
-        session,
-        task["id"],
-        str(task["run_id"]),
-        worker,
-        "claimed",
-        {"fetch_run_id": run_id, "attempt": task["attempts"], "mode": "strategy"},
+    diag.identify(task["id"], task["attempts"], task["run_id"], run_id)
+    await diag.measured(
+        "reserve.log_event",
+        queue.log_event(
+            session,
+            task["id"],
+            str(task["run_id"]),
+            worker,
+            "claimed",
+            {"fetch_run_id": run_id, "attempt": task["attempts"], "mode": "strategy"},
+        ),
     )
     return task, run_id
 
@@ -192,27 +216,36 @@ async def _finish(
     session: AsyncSession, worker: str, task: dict[str, Any], run_id: str
 ) -> dict[str, Any]:
     await _limits(session)
-    db_now = await _fence(session, task, run_id, worker)
+    db_now = await diag.measured("finish.initial_fence", _fence(session, task, run_id, worker))
     started = time.monotonic()
     source = (
-        await session.scalars(
-            select(Source)
-            .where(Source.id == task["source_id"])
-            .execution_options(populate_existing=True)
+        await diag.measured(
+            "finish.load_source",
+            session.scalars(
+                select(Source)
+                .where(Source.id == task["source_id"])
+                .execution_options(populate_existing=True)
+            ),
         )
     ).one()
     platform = (
-        await session.scalars(
-            select(Platform)
-            .where(Platform.key == source.platform_key)
-            .execution_options(populate_existing=True)
+        await diag.measured(
+            "finish.load_platform",
+            session.scalars(
+                select(Platform)
+                .where(Platform.key == source.platform_key)
+                .execution_options(populate_existing=True)
+            ),
         )
     ).one()
     run = (
-        await session.scalars(
-            select(FetchRun)
-            .where(FetchRun.id == UUID(run_id))
-            .execution_options(populate_existing=True)
+        await diag.measured(
+            "finish.load_fetch_run",
+            session.scalars(
+                select(FetchRun)
+                .where(FetchRun.id == UUID(run_id))
+                .execution_options(populate_existing=True)
+            ),
         )
     ).one()
     target = _target(source)
@@ -231,13 +264,15 @@ async def _finish(
         caps = reviewed_capabilities()
         # One actual upstream call per durable task attempt. Retry streaks span invocations.
         caps[PLATFORM][Method.API] = replace(caps[PLATFORM][Method.API], attempts=1, timeout=3)
-        manager = ExtractionStrategyManager(
-            caps,
-            checkpoint=source.strategy_checkpoint,
-            clock=lambda: db_now.timestamp() + (time.monotonic() - started),
-        )
-        report = await manager.run(target)
-        checkpoint = manager.checkpoint()
+        with diag.span("checkpoint.restore"):
+            manager = ExtractionStrategyManager(
+                caps,
+                checkpoint=source.strategy_checkpoint,
+                clock=lambda: db_now.timestamp() + (time.monotonic() - started),
+            )
+        report = await diag.measured("finish.run", manager.run(target), db=False)
+        with diag.span("checkpoint.encode"):
+            checkpoint = manager.checkpoint()
         cooldown = manager.platform_cooldown_until(source.platform_key)
         health, reason = report.health, report.reason.value
         observed = report.attempts[-1].reason if report.attempts else report.reason
@@ -251,34 +286,47 @@ async def _finish(
         )
         if report.attempts:
             run.http_status = report.attempts[-1].status
+            diag.event("strategy.result", "observed", status=run.http_status, reason=observed.value)
         if report.inventory is not None:
             try:
                 async with session.begin_nested():
-                    posts, rejected = validate_greenhouse_posts(
-                        report.inventory, source.id, source.tenant_key
-                    )
+                    with diag.span("inventory.validate"):
+                        posts, rejected = validate_greenhouse_posts(
+                            report.inventory, source.id, source.tenant_key
+                        )
                     if rejected or len(posts) < source.expected_min_jobs:
                         raise ValueError("Rejected strategy inventory")
                     run.outcome, run.listing_complete = FetchOutcome.SUCCESS, True
                     run.jobs_found, run.pages_fetched, run.pages_expected = len(posts), 1, 1
-                    await persist_greenhouse_posts(
-                        session,
-                        source,
-                        run,
-                        posts,
-                        db_now + timedelta(seconds=time.monotonic() - started),
+                    await diag.measured(
+                        "finish.persist_greenhouse_posts",
+                        persist_greenhouse_posts(
+                            session,
+                            source,
+                            run,
+                            posts,
+                            db_now + timedelta(seconds=time.monotonic() - started),
+                        ),
                     )
-                    await session.flush()
-                    await session.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
-                    await session.execute(text("SET CONSTRAINTS ALL DEFERRED"))
-            except (ValueError, SQLAlchemyError):
-                await session.refresh(run)
+                    await diag.measured("finish.flush", session.flush())
+                    await diag.measured(
+                        "inventory.constraints_immediate",
+                        session.execute(text("SET CONSTRAINTS ALL IMMEDIATE")),
+                    )
+                    await diag.measured(
+                        "inventory.constraints_deferred",
+                        session.execute(text("SET CONSTRAINTS ALL DEFERRED")),
+                    )
+            except (ValueError, SQLAlchemyError) as exc:
+                diag.event("inventory.savepoint", "rolled_back", exc=exc, reason="ingestion_failed")
+                await diag.measured("finish.refresh", session.refresh(run))
                 checkpoint = None
                 health, reason, error = Health.UNAVAILABLE, "ingestion_failed", ErrorClass.TRANSIENT
             else:
                 error = ErrorClass.NONE
     # Recheck after HTTP and all job mutations. A failed fence rolls back this entire transaction.
-    finished = await _fence(session, task, run_id, worker)
+    diag.event("finalization", "started")
+    finished = await diag.measured("finish.final_fence", _fence(session, task, run_id, worker))
     success = error == ErrorClass.NONE
     delay = backoff_seconds(task["attempts"], 30, 3600)
     if report and report.next_retry_at:
@@ -317,41 +365,61 @@ async def _finish(
     run.finished_at, run.error_class = finished, error
     run.error_detail = None if success else reason
     run.duration_ms = int((time.monotonic() - started) * 1000)
-    await session.flush()
-    await queue.update_source_after_run(
-        session,
-        str(source.id),
-        str(task["claim_token"]),
-        success=success,
-        backoff_seconds=delay,
-        tier_seconds=tier_seconds_for(source.refresh_tier),
+    await diag.measured("finish.flush", session.flush())
+    await diag.measured(
+        "finish.update_source_after_run",
+        queue.update_source_after_run(
+            session,
+            str(source.id),
+            str(task["claim_token"]),
+            success=success,
+            backoff_seconds=delay,
+            tier_seconds=tier_seconds_for(source.refresh_tier),
+        ),
     )
     if success and health == Health.DEGRADED:
-        await session.execute(
-            text("UPDATE source SET health='degraded' WHERE id=:id"), {"id": source.id}
+        await diag.measured(
+            "finish.execute",
+            session.execute(
+                text("UPDATE source SET health='degraded' WHERE id=:id"), {"id": source.id}
+            ),
         )
     if success:
-        await queue.mark_task_succeeded(session, task["id"], str(task["claim_token"]), evidence)
+        await diag.measured(
+            "finish.mark_task_succeeded",
+            queue.mark_task_succeeded(session, task["id"], str(task["claim_token"]), evidence),
+        )
     else:
-        await queue.mark_task_failed(session, task["id"], str(task["claim_token"]), reason)
-    await queue.log_event(
-        session,
-        task["id"],
-        str(task["run_id"]),
-        worker,
-        "succeeded" if success else "failed",
-        evidence,
-    )
-    retried = False
-    if not success and retryable:
-        retried = await queue.retry_task(session, task["id"], delay)
-        await queue.log_event(
+        await diag.measured(
+            "finish.mark_task_failed",
+            queue.mark_task_failed(session, task["id"], str(task["claim_token"]), reason),
+        )
+    await diag.measured(
+        "finish.log_event",
+        queue.log_event(
             session,
             task["id"],
             str(task["run_id"]),
             worker,
-            "retried" if retried else "exhausted",
-            {"fetch_run_id": run_id},
+            "succeeded" if success else "failed",
+            evidence,
+        ),
+    )
+    retried = False
+    if not success and retryable:
+        retried = await diag.measured(
+            "finish.retry_task", queue.retry_task(session, task["id"], delay)
+        )
+        await diag.measured(
+            "finish.log_event",
+            queue.log_event(
+                session,
+                task["id"],
+                str(task["run_id"]),
+                worker,
+                "retried" if retried else "exhausted",
+                {"fetch_run_id": run_id},
+            ),
         )
     return {
         "task_id": task["id"],
@@ -369,25 +437,32 @@ async def _record_failure(
     worker_id: str,
     started: float,
     reason: str,
+    failed_stage: str,
 ) -> bool:
     """Publish failure only if the original attempt still owns all three leases."""
-    async with asyncio.timeout(2):
-        async with session.begin():
+    async with asyncio.timeout(RECORD_SECONDS):
+        async with diag.transaction(session, "recorder"):
+            await diag.measured("recorder.acquire", session.connection())
             await _limits(session)
-            await _fence(session, task, run_id, worker_id)
+            await diag.measured("record_failure.fence", _fence(session, task, run_id, worker_id))
             token = str(task["claim_token"])
-            await queue.finalize_fetch_run(
-                session,
-                run_id,
-                token,
-                outcome="failure",
-                worker_id=worker_id,
-                error_class="transient",
-                error_detail=reason,
-                duration_ms=int(1000 * (time.monotonic() - started)),
+            await diag.measured(
+                "record_failure.finalize_fetch_run",
+                queue.finalize_fetch_run(
+                    session,
+                    run_id,
+                    token,
+                    outcome="failure",
+                    worker_id=worker_id,
+                    error_class="transient",
+                    error_detail=reason,
+                    duration_ms=int(1000 * (time.monotonic() - started)),
+                ),
             )
-            await session.execute(
-                text("""
+            await diag.measured(
+                "record_failure.execute",
+                session.execute(
+                    text("""
                 UPDATE source SET strategy_status =
                     COALESCE(strategy_status, '{}'::jsonb) ||
                     jsonb_build_object('health','unavailable',
@@ -396,48 +471,65 @@ async def _record_failure(
                         'fallback',false,'method',NULL)
                 WHERE id=:source AND claimed_task_token=:token
             """),
-                {
-                    "reason": reason,
-                    "run": run_id,
-                    "source": task["source_id"],
-                    "token": token,
-                },
+                    {
+                        "reason": reason,
+                        "run": run_id,
+                        "source": task["source_id"],
+                        "token": token,
+                    },
+                ),
             )
-            await queue.update_source_after_run(
-                session,
-                str(task["source_id"]),
-                token,
-                success=False,
-                backoff_seconds=30,
-                tier_seconds=30,
+            await diag.measured(
+                "record_failure.update_source_after_run",
+                queue.update_source_after_run(
+                    session,
+                    str(task["source_id"]),
+                    token,
+                    success=False,
+                    backoff_seconds=30,
+                    tier_seconds=30,
+                ),
             )
-            await session.execute(
-                text("""
+            await diag.measured(
+                "record_failure.execute",
+                session.execute(
+                    text("""
                 UPDATE platform SET strategy_token=NULL, strategy_lease_until=NULL
                 WHERE strategy_token=:token AND key=(
                     SELECT platform_key FROM source WHERE id=:source)
             """),
-                {"token": token, "source": task["source_id"]},
+                    {"token": token, "source": task["source_id"]},
+                ),
             )
-            await queue.mark_task_failed(session, task["id"], token, reason)
-            await queue.log_event(
-                session,
-                task["id"],
-                str(task["run_id"]),
-                worker_id,
-                "failed",
-                {"reason": reason, "fetch_run_id": run_id},
+            await diag.measured(
+                "record_failure.mark_task_failed",
+                queue.mark_task_failed(session, task["id"], token, reason),
             )
-            retry = await queue.retry_task(
-                session, task["id"], backoff_seconds(task["attempts"], 30, 3600)
+            await diag.measured(
+                "record_failure.log_event",
+                queue.log_event(
+                    session,
+                    task["id"],
+                    str(task["run_id"]),
+                    worker_id,
+                    "failed",
+                    {"reason": reason, "fetch_run_id": run_id, "stage": failed_stage},
+                ),
             )
-            await queue.log_event(
-                session,
-                task["id"],
-                str(task["run_id"]),
-                worker_id,
-                "retried" if retry else "exhausted",
-                {"fetch_run_id": run_id},
+            retry = await diag.measured(
+                "record_failure.retry_task",
+                queue.retry_task(session, task["id"], backoff_seconds(task["attempts"], 30, 3600)),
+            )
+            await diag.measured(
+                "record_failure.log_event",
+                queue.log_event(
+                    session,
+                    task["id"],
+                    str(task["run_id"]),
+                    worker_id,
+                    "retried" if retry else "exhausted",
+                    {"fetch_run_id": run_id},
+                ),
             )
     return retry
 
@@ -445,21 +537,33 @@ async def _record_failure(
 async def run_strategy_dispatch(session: AsyncSession, worker_id: str) -> dict[str, Any]:
     if not enabled():
         raise PermissionError("Real extraction is disabled")
-    deadline = asyncio.get_running_loop().time() + 8
+    with diag.invocation(EXECUTION_SECONDS) as trace:
+        with diag.span("dispatch"):
+            return await _dispatch(session, worker_id, trace)
+
+
+async def _dispatch(session: AsyncSession, worker_id: str, trace: diag.Trace) -> dict[str, Any]:
+    deadline = trace.deadline
     async with asyncio.timeout_at(deadline):
-        async with session.begin():
+        async with diag.transaction(session, "admission"):
+            await diag.measured("db.acquire", session.connection())
             await _limits(session)
-            abandoned = await _recover(session, worker_id)
-            reservation = await _reserve(session, worker_id)
+            abandoned = await diag.measured("dispatch.recover", _recover(session, worker_id))
+            reservation = await diag.measured("dispatch.reserve", _reserve(session, worker_id))
     results = []
     if reservation:
         task, run_id = reservation
+        diag.identify(task["id"], task["attempts"], task["run_id"], run_id)
         started = time.monotonic()
         try:
             async with asyncio.timeout_at(deadline):
-                async with session.begin():
-                    result = await _finish(session, worker_id, task, run_id)
-        except LostClaim:
+                async with diag.transaction(session, "execution"):
+                    await diag.measured("execution.acquire", session.connection())
+                    result = await diag.measured(
+                        "dispatch.finish", _finish(session, worker_id, task, run_id), db=False
+                    )
+        except LostClaim as exc:
+            diag.event("execution", "lost_fence", exc=exc, reason="lost_claim")
             raise
         except Exception as exc:
             # The extraction transaction (including job changes) has rolled back.
@@ -471,7 +575,27 @@ async def run_strategy_dispatch(session: AsyncSession, worker_id: str) -> dict[s
                 if isinstance(exc, SQLAlchemyError)
                 else "worker_unexpected_error"
             )
-            retry = await _record_failure(session, task, run_id, worker_id, started, reason)
+            diag.event("execution", "failed", exc=exc, reason=reason)
+            failed_stage = trace.failed_stage or "execution.commit"
+            trace.deadline = asyncio.get_running_loop().time() + RECORD_SECONDS
+            diag.event("recorder", "started")
+            try:
+                retry = await _record_failure(
+                    session, task, run_id, worker_id, started, reason, failed_stage
+                )
+            except BaseException as recorder_exc:
+                code = (
+                    "lost_fence"
+                    if isinstance(recorder_exc, LostClaim)
+                    else "timeout"
+                    if isinstance(recorder_exc, TimeoutError)
+                    else "cancelled"
+                    if isinstance(recorder_exc, asyncio.CancelledError)
+                    else "record_failed"
+                )
+                diag.event("recorder", code, exc=recorder_exc, reason=code)
+                raise
+            diag.event("recorder", "completed")
             result = {
                 "task_id": task["id"],
                 "fetch_run_id": run_id,
@@ -479,6 +603,7 @@ async def run_strategy_dispatch(session: AsyncSession, worker_id: str) -> dict[s
                 "success": False,
                 "retried": retry,
             }
+        diag.event("task", "succeeded" if result["success"] else "failed", reason=result["reason"])
         results.append(result)
     successes = sum(r["success"] for r in results)
     return {

@@ -30,7 +30,7 @@ python -m ruff check src tests
 python -m mypy src
 ```
 
-Run the existing S1 PostgreSQL Verification workflow on the review branch. It must execute 126 cases twice with zero skips, match nine complete table snapshots after each pass, downgrade/re-upgrade migrations and verify the registry. The strategy integration tests use HTTPX MockTransport.
+Run the existing S1 PostgreSQL Verification workflow on the review branch. It must execute 134 cases twice with zero skips, match nine complete table snapshots after each pass, downgrade/re-upgrade migrations and verify the registry. The strategy integration tests use HTTPX MockTransport.
 
 ## Controlled staging activation (separate approval required)
 
@@ -108,3 +108,98 @@ Compare original job identities; a changed upstream listing needs independent re
 Turn the flag off, preserve the audit and restore only the reviewed source configuration.
 Rollback means stop new requests and revert application code under the default-off flag.
 Keep migration 0007, the audit history and the existing jobs. No schema downgrade is needed.
+
+## Task 4 incident investigation and runtime diagnostics
+
+The client received the application's strategy 503. The supplied database snapshot has one
+claimed event and an unfinished attempt. Admission therefore committed. Possible subsequent
+paths include a failed ownership fence, cancellation or error in the execution transaction,
+uncertain commit, and failure of the recorder itself. There is no upstream status or traceback
+from this attempt. The 503 establishes that the handler returned, while the durable rows alone
+cannot distinguish which of these paths it took.
+
+### Clock boundaries and transactions
+
+1. Vercel cold start, Python imports, dependency resolution, lazy engine construction,
+   authentication and request parsing precede dispatch. The FastAPI dependency creates an
+   AsyncSession without checking out a connection. The eight-second application deadline starts
+   inside dispatch. The route reports authentication duration after a strategy request is identified.
+   Handler elapsed time excludes platform startup and FastAPI dependency setup.
+2. Checkout, pool pre-ping on reused connections, connection setup on new connections (asyncpg
+   timeout 3 s), stale-task scan, claim and source/platform admission all spend that same eight
+   seconds. On the ordinary admitted path without stale recovery there are three SET LOCALs,
+   a reclaim scan, a claim, a platform update, a fetch-run insert and a log insert, then commit.
+   PostgreSQL now() for claimed_at is the transaction timestamp. The separate platform lease
+   uses clock_timestamp(). The reported 6.54 s client-to-claim interval spans different clocks
+   and cannot measure admission time or remaining execution budget.
+3. A second checkout/transaction applies lock, statement and idle limits (500 ms, 2.5 s and 8 s).
+   An ownership query locks queue, source, platform and fetch run. Source/platform/run loads,
+   checkpoint restoration and the three-second connector attempt follow. Locks remain held
+   over the upstream GET, validation, savepoint and S3B ingestion. The second fence precedes
+   the flush, source update, queue update, audit and commit. Ingestion database time includes
+   grouped reads, row locks, flushes and constraint checks. Reported client-side DB timings
+   include driver/network/server/lock time; they cannot distinguish these independently.
+4. A body exception unwinds the transaction before the fresh recorder transaction on the
+   same session. asyncio cancellation during a DB await may invalidate the connection;
+   the session can acquire another after a successful unwind. The recorder must reacquire,
+   apply three limits, recheck all ownership, finalize the existing run, update source/queue/
+   platform and log the decision within two seconds. External cancellation propagates.
+   A disconnect during commit leaves its server-side outcome ambiguous. Preview durable
+   state before any further operator action.
+
+### Reading the trace and selecting budgets
+
+Filter Vercel runtime stdout for strategy_runtime and group by invocation. Use the last started
+stage and its completion/error, DB durations, remaining_ms, and task/run IDs. IDs become known
+during admission and are provisional until admission.commit completes. remaining_ms switches
+to the separate recorder budget at recorder.started. Inspect execution.failed first, then the
+recorder outcome and transaction status. context_unwound records the client transaction context
+exit; it does not establish a remote commit result. Missing terminal logs can also mean abrupt
+termination. A recorded worker failure carries the failed stage in its existing failed event.
+No telemetry-only SQL is issued. Secrets, claim tokens, raw exceptions, SQL and headers are excluded.
+
+Keep 8 s execution / 2 s recorder / 30 s lease for the diagnostic build so timing is comparable.
+They are unvalidated for this geography. At an illustrative 180 ms per sequential exchange,
+eight admission statements cost 1.44 s before commit and twelve recorder statements cost 2.16 s
+before commit or checkout. These are sensitivity estimates, not measurements of iad1 or Sydney.
+In the virtual-clock tests, 4.0 s admission plus 3.75 s execution succeeds near the boundary;
+three sequential 3 s operations cross it, and a 2.1 s recorder stall exhausts its own budget.
+Obtain actual distributions from a disposable regional environment before tuning. Size execution
+and recorder from their end-to-end high-percentile timings, including checkout and commit,
+and reserve additional time for cancellation and rollback. Both must fit inside the usable
+heartbeat lease and below the effective function duration including pre-dispatch overhead.
+Consider reducing sequential SQL or separately reviewing region alignment if latency dominates.
+Keep the fence, per-statement limits and independent recovery. A 60 s project default is reported;
+verify the deployed function details and revision. This checkout has no maxDuration override,
+uses the root app.py FastAPI entrypoint, excludes the old handler and declares HTTPX HTTP/2,
+asyncpg and SQLAlchemy in pyproject.toml.
+
+### Task 4 staging procedure (separate approval required)
+
+1. Require green PostgreSQL 16 CI on the patch, 134 cases twice, zero skips and matching nine-table
+   snapshots. After deployment approval use staging only, verify revision/function duration,
+   leave JOBINDEX_REAL_EXTRACTION=0, scheduling disabled and Cron off. Confirm authenticated
+   monitoring. Do not invoke extraction as a deployment check.
+2. Before recovery, snapshot the twelve Boulevard jobs, occurrence and change-event checksums,
+   task 3 history, and task 4 attempt and lease evidence. With the staging base URL verified and
+   the bearer supplied from the existing secret store, use the task 3 runbook's PowerShell
+   headers and base URL and the following exact identifiers:
+
+```powershell
+$ids = 'source_id=882427ad-5ea0-4b78-b084-9cb99911f68e&run_id=683961a4-da9c-4c3d-9a49-97a58d71e9ad&fetch_run_id=45e03ad3-3d13-47a5-a6cb-3c4af91dd810'
+Invoke-RestMethod -Method Post -Uri "$base/api/maintenance/strategy/4/preview?${ids}" -Headers $headers -MaximumRedirection 0
+```
+
+3. Expect eligible=true, recovered=0, attempt=1, disposition=abandoned. Stop on any discrepancy.
+   Only after explicit approval for the single recovery write:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "$base/api/maintenance/strategy/4/recover?${ids}" -Headers $headers -MaximumRedirection 0
+```
+
+4. Verify recovered=1, then eligible=false on re-preview, original fetch-run ID finished and
+   abandoned at 1/1, matching tokens released and exactly one abandoned/exhausted event pair.
+   Compare all checksums and task 3 history. Recovery cannot recreate the missing historical
+   trace. Keep the flag off. Any new live rehearsal needs separate approval, a fresh run ID and
+   capture of the new invocation's logs. Roll back the application revision with the flag off
+   if instrumentation causes issues; preserve migration 0007 and all audit records.

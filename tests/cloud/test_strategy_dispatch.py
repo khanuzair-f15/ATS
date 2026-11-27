@@ -39,7 +39,8 @@ async def test_default_calls_synthetic_even_when_flag_enabled(monkeypatch, mode)
 
 
 @pytest.mark.parametrize("recorder_available", [True, False])
-async def test_endpoint_post_admission_fault(monkeypatch, recorder_available):
+async def test_endpoint_post_admission_fault(monkeypatch, recorder_available, capsys):
+    import json
     from datetime import UTC, datetime
     from uuid import uuid4
 
@@ -50,6 +51,7 @@ async def test_endpoint_post_admission_fault(monkeypatch, recorder_available):
 
     app = create_app()
     db = MagicMock()
+    db.connection = AsyncMock()
     db.execute = AsyncMock()
     db.scalar = AsyncMock(return_value=datetime.now(UTC))
 
@@ -80,6 +82,14 @@ async def test_endpoint_post_admission_fault(monkeypatch, recorder_available):
         assert response.json()["failed"] == 1
     assert finalize.await_args.args == (db, fid, str(task["claim_token"]))
     assert db.begin.call_count == 3
+    raw = capsys.readouterr().out
+    assert "private" not in raw and str(task["claim_token"]) not in raw
+    records = [json.loads(line) for line in raw.splitlines()]
+    assert len({r["invocation"] for r in records}) == 1
+    assert any(r["stage"] == "authentication" for r in records)
+    if not recorder_available:
+        assert any(r["stage"] == "recorder" and r["outcome"] == "record_failed" for r in records)
+        assert records[-1]["reason"] == "inspect_attempt" and records[-1]["fetch_run_id"] == fid
 
 
 @pytest.mark.parametrize("auth", [False, True])
