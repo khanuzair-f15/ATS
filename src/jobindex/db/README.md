@@ -83,8 +83,10 @@ src/jobindex/db/
 - Readiness probe fails fast on DB unreachable
 - `config_no_secrets` CHECK prevents secret leakage
 
-**Current Implementation Status**: S1 complete — all models, enums, migrations, session management. S5 adds `source_run_queue`, S9 adds dedup tables.
+## Serverless persistence
 
-**Future Requirements** (S5+):
-- `source_run_queue` table with `FOR UPDATE SKIP LOCKED` claim logic
-- Queue indexes and reclaim procedure
+Migration 0004 adds queue and execution auditing. Migration 0005 identifies each fetch run by queue task and attempt. Migration 0006 supports Greenhouse ingestion, and 0007 persists source strategy state and platform admission on existing rows. The workflow snapshots nine application tables. Source identity and posting ID govern ingestion; failed or incomplete inventories cannot supply closure evidence.
+
+The application creates its async engine on demand. Importing the FastAPI app does not run Alembic. Use a disposable PostgreSQL 16 database for migration rehearsal and `python -m pytest tests/db -q`. CI repeats the suite and compares full table snapshots after each pass.
+
+The queue claimer uses `FOR UPDATE SKIP LOCKED`. Reclamation checks lease expiry and ownership before changing attempt state. Queue SQL lives in `jobindex.cloud.queue`; the [worker runbook](../cloud/README.md) documents attempt attribution and recovery procedures.

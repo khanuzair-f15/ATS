@@ -91,6 +91,10 @@ coverage generator cannot be DB-backed (review finding M13).
 | Column | Type | Notes |
 |---|---|---|
 | `key` | `text pk` | `greenhouse`, `workday`, `niceboard` |
+| `strategy_token` | `uuid` | Active real worker's claim token |
+| `strategy_lease_until` | `timestamptz` | Platform admission lease expiry |
+| `strategy_next_at` | `timestamptz` | Earliest next platform request |
+| `strategy_cooldown_until` | `timestamptz` | Shared upstream retry deadline |
 | `display_name` | `text not null` | brief-exact name, e.g. `Lever.co` |
 | `family` | `text not null` | `ats` / `board` |
 | `class` | `platform_class not null` | C1–C4; **no EX** (ADR 0005 §A) |
@@ -130,6 +134,8 @@ agree row-for-row, so the two cannot drift.
 | `refresh_tier` | `refresh_tier not null default 'warm'` | |
 | `health` | `source_health not null default 'healthy'` | |
 | `consecutive_failures` | `int not null default 0` | |
+| `strategy_checkpoint` | `bytea` | Versioned source decision state |
+| `strategy_status` | `jsonb` | Last fenced strategy report, excluding postings |
 | `expected_min_jobs` | `int not null default 1` | 0-job runs are anomalous, not "healthy" |
 | `last_success_at` | `timestamptz` | |
 | `last_attempt_at` | `timestamptz` | |
@@ -323,6 +329,7 @@ CREATE TRIGGER job_first_seen_guard BEFORE UPDATE ON job
 | `location_as_posted` | `text` | **verbatim** |
 | `salary_raw_as_posted` | `text` | verbatim |
 | `raw_payload_ref` | `text` | fixture path or object-store key |
+| `raw_payload` | `jsonb` | Latest accepted upstream posting and optional listing snapshot |
 | `first_seen_at` | `timestamptz not null default now()` | |
 | `last_seen_at` | `timestamptz not null` | last time a listing contained it |
 | `last_verified_at` | `timestamptz` | last successful detail fetch |
@@ -364,7 +371,8 @@ the one case invariant 3 exists to cover.
 |---|---|---|
 | `id` | `uuid pk default gen_random_uuid()` | |
 | `source_id` | `uuid not null references source(id)` | |
-| `queue_id` | `bigint` | links to `source_run_queue` |
+| `queue_id` | `bigint` | Queue row identifier retained after pruning |
+| `attempt` | `int not null default 1` | One-based execution attempt. Pre-0005 rows keep their original run ID and are assigned 1. |
 | `started_at` | `timestamptz not null default now()` | |
 | `finished_at` | `timestamptz` | null while running |
 | `outcome` | `fetch_outcome` | null while running; `abandoned` on crash |
@@ -373,6 +381,8 @@ the one case invariant 3 exists to cover.
 | `error_detail` | `text` | truncated |
 | `jobs_found` | `int not null default 0` | |
 | `jobs_new` | `int not null default 0` | |
+| `jobs_unchanged` | `int not null default 0` | Previously known posts with no material change |
+| `jobs_rejected` | `int not null default 0` | Invalid normalized posting identities in the received page |
 | `jobs_updated` | `int not null default 0` | |
 | `jobs_stale` | `int not null default 0` | |
 | `jobs_closed` | `int not null default 0` | |
@@ -382,7 +392,7 @@ the one case invariant 3 exists to cover.
 | `worker_id` | `text` | |
 
 ```sql
-ALTER TABLE fetch_run ADD CONSTRAINT one_run_per_queue_row UNIQUE (queue_id);
+ALTER TABLE fetch_run ADD CONSTRAINT uq_fetch_run_queue_attempt UNIQUE (queue_id, attempt);
 CREATE INDEX fetch_run_source_time ON fetch_run (source_id, started_at DESC);
 CREATE INDEX fetch_run_failures ON fetch_run (source_id, started_at DESC)
   WHERE outcome IN ('failure','abandoned');
@@ -528,13 +538,14 @@ WITH stale AS (
   UPDATE source_run_queue
   SET state = 'pending', claimed_by = NULL, claimed_at = NULL
   WHERE state = 'running' AND heartbeat_at < now() - interval '15 minutes'
-  RETURNING id, source_id
+  RETURNING id, source_id, attempts
 )
 UPDATE fetch_run f
 SET outcome = 'abandoned', finished_at = now(),
     error_class = 'transient', error_detail = 'worker heartbeat expired'
 FROM stale
-WHERE f.queue_id = stale.id AND f.outcome IS NULL;
+WHERE f.queue_id = stale.id AND f.source_id = stale.source_id
+  AND f.attempt = stale.attempts AND f.outcome IS NULL;
 ```
 
 `abandoned`, not `failure` — a crash is not a network fault and must not be counted

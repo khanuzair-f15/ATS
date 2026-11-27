@@ -97,9 +97,16 @@ class Platform(Base):
     coverage_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    strategy_token: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    strategy_lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    strategy_next_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    strategy_cooldown_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     sources: Mapped[list[Source]] = relationship(back_populates="platform")
 
     __table_args__ = (
+        CheckConstraint("(strategy_token IS NULL) = (strategy_lease_until IS NULL)",
+                        name="strategy_lease_pair"),
         CheckConstraint(
             "coverage_state <> 'outstanding' OR coverage_reason IS NOT NULL",
             name="outstanding_requires_reason",
@@ -161,6 +168,9 @@ class Source(Base):
     )
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
+
+    strategy_checkpoint: Mapped[bytes | None] = mapped_column(LargeBinary)
+    strategy_status: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
     platform: Mapped[Platform] = relationship(back_populates="sources")
 
@@ -357,6 +367,7 @@ class JobOccurrence(Base):
     location_as_posted: Mapped[str | None] = mapped_column(Text)
     salary_raw_as_posted: Mapped[str | None] = mapped_column(Text)
     raw_payload_ref: Mapped[str | None] = mapped_column(Text)
+    raw_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -393,7 +404,8 @@ class FetchRun(Base):
         UUID(as_uuid=True), ForeignKey("source.id", ondelete="RESTRICT"), nullable=False
     )
     # Deliberately NOT a foreign key: the queue is prunable, this is the audit record.
-    queue_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    queue_id: Mapped[int | None] = mapped_column(BigInteger)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -406,6 +418,8 @@ class FetchRun(Base):
     error_detail: Mapped[str | None] = mapped_column(Text)
     jobs_found: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     jobs_new: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    jobs_unchanged: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    jobs_rejected: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     jobs_updated: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     jobs_stale: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     jobs_closed: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
@@ -418,6 +432,8 @@ class FetchRun(Base):
     worker_id: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
+        UniqueConstraint("queue_id", "attempt", name="uq_fetch_run_queue_attempt"),
+        CheckConstraint("attempt > 0", name="positive_attempt"),
         Index("fetch_run_source_time", "source_id", text("started_at DESC")),
         Index(
             "fetch_run_failures",

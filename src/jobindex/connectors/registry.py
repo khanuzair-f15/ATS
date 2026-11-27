@@ -13,6 +13,7 @@ from collections.abc import Callable
 
 from jobindex.connectors.base import Connector
 from jobindex.connectors.context import ConnectorContext
+from jobindex.connectors.greenhouse import GreenhouseConnector
 
 ConnectorFactory = Callable[[ConnectorContext], Connector]
 ConnectorDecorator = Callable[[ConnectorFactory], ConnectorFactory]
@@ -116,6 +117,7 @@ class ConnectorRegistry:
 
 # Global registry used by the runtime and the coverage command.
 _registry = ConnectorRegistry()
+_registry.register("greenhouse", GreenhouseConnector)
 
 
 def get_registry() -> ConnectorRegistry:

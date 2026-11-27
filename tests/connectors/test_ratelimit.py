@@ -82,27 +82,27 @@ class TestHostRateLimiter:
         # This is verified by the fact that both completed immediately
 
     @pytest.mark.asyncio
-    async def test_concurrency_limit_per_host(self) -> None:
-        config = RateLimitConfig(requests_per_second=100.0, max_concurrency=2)
-        limiter = HostRateLimiter(config)
+    async def test_concurrency_limit_per_host(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from jobindex.settings import get_settings
 
-        acquired = []
+        monkeypatch.setattr(get_settings(), "request_jitter_ms", 0)
+        limiter = HostRateLimiter(RateLimitConfig(max_concurrency=2, burst_allowance=3))
+        url = "https://api.example.com/jobs"
+        attempting = asyncio.Event()
+        admitted = asyncio.Event()
 
-        async def worker():
-            async with limiter.acquire("https://api.example.com/jobs", config):
-                acquired.append(time.monotonic())
-                await asyncio.sleep(0.05)
+        async def contender() -> None:
+            attempting.set()
+            async with limiter.acquire(url):
+                admitted.set()
 
-        # Launch 3 concurrent workers
-        await asyncio.gather(worker(), worker(), worker())
-
-        # With max_concurrency=2, at most 2 should be in the critical section at once
-        # Check timing: third worker should start after one of the first two finishes
-        acquired.sort()
-        # First two start almost simultaneously (within reasonable time, allow scheduling variance)
-        assert acquired[1] - acquired[0] < 0.2
-        # Third starts after ~0.05s when one slot frees (allow some scheduling variance)
-        assert acquired[2] - acquired[1] >= 0.01
+        # With three tokens and no jitter, only the occupied semaphore can block entry.
+        async with asyncio.timeout(5), asyncio.TaskGroup() as workers, limiter.acquire(url):
+            async with limiter.acquire(url):
+                workers.create_task(contender())
+                await attempting.wait()
+                assert not admitted.is_set()
+            await admitted.wait()  # One slot released, the other still held.
 
     @pytest.mark.asyncio
     async def test_rate_limit_enforced(self) -> None:

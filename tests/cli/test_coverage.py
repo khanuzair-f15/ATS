@@ -848,7 +848,8 @@ class TestCoverageCli:
         payload = json.loads(report.read_text(encoding="utf-8"))
         assert payload["schema_version"] == "1.0"
         assert payload["summary"]["total"] == 78
-        assert payload["summary"]["by_state"]["outstanding"] == 78
+        assert payload["summary"]["by_state"]["outstanding"] == 77
+        assert payload["summary"]["by_state"]["implemented"] == 1
 
     def test_wave_without_output_prints_and_does_not_write(self, tmp_path, monkeypatch, capsys):
         default_path = tmp_path / "default.md"
@@ -920,7 +921,7 @@ class TestCoverageCli:
                 return posting
 
         registry = get_registry()
-        registry._factories.clear()
+        monkeypatch.setattr(registry, "_factories", {})
         registry.register("greenhouse", lambda ctx: MockConnector())
 
         # Mock test file and fixtures existence

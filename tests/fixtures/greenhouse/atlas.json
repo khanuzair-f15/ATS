@@ -1,0 +1,40 @@
+{
+  "jobs": [
+    {
+      "id": 10,
+      "internal_job_id": 100,
+      "title": "  Engineer ",
+      "absolute_url": "https://company.example/careers?gh_jid=10",
+      "location": {
+        "name": "London"
+      },
+      "content": "&lt;p&gt;Build systems&lt;/p&gt;&lt;script&gt;bad()&lt;/script&gt;",
+      "departments": [
+        {
+          "name": "Hardware"
+        }
+      ],
+      "offices": [
+        {
+          "name": "HQ"
+        }
+      ],
+      "metadata": [
+        {
+          "name": "Team",
+          "value": "Test"
+        }
+      ],
+      "updated_at": "2024-01-03T00:00:00Z"
+    },
+    {
+      "id": 11,
+      "internal_job_id": 100,
+      "title": "Engineer II",
+      "metadata": null
+    }
+  ],
+  "meta": {
+    "total": 2
+  }
+}

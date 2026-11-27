@@ -4,11 +4,9 @@ A single, deduplicated, searchable index of job postings harvested from ATS plat
 and job-board software platforms — built to stay current, to never lie about a closed
 role, and to be operable by a team that did not write it.
 
-**Status: Phase 0 decision set complete — awaiting approval. No runtime code yet.**
-Nothing in this repository ingests jobs at this point, by design. Three things must be
-approved before S1: the wave sequencing in the plan, the brief-exact platform inventory,
-and the way scale targets are framed (platform coverage vs tenant discovery vs job
-count). See §Next action below.
+Greenhouse is the first implemented connector. Its official API has been exercised through the queued worker for Boulevard in Preview. The contractual inventory remains 58 ATS and 20 job-board platforms. Public job search and the UI are planned for S4.
+
+Run `python -m pytest -m "not db"` for offline verification. The native FastAPI entrypoint is `app.py`. Keep Production strategy extraction disabled and schedulers inactive pending operator approval. See [the acceptance audit](S3C2_FINAL_ACCEPTANCE_AUDIT.md) for CI evidence and the Production checklist.
 
 ---
 
@@ -79,14 +77,8 @@ not in scope.
 - Distributed architecture: one region, one Postgres, one worker fleet.
 - A production SPA. The search UI is server-rendered and minimal.
 
-## Next action
+## Next milestone
 
-Approve three things before S1 begins:
+Review the S3 exit criteria, then implement S4 search and a minimal UI over the first source. The blueprint makes S5 depend on S4 and S6 depend on S5.
 
-1. `plans/jobindex-blueprint.md` §2 — wave sequencing (`S3 → {S7, S10, S12} →
-   {S8, S11} → S9 → S13 → S14`), with all 78 platforms owned by exactly one wave.
-2. `docs/platforms.md` — the brief-exact 58 + 20 inventory. The names are frozen in
-   `docs/brief-platforms.txt`; changing one is a scope change, not an edit.
-3. `docs/adr/0005-tenants-and-secrets.md` §Decision — confirm the A/B/C framing:
-   all 78 platforms are contractual, 8,000–10,000 tenants is a feasibility workstream,
-   and 500k jobs is a non-contractual design benchmark.
+The inventory assigns each platform to one wave. ADR 0005 distinguishes the contractual 78 platforms, the feasibility target of 8,000–10,000 tenants, and the 500,000-job design benchmark.

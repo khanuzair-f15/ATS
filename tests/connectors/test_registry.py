@@ -272,14 +272,8 @@ class TestDecoratorRegistration:
 class TestGlobalRegistry:
     """Tests for the global registry functions."""
 
-    def setup_method(self):
-        """Clear the global registry before each test."""
-        # Get the global registry and clear it
-        global_registry = get_registry()
-        global_registry._factories.clear()
-
-    def test_global_registry_functions(self):
-        """Test global registry helper functions."""
+    def test_global_registry_functions(self, monkeypatch):
+        monkeypatch.setattr(get_registry(), "_factories", {})
         # Register using global function
         @register_connector("global_test")
         def factory(context):
