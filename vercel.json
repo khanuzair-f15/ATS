@@ -1,4 +1,5 @@
 {
   "version": 2,
-  "framework": "fastapi"
+  "framework": "fastapi",
+  "regions": ["syd1"]
 }
