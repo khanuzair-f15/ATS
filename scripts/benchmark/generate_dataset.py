@@ -156,6 +156,11 @@ LOCATIONS: list[tuple[str, str, str | None, str]] = [
     for i in range(60)
 ]
 
+COMMON_LOCATION_COUNT = 22
+LOCATION_DISTRIBUTION: list[tuple[tuple[str, str, str | None, str], int]] = [
+    (loc, 10) for loc in LOCATIONS[:COMMON_LOCATION_COUNT]
+] + [(loc, 1) for loc in LOCATIONS[COMMON_LOCATION_COUNT:]]
+
 REMOTE_DISTRIBUTION: list[tuple[str, int]] = [
     ("remote", 30),
     ("hybrid", 40),
@@ -219,19 +224,19 @@ PLATFORM_WEIGHTS: dict[str, int] = {
 POSTING_WINDOW_DAYS = 180
 
 
-def weighted_choice(items: list[tuple[Any, int]], rng: random.Random) -> Any:  # nosec: B311
-    total = sum(w for _, w in items)
+def random_weighted_from(items: list[tuple[Any, ...]], rng: random.Random) -> Any:  # nosec: B311
+    """Return the selected value(s); the final tuple field is the selection weight.
+
+    Two-field distributions yield a scalar; longer distributions yield a tuple.
+    """
+    total = sum(item[-1] for item in items)
     pick = rng.randint(1, total)  # nosec: B311
     running = 0
-    for value, weight in items:
-        running += weight
+    for item in items:
+        running += item[-1]
         if pick <= running:
-            return value
-    return items[-1][0]
-
-
-def random_weighted_from(items: list[tuple[Any, int]], rng: random.Random) -> Any:  # nosec: B311
-    return weighted_choice(items, rng)
+            return item[:-1] if len(item) > 2 else item[0]
+    return items[-1][:-1] if len(items[-1]) > 2 else items[-1][0]
 
 
 def gen_external_id(rng: random.Random, source_key: str, job_index: int) -> str:  # nosec: B311
@@ -739,18 +744,18 @@ async def generate() -> dict[str, Any]:
                 is_canonical = True
                 posted_at = control["posted_at"]
             else:
-                company, _ = random_weighted_from(COMPANIES, rng)
+                company = random_weighted_from(COMPANIES, rng)
                 company_normalized = company.lower()
-                title, _ = random_weighted_from(JOB_TITLES, rng)
-                loc, _ = random_weighted_from(LOCATIONS, rng)
+                title = random_weighted_from(JOB_TITLES, rng)
+                loc = random_weighted_from(LOCATION_DISTRIBUTION, rng)
                 city_raw, region_raw, country_code, country_name = loc
                 location_raw = gen_location_raw(loc)
 
-                remote_status, _ = random_weighted_from(REMOTE_DISTRIBUTION, rng)
-                employment_type, _ = random_weighted_from(EMPLOYMENT_TYPE_DISTRIBUTION, rng)
+                remote_status = random_weighted_from(REMOTE_DISTRIBUTION, rng)
+                employment_type = random_weighted_from(EMPLOYMENT_TYPE_DISTRIBUTION, rng)
 
                 (is_estimated, _has_min, salary_min_val, salary_currency,
-                 salary_period, _) = random_weighted_from(SALARY_DISTRIBUTION, rng)
+                 salary_period) = random_weighted_from(SALARY_DISTRIBUTION, rng)
                 salary_min = (
                     Decimal(str(salary_min_val)).quantize(Decimal("0.01"))
                     if salary_min_val is not None
@@ -758,8 +763,8 @@ async def generate() -> dict[str, Any]:
                 )
                 salary_is_estimated = is_estimated
 
-                status, _ = random_weighted_from(STATUS_DISTRIBUTION, rng)
-                is_canonical, _ = random_weighted_from(IS_CANONICAL_DISTRIBUTION, rng)
+                status = random_weighted_from(STATUS_DISTRIBUTION, rng)
+                is_canonical = random_weighted_from(IS_CANONICAL_DISTRIBUTION, rng)
 
                 # Posting date skewed toward recent (computed before lifecycle
                 # fields so closed/stale evidence can reference it).
@@ -848,7 +853,7 @@ async def generate() -> dict[str, Any]:
             if control is not None:
                 occurrence_specs = control["occurrences"]
             else:
-                occ_count, _ = random_weighted_from(OCCURRENCES_PER_JOB_DISTRIBUTION, rng)
+                occ_count = random_weighted_from(OCCURRENCES_PER_JOB_DISTRIBUTION, rng)
                 occurrence_specs = []
                 for occ_i in range(occ_count):
                     if (

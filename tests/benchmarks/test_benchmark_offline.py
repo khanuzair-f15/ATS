@@ -9,9 +9,14 @@ no socket calls, so they are safe to run offline.
 from __future__ import annotations
 
 import asyncio
+import json
 import random
 import sys
+import uuid
+from collections.abc import Callable
+from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,6 +26,8 @@ from scripts.benchmark import run_benchmark as rb
 from scripts.benchmark.config import (
     APPROVED_BENCHMARK_SOURCES,
     BENCHMARK_SOURCE_KEYS,
+    GREENHOUSE_BENCHMARK_SOURCES,
+    LEVERCO_BENCHMARK_SOURCE,
     PRIMARY_SOURCE_KEY,
     SECONDARY_PLATFORM_SOURCE_KEY,
     native_postgres_dsn,
@@ -729,6 +736,329 @@ async def test_runner_native_connection_uses_converted_dsn(
         "postgresql://jobindex:s3cr3t@localhost:5432/"
         "jobindex_benchmark_disposable?sslmode=disable"
     ]
+
+
+def test_smoke_generation_builds_2000_valid_records_with_mocked_db_io(
+    monkeypatch, tmp_path
+) -> None:
+    """Run the real 2,000-record generator with only PostgreSQL I/O faked."""
+    approved_keys = {(s.platform_key, s.tenant_key) for s in APPROVED_BENCHMARK_SOURCES}
+    platform_keys = sorted(
+        {s.platform_key for s in APPROVED_BENCHMARK_SOURCES} | set(gd.PLATFORM_WEIGHTS)
+    )
+    platform_keys.extend(f"platform-{i:03d}" for i in range(len(platform_keys), 78))
+    platform_keys = platform_keys[:78]
+    prefixes = tuple(
+        f"https://{s.apply_host}{s.apply_path_prefix}" for s in APPROVED_BENCHMARK_SOURCES
+    )
+
+    class FakeTransaction:
+        def __init__(self) -> None:
+            self.started = False
+            self.committed = False
+            self.rolled_back = False
+
+        async def start(self) -> None:
+            self.started = True
+
+        async def commit(self) -> None:
+            self.committed = True
+
+        async def rollback(self) -> None:
+            self.rolled_back = True
+
+    class FakeConnection:
+        def __init__(self) -> None:
+            self.source_rows: list[tuple[Any, ...]] = []
+            self.copies: dict[str, dict[str, Any]] = {}
+            self.assignments: list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None]] = []
+            self.tx = FakeTransaction()
+            self.closed = False
+
+        async def fetchval(self, sql: str, *args: object) -> object:
+            if "SELECT count(*) FROM job" in sql:
+                return 0
+            if "SELECT count(*) FROM platform" in sql:
+                return 78
+            if "COUNT(DISTINCT j.id)" in sql:
+                return self.eligible_count()
+            raise AssertionError(f"unexpected fetchval: {sql}")
+
+        async def fetch(self, sql: str, *args: object) -> list[dict[str, str]]:
+            if "SELECT key FROM platform" in sql:
+                return [{"key": key} for key in platform_keys]
+            raise AssertionError(f"unexpected fetch: {sql}")
+
+        async def execute(self, sql: str, *args: object) -> None:
+            if "INSERT INTO source" in sql:
+                self.source_rows.append(tuple(args[:5]))
+                return
+            if "search_reader" in sql:
+                return
+            raise AssertionError(f"unexpected execute: {sql}")
+
+        async def copy_records_to_table(
+            self, table: str, *, records: list[tuple[Any, ...]], columns: tuple[str, ...]
+        ) -> None:
+            self.copies[table] = {
+                "columns": tuple(columns),
+                "records": [list(row) for row in records],
+            }
+
+        async def executemany(
+            self, sql: str, records: list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None]]
+        ) -> None:
+            assert "UPDATE job SET cluster_id" in sql
+            jobs = {row[0]: row for row in self.copies["job"]["records"]}
+            for job_id, cluster_id, merged_id in records:
+                self.assignments.append((job_id, cluster_id, merged_id))
+                jobs[job_id][25] = cluster_id
+                jobs[job_id][27] = merged_id
+
+        def transaction(self) -> FakeTransaction:
+            return self.tx
+
+        async def close(self) -> None:
+            self.closed = True
+
+        def eligible_count(self) -> int:
+            source_ids = {
+                row[0] for row in self.source_rows if (row[1], row[2]) in approved_keys
+            }
+            jobs = {row[0]: row for row in self.copies["job"]["records"]}
+            eligible = set()
+            for occ in self.copies["job_occurrence"]["records"]:
+                job = jobs[occ[1]]
+                apply_url = str(occ[5][0]) if occ[5] else ""
+                if (
+                    job[23] == "open"
+                    and job[26] is True
+                    and job[1] in source_ids
+                    and occ[9] is True
+                    and occ[2] in source_ids
+                    and any(apply_url.startswith(prefix) for prefix in prefixes)
+                ):
+                    eligible.add(occ[1])
+            return len(eligible)
+
+    fake = FakeConnection()
+
+    async def fake_connect(url: str) -> FakeConnection:
+        assert url.startswith("postgresql://")
+        return fake
+
+    distribution_out = tmp_path / "dataset-distribution.json"
+    monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
+    monkeypatch.setenv("JOBINDEX_BENCHMARK_SMOKE_TEST", "1")
+    monkeypatch.setenv("JOBINDEX_BENCHMARK_DISTRIBUTION_OUT", str(distribution_out))
+    monkeypatch.setattr(gd, "ADMIN_DATABASE_URL", SQLALCHEMY_BENCHMARK_URL)
+    monkeypatch.setattr(gd.asyncpg, "connect", fake_connect)
+
+    gd.main()
+    distributions = json.loads(distribution_out.read_text(encoding="utf-8"))
+
+    def assert_columns(
+        records: list[list[Any]],
+        columns: tuple[str, ...],
+        checks: dict[int, Callable[[Any], bool]],
+    ) -> None:
+        for row in records:
+            assert len(row) == len(columns), f"COPY columns/values differ: {columns}"
+            for index, check in checks.items():
+                assert check(row[index]), f"{columns[index]} has invalid value {row[index]!r}"
+
+    job_columns = fake.copies["job"]["columns"]
+    job_records = fake.copies["job"]["records"]
+    occ_columns = fake.copies["job_occurrence"]["columns"]
+    occ_records = fake.copies["job_occurrence"]["records"]
+    cluster_columns = fake.copies["job_cluster"]["columns"]
+    cluster_records = fake.copies["job_cluster"]["records"]
+
+    statuses = {"open", "stale", "closed"}
+    remote_statuses = {"remote", "hybrid", "onsite", "unknown"}
+    employment_types = {
+        "full_time", "part_time", "contract", "temporary",
+        "internship", "volunteer", "per_diem", "unknown",
+    }
+    salary_periods = {"year", "month", "week", "day", "hour", "unknown"}
+    closure_kinds = {
+        "http_404", "http_410", "payload_marker",
+        "absent_from_full_listing", "manual",
+    }
+    def timestamp(value: object) -> bool:
+        return isinstance(value, datetime) and value.tzinfo is not None
+
+    assert len(job_records) == 2_000
+    assert len(occ_records) > 2_000
+    assert cluster_records
+    assert fake.assignments
+    assert distributions["target_job_count"] == 2_000
+    assert distributions["smoke_test"] is True
+    assert distributions["platforms_preserved"] == 78
+    assert distributions["publicly_eligible_jobs"] > 0
+    assert set(distributions["categories"]) >= {
+        "titles", "companies", "countries", "remote_status", "employment_type",
+        "salary", "status", "canonical", "cluster_membership",
+        "occurrences_per_job", "source_attribution", "application_urls",
+    }
+    reconciliation = distributions["reconciliation"]
+    assert reconciliation["match"] is True
+    assert (
+        reconciliation["generated_publicly_eligible_jobs"]
+        == distributions["publicly_eligible_jobs"]
+        == reconciliation["database_publicly_eligible_jobs"]
+    )
+
+    assert_columns(job_records, job_columns, {
+        0: lambda v: isinstance(v, uuid.UUID),
+        1: lambda v: isinstance(v, uuid.UUID),
+        2: lambda v: isinstance(v, str),
+        3: lambda v: isinstance(v, str),
+        4: lambda v: isinstance(v, str),
+        5: lambda v: isinstance(v, str),
+        6: lambda v: isinstance(v, str),
+        7: lambda v: v is None or isinstance(v, str),
+        8: lambda v: isinstance(v, bytes),
+        9: lambda v: v is None or isinstance(v, str),
+        10: lambda v: v is None or isinstance(v, str),
+        11: lambda v: v is None or isinstance(v, str),
+        12: lambda v: v is None or isinstance(v, str),
+        13: lambda v: v is None or isinstance(v, str),
+        14: lambda v: v is None or isinstance(v, str),
+        15: lambda v: v in remote_statuses,
+        16: lambda v: v in employment_types,
+        17: lambda v: v is None or isinstance(v, Decimal),
+        18: lambda v: v is None,
+        19: lambda v: v is None or isinstance(v, str),
+        20: lambda v: v in salary_periods,
+        21: lambda v: isinstance(v, bool),
+        22: timestamp,
+        23: lambda v: v in statuses,
+        24: lambda v: v is None or timestamp(v),
+        25: lambda v: v is None or isinstance(v, uuid.UUID),
+        26: lambda v: isinstance(v, bool),
+        27: lambda v: v is None or isinstance(v, uuid.UUID),
+        28: lambda v: v is None or v in closure_kinds,
+        29: lambda v: v is None or timestamp(v),
+    })
+    assert_columns(occ_records, occ_columns, {
+        0: lambda v: isinstance(v, uuid.UUID),
+        1: lambda v: isinstance(v, uuid.UUID),
+        2: lambda v: isinstance(v, uuid.UUID),
+        3: lambda v: isinstance(v, str),
+        4: lambda v: isinstance(v, str),
+        5: lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v),
+        6: lambda v: isinstance(v, str),
+        7: lambda v: v is None or isinstance(v, str),
+        8: timestamp,
+        9: lambda v: isinstance(v, bool),
+    })
+    assert_columns(cluster_records, cluster_columns, {
+        0: lambda v: isinstance(v, uuid.UUID),
+        1: lambda v: isinstance(v, uuid.UUID),
+        2: lambda v: isinstance(v, str),
+    })
+
+    source_ids = {row[0] for row in fake.source_rows}
+    job_by_id = {row[0]: row for row in job_records}
+    cluster_canonical = {row[0]: row[1] for row in cluster_records}
+    assignment_by_job = {row[0]: row[1:] for row in fake.assignments}
+    assert len(job_by_id) == 2_000
+    assert all(row[1] in source_ids for row in job_records)
+    assert all(row[1] in job_by_id and row[2] in source_ids for row in occ_records)
+    assert set(cluster_canonical.values()) <= job_by_id.keys()
+    assert all(job_id in job_by_id for job_id, _, _ in fake.assignments)
+    assert all(cluster_id in cluster_canonical for _, cluster_id, _ in fake.assignments)
+
+    for job in job_records:
+        if job[23] == "open":
+            assert job[24] is None and job[28] is None and job[29] is None
+        elif job[23] == "stale":
+            assert job[24] is not None and job[28] is None and job[29] is None
+        else:
+            assert job[28] in closure_kinds and job[29] is not None
+            assert job[24] is None
+        if job[26] is True:
+            assert job[27] is None
+        if job[27] is not None:
+            assert job[25] is not None
+            assert job_by_id[job[27]][26] is True
+        if job[25] is not None:
+            assert assignment_by_job[job[0]] == (job[25], job[27])
+            assert cluster_canonical[job[25]] is not None
+
+    for job_id, cluster_id, merged_id in fake.assignments:
+        if merged_id is None:
+            assert job_by_id[job_id][26] is True
+            assert cluster_canonical[cluster_id] == job_id
+        else:
+            assert job_by_id[job_id][26] is False
+            assert job_by_id[merged_id][26] is True
+            assert cluster_canonical[cluster_id] == merged_id
+
+    live_jobs = {occ[1] for occ in occ_records if occ[9] is True}
+    assert {row[0] for row in job_records if row[23] == "open"} <= live_jobs
+
+    titles = {row[3] for row in job_records}
+    assert {
+        "Invalid URL Control",
+        "Benchmark Multi Source Control",
+        "Engineer Combined Control",
+        "Niche Role 001",
+        "Software Engineer",
+    } <= titles
+
+    approved_source_ids = {
+        row[0] for row in fake.source_rows if (row[1], row[2]) in approved_keys
+    }
+    for title in (
+        "Benchmark Multi Source Control",
+        "Engineer Combined Control",
+        "Niche Role 001",
+        "Software Engineer",
+    ):
+        control_row = next(row for row in job_records if row[3] == title)
+        control_occs = [occ for occ in occ_records if occ[1] == control_row[0]]
+        assert control_row[23] == "open" and control_row[26] is True
+        assert control_row[1] in approved_source_ids
+        assert control_row[9] == "Berlin"
+        assert control_row[15] == "hybrid" and control_row[16] == "full_time"
+        assert control_row[17] == Decimal("85000.00")
+        assert control_row[19] == "USD" and control_row[20] == "year"
+        assert any(
+            occ[9] is True
+            and occ[2] in approved_source_ids
+            and occ[5]
+            and any(str(occ[5][0]).startswith(prefix) for prefix in prefixes)
+            for occ in control_occs
+        )
+
+    def source_id_for(spec: Any) -> uuid.UUID:
+        return next(
+            row[0]
+            for row in fake.source_rows
+            if (row[1], row[2]) == (spec.platform_key, spec.tenant_key)
+        )
+
+    primary_id = source_id_for(GREENHOUSE_BENCHMARK_SOURCES[0])
+    lever_id = source_id_for(LEVERCO_BENCHMARK_SOURCE)
+    invalid = next(row for row in job_records if row[3] == "Invalid URL Control")
+    invalid_occ = next(occ for occ in occ_records if occ[1] == invalid[0])
+    assert invalid_occ[9] is True
+    assert not any(str(invalid_occ[5][0]).startswith(prefix) for prefix in prefixes)
+
+    multi = next(row for row in job_records if row[3] == "Benchmark Multi Source Control")
+    multi_occs = [occ for occ in occ_records if occ[1] == multi[0]]
+    assert {primary_id, lever_id} <= {occ[2] for occ in multi_occs}
+    assert all(
+        occ[9] is True
+        and occ[5]
+        and any(str(occ[5][0]).startswith(prefix) for prefix in prefixes)
+        for occ in multi_occs
+    )
+
+    assert fake.tx.started and fake.tx.committed and not fake.tx.rolled_back
+    assert fake.closed is True
 
 
 def test_protocol_counts_scale_only_in_smoke_mode() -> None:

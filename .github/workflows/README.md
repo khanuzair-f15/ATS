@@ -49,6 +49,12 @@ The S1 workflow starts disposable PostgreSQL 16, applies migrations, provisions 
   exception signatures, and partial result files; API shutdown and artifact
   upload run on failure. Logged generation/benchmark commands now propagate
   pipeline failures. Removed the unused manual concurrency-level input.
+- 2026-11-29 (S4-D.7) — Repaired the smoke dataset generator runtime failure
+  (`ValueError: too many values to unpack`) by fixing the shared weighted
+  selection contract and its call sites. A local offline regression now executes
+  the full 2,000-record smoke path with PostgreSQL I/O mocked and verifies record
+  construction, distribution reconciliation, and positive controls before any
+  CI rerun. Live PostgreSQL constraint/COPY execution remains a pending CI gate.
 
 ### Outputs and failure handling
 

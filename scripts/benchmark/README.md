@@ -170,3 +170,11 @@ across repeated walks, not inside a single walk.
   reconciliation. Public workload URLs use `/v1`, readiness probes the search DB,
   and reset is loopback-only. Added an isolated smoke gate, redacted diagnostics,
   wall-clock throughput, and partial-result artifacts on failure.
+- 2026-11-29 (S4-D.7): Corrected the generator's weighted-selection contract so
+  every distribution selects values instead of pretending the weight is part of
+  the value. Common locations now use explicit weights (10 vs. 1 for rare
+  townships). Added an offline regression that runs the real 2,000-record smoke
+  generation path with only PostgreSQL I/O faked; it checks COPY row widths,
+  types/enums, lifecycle/canonical invariants, approved fixture identities,
+  workload-positive controls, reconciliation, and serialized distribution output.
+  This is local DB-mocked evidence, not live PostgreSQL execution.
