@@ -58,3 +58,11 @@ tests/
 Coverage includes queue retries, stale claims, strategy coordination, Greenhouse ingestion and recovery. CI also rehearses downgrade and re-upgrade on its disposable database. Offline fixtures cannot establish Production readiness.
 
 For a focused check use `python -m pytest tests/test_health.py -v`. With the optional pytest-cov plugin installed, `python -m pytest -m "not db" --cov=jobindex --cov-report=term-missing` reports line coverage. Future gates in the blueprint include S5 scheduler failure exercises, S6 closure evidence, S9 deduplication evaluation and S14 search/refresh performance benchmarks.
+
+## Real Greenhouse regression and optional PostgreSQL benchmark
+
+Normal discovery includes `tests/connectors/test_greenhouse_real_fixtures.py` and the capture/replay compatibility suite. Both use offline transports. Figma and Boulevard CI cases retain factual identifiers and public links with synthetic text. Description byte lengths match the original encoded and normalized sizes per posting. Synthetic text has different compressibility and parsing complexity. Run `python -m pytest -q tests/connectors/test_greenhouse_real_fixtures.py tests/connectors/test_capture_replay.py`.
+
+For a separately approved CI benchmark, use a disposable PostgreSQL 16 service bound to loopback with a test-only role permitted to create databases. Install the project's development dependencies as in the PostgreSQL workflow. Set `S3_BENCHMARK_LOCAL_ADMIN_URL` privately to its SQLAlchemy asyncpg URL for the maintenance database `postgres` on numeric loopback, with no query parameters. From the checkout root run `python -m pytest -q -s tests/benchmarks/figma_persistence.py` and retain the two JSON timing rows and pytest result. This explicitly named test is outside the default filename pattern. The existing two-pass PostgreSQL workflow remains independently required.
+
+The benchmark creates a unique database, migrates it, uses only replay HTTP, commits both ingestion passes, checks persisted fields and identity in fresh sessions, then drops its database and checks the catalog. CI should discard its service even on runner interruption. Compare transaction and commit times with the eight-second worker budget. The measurements omit actual upstream latency, queue admission, checkpoint writes, platform fencing and hosted database latency.

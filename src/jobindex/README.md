@@ -51,7 +51,7 @@ uvicorn jobindex.api.app:app --reload
 - Database tests: `pytest tests/db/ -q` (use disposable PostgreSQL 16, `@pytest.mark.db`)
 
 **Operational limits**
-- The public Greenhouse API is the only registered live connector. Its strategy worker requires explicit server authorization. Production should use `JOBINDEX_REAL_EXTRACTION=0`.
+- The public Greenhouse API is the only registered live connector. Two tenants (Boulevard, Figma) technically validated with idempotency; final PR acceptance pending. Strategy worker requires explicit server authorization. The effective Production value of `JOBINDEX_REAL_EXTRACTION` is unverified and must be confirmed before an authorized Production release.
 - A missing user-agent setting uses a placeholder default. Configure a real operator contact before approved outbound requests. A blank user agent fails validation when required.
 - Duplicate platform keys fail inventory validation. Run `python -m jobindex.cli coverage --no-db --dry-run` to inspect the evidence available offline.
-- Search and its minimal UI belong to S4. See [the acceptance audit](../../S3C2_FINAL_ACCEPTANCE_AUDIT.md) for S3 handoff criteria.
+- Search and its minimal UI belong to S4. See [the S3 Final Acceptance Report](../../S3_FINAL_ACCEPTANCE_REPORT.md) and [S3C-2 acceptance audit](../../S3C2_FINAL_ACCEPTANCE_AUDIT.md) for S3 handoff criteria.

@@ -1,0 +1,22 @@
+{
+  "format_version": "1.0",
+  "platform_key": "greenhouse",
+  "case_name": "figma_list",
+  "captured_at": "2026-11-28T07:57:13.0584823Z",
+  "user_agent": null,
+  "request_hash": "0a4cf93fe4fcb04a1c975a075269ed3bb1c075b36f2a5323a13b6ca206313957",
+  "response_hash": "89712844e0fdbef6a435a9bd6224f05ee2ef7f3a68239566c264a672428e7e82",
+  "redacted": true,
+  "original_url": "https://boards-api.greenhouse.io/v1/boards/figma/jobs?content=true",
+  "method": "GET",
+  "capture_started_at": "2026-11-28T07:57:12.1747447Z",
+  "curl_duration_seconds": 0.716837,
+  "http_status": 200,
+  "raw_body_sha256": "9bcf1c129dc80b51dc3fd855af2d78fd08ade02b547fe97b0aac4e41e07f014f",
+  "header_provenance": "Reconstructed for replay. Original wire headers and user agent unavailable.",
+  "fixture_kind": "capture-derived with synthetic text",
+  "previous_response_hash": "4e3a63efdbe0cd69c5689b1f03d2cdba466ff8883b3985534e11566b3a3a628b",
+  "previous_fixture_generated_at": "2026-11-28T08:05:25.748070+00:00",
+  "content_bytes": 1284371,
+  "normalized_description_bytes": 996944
+}

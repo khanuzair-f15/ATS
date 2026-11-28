@@ -7,17 +7,15 @@ without making network requests. Used for offline testing.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
-import os
-import re
+import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
+from urllib.parse import unquote_plus, urlparse, urlunparse
 
 import httpx
-
-from jobindex.connectors.context import RedactingFilter
 
 # -----------------------------------------------------------------------------
 # Constants
@@ -44,6 +42,8 @@ SENSITIVE_HEADERS = {
     "authorization",
     "cookie",
     "set-cookie",
+    "x-vercel-protection-bypass",
+    "x-vercel-set-bypass-cookie",
     "x-api-key",
     "x-auth-token",
     "proxy-authorization",
@@ -63,16 +63,12 @@ def redact_query_params(url: str) -> str:
     if not parsed.query:
         return url
 
-    query_params = parse_qs(parsed.query, keep_blank_values=True)
     parts = []
-    for key, values in query_params.items():
-        if key.lower() in SENSITIVE_QUERY_PARAMS:
-            for _ in values:
-                parts.append(f"{key}=***REDACTED***")
-        else:
-            for value in values:
-                parts.append(f"{key}={value}")
-
+    for part in parsed.query.split("&"):
+        key = part.partition("=")[0]
+        if unquote_plus(key).lower() in SENSITIVE_QUERY_PARAMS:
+            part = f"{key}=***REDACTED***"
+        parts.append(part)
     new_query = "&".join(parts)
     return urlunparse(parsed._replace(query=new_query))
 
@@ -93,6 +89,17 @@ def redact_headers(headers: dict[str, str]) -> dict[str, str]:
 # -----------------------------------------------------------------------------
 
 
+def _matching_headers(headers: dict[str, str]) -> dict[str, str]:
+    normalized: dict[str, str] = {}
+    for name, value in headers.items():
+        key = name.lower()
+        if key in normalized:
+            raise FixtureIntegrityError("Duplicate case-insensitive header name")
+        normalized[key] = value
+    normalized.pop("host", None)
+    return redact_headers(normalized)
+
+
 def normalize_request(
     method: str,
     url: str,
@@ -100,12 +107,10 @@ def normalize_request(
     content: bytes | str | None = None,
 ) -> dict[str, Any]:
     """Normalize a request for comparison with fixture."""
-    # Filter out headers that are automatically added by HTTP clients
-    filtered_headers = {k: v for k, v in (headers or {}).items() if k.lower() != "host"}
     return {
         "method": method.upper(),
         "url": redact_query_params(url),
-        "headers": redact_headers(filtered_headers),
+        "headers": _matching_headers(headers or {}),
         "body": _redact_body(content) if content else None,
     }
 
@@ -128,9 +133,8 @@ def _redact_body(content: bytes | str | None) -> Any:
 def _redact_json_object(obj: Any) -> Any:
     if isinstance(obj, dict):
         redacted = {}
-        sensitive_keys = {"token", "key", "secret", "password", "auth", "access_token", "refresh_token", "api_key", "client_secret", "client_id", "authorization"}
         for key, value in obj.items():
-            if key.lower() in sensitive_keys:
+            if key.lower() in SENSITIVE_QUERY_PARAMS:
                 # If value is a complex object, recurse into it instead of redacting entirely
                 if isinstance(value, (dict, list)):
                     redacted[key] = _redact_json_object(value)
@@ -228,7 +232,9 @@ class FixtureLoader:
                         "manifest": manifest,
                         "request": request,
                         "response": response,
-                        "request_hash": compute_request_hash(request),
+                        "request_hash": compute_request_hash(
+                            {**request, "headers": _matching_headers(request["headers"])}
+                        ),
                     }
                 except (json.JSONDecodeError, KeyError) as e:
                     print(f"Warning: Failed to load fixture {case_dir}: {e}")
@@ -253,13 +259,12 @@ class FixtureLoader:
         normalized = normalize_request(method, url, headers, content)
         request_hash = compute_request_hash(normalized)
 
-        for fixture in self._fixtures.values():
-            if fixture["request_hash"] == request_hash:
-                return fixture
+        matches = [f for f in self._fixtures.values() if f["request_hash"] == request_hash]
+        if len(matches) > 1:
+            raise FixtureIntegrityError("Multiple fixtures match this normalized request")
+        return matches[0] if matches else None
 
-        return None
-
-    def list_fixtures(self) -> list[dict[str, str]]:
+    def list_fixtures(self) -> list[dict[str, str | None]]:
         """List all available fixtures."""
         return [
             {
@@ -276,7 +281,7 @@ class FixtureLoader:
 # -----------------------------------------------------------------------------
 
 
-class ReplayTransport(httpx.BaseTransport):
+class ReplayTransport(httpx.BaseTransport, httpx.AsyncBaseTransport):
     """HTTPX transport that returns recorded responses from fixtures."""
 
     def __init__(
@@ -295,6 +300,9 @@ class ReplayTransport(httpx.BaseTransport):
         content = request.content
         if content is None and hasattr(request, "_content"):
             content = request._content
+
+        if len(request.headers.multi_items()) != len(request.headers):
+            raise FixtureIntegrityError("Duplicate HTTP request header")
 
         # Find matching fixture
         fixture = self.loader.find_matching_fixture(
@@ -347,9 +355,7 @@ def create_replay_context(
     fixture = loader.get_fixture(platform_key, case_name)
 
     if fixture is None:
-        raise FixtureNotFoundError(
-            "N/A", "N/A", fixtures_dir
-        )
+        raise FixtureNotFoundError("N/A", "N/A", fixtures_dir)
 
     transport = ReplayTransport(fixtures_dir=fixtures_dir, strict=True)
     return httpx.AsyncClient(transport=transport)
@@ -397,7 +403,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    import sys
 
     parser = build_parser()
     args = parser.parse_args()
@@ -414,5 +419,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    import sys
     sys.exit(main())

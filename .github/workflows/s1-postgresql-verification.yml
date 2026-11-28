@@ -219,6 +219,23 @@ jobs:
             diff -u "$RUNNER_TEMP/db-before" "$RUNNER_TEMP/db-after"
           done
 
+      - name: Benchmark Figma fixture persistence on disposable PostgreSQL 16
+        env:
+          S3_BENCHMARK_LOCAL_ADMIN_URL: postgresql+asyncpg://jobindex:jobindex@127.0.0.1:5432/postgres
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/figma-benchmark.xml"
+          python -m pytest -q -s tests/benchmarks/figma_persistence.py --junitxml="$report"
+          python - "$report" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).findall(".//testcase")
+          if len(cases) != 1 or cases[0].get("name") != "test_figma_persistence":
+              sys.exit("Expected exactly one Figma persistence benchmark")
+          if any(cases[0].find(tag) is not None for tag in ("skipped", "failure", "error")):
+              sys.exit("Figma persistence benchmark did not pass")
+          PY
+
       - name: Test migration downgrade
         env:
           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex

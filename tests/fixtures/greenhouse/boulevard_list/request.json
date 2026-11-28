@@ -1,0 +1,9 @@
+{
+  "method": "GET",
+  "url": "https://boards-api.greenhouse.io/v1/boards/boulevard/jobs?content=true",
+  "headers": {
+    "user-agent": "JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)",
+    "accept": "application/json"
+  },
+  "body": null
+}

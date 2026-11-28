@@ -1,0 +1,22 @@
+{
+  "format_version": "1.0",
+  "platform_key": "greenhouse",
+  "case_name": "boulevard_list",
+  "captured_at": "2026-11-28T07:57:13.5448031Z",
+  "user_agent": null,
+  "request_hash": "5f2e6b1b551be728c48b4431a7d649a9898585f2d1e6c11809dcb91b30ed4e90",
+  "response_hash": "1f9e7101c1408525252f9800636cdcea1f325e904a0b26353c4bf5f06cf0af36",
+  "redacted": true,
+  "original_url": "https://boards-api.greenhouse.io/v1/boards/boulevard/jobs?content=true",
+  "method": "GET",
+  "capture_started_at": "2026-11-28T07:57:13.1302749Z",
+  "curl_duration_seconds": 0.351556,
+  "http_status": 200,
+  "raw_body_sha256": "7fbf47cfcd46836631ee807ae10d453d4473c8e36293a9956473bf61e01acd02",
+  "header_provenance": "Reconstructed for replay. Original wire headers and user agent unavailable.",
+  "fixture_kind": "capture-derived with synthetic text",
+  "previous_response_hash": "bd1d893c5d7b630e7f1844af3792fe6eebf52a764c9d725c15e7852f8c1b0c09",
+  "previous_fixture_generated_at": "2026-11-28T08:05:25.766642+00:00",
+  "content_bytes": 116559,
+  "normalized_description_bytes": 95686
+}
