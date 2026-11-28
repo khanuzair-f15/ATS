@@ -12,7 +12,7 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jobindex.db.enums import (
@@ -20,7 +20,6 @@ from jobindex.db.enums import (
 )
 from jobindex.db.enums import (
     JobStatus,
-    PlatformClass,
     SourceHealth,
     TenantStatus,
     TransportClass,
@@ -42,6 +41,7 @@ from jobindex.db.search import (
 )
 from jobindex.db.search_session import create_test_search_session_factory
 from jobindex.db.url_security import SourceUrlPolicy
+from jobindex.platforms import load_platform_rows
 
 pytestmark = pytest.mark.db
 
@@ -162,19 +162,24 @@ async def _seed_source(
     tenant_key="acme",
     approved=True,
 ):
-    session.add(
-        Platform(
-            key=platform_key,
-            display_name="Greenhouse",
-            family="ats",
-            platform_class=PlatformClass.C1,
-            wave="S3",
-            transport=TransportClass.API_JSON,
-            auth_kind="none",
-            coverage_state="outstanding",
-            coverage_reason="test",
-            notes="test",
-        )
+    # Reuse the registered platform (ON CONFLICT DO NOTHING) so tests do not
+    # conflict with the 78-row seed registry. Test-owned platforms (not in the
+    # seed) are inserted normally and cleaned up by _cleanup_source.
+    session.execute(
+        text(
+            """
+            INSERT INTO platform (
+                key, display_name, family, class, wave, transport,
+                auth_kind, coverage_state, coverage_reason, notes
+            )
+            VALUES (
+                :key, :display_name, 'ats', 'C1', 'S3', 'api_json',
+                'none', 'outstanding', 'test', 'test'
+            )
+            ON CONFLICT (key) DO NOTHING
+            """
+        ),
+        {"key": platform_key, "display_name": "Greenhouse"},
     )
     session.add(
         Source(
@@ -416,6 +421,60 @@ async def test_deterministic_newest_ordering(
             search_session, policy=policy, sort="newest", limit=20
         )
         assert [j.id for j in result.jobs] == [j2, j1]
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_newest_order_label_none_regression(
+    search_session: AsyncSession, db_session_commit: AsyncSession
+) -> None:
+    """Regression: newest-order search must not call .label() on None.
+
+    Before the fix, _fetch_candidate_batch called rank_expr.label("search_rank")
+    with rank_expr=None for newest sort, raising AttributeError before any SQL
+    was executed. This test exercises the full newest-order pagination path
+    across multiple batches to confirm the NULL placeholder is used instead.
+    """
+    source_id = uuid4()
+    await _seed_source(db_session_commit, source_id=source_id)
+    base = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    job_ids = [uuid4() for _ in range(6)]
+    for i, jid in enumerate(job_ids):
+        await _seed_visible_job(
+            db_session_commit,
+            job_id=jid,
+            source_id=source_id,
+            posted_at=base - timedelta(hours=i),
+        )
+        await _seed_live_occurrence(
+            db_session_commit,
+            occurrence_id=uuid4(),
+            job_id=jid,
+            source_id=source_id,
+        )
+    await db_session_commit.commit()
+
+    try:
+        policy = _approved_policy("greenhouse-acme")
+        collected: list = []
+        cursor_kwargs = {}
+        for _ in range(3):  # 6 jobs at limit 2 = 3 pages
+            page = await search_canonical_jobs(
+                search_session,
+                policy=policy,
+                sort="newest",
+                limit=2,
+                **cursor_kwargs,
+            )
+            collected.extend(page.jobs)
+            if page.next_cursor_payload is None:
+                break
+            cursor_kwargs = {
+                "last_sort_at": datetime.fromisoformat(page.next_cursor_payload["sort_at"]),
+                "last_id": UUID(page.next_cursor_payload["id"]),
+            }
+        assert len(collected) == 6
+        assert [j.id for j in collected] == job_ids  # newest-first order preserved
     finally:
         await _cleanup_source(db_session_commit, source_id)
 
@@ -740,10 +799,12 @@ async def _seed_source_and_jobs(
 async def _cleanup_source(
     session: AsyncSession, source_id, *, platform_key: str = "greenhouse"
 ) -> None:
-    """Remove seeded source/jobs/occurrences and the test-only platform.
+    """Remove seeded source/jobs/occurrences.
 
     Deletes in FK-safe order so the committed fixture leaves no trace, keeping
-    the two-pass database isolation snapshot stable.
+    the two-pass database isolation snapshot stable. The platform row is only
+    removed when it is test-owned (not part of the 78-row seed registry), so
+    registered platforms are preserved for reuse across tests.
     """
     await session.execute(
         delete(JobOccurrence).where(JobOccurrence.source_id == source_id)
@@ -752,7 +813,9 @@ async def _cleanup_source(
         delete(Job).where(Job.origin_source_id == source_id)
     )
     await session.execute(delete(Source).where(Source.id == source_id))
-    await session.execute(delete(Platform).where(Platform.key == platform_key))
+    seeded_keys = {row.key for row in load_platform_rows()}
+    if platform_key not in seeded_keys:
+        await session.execute(delete(Platform).where(Platform.key == platform_key))
     await session.commit()
 
 

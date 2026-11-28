@@ -22,6 +22,7 @@ from sqlalchemy import (
     bindparam,
     exists,
     func,
+    null,
     or_,
     select,
     text,
@@ -367,8 +368,15 @@ async def _fetch_candidate_batch(
     # Restrict to search_reader-permitted columns so the restricted search role
     # can execute the query without a PostgreSQL permission error on forbidden
     # columns (e.g. description_text, content_hash, search_tsv).
+    # For newest sort, rank_expr is None; use a NULL placeholder so the row
+    # shape stays consistent (Job, rank_or_None).
+    rank_select = (
+        rank_expr.label("search_rank")
+        if rank_expr is not None
+        else null().label("search_rank")
+    )
     stmt = (
-        select(Job, rank_expr.label("search_rank"))
+        select(Job, rank_select)
         .options(load_only(*_SEARCH_JOB_COLUMNS))
         .where(and_(*conditions))
     )

@@ -83,3 +83,12 @@ python -m pytest tests/db -q
   `occurrence_identity` unique constraints when multiple jobs/occurrences were seeded
   for one source. No production code, migrations, or enum definitions were modified;
   all test assertions and least-privilege `search_reader` controls are preserved.
+- 2026-11-28 (S4-C1.6): Fixed search fixture platform duplicate-key failures and the
+  newest-order `.label()` on None backend defect. `_seed_source` now inserts the
+  platform with `ON CONFLICT (key) DO NOTHING` so it reuses the 78-row seed registry
+  instead of conflicting with the registered Greenhouse platform; `_cleanup_source`
+  only removes test-owned platforms (not seed-registered ones) to preserve the
+  78-platform registry. `_fetch_candidate_batch` uses `null().label("search_rank")`
+  when `rank_expr` is None (newest sort) instead of calling `.label()` on None.
+  Added regression test `test_newest_order_label_none_regression`. CI DB test count
+  updated from 153 to 154 in `.github/workflows/s1-postgresql-verification.yml`.
