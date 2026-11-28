@@ -107,3 +107,24 @@ python -m pytest tests/db -q
   `test_source_key_adversarial_no_collision` (source-key encoding unambiguous with
   dash-rich tenant keys) and `test_unrelated_approved_source_cannot_qualify_ineligible_job`
   (cartesian product fix). CI DB test count updated 154 → 156.
+- 2026-11-28 (S4-C1.8): Search eligibility and remaining PostgreSQL regression
+  repair. (1) `test_search_returns_canonical_only_no_duplicates` now seeds valid
+  live occurrences for both open jobs so the deferred liveness trigger (an open
+  job must have a live occurrence) passes at commit; only the designated canonical
+  job is returned. (2) Every search test that commits fixtures now supplies an
+  explicit test-only URL policy (`_URL_POLICIES`, keyed by source key
+  `greenhouse-acme`) so approved source/application URLs are eligible;
+  production URL policies remain deny-by-default and URL validation is not
+  bypassed. (3) `test_url_aware_pagination_entire_batch_invalid` now verifies the
+  eligible primary application URL through `get_occurrences_for_jobs` /
+  `OccurrenceRow.apply_url` (application links live on occurrence records; `JobRow`
+  intentionally has no `apply_url`). (4) False-positive audit: salary floor adds
+  an eligible positive control plus estimated/unknown exclusions; historical
+  apply_url asserts the live occurrence's Computed URL; relevance pagination
+  asserts a real nonempty page; the unrelated-source regression adds an unapproved
+  source carrying a valid-URL occurrence that must not qualify its job. (5)
+  Fixtures use dash-free platform keys (`platforma`, `platformb`, `otherboard`,
+  `unapprovedboard`), compatible with the 78 registered dash-free platform keys,
+  preserving the collision-resistant `platform_key-tenant_key` source-key string
+  contract. No production code, migrations, or enum changes; DB test count
+  unchanged at 156.

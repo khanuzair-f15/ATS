@@ -282,16 +282,42 @@ async def test_salary_floor_excludes_estimated_and_unknown(
     search_session: AsyncSession,
     db_session_commit: AsyncSession,
 ) -> None:
-    """Estimated salaries and unknown salaries never match a floor filter."""
+    """Estimated salaries and unknown salaries never match a floor filter.
+
+    Positive control: an eligible (non-estimated) salary record matching the
+    floor IS returned; estimated and unknown salaries are excluded.
+    """
     source_id = uuid4()
-    job_id = uuid4()
-    occurrence_id = uuid4()
+    eligible_job_id = uuid4()
+    estimated_job_id = uuid4()
+    unknown_job_id = uuid4()
+    eligible_occurrence_id = uuid4()
+    estimated_occurrence_id = uuid4()
+    unknown_occurrence_id = uuid4()
 
     await _seed_source(db_session_commit, source_id=source_id)
-    # Estimated salary with high min should NOT match floor
+    # Eligible salary: non-estimated, min above the floor -> matches.
     await _seed_visible_job(
         db_session_commit,
-        job_id=job_id,
+        job_id=eligible_job_id,
+        source_id=source_id,
+        salary_min=Decimal("70000.00"),
+        salary_max=Decimal("90000.00"),
+        salary_currency="EUR",
+        salary_period=DBSalaryPeriod.YEAR,
+        is_estimated=False,
+    )
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=eligible_occurrence_id,
+        job_id=eligible_job_id,
+        source_id=source_id,
+        apply_urls=[_VALID_URL],
+    )
+    # Estimated salary with high min should NOT match floor.
+    await _seed_visible_job(
+        db_session_commit,
+        job_id=estimated_job_id,
         source_id=source_id,
         salary_min=Decimal("90000.00"),
         salary_currency="EUR",
@@ -299,7 +325,28 @@ async def test_salary_floor_excludes_estimated_and_unknown(
         is_estimated=True,
     )
     await _seed_live_occurrence(
-        db_session_commit, occurrence_id=occurrence_id, job_id=job_id, source_id=source_id
+        db_session_commit,
+        occurrence_id=estimated_occurrence_id,
+        job_id=estimated_job_id,
+        source_id=source_id,
+        apply_urls=[_VALID_URL],
+    )
+    # Unknown salary (salary_min NULL) should NOT match floor.
+    await _seed_visible_job(
+        db_session_commit,
+        job_id=unknown_job_id,
+        source_id=source_id,
+        salary_min=None,
+        salary_currency="EUR",
+        salary_period=DBSalaryPeriod.YEAR,
+        is_estimated=False,
+    )
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=unknown_occurrence_id,
+        job_id=unknown_job_id,
+        source_id=source_id,
+        apply_urls=[_VALID_URL],
     )
     await db_session_commit.commit()
 
@@ -312,9 +359,15 @@ async def test_salary_floor_excludes_estimated_and_unknown(
             salary_currency="EUR",
             salary_period=DBSalaryPeriod.YEAR,
             limit=20,
+            url_policies=_URL_POLICIES,
         )
-        # Estimated salary excluded from floor matching
-        assert result.jobs == []
+        ids = [j.id for j in result.jobs]
+        # Positive control: eligible salary record matching the floor returned.
+        assert eligible_job_id in ids, "eligible non-estimated salary must match floor"
+        # Estimated salary excluded from floor matching.
+        assert estimated_job_id not in ids, "estimated salary must not match floor"
+        # Unknown salary (salary_min NULL) excluded from floor matching.
+        assert unknown_job_id not in ids, "unknown salary must not match floor"
     finally:
         await _cleanup_source(db_session_commit, source_id)
 
@@ -357,11 +410,21 @@ async def test_historical_occurrence_apply_url_null(
 
     try:
         occurrences = await get_occurrences_for_jobs(
-            search_session, policy=_approved_policy("greenhouse-acme"), job_ids=[job_id]
+            search_session,
+            policy=_approved_policy("greenhouse-acme"),
+            job_ids=[job_id],
+            url_policies=_URL_POLICIES,
         )
         occs = occurrences[job_id]
         by_id = {o.id: o for o in occs}
+        live = by_id[live_occurrence_id]
         historical = by_id[historical_occurrence_id]
+        # With a URL policy registered, the live occurrence exposes its eligible
+        # primary application URL (Computed apply_urls[1]).
+        assert live.apply_url == "https://boards.greenhouse.io/acme/jobs/123"
+        assert live.apply_urls == ["https://boards.greenhouse.io/acme/jobs/123"]
+        # The inactive/historical occurrence exposes apply_url null and
+        # apply_urls [] (Computed apply_urls[1] is NULL for an empty array).
         assert historical.apply_url is None
         assert historical.apply_urls == []
     finally:
@@ -377,7 +440,12 @@ async def test_search_returns_canonical_only_no_duplicates(
     search_session: AsyncSession,
     db_session_commit: AsyncSession,
 ) -> None:
-    """Search filters is_canonical=true; merged duplicates do not appear."""
+    """Search filters is_canonical=true; merged duplicates do not appear.
+
+    Both open jobs are seeded with valid live occurrences so the deferred
+    liveness trigger (an open job must have a live occurrence) is satisfied at
+    commit; only the designated canonical job is returned.
+    """
     source_id = uuid4()
     canonical_id = uuid4()
     duplicate_id = uuid4()
@@ -389,12 +457,31 @@ async def test_search_returns_canonical_only_no_duplicates(
     await _seed_visible_job(
         db_session_commit, job_id=duplicate_id, source_id=source_id, is_canonical=False
     )
+    # Valid live occurrences for both open jobs (satisfies the liveness
+    # trigger). Both occurrences carry an eligible application URL.
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=uuid4(),
+        job_id=canonical_id,
+        source_id=source_id,
+        apply_urls=[_VALID_URL],
+    )
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=uuid4(),
+        job_id=duplicate_id,
+        source_id=source_id,
+        apply_urls=[_VALID_URL],
+    )
     await db_session_commit.commit()
 
     try:
         policy = _approved_policy("greenhouse-acme")
         result = await search_canonical_jobs(
-            search_session, policy=policy, limit=20
+            search_session,
+            policy=policy,
+            limit=20,
+            url_policies=_URL_POLICIES,
         )
         ids = [j.id for j in result.jobs]
         assert canonical_id in ids
@@ -429,7 +516,11 @@ async def test_deterministic_newest_ordering(
     try:
         policy = _approved_policy("greenhouse-acme")
         result = await search_canonical_jobs(
-            search_session, policy=policy, sort="newest", limit=20
+            search_session,
+            policy=policy,
+            sort="newest",
+            limit=20,
+            url_policies=_URL_POLICIES,
         )
         assert [j.id for j in result.jobs] == [j2, j1]
     finally:
@@ -468,7 +559,7 @@ async def test_newest_order_label_none_regression(
     try:
         policy = _approved_policy("greenhouse-acme")
         collected: list = []
-        cursor_kwargs = {}
+        cursor_kwargs = {"url_policies": _URL_POLICIES}
         for _ in range(3):  # 6 jobs at limit 2 = 3 pages
             page = await search_canonical_jobs(
                 search_session,
@@ -483,6 +574,7 @@ async def test_newest_order_label_none_regression(
             cursor_kwargs = {
                 "last_sort_at": datetime.fromisoformat(page.next_cursor_payload["sort_at"]),
                 "last_id": UUID(page.next_cursor_payload["id"]),
+                "url_policies": _URL_POLICIES,
             }
         assert len(collected) == 6
         assert [j.id for j in collected] == job_ids  # newest-first order preserved
@@ -537,8 +629,11 @@ async def test_relevance_pagination_preserves_actual_rank(
             sort="relevance",
             q="engineer",
             limit=20,
+            url_policies=_URL_POLICIES,
         )
-        # Both jobs should have a non-null rank (never the "0.0" placeholder)
+        # Both jobs should be returned (positive control) and carry a
+        # non-null, non-placeholder rank computed by the database.
+        assert len(result.jobs) == 2, "relevance search should return eligible jobs"
         for job in result.jobs:
             assert job.rank is not None, f"job {job.id} has null rank"
             assert job.rank != "0.0", f"job {job.id} has placeholder rank"
@@ -594,6 +689,7 @@ async def test_relevance_tied_rank_and_timestamp_keyset(
             sort="relevance",
             q="engineer",
             limit=2,
+            url_policies=_URL_POLICIES,
         )
         assert len(page1.jobs) == 2
         assert page1.next_cursor_payload is not None
@@ -614,6 +710,7 @@ async def test_relevance_tied_rank_and_timestamp_keyset(
             last_sort_at=datetime.fromisoformat(last_sort_at),
             last_id=UUID(last_id),
             last_rank=str(last_rank),
+            url_policies=_URL_POLICIES,
         )
         # The third job should be on page 2, not duplicated from page 1
         page1_ids = {j.id for j in page1.jobs}
@@ -729,7 +826,10 @@ async def test_unclustered_canonical_job_visible(
     try:
         policy = _approved_policy("greenhouse-acme")
         result = await search_canonical_jobs(
-            search_session, policy=policy, limit=20
+            search_session,
+            policy=policy,
+            limit=20,
+            url_policies=_URL_POLICIES,
         )
         assert len(result.jobs) == 1
         assert result.jobs[0].id == job_id
@@ -746,21 +846,26 @@ async def test_source_key_uniqueness_no_collisions(
     search_session: AsyncSession,
     db_session_commit: AsyncSession,
 ) -> None:
-    """Distinct (platform_key, tenant_key) pairs produce distinct source keys."""
+    """Distinct (platform_key, tenant_key) pairs produce distinct source keys.
+
+    Platform keys are dash-free (derived by stripping non-[a-z0-9], see
+    jobindex.platforms.platform_key), so the ``platform_key-tenant_key`` source
+    key splits unambiguously on the first dash.
+    """
     s1_id = uuid4()
     s2_id = uuid4()
     await _seed_source(
-        db_session_commit, source_id=s1_id, platform_key="platform-a", tenant_key="acme"
+        db_session_commit, source_id=s1_id, platform_key="platforma", tenant_key="acme"
     )
     await _seed_source(
-        db_session_commit, source_id=s2_id, platform_key="platform-b", tenant_key="acme"
+        db_session_commit, source_id=s2_id, platform_key="platformb", tenant_key="acme"
     )
     await db_session_commit.commit()
     try:
-        assert "platform-a-acme" != "platform-b-acme"  # no collision
+        assert "platforma-acme" != "platformb-acme"  # no collision
     finally:
-        await _cleanup_source(db_session_commit, s1_id, platform_key="platform-a")
-        await _cleanup_source(db_session_commit, s2_id, platform_key="platform-b")
+        await _cleanup_source(db_session_commit, s1_id, platform_key="platforma")
+        await _cleanup_source(db_session_commit, s2_id, platform_key="platformb")
 
 
 async def test_source_key_adversarial_no_collision(
@@ -836,7 +941,9 @@ async def test_unrelated_approved_source_cannot_qualify_ineligible_job(
     db_session_commit: AsyncSession,
 ) -> None:
     """Regression: a job whose own occurrence is ineligible must not be visible
-    merely because another approved source has an eligible occurrence.
+    merely because another approved source has an eligible occurrence, and an
+    occurrence with a valid URL on an unapproved source must not qualify its
+    job either.
 
     Before the fix, visibility_where's live_occurrence EXISTS subquery
     cross-joined Source against JobOccurrence (no join on
@@ -847,15 +954,21 @@ async def test_unrelated_approved_source_cannot_qualify_ineligible_job(
     Setup:
       - Source A (greenhouse-acme, approved): job J1 with occurrence O1 that is
         live but has no apply URL -> O1 is NOT eligible.
-      - Source B (other-tenant, approved): job J2 with occurrence O2 that is
+      - Source B (otherboard-tenant, approved): job J2 with occurrence O2 that is
         live with an apply URL -> O2 IS eligible.
-    Both sources are in the approved allowlist. J1 must not appear in results
-    even though Source B has an eligible occurrence.
+      - Source C (unapproved-tenant, NOT in the allowlist): job J3 with
+        occurrence O3 that is live with a valid apply URL -> eligible occurrence
+        but source not approved, so J3 must NOT be visible.
+    Source A and Source B are in the approved allowlist. J1 must not appear
+    even though Source B has an eligible occurrence; J3 must not appear even
+    though it has a valid URL on an unapproved source.
     """
     source_a_id = uuid4()
     source_b_id = uuid4()
+    source_c_id = uuid4()
     job_j1 = uuid4()
     job_j2 = uuid4()
+    job_j3 = uuid4()
 
     await _seed_source(
         db_session_commit,
@@ -879,7 +992,7 @@ async def test_unrelated_approved_source_cannot_qualify_ineligible_job(
     await _seed_source(
         db_session_commit,
         source_id=source_b_id,
-        platform_key="other-board",
+        platform_key="otherboard",
         tenant_key="tenant",
         display_name="Source B",
     )
@@ -894,14 +1007,38 @@ async def test_unrelated_approved_source_cannot_qualify_ineligible_job(
         is_live=True,
         apply_urls=[_VALID_URL],
     )
+
+    await _seed_source(
+        db_session_commit,
+        source_id=source_c_id,
+        platform_key="unapprovedboard",
+        tenant_key="tenant",
+        display_name="Source C",
+    )
+    await _seed_visible_job(
+        db_session_commit, job_id=job_j3, source_id=source_c_id,
+    )
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=uuid4(),
+        job_id=job_j3,
+        source_id=source_c_id,
+        is_live=True,
+        apply_urls=[_VALID_URL],
+    )
     await db_session_commit.commit()
 
     try:
-        policy = _approved_policy("greenhouse-acme", "other-board-tenant")
+        policy = _approved_policy("greenhouse-acme", "otherboard-tenant")
+        url_policies = {
+            "greenhouse-acme": GREENHOUSE_URL_POLICY,
+            "otherboard-tenant": GREENHOUSE_URL_POLICY,
+        }
         result = await search_canonical_jobs(
             search_session,
             policy=policy,
             limit=20,
+            url_policies=url_policies,
         )
         ids = [j.id for j in result.jobs]
         assert job_j2 in ids, "eligible job from approved source B must be visible"
@@ -909,9 +1046,14 @@ async def test_unrelated_approved_source_cannot_qualify_ineligible_job(
             "ineligible job from approved source A must not leak through "
             "unrelated approved source B"
         )
+        assert job_j3 not in ids, (
+            "job from unapproved source C must not be visible despite a valid "
+            "application URL on its occurrence"
+        )
     finally:
         await _cleanup_source(db_session_commit, source_a_id, platform_key="greenhouse")
-        await _cleanup_source(db_session_commit, source_b_id, platform_key="other-board")
+        await _cleanup_source(db_session_commit, source_b_id, platform_key="otherboard")
+        await _cleanup_source(db_session_commit, source_c_id, platform_key="unapprovedboard")
 
 
 # ---------------------------------------------------------------------------
@@ -1134,7 +1276,18 @@ async def test_url_aware_pagination_entire_batch_invalid(
         )
         # All invalid jobs skipped; the single valid job is returned.
         assert len(page1.jobs) == 1
-        assert page1.jobs[0].apply_url == _VALID_URL
+        job = page1.jobs[0]
+        # Application links live on occurrence records (OccurrenceRow.apply_url),
+        # not on JobRow; verify the eligible primary application URL through the
+        # intended repository interface.
+        occurrences = await get_occurrences_for_jobs(
+            search_session,
+            policy=policy,
+            job_ids=[job.id],
+            url_policies=_URL_POLICIES,
+        )
+        assert occurrences[job.id], "expected an occurrence for the eligible job"
+        assert occurrences[job.id][0].apply_url == _VALID_URL
         assert page1.next_cursor_payload is None  # no more candidates after the valid job
     finally:
         await _cleanup_source(db_session_commit, source_id)
