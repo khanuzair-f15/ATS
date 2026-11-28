@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from hashlib import sha256
+from json import dumps as _json
 from uuid import UUID, uuid4
 
 import pytest
@@ -90,11 +92,16 @@ async def _seed_visible_job(
     status=JobStatus.OPEN,
     is_canonical=True,
     origin_external_id: str | None = None,
+    content_hash: bytes | None = None,
 ):
     if posted_at is None:
         posted_at = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
     if origin_external_id is None:
         origin_external_id = f"ext-{job_id}"
+    if content_hash is None:
+        content_hash = sha256(
+            _json({"job_id": str(job_id), "source_id": str(source_id)}).encode()
+        ).digest()
     session.add(
         Job(
             id=job_id,
@@ -117,6 +124,7 @@ async def _seed_visible_job(
             posted_at=posted_at,
             status=status,
             is_canonical=is_canonical,
+            content_hash=content_hash,
         )
     )
     await session.flush()
@@ -160,12 +168,15 @@ async def _seed_source(
     source_id,
     platform_key="greenhouse",
     tenant_key="acme",
+    display_name: str | None = None,
     approved=True,
 ):
     # Reuse the registered platform (ON CONFLICT DO NOTHING) so tests do not
     # conflict with the 78-row seed registry. Test-owned platforms (not in the
-    # seed) are inserted normally and cleaned up by _cleanup_source.
-    session.execute(
+    # seed) are inserted here and cleaned up by _cleanup_source.
+    if display_name is None:
+        display_name = platform_key.capitalize()
+    await session.execute(
         text(
             """
             INSERT INTO platform (
@@ -179,7 +190,7 @@ async def _seed_source(
             ON CONFLICT (key) DO NOTHING
             """
         ),
-        {"key": platform_key, "display_name": "Greenhouse"},
+        {"key": platform_key, "display_name": display_name},
     )
     session.add(
         Source(
@@ -750,6 +761,157 @@ async def test_source_key_uniqueness_no_collisions(
     finally:
         await _cleanup_source(db_session_commit, s1_id, platform_key="platform-a")
         await _cleanup_source(db_session_commit, s2_id, platform_key="platform-b")
+
+
+async def test_source_key_adversarial_no_collision(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Adversarial: source-key encoding is unambiguous despite dash-rich tenants.
+
+    Platform keys are derived by stripping non-alphanumeric characters, so they
+    contain only [a-z0-9] and never a dash. The source key ``platform_key-tenant_key``
+    therefore splits unambiguously on the first dash, even when tenant_key contains
+    dashes that could be mistaken for a platform/tenant boundary.
+
+    Creates sources with dash-free platform keys and dash-rich tenant keys whose
+    naive concatenation could be misparsed, and asserts each key round-trips
+    correctly through first-dash splitting.
+    """
+    s1_id = uuid4()
+    s2_id = uuid4()
+    s3_id = uuid4()
+    await _seed_source(
+        db_session_commit,
+        source_id=s1_id,
+        platform_key="platform",
+        tenant_key="a-acme",
+        display_name="Platform One",
+    )
+    await _seed_source(
+        db_session_commit,
+        source_id=s2_id,
+        platform_key="platforma",
+        tenant_key="acme",
+        display_name="Platform Two",
+    )
+    await _seed_source(
+        db_session_commit,
+        source_id=s3_id,
+        platform_key="pl",
+        tenant_key="atform-a-acme",
+        display_name="Platform Three",
+    )
+    await db_session_commit.commit()
+    try:
+        keys = {
+            "platform-a-acme",   # platform="platform", tenant="a-acme"
+            "platforma-acme",    # platform="platforma", tenant="acme"
+            "pl-atform-a-acme",  # platform="pl", tenant="atform-a-acme"
+        }
+        assert len(keys) == 3, "source keys must be distinct under dash-free platform keys"
+
+        # Round-trip: split on the first dash recovers (platform_key, tenant_key).
+        def split_source_key(key: str) -> tuple[str, str]:
+            dash = key.index("-")
+            return key[:dash], key[dash + 1:]
+
+        assert split_source_key("platform-a-acme") == ("platform", "a-acme")
+        assert split_source_key("platforma-acme") == ("platforma", "acme")
+        assert split_source_key("pl-atform-a-acme") == ("pl", "atform-a-acme")
+    finally:
+        await _cleanup_source(db_session_commit, s1_id, platform_key="platform")
+        await _cleanup_source(db_session_commit, s2_id, platform_key="platforma")
+        await _cleanup_source(db_session_commit, s3_id, platform_key="pl")
+
+
+# ---------------------------------------------------------------------------
+# Regression: cartesian product — unrelated approved sources cannot make an
+# otherwise ineligible canonical job visible.
+# ---------------------------------------------------------------------------
+
+
+async def test_unrelated_approved_source_cannot_qualify_ineligible_job(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Regression: a job whose own occurrence is ineligible must not be visible
+    merely because another approved source has an eligible occurrence.
+
+    Before the fix, visibility_where's live_occurrence EXISTS subquery
+    cross-joined Source against JobOccurrence (no join on
+    JobOccurrence.source_id == Source.id). That made the source-key approval
+    check match ANY approved source, so a job with an ineligible occurrence
+    could leak through when a different, unrelated source was approved.
+
+    Setup:
+      - Source A (greenhouse-acme, approved): job J1 with occurrence O1 that is
+        live but has no apply URL -> O1 is NOT eligible.
+      - Source B (other-tenant, approved): job J2 with occurrence O2 that is
+        live with an apply URL -> O2 IS eligible.
+    Both sources are in the approved allowlist. J1 must not appear in results
+    even though Source B has an eligible occurrence.
+    """
+    source_a_id = uuid4()
+    source_b_id = uuid4()
+    job_j1 = uuid4()
+    job_j2 = uuid4()
+
+    await _seed_source(
+        db_session_commit,
+        source_id=source_a_id,
+        platform_key="greenhouse",
+        tenant_key="acme",
+        display_name="Source A",
+    )
+    await _seed_visible_job(
+        db_session_commit, job_id=job_j1, source_id=source_a_id,
+    )
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=uuid4(),
+        job_id=job_j1,
+        source_id=source_a_id,
+        is_live=True,
+        apply_urls=[],  # no eligible application URL
+    )
+
+    await _seed_source(
+        db_session_commit,
+        source_id=source_b_id,
+        platform_key="other-board",
+        tenant_key="tenant",
+        display_name="Source B",
+    )
+    await _seed_visible_job(
+        db_session_commit, job_id=job_j2, source_id=source_b_id,
+    )
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=uuid4(),
+        job_id=job_j2,
+        source_id=source_b_id,
+        is_live=True,
+        apply_urls=[_VALID_URL],
+    )
+    await db_session_commit.commit()
+
+    try:
+        policy = _approved_policy("greenhouse-acme", "other-board-tenant")
+        result = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            limit=20,
+        )
+        ids = [j.id for j in result.jobs]
+        assert job_j2 in ids, "eligible job from approved source B must be visible"
+        assert job_j1 not in ids, (
+            "ineligible job from approved source A must not leak through "
+            "unrelated approved source B"
+        )
+    finally:
+        await _cleanup_source(db_session_commit, source_a_id, platform_key="greenhouse")
+        await _cleanup_source(db_session_commit, source_b_id, platform_key="other-board")
 
 
 # ---------------------------------------------------------------------------

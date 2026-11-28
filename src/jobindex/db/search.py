@@ -219,8 +219,13 @@ def visibility_where(approved_source_keys: list[str]) -> Any:
     # At least one eligible live occurrence with a non-null primary apply URL.
     # URL host/policy validation is applied in the repository layer after fetch;
     # the SQL predicate ensures a URL is present before pagination selection.
+    # Source must be joined so the source-key approval check is correlated
+    # against JobOccurrence.source_id (avoids a cartesian product between
+    # source and job_occurrence).
     live_occurrence = exists(
-        select(JobOccurrence.id).where(
+        select(JobOccurrence.id)
+        .join(Source, JobOccurrence.source_id == Source.id)
+        .where(
             and_(
                 JobOccurrence.job_id == Job.id,
                 JobOccurrence.is_live.is_(True),

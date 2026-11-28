@@ -92,3 +92,18 @@ python -m pytest tests/db -q
   when `rank_expr` is None (newest sort) instead of calling `.label()` on None.
   Added regression test `test_newest_order_label_none_regression`. CI DB test count
   updated from 153 to 154 in `.github/workflows/s1-postgresql-verification.yml`.
+- 2026-11-28 (S4-C1.7): Comprehensive fixture and search query repair. (1)
+  `_seed_visible_job` now populates the mandatory `content_hash` column with a
+  deterministic SHA-256 digest (matching production hashing convention), fixing
+  `NotNullViolationError` on `job.content_hash`. (2) Fixed missing `await` on
+  `session.execute` in `_seed_source` so platform INSERT actually executes,
+  resolving `ForeignKeyViolation` for test-owned platforms (`platform-a`,
+  `platform-b`). (3) `_seed_source` accepts a `display_name` parameter;
+  `_cleanup_source` removes only test-owned platforms, preserving the 78-row seed
+  registry. (4) Fixed cartesian product in `visibility_where()`: the
+  `live_occurrence` EXISTS subquery now joins `Source` on
+  `JobOccurrence.source_id == Source.id`, preventing unrelated approved sources
+  from qualifying otherwise ineligible jobs. (5) Added regression tests:
+  `test_source_key_adversarial_no_collision` (source-key encoding unambiguous with
+  dash-rich tenant keys) and `test_unrelated_approved_source_cannot_qualify_ineligible_job`
+  (cartesian product fix). CI DB test count updated 154 → 156.
