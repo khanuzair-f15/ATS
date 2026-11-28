@@ -96,38 +96,78 @@ jobs:
           done
           exit 1
 
-      - name: Create the disposable benchmark database (explicit, isolated name)
+      - name: Create explicit disposable benchmark databases
         env:
           PGPASSWORD: jobindex
         run: |
-          # The benchmark only ever targets an explicitly-named disposable
-          # database on loopback. External / Supabase hosts are rejected.
-          if psql -h localhost -p 5432 -U jobindex -d postgres -XAt -c "SELECT 1 FROM pg_database WHERE datname = '${BENCHMARK_DB}'" | grep -q 1; then
-            psql -h localhost -p 5432 -U jobindex -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE ${BENCHMARK_DB}"
-          fi
-          createdb -h localhost -p 5432 -U jobindex "${BENCHMARK_DB}"
-          echo "Created disposable benchmark database: ${BENCHMARK_DB}"
+          # The benchmark only ever targets explicitly-named disposable
+          # databases on loopback. External / Supabase hosts are rejected.
+          test -n "${BENCHMARK_DB}"
+          for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
+            if psql -h localhost -p 5432 -U jobindex -d postgres -XAt -c "SELECT 1 FROM pg_database WHERE datname = '${db}'" | grep -q 1; then
+              psql -h localhost -p 5432 -U jobindex -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE ${db}"
+            fi
+            createdb -h localhost -p 5432 -U jobindex "${db}"
+            echo "Created disposable benchmark database: ${db}"
+          done
 
-      - name: Assert no existing job inventory before seeding (fresh disposable DB)
+      - name: Apply existing Alembic migrations to disposable databases
         env:
           PGPASSWORD: jobindex
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}
         run: |
-          existing=$(psql -h localhost -p 5432 -U jobindex -d "${BENCHMARK_DB}" -XAt -c "SELECT COUNT(*) FROM job")
-          test "${existing}" = "0"
+          for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
+            echo "Applying migrations to ${db}"
+            JOBINDEX_DATABASE_URL="postgresql+asyncpg://jobindex:jobindex@localhost:5432/${db}" alembic upgrade head
+          done
 
-      - name: Run alembic upgrade head (applies migrations, seeds 78-platform registry)
+      - name: Verify migration head and required tables
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}
+          PGPASSWORD: jobindex
         run: |
-          alembic upgrade head
+          for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
+            export JOBINDEX_DATABASE_URL="postgresql+asyncpg://jobindex:jobindex@localhost:5432/${db}"
+            echo "=== ${db} migration state ==="
+            alembic current
+            alembic heads
+            current=$(alembic current 2>/dev/null | tail -n 1 | awk '{print $1}')
+            heads=$(alembic heads 2>/dev/null | grep -c . || true)
+            head=$(alembic heads 2>/dev/null | tail -n 1 | awk '{print $1}')
+            echo "current=${current} head=${head} head_count=${heads}"
+            test "$heads" = 1
+            test -n "$current"
+            test "$current" = "$head"
+            missing=$(psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT tablename FROM (VALUES ('alembic_version'), ('platform'), ('source'), ('job'), ('job_cluster'), ('job_occurrence'), ('fetch_run'), ('change_event'), ('serverless_task_queue'), ('serverless_execution_log')) AS t(tablename) WHERE to_regclass('public.' || tablename) IS NULL")
+            echo "missing_required_tables=${missing:-none}"
+            test -z "$missing"
+          done
+
+      - name: Verify the 78-platform registry is preserved
+        env:
+          PGPASSWORD: jobindex
+        run: |
+          for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
+            platform_count=$(psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT COUNT(*) FROM platform")
+            echo "${db} platform count: ${platform_count}"
+            test "$platform_count" = 78
+          done
+
+      - name: Assert no existing job inventory before seeding (fresh disposable DBs)
+        env:
+          PGPASSWORD: jobindex
+        run: |
+          for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
+            existing=$(psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT COUNT(*) FROM job")
+            echo "${db} existing job count: ${existing}"
+            test "$existing" = 0
+          done
 
       - name: Create least-privilege search role for the benchmark
         env:
           PGPASSWORD: jobindex
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}
         run: |
-          psql -h localhost -p 5432 -U jobindex -d "${BENCHMARK_DB}" -v ON_ERROR_STOP=1 <<'SQL'
+          for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
+            echo "Configuring search role in ${db}"
+            psql -h localhost -p 5432 -U jobindex -d "${db}" -v ON_ERROR_STOP=1 <<'SQL'
           DO $$
           BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
@@ -139,6 +179,14 @@ jobs:
           GRANT USAGE ON SCHEMA public TO search_reader;
           GRANT SELECT (key, display_name) ON platform TO search_reader;
           GRANT SELECT (id, platform_key, tenant_key, display_name, entry_url) ON source TO search_reader;
+          DO $$ BEGIN
+            IF has_column_privilege('search_reader', 'source', 'config', 'SELECT') THEN
+              RAISE EXCEPTION 'search_reader can read private source config';
+            END IF;
+            IF has_column_privilege('search_reader', 'job', 'description_text', 'SELECT') THEN
+              RAISE EXCEPTION 'search_reader can read private job description';
+            END IF;
+          END $$;
           GRANT SELECT (
             id, title, company, company_normalized, city_raw, region_raw,
             country_code, location_raw, remote_status, employment_type,
@@ -154,25 +202,49 @@ jobs:
           ALTER ROLE search_reader SET statement_timeout = '10s';
           ALTER ROLE search_reader SET idle_in_transaction_session_timeout = '60s';
           SQL
+          done
 
-      - name: Verify the 78-platform registry is preserved
+      - name: Verify least-privilege search permissions
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}
+          PGPASSWORD: search_reader
         run: |
-          platform_count=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}" -c "SELECT COUNT(*) FROM platform")
-          echo "Platform count: $platform_count"
-          test "$platform_count" = 78
+          for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
+            allowed=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_column_privilege('job', 'id', 'SELECT') AND has_column_privilege('job', 'title', 'SELECT') AND has_column_privilege('job_occurrence', 'apply_url', 'SELECT')")
+            private=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_column_privilege('source', 'config', 'SELECT') OR has_column_privilege('job', 'description_text', 'SELECT') OR has_table_privilege('fetch_run', 'SELECT')")
+            insert=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_table_privilege('job', 'INSERT')")
+            echo "${db}: allowed=${allowed} private=${private} insert=${insert}"
+            test "$allowed" = t
+            test "$private" = f
+            test "$insert" = f
+          done
 
-      - name: Generate the 500,000-record synthetic benchmark dataset
+      - name: Execute isolated smoke test (2,000 records, smoke-only database)
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${{ env.BENCHMARK_DB }}_smoke
+          JOBINDEX_BENCHMARK_SMOKE_TEST: "1"
+          JOBINDEX_BENCHMARK_DISTRIBUTION_OUT: ${{ runner.temp }}/benchmark_out_smoke/dataset-distribution.json
+        run: |
+          mkdir -p "$RUNNER_TEMP/benchmark_out_smoke"
+          python scripts/benchmark/generate_dataset.py
+          smoke_count=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}_smoke" -c "SELECT COUNT(*) FROM job")
+          echo "smoke job count: ${smoke_count}"
+          test "$smoke_count" = 2000
+
+      - name: Generate the 500,000-record synthetic benchmark dataset in a fresh database
+        env:
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${{ env.BENCHMARK_DB }}
           JOBINDEX_BENCHMARK_DISTRIBUTION_OUT: ${{ runner.temp }}/benchmark_out/dataset-distribution.json
         run: |
+          existing=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}" -c "SELECT COUNT(*) FROM job")
+          test "$existing" = 0
           python scripts/benchmark/generate_dataset.py
+          full_count=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}" -c "SELECT COUNT(*) FROM job")
+          echo "full job count: ${full_count}"
+          test "$full_count" = 500000
 
       - name: Start the benchmark API server (development app factory)
         env:
-          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${BENCHMARK_DB}
+          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}
           JOBINDEX_USER_AGENT: ${{ env.JOBINDEX_USER_AGENT }}
         run: |
           JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@localhost:5432/${BENCHMARK_DB} \
@@ -198,7 +270,7 @@ jobs:
 
       - name: Run the S4-D search performance benchmark
         env:
-          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${BENCHMARK_DB}
+          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}
         run: |
           python scripts/benchmark/run_benchmark.py \
             --base-url http://127.0.0.1:8000 \
@@ -209,12 +281,42 @@ jobs:
         run: |
           pkill -f "uvicorn scripts.benchmark.benchmark_app:app" 2>/dev/null || true
 
+      - name: Collect setup diagnostics (including failures before dataset generation)
+        if: always()
+        env:
+          PGPASSWORD: jobindex
+        run: |
+          mkdir -p "$RUNNER_TEMP/benchmark_out"
+          {
+            echo "branch=${GITHUB_REF_NAME}"
+            echo "sha=${GITHUB_SHA}"
+            echo "workflow=${GITHUB_WORKFLOW}"
+            echo "benchmark_db=${BENCHMARK_DB}"
+            echo "smoke_db=${BENCHMARK_DB}_smoke"
+            echo "jobindex_database_url=postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}"
+            echo "jobindex_search_database_url=postgresql+asyncpg://search_reader:***@localhost:5432/${BENCHMARK_DB}"
+            echo "--- databases ---"
+            psql -XAt -h localhost -p 5432 -U jobindex -d postgres -c "SELECT datname FROM pg_database WHERE datname = '${BENCHMARK_DB}' OR datname = '${BENCHMARK_DB}_smoke' ORDER BY datname" 2>&1 || true
+            for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
+              echo "--- ${db} alembic_version ---"
+              psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT version FROM alembic_version" 2>&1 || true
+              echo "--- ${db} required tables ---"
+              psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT tablename FROM information_schema.tables WHERE table_schema = 'public' AND tablename IN ('alembic_version', 'platform', 'source', 'job', 'job_cluster', 'job_occurrence', 'fetch_run', 'change_event', 'serverless_task_queue', 'serverless_execution_log') ORDER BY tablename" 2>&1 || true
+              echo "--- ${db} platform_count ---"
+              psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT COUNT(*) FROM platform" 2>&1 || true
+              echo "--- ${db} job_count ---"
+              psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT COUNT(*) FROM job" 2>&1 || true
+            done
+          } > "$RUNNER_TEMP/benchmark_out/setup-diagnostics.txt" 2>&1
+
       - name: Publish benchmark results as workflow artifact (upload even on failure)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: s4-d-benchmark-results
           path: |
+            ${{ runner.temp }}/benchmark_out/setup-diagnostics.txt
+            ${{ runner.temp }}/benchmark_out_smoke/dataset-distribution.json
             ${{ runner.temp }}/benchmark_out/benchmark-results.json
             ${{ runner.temp }}/benchmark_out/benchmark-results.csv
             ${{ runner.temp }}/benchmark_out/dataset-distribution.json

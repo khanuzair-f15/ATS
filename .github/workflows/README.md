@@ -26,8 +26,18 @@ The S1 workflow starts disposable PostgreSQL 16, applies migrations, provisions 
 - Separate write (jobindex admin) and restricted read (search_reader)
   credentials; search role is column-restricted (no `source.config` or private
   columns). No production secrets are used.
-- Fresh migration-applied schema (`alembic upgrade head`); the 78-platform
-  registry is preserved.
+- Fresh migration-applied schema (`alembic upgrade head`); migration head,
+  required tables, the 78-platform registry and zero pre-seed job inventory are
+  verified before seeding. An isolated smoke dataset is loaded into a separate
+  disposable database; the full 500,000-record dataset is loaded only into the
+  fresh main disposable database.
+
+- 2026-11-29 (S4-D.4) — Corrected benchmark CI ordering so migrations and all
+  setup checks run before the pre-seed inventory assertion. Resolved every
+  step-level database URL with `env.BENCHMARK_DB` instead of relying on shell
+  expansion inside YAML `env` declarations. Added explicit restricted-role
+  permission verification and setup diagnostics that are uploaded even when
+  setup fails before dataset generation.
 
 ### Outputs and failure handling
 
