@@ -303,10 +303,18 @@ jobs:
 
           assert_denied "search_reader INSERT into job" "permission denied" <<'SQL'
           SET ROLE search_reader;
-          INSERT INTO job (id, title, company, company_normalized, origin_source_id, origin_external_id,
-                           status, is_canonical)
-          VALUES (gen_random_uuid(), 'x', 'x', 'x', gen_random_uuid(), 'x', 'open', true,
-                  now(), to_tsvector('english', 'x'));
+          INSERT INTO job (id, title, company, company_normalized, origin_source_id, origin_external_id, status, is_canonical)
+          VALUES (gen_random_uuid(), 'x', 'x', 'x', gen_random_uuid(), 'x', 'open', true);
+          SQL
+
+          assert_denied "search_reader UPDATE job" "permission denied" <<'SQL'
+          SET ROLE search_reader;
+          UPDATE job SET title = 'x' WHERE id = gen_random_uuid();
+          SQL
+
+          assert_denied "search_reader DELETE from job" "permission denied" <<'SQL'
+          SET ROLE search_reader;
+          DELETE FROM job WHERE id = gen_random_uuid();
           SQL
 
           assert_denied "search_reader read job.description_text" "permission denied" <<'SQL'
@@ -347,6 +355,19 @@ jobs:
             exit 1
           fi
           echo "OK: search_reader statement timeout enforced"
+
+          # Permitted public-column SELECT must succeed: search_reader can read the
+          # approved public projection columns of job (least-privilege grant).
+          set +e
+          err=$(psql -h localhost -p 5432 -U jobindex -d jobindex -v ON_ERROR_STOP=1 -c "SET ROLE search_reader; SELECT title, company FROM job LIMIT 1;" 2>&1 >/dev/null)
+          rc=$?
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            echo "FAIL: permitted SELECT of public columns was denied:"
+            printf '%s\n' "$err"
+            exit 1
+          fi
+          echo "OK: permitted SELECT of public columns succeeds"
 
           echo "search_reader role is read-only and restricted"
 
