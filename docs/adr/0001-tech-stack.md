@@ -86,7 +86,7 @@ Explicitly **not** chosen:
 | HTTP | `httpx` (async, HTTP/2, timeouts, retries via `tenacity`) | — |
 | HTML | `selectolax` primary, `lxml` fallback | — |
 | Migrations | Alembic, forward-only in production | — |
-| UI | Jinja server-rendered, no SPA build step | S4 |
+| UI | Next.js frontend, independently replaceable; separate Vercel project from the backend | S4, ADR 0006 |
 | Tests | `pytest` + `pytest-asyncio`, fixtures replayed offline | S1, S2 |
 
 ## Consequences

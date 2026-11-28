@@ -24,7 +24,9 @@ Run `python -m pytest -m "not db"` for offline verification. The native FastAPI 
 | `docs/schema.md` | `platform`, `source`, `job`, `job_cluster`, `job_occurrence`, `fetch_run`, `change_event` + invariants |
 | `docs/platforms.md` | The brief's exact 78 platforms classified by transport, each owned by exactly one wave |
 | `docs/brief-platforms.txt` | Frozen verbatim manifest: 58 ATS + 20 board platforms = 78 |
+| `docs/openapi.yaml` | Versioned public API contract: `GET /v1/jobs`, `/v1/jobs/{id}`, `/v1/sources`, `/v1/coverage` |
 | `scripts/verify_phase0.py` | The inventory gate: manifest ↔ inventory, counts, waves, schema refs |
+| `apps/web/` | (planned) Next.js frontend, independently replaceable; see ADR 0006 |
 
 ## Platform, tenant, connector, job
 
@@ -50,9 +52,13 @@ not in scope.
    dataset trustworthy.
 2. `docs/schema.md` §11 (closure state machine) — the requirement most job indexes get
    wrong.
-3. `docs/adr/0005-tenants-and-secrets.md` §Context — why 78 platforms, 8–10k tenants and
+3. `docs/openapi.yaml` — versioned public API contract (`/v1/jobs`, `/v1/jobs/{id}`,
+   `/v1/sources`, `/v1/coverage`), contract-first before any handler.
+4. `docs/adr/0006-frontend-api-contract.md` — frontend, publication, pagination,
+   refresh, security, and performance decisions (Accepted for backend implementation only; frontend implementation remains blocked pending owner approval).
+5. `docs/adr/0005-tenants-and-secrets.md` §Context — why 78 platforms, 8–10k tenants and
    500k jobs are three separate objectives.
-4. `docs/platforms.md` §3 — the forecast: 52 of 78 with live evidence, 26 named
+6. `docs/platforms.md` §3 — the forecast: 52 of 78 with live evidence, 26 named
    outstanding, 0 excluded.
 
 ## The three rules that shape everything
@@ -75,10 +81,43 @@ not in scope.
 - Logged-in, paywalled, or auth-bypassed content.
 - Consumer job boards not named in the brief (LinkedIn, Indeed, Glassdoor, and the rest).
 - Distributed architecture: one region, one Postgres, one worker fleet.
-- A production SPA. The search UI is server-rendered and minimal.
+- A production SPA with job-seeker features. The search UI is a Next.js frontend,
+  independently replaceable and minimal (see ADR 0006).
 
 ## Next milestone
 
-Review the S3 exit criteria, then implement S4 search and a minimal UI over the first source. The blueprint makes S5 depend on S4 and S6 depend on S5.
+Review the S3 exit criteria and ADR 0006 (contract review), then implement S4 search
+contract-first over `docs/openapi.yaml` with the Next.js frontend. The blueprint makes
+S5 depend on S4 and S6 depend on S5.
 
 The inventory assigns each platform to one wave. ADR 0005 distinguishes the contractual 78 platforms, the feasibility target of 8,000–10,000 tenants, and the 500,000-job design benchmark.
+
+---
+
+## Folder documentation rule (permanent)
+
+Every newly created authored project folder and subfolder must contain its own
+`README.md`. This applies to frontend, backend, workers, packages, tests, tools,
+scripts, configuration and documentation directories.
+
+Each directory README must document:
+
+1. Purpose and responsibilities.
+2. Files contained in that directory.
+3. Subdirectories and their responsibilities.
+4. How the directory's components work.
+5. Dependencies and interfaces.
+6. Relevant configuration.
+7. Usage, development and testing instructions.
+8. Known limitations and useful maintenance information.
+9. A dated change history describing changes and their reasons.
+
+Whenever a folder's files, responsibilities or interfaces change, update its README
+accordingly. Whenever subdirectories are added, removed or reorganized, update the
+parent README. Where an existing directory is modified but lacks folder documentation,
+add an appropriate README during implementation. Exclude generated, vendor, virtual
+environment and cache directories. Never put credentials or sensitive information in
+documentation.
+
+Future implementation plans must include folder-level README creation and update tasks.
+Propose an automated offline documentation completeness check for future implementation.

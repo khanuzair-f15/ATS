@@ -1,0 +1,1227 @@
+openapi: 3.0.3
+info:
+  title: JobIndex Public Job Search API
+  version: "1.0.0"
+  description: |
+    Read-only public API for searching the JobIndex canonical job index.
+
+    This contract is versioned and stable. Only open, eligible canonical jobs are
+    exposed. Original descriptions, HTML, raw payloads, private evidence and
+    operational metadata are never returned.
+
+    All examples in this document are synthetic and do not imply that any example
+    domain is an existing deployment.
+  contact:
+    name: JobIndex
+  license:
+    name: Proprietary
+    url: /legal/license
+
+servers:
+  - url: https://api.jobindex.example/v1
+    description: Production public API
+  - url: http://localhost:8000/v1
+    description: Local development
+
+tags:
+  - name: jobs
+    description: Canonical job search and detail.
+  - name: sources
+    description: Public source platforms and coverage.
+  - name: coverage
+    description: Aggregated coverage report.
+
+paths:
+  /jobs:
+    get:
+      summary: Search open canonical jobs
+      operationId: searchJobs
+      tags: [jobs]
+      description: |
+        Returns a page of open, eligible canonical jobs matching the supplied filters.
+        Results are ordered deterministically by `sort_at DESC, id DESC` (keyset
+        ordering). Use the `next_cursor` from the previous page to continue.
+
+        Keyword search (`q`) matches against approved indexed fields only: title,
+        company, structured location (city/region/country) and raw location
+        (`location_raw`). Restricted employer-authored description text is excluded
+        from both matching and relevance ranking; the existing `search_tsv` vector
+        is not used for public keyword matching until content-policy approval exists.
+
+        A valid query with no approved matching field matches returns HTTP 200 with
+        an empty result set. Ordinary keyword searches are never rejected with 400
+        or 403 merely because description-based search is unavailable.
+
+      parameters:
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Company'
+        - $ref: '#/components/parameters/Location'
+        - $ref: '#/components/parameters/Platform'
+        - $ref: '#/components/parameters/RemoteStatus'
+        - $ref: '#/components/parameters/EmploymentType'
+        - $ref: '#/components/parameters/SalaryMin'
+        - $ref: '#/components/parameters/SalaryCurrency'
+        - $ref: '#/components/parameters/SalaryPeriod'
+        - $ref: '#/components/parameters/PostedAfter'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+
+      responses:
+        '200':
+          description: A page of matching open canonical jobs, possibly empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobPage'
+          headers:
+            X-RateLimit-Limit:
+              schema:
+                type: integer
+                example: 60
+            X-RateLimit-Remaining:
+              schema:
+                type: integer
+                example: 58
+            X-RateLimit-Reset:
+              schema:
+                type: integer
+                description: Unix seconds until the rate-limit window resets.
+                example: 1700000000
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /jobs/{id}:
+    get:
+      summary: Get a single open canonical job
+      operationId: getJob
+      tags: [jobs]
+      description: |
+        Returns one open canonical job with all approved source occurrences and their
+        application links. Uses the same visibility predicate as listing: canonical
+        job status open, canonical record designated, canonical origin independently
+        satisfies the publication policy, at least one eligible live occurrence with
+        an approved application URL, synthetic validation records excluded, and every
+        occurrence independently checked against the publication allowlist. Closed,
+        stale, unverified and excluded-source jobs return 404. The response never
+        contains original descriptions, HTML, raw payloads, private evidence or
+        operational metadata. Internal occurrence records are preserved without
+        exposing internal UUIDs or private operational metadata.
+
+      parameters:
+        - $ref: '#/components/parameters/JobIdPath'
+      responses:
+        '200':
+          description: The requested open canonical job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobDetail'
+              examples:
+                canonicalJob:
+                  value:
+                    id: "550e8400-e29b-41d4-a716-446655440000"
+                    title: "Senior Software Engineer"
+                    company: "Acme Corp"
+                    apply_url: "https://boards.greenhouse.io/acme/jobs/123"
+                    posted_at: "2026-11-27T09:30:00Z"
+                    status: "open"
+                    source_attribution:
+                      - source: "Greenhouse"
+                        source_key: "greenhouse-acme"
+                        platform_key: "greenhouse"
+                        platform_display_name: "Greenhouse"
+                        employer_display_name: "Acme Corp"
+                        is_active: true
+                        apply_url: "https://boards.greenhouse.io/acme/jobs/123"
+                        apply_urls: ["https://boards.greenhouse.io/acme/jobs/123"]
+                    occurrences:
+                      - source: "Greenhouse"
+                        source_key: "greenhouse-acme"
+                        platform_key: "greenhouse"
+                        platform_display_name: "Greenhouse"
+                        employer_display_name: "Acme Corp"
+                        source_url: "https://boards.greenhouse.io/acme/jobs/123"
+                        apply_url: "https://boards.greenhouse.io/acme/jobs/123"
+                        apply_urls: ["https://boards.greenhouse.io/acme/jobs/123"]
+                        title_as_posted: "Sr. Software Engineer (Berlin)"
+                        first_seen_at: "2026-11-27T09:30:00Z"
+                        last_seen_at: "2026-11-27T09:30:00Z"
+                        is_active: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /sources:
+    get:
+      summary: List published source platforms
+      operationId: listSources
+      tags: [sources]
+      description: |
+        Returns a bounded, paginated list of source platforms approved for public
+        publication, subject to the deny-by-default publication allowlist. Figma and
+        Boulevard publication approval is pending; neither source is activated for
+        public publication. Restricted sources, synthetic sources, private
+        configuration, internal health details and operational fields are excluded.
+        Unapproved publication statuses and notes are not exposed through the public
+        response. Sources are returned in stable deterministic order by `key` ASC.
+
+      parameters:
+        - $ref: '#/components/parameters/SourcePlatform'
+        - $ref: '#/components/parameters/SourceLimit'
+        - $ref: '#/components/parameters/SourceCursor'
+      responses:
+        '200':
+          description: Published source platforms.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceList'
+              examples:
+                sourceList:
+                  value:
+                    sources:
+                      - key: "greenhouse-acme"
+                        platform_key: "greenhouse"
+                        platform_display_name: "Greenhouse"
+                        employer_display_name: "Acme Corp"
+                        original_source_url: "https://boards.greenhouse.io/acme"
+                        primary_apply_url: "https://boards.greenhouse.io/acme/jobs/123"
+                        publication_status: "approved"
+                        live_occurrence_count: 42
+                    next_cursor: null
+                    page_size: 20
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /coverage:
+    get:
+      summary: Coverage report
+      operationId: getCoverage
+      tags: [coverage]
+      description: |
+        Returns aggregated public coverage statistics separating contractual platform
+        coverage from environment-specific public inventory. Platform coverage is a
+        versioned evidence snapshot, not live database aggregation on every request.
+        Synthetic validation records are excluded from public results. Live
+        verification is not publication approval.
+
+      responses:
+        '200':
+          description: Aggregated coverage statistics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoverageReport'
+              examples:
+                coverageReport:
+                  value:
+                    platforms_covered: 12
+                    allowlist_state: "deny_by_default"
+                    generated_at: "2026-11-27T10:00:00Z"
+                    required_ats_platforms: 58
+                    required_job_boards: 20
+                    required_total_platforms: 78
+                    implemented_platforms: 1
+                    tested_platforms: 1
+                    live_verified_platforms: 1
+                    live_verified_tenants: 2
+                    evidence_timestamp: "2026-11-27T10:00:00Z"
+                    public_inventory_stats:
+                      open_jobs_public: null
+                      published_sources_public: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  schemas:
+    JobPage:
+      type: object
+      additionalProperties: false
+      required: [jobs, next_cursor, page_size, total_returned]
+      properties:
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Job'
+        next_cursor:
+          type: string
+          nullable: true
+          description: |
+            Opaque, signed, versioned cursor for the next page. `null` when there are
+            no more results. Never echo a cursor returned by a different filter set.
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+          example: 20
+          description: Page size. Minimum 1, default 20, hard maximum 50.
+        total_returned:
+          type: integer
+          minimum: 0
+          example: 20
+
+    Job:
+      type: object
+      additionalProperties: false
+      required: [id, title, company, apply_url, posted_at, status, source_attribution]
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        title:
+          type: string
+          example: "Senior Software Engineer"
+        company:
+          type: string
+          example: "Acme Corp"
+        company_normalized:
+          type: string
+          nullable: true
+          example: "acme corp"
+        location:
+          type: object
+          additionalProperties: false
+          nullable: true
+          properties:
+            city:
+              type: string
+              example: "Berlin"
+            region:
+              type: string
+              example: "Berlin"
+            country_code:
+              type: string
+              example: "DE"
+            raw:
+              type: string
+              example: "Berlin, Germany"
+        remote_status:
+          $ref: '#/components/schemas/RemoteStatus'
+        employment_type:
+          $ref: '#/components/schemas/EmploymentType'
+        salary:
+          $ref: '#/components/schemas/Salary'
+        posted_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-11-27T09:30:00Z"
+        first_seen_at:
+          type: string
+          format: date-time
+          example: "2026-11-27T09:30:00Z"
+        apply_url:
+          type: string
+          format: uri
+          example: "https://boards.greenhouse.io/acme/jobs/123"
+        source_attribution:
+          type: array
+          description: |
+            Approved multi-source attribution. Historical sources appear as inactive
+            with no actionable link. Inactive occurrences return null or empty
+            application-link fields as defined in this contract.
+          items:
+            $ref: '#/components/schemas/SourceAttribution'
+        status:
+          type: string
+          enum: [open]
+          example: "open"
+      description: |
+        Strict public response schema. Only the fields listed above are returned.
+        Private fields such as internal UUIDs, original descriptions, HTML, raw
+        payloads, salary_raw, operational metadata and search_tsv are never exposed.
+
+    JobDetail:
+      type: object
+      additionalProperties: false
+      required: [id, title, company, apply_url, posted_at, status, source_attribution, occurrences]
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        title:
+          type: string
+          example: "Senior Software Engineer"
+        company:
+          type: string
+          example: "Acme Corp"
+        company_normalized:
+          type: string
+          nullable: true
+          example: "acme corp"
+        location:
+          type: object
+          additionalProperties: false
+          nullable: true
+          properties:
+            city:
+              type: string
+              example: "Berlin"
+            region:
+              type: string
+              example: "Berlin"
+            country_code:
+              type: string
+              example: "DE"
+            raw:
+              type: string
+              example: "Berlin, Germany"
+        remote_status:
+          $ref: '#/components/schemas/RemoteStatus'
+        employment_type:
+          $ref: '#/components/schemas/EmploymentType'
+        salary:
+          $ref: '#/components/schemas/Salary'
+        posted_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2026-11-27T09:30:00Z"
+        first_seen_at:
+          type: string
+          format: date-time
+          example: "2026-11-27T09:30:00Z"
+        apply_url:
+          type: string
+          format: uri
+          example: "https://boards.greenhouse.io/acme/jobs/123"
+        source_attribution:
+          type: array
+          description: |
+            Approved multi-source attribution. Historical sources appear as inactive
+            with no actionable link. Inactive occurrences return null or empty
+            application-link fields as defined in this contract.
+          items:
+            $ref: '#/components/schemas/SourceAttribution'
+        status:
+          type: string
+          enum: [open]
+          example: "open"
+        occurrences:
+          type: array
+          description: |
+            Every approved occurrence where this job was seen, across all cluster
+            members. Inactive occurrences expose approved attribution but no
+            actionable historical application links.
+          items:
+            $ref: '#/components/schemas/JobOccurrence'
+      description: |
+        Strict public response schema for a single canonical job. Only the fields
+        listed above are returned. Private fields such as internal UUIDs, original
+        descriptions, HTML, raw payloads, salary_raw, operational metadata and
+        search_tsv are never exposed. The primary `apply_url` belongs to an
+        eligible live occurrence.
+      example:
+        id: "550e8400-e29b-41d4-a716-446655440000"
+        title: "Senior Software Engineer"
+        company: "Acme Corp"
+        company_normalized: "acme corp"
+        location:
+          city: "Berlin"
+          region: "Berlin"
+          country_code: "DE"
+          raw: "Berlin, Germany"
+        remote_status: "hybrid"
+        employment_type: "full_time"
+        salary:
+          min: "70000.00"
+          max: "90000.00"
+          currency: "EUR"
+          period: "year"
+          is_estimated: false
+        posted_at: "2026-11-27T09:30:00Z"
+        first_seen_at: "2026-11-27T09:30:00Z"
+        apply_url: "https://boards.greenhouse.io/acme/jobs/123"
+        status: "open"
+        source_attribution:
+          - source: "Greenhouse"
+            source_key: "greenhouse-acme"
+            platform_key: "greenhouse"
+            platform_display_name: "Greenhouse"
+            employer_display_name: "Acme Corp"
+            is_active: true
+            apply_url: "https://boards.greenhouse.io/acme/jobs/123"
+            apply_urls: ["https://boards.greenhouse.io/acme/jobs/123"]
+            first_seen_at: "2026-11-27T09:30:00Z"
+            last_seen_at: "2026-11-27T09:30:00Z"
+          - source: "Greenhouse"
+            source_key: "greenhouse-acme-archived"
+            platform_key: "greenhouse"
+            platform_display_name: "Greenhouse"
+            employer_display_name: "Acme Corp"
+            is_active: false
+            apply_url: null
+            apply_urls: []
+            first_seen_at: "2026-10-01T00:00:00Z"
+            last_seen_at: "2026-10-15T00:00:00Z"
+        occurrences:
+          - source: "Greenhouse"
+            source_key: "greenhouse-acme"
+            platform_key: "greenhouse"
+            platform_display_name: "Greenhouse"
+            employer_display_name: "Acme Corp"
+            source_url: "https://boards.greenhouse.io/acme/jobs/123"
+            apply_url: "https://boards.greenhouse.io/acme/jobs/123"
+            apply_urls: ["https://boards.greenhouse.io/acme/jobs/123"]
+            title_as_posted: "Sr. Software Engineer (Berlin)"
+            location_as_posted: "Berlin, Germany"
+            first_seen_at: "2026-11-27T09:30:00Z"
+            last_seen_at: "2026-11-27T09:30:00Z"
+            is_active: true
+          - source: "Greenhouse"
+            source_key: "greenhouse-acme-archived"
+            platform_key: "greenhouse"
+            platform_display_name: "Greenhouse"
+            employer_display_name: "Acme Corp"
+            source_url: "https://boards.greenhouse.io/acme/jobs/123"
+            apply_url: null
+            apply_urls: []
+            title_as_posted: "Sr. Software Engineer (Berlin)"
+            location_as_posted: "Berlin, Germany"
+            first_seen_at: "2026-10-01T00:00:00Z"
+            last_seen_at: "2026-10-15T00:00:00Z"
+            is_active: false
+
+    JobOccurrence:
+      type: object
+      additionalProperties: false
+      required: [source, source_key, platform_key, platform_display_name, employer_display_name, source_url, apply_url, apply_urls, first_seen_at, last_seen_at, is_active]
+      properties:
+        source:
+          type: string
+          description: Source/platform name as posted.
+          example: "Greenhouse"
+        source_key:
+          type: string
+          description: Stable public source key distinguishing this individual employer source.
+          example: "greenhouse-acme"
+        platform_key:
+          type: string
+          description: Platform key.
+          example: "greenhouse"
+        platform_display_name:
+          type: string
+          description: Platform display name.
+          example: "Greenhouse"
+        employer_display_name:
+          type: string
+          nullable: true
+          description: Employer display name.
+          example: "Acme Corp"
+        source_url:
+          type: string
+          format: uri
+          description: Approved original source URL (employer board URL).
+          example: "https://boards.greenhouse.io/acme/jobs/123"
+        apply_url:
+          type: string
+          format: uri
+          nullable: true
+          description: |
+            Actionable primary application URL for this occurrence. `null` for
+            inactive occurrences. Must belong to an approved live occurrence when
+            non-null.
+          example: "https://careers.acme.com/apply/123"
+        apply_urls:
+          type: array
+          description: |
+            Multiple original application URLs for this occurrence. Empty for
+            inactive occurrences.
+          items:
+            type: string
+            format: uri
+          example: ["https://careers.acme.com/apply/123"]
+        title_as_posted:
+          type: string
+          example: "Sr. Software Engineer (Berlin)"
+        location_as_posted:
+          type: string
+          nullable: true
+          example: "Berlin, Germany"
+        first_seen_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        is_active:
+          type: boolean
+          description: Whether this occurrence is currently live (indexed in the most recent complete listing). Inactive occurrences expose approved attribution but no actionable historical application links.
+
+    SourceAttribution:
+      type: object
+      additionalProperties: false
+      required: [source, source_key, platform_key, platform_display_name, employer_display_name, is_active, apply_url, apply_urls]
+      properties:
+        source:
+          type: string
+          description: Source/platform name as posted.
+          example: "Greenhouse"
+        source_key:
+          type: string
+          description: Stable public source key distinguishing this individual employer source.
+          example: "greenhouse-acme"
+        platform_key:
+          type: string
+          description: Platform key.
+          example: "greenhouse"
+        platform_display_name:
+          type: string
+          description: Platform display name.
+          example: "Greenhouse"
+        employer_display_name:
+          type: string
+          nullable: true
+          description: Employer display name.
+          example: "Acme Corp"
+        is_active:
+          type: boolean
+          description: true when this source's live occurrence is currently eligible.
+        apply_url:
+          type: string
+          format: uri
+          nullable: true
+          description: |
+            Actionable application link for active attributions; `null` for inactive
+            or historical attributions. The primary application link belongs to an
+            eligible live occurrence.
+        apply_urls:
+          type: array
+          description: |
+            Multiple original application URLs for this attribution. Empty for
+            inactive or historical attributions.
+          items:
+            type: string
+            format: uri
+          example: ["https://careers.acme.com/apply/123"]
+        first_seen_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_seen_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    SourceList:
+      type: object
+      additionalProperties: false
+      required: [sources, next_cursor, page_size]
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Opaque, signed, versioned cursor for the next page. `null` when there are no more results.
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+          example: 20
+          description: Page size. Minimum 1, default 20, hard maximum 50.
+
+    Source:
+      type: object
+      additionalProperties: false
+      required: [key, platform_key, platform_display_name, employer_display_name, original_source_url, primary_apply_url, publication_status]
+      properties:
+        key:
+          type: string
+          description: Stable public source key distinguishing individual employer sources.
+          example: "greenhouse-acme"
+        platform_key:
+          type: string
+          description: Platform key.
+          example: "greenhouse"
+        platform_display_name:
+          type: string
+          description: Platform display name.
+          example: "Greenhouse"
+        employer_display_name:
+          type: string
+          nullable: true
+          description: Employer display name.
+          example: "Acme Corp"
+        original_source_url:
+          type: string
+          format: uri
+          description: |
+            Approved employer board URL for this source (the platform page for the
+            employer), not an individual job-specific application URL.
+          example: "https://boards.greenhouse.io/acme"
+        primary_apply_url:
+          type: string
+          format: uri
+          description: |
+            Primary live application URL belonging to an eligible live occurrence.
+            Must match an eligible live occurrence's application URL; not an
+            arbitrary employer board URL.
+          example: "https://boards.greenhouse.io/acme/jobs/123"
+        publication_status:
+          type: string
+          enum: [approved]
+          description: |
+            Publication status. Only `approved` sources are exposed through the
+            public response; pending and excluded sources are never returned.
+          example: "approved"
+        live_occurrence_count:
+          type: integer
+          minimum: 0
+          example: 42
+
+    CoverageReport:
+      type: object
+      additionalProperties: false
+      required: [platforms_covered, allowlist_state, generated_at, required_ats_platforms, required_job_boards, required_total_platforms, implemented_platforms, tested_platforms, live_verified_platforms, live_verified_tenants, evidence_timestamp]
+      properties:
+        platforms_covered:
+          type: integer
+          minimum: 0
+          example: 12
+          description: Number of contractual platforms covered (publication-approved sources).
+        allowlist_state:
+          type: string
+          enum: [deny_by_default]
+          example: "deny_by_default"
+        generated_at:
+          type: string
+          format: date-time
+          example: "2026-11-27T10:00:00Z"
+        required_ats_platforms:
+          type: integer
+          minimum: 0
+          example: 58
+          description: Contractual ATS platforms required (58).
+        required_job_boards:
+          type: integer
+          minimum: 0
+          example: 20
+          description: Contractual job boards required (20).
+        required_total_platforms:
+          type: integer
+          minimum: 0
+          example: 78
+          description: Contractual total platforms required (58 ATS + 20 job boards = 78).
+        implemented_platforms:
+          type: integer
+          minimum: 0
+          example: 1
+        tested_platforms:
+          type: integer
+          minimum: 0
+          example: 1
+        live_verified_platforms:
+          type: integer
+          minimum: 0
+          example: 1
+        live_verified_tenants:
+          type: integer
+          minimum: 0
+          example: 2
+        evidence_timestamp:
+          type: string
+          format: date-time
+          example: "2026-11-27T10:00:00Z"
+        public_inventory_stats:
+          type: object
+          nullable: true
+          description: |
+            Optional, separately labeled public inventory statistics. Not required,
+            not equated with publication approval, and not a contract coverage figure.
+          properties:
+            open_jobs_public:
+              type: integer
+              minimum: 0
+              nullable: true
+              example: 0
+            published_sources_public:
+              type: integer
+              minimum: 0
+              nullable: true
+              example: 0
+          example:
+            open_jobs_public: null
+            published_sources_public: null
+
+    Salary:
+      type: object
+      additionalProperties: false
+      nullable: true
+      description: |
+        Normalized salary. The whole Salary object is nullable when no salary is
+        known at all. `currency` and `period` are required together whenever a
+        Salary object is present; `min` (salary floor) is optional and nullable,
+        so a partially known salary (currency and period known, floor unknown) is
+        represented with `min: null` or `min` omitted. A salary with `min: null`
+        is never treated as zero and never matches a salary floor filter.
+        `salary_min`, `salary_currency` and `salary_period` must be supplied
+        together for filtering; invalid combinations are rejected with 422.
+      required: [currency, period]
+      properties:
+        min:
+          type: string
+          nullable: true
+          pattern: '^\d{1,10}(\.\d{1,2})?$'
+          example: "70000.00"
+          description: |
+            Normalized salary floor in the stated currency and pay period, as a
+            lossless decimal string. Bounded to numeric(12,2) per the database
+            schema (up to 12 digits total, 2 after the decimal point). `null` or
+            absent means unknown — unknown salaries are never treated as zero and
+            never match a salary floor filter (partially known salary).
+        max:
+          type: string
+          pattern: '^\d{1,10}(\.\d{1,2})?$'
+          nullable: true
+          example: "90000.00"
+          description: |
+            Normalized salary ceiling in the stated currency and pay period, as a
+            lossless decimal string. Bounded to numeric(12,2) per the database
+            schema. `null` means unknown.
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: "EUR"
+          description: ISO 4217 currency code. Salary filtering accounts for currency and pay period without fabricated conversions.
+        period:
+          type: string
+          enum: [year, month, week, day, hour, unknown]
+          example: "year"
+          description: Pay period. `unknown` is a stored value only; it is rejected
+            for salary-floor filtering (see `salary_period` query parameter).
+        is_estimated:
+          type: boolean
+          example: false
+          description: Estimated salaries are excluded from salary-floor matching by default.
+
+    RemoteStatus:
+      type: string
+      enum: [remote, hybrid, onsite, unknown]
+      example: "remote"
+
+    EmploymentType:
+      type: string
+      enum: [full_time, part_time, contract, temporary, internship, volunteer, per_diem, unknown]
+      example: "full_time"
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error, message, request_id]
+      properties:
+        error:
+          type: string
+          example: "bad_request"
+        message:
+          type: string
+          example: "Invalid cursor: filter mismatch."
+        request_id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+
+  parameters:
+    Q:
+      name: q
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+        example: "software engineer"
+      description: |
+        Free-text keyword search over approved indexed fields only: title, company,
+        structured location (city/region/country) and raw location (`location_raw`).
+        Restricted employer-authored description text is excluded from both matching
+        and relevance ranking. A valid query with no approved matching field matches
+        returns HTTP 200 with an empty result set. Ordinary keyword searches are
+        never rejected with 400 or 403 merely because description-based search is
+        unavailable.
+
+    Company:
+      name: company
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+        example: "Acme"
+      description: |
+        Exact match on normalized company name, with trigram fallback. Scalar
+        parameters are trimmed and normalized. Repeated scalar parameters are
+        rejected consistently. Unknown parameters are rejected consistently.
+
+    Location:
+      name: location
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+        example: "Berlin"
+      description: |
+        Fuzzy match on structured location (city/region/country) and raw location
+        (`location_raw`) via trigram similarity. Scalar parameters are trimmed and
+        normalized. Repeated scalar parameters are rejected consistently. Unknown
+        parameters are rejected consistently.
+
+    Platform:
+      name: platform
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+        example: "Greenhouse"
+      description: |
+        Filter by source platform key. Accepts a single platform key; repeated
+        scalar parameters are rejected consistently. Unknown parameters are rejected
+        consistently.
+
+    RemoteStatus:
+      name: remote
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/RemoteStatus'
+      description: Filter by remote status.
+
+    EmploymentType:
+      name: employment_type
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/EmploymentType'
+      description: Filter by employment type.
+
+    SalaryMin:
+      name: salary_min
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: '^\d{1,10}(\.\d{1,2})?$'
+        example: "60000.00"
+      description: |
+        Salary floor in the currency given by `salary_currency`, as a lossless
+        decimal string compatible with numeric(12,2). `salary_min`,
+        `salary_currency` and `salary_period` must be supplied together. Invalid or
+        unsupported combinations are rejected with 422. Unknown salaries are never
+        treated as zero and never match this filter. Filtering accounts for currency
+        and pay period without fabricated conversions.
+
+    SalaryCurrency:
+      name: salary_currency
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: '^[A-Z]{3}$'
+        example: "EUR"
+      description: |
+        Currency for `salary_min`. Must be supplied together with `salary_min` and
+        `salary_period`. Matches only compatible currency and pay period. No currency
+        conversion or annualization is performed.
+
+    SalaryPeriod:
+      name: salary_period
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [year, month, week, day, hour]
+        example: "year"
+      description: |
+        Pay period for `salary_min`. Must be supplied together with `salary_min` and
+        `salary_currency`. `unknown` is not a valid pay period for salary-floor
+        filtering and is rejected with 422. Matches only compatible currency and pay
+        period. No currency conversion or annualization is performed.
+
+    PostedAfter:
+      name: posted_after
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+        example: "2026-11-01T00:00:00Z"
+      description: Jobs posted on or after this timestamp.
+
+    Status:
+      name: status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [open]
+        example: "open"
+      description: |
+        Job status. Initially accepts only `open`. Repeated scalar parameters are
+        rejected consistently. Unknown parameters are rejected consistently.
+
+    Sort:
+      name: sort
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [relevance, newest]
+        default: newest
+        example: "newest"
+      description: |
+        Ordering. `newest` = `sort_at DESC, id DESC`; `relevance` = `rank DESC,
+        sort_at DESC, id DESC`. Relevance requires a non-empty valid keyword query.
+
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+        example: 20
+      description: |
+        Page size. Minimum 1, default 20, hard maximum 50.
+
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 2048
+        example: "v1:eyJz..."
+      description: |
+        Signed, versioned keyset cursor scoped to the `GET /v1/jobs` endpoint
+        (job-cursor domain). Cursor length is limited to 2048 characters and the
+        decoded payload size is bounded to 2048 bytes. Rejects tampered, expired,
+        malformed, oversized and filter-mismatched cursors with 400. The cursor
+        preserves version, last sort keys, lossless relevance rank where applicable,
+        normalized filter fingerprint, sort mode, company exact/fuzzy matching
+        decision, publication-policy version or fingerprint, expiry, plus an
+        integrity signature. A job cursor is bound to the jobs endpoint domain and
+        MUST NOT be reused as a source-directory cursor for `GET /v1/sources`.
+
+    JobIdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        example: "550e8400-e29b-41d4-a716-446655440000"
+      description: Canonical job id (UUID). Malformed UUID requests have defined validation behavior (400 Bad Request).
+
+    SourcePlatform:
+      name: platform
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+        example: "Greenhouse"
+      description: |
+        Optional platform filter. Repeated scalar parameters are rejected
+        consistently. Unknown parameters are rejected consistently.
+
+    SourceLimit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+        example: 20
+      description: |
+        Validated page limit. Minimum 1, default 20, hard maximum 50.
+
+    SourceCursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 2048
+        example: "v1:eyJz..."
+      description: |
+        Opaque, signed, versioned cursor scoped to the `GET /v1/sources` endpoint
+        (source-cursor domain). Cursor length is limited to 2048 characters and the
+        decoded payload size is bounded to 2048 bytes. A source cursor is bound to
+        the sources endpoint domain and MUST NOT accept a job cursor issued for
+        `GET /v1/jobs`.
+
+  responses:
+    BadRequest:
+      description: Malformed cursor or malformed request, where appropriate.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: bad_request
+            message: "Cursor filter mismatch: cursor was issued for a different filter set."
+            request_id: "550e8400-e29b-41d4-a716-446655440000"
+
+    Unauthorized:
+      description: |
+        Missing or invalid authentication for the public API. Public search
+        (GET /v1/jobs, GET /v1/jobs/{id}, GET /v1/sources, GET /v1/coverage) does
+        not require authentication unless explicitly authorized. This is distinct
+        from infrastructure-level Preview protection, which is enforced at the
+        Preview deployment boundary (authentication / IP allowlist) and is not a
+        public API error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: unauthorized
+            message: "Authentication required."
+            request_id: "550e8400-e29b-41d4-a716-446655440000"
+
+    Forbidden:
+      description: |
+        Authenticated but not permitted for the requested public API operation.
+        Preview deployments are protected by infrastructure-level authentication
+        and IP allowlist and are never exposed as public search; that protection
+        is not represented by this public API error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: forbidden
+            message: "Not permitted for the requested public API operation."
+            request_id: "550e8400-e29b-41d4-a716-446655440000"
+
+    Unprocessable:
+      description: Invalid parameter values and combinations (e.g. salary_min without
+        salary_currency and salary_period).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: unprocessable
+            message: "salary_currency and salary_period are required when salary_min is supplied."
+            request_id: "550e8400-e29b-41d4-a716-446655440000"
+
+    TooManyRequests:
+      description: Rate limit exceeded. Retry-After handling applies.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            description: Seconds to wait before retrying.
+            example: 60
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: too_many_requests
+            message: "Rate limit exceeded. Retry after 60 seconds."
+            request_id: "550e8400-e29b-41d4-a716-446655440000"
+
+    NotFound:
+      description: The requested job does not exist, is closed, stale, unverified,
+        or excluded (unavailable or hidden job).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: not_found
+            message: "Job not found or not publicly eligible."
+            request_id: "550e8400-e29b-41d4-a716-446655440000"
+
+    ServerError:
+      description: Unexpected internal failure.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: server_error
+            message: "An unexpected error occurred."
+            request_id: "550e8400-e29b-41d4-a716-446655440000"
+
+    ServiceUnavailable:
+      description: Database unavailable, exhausted query budget or temporary service failure.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            description: Seconds to wait before retrying.
+            example: 60
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: service_unavailable
+            message: "Service temporarily unavailable."
+            request_id: "550e8400-e29b-41d4-a716-446655440000"

@@ -16,7 +16,9 @@ docs/
 │   ├── 0002-deduplication.md       # Blocking keys, similarity, precision-first policy
 │   ├── 0003-scheduling-and-queue.md # Postgres SKIP LOCKED, tiered refresh, circuit breaker
 │   ├── 0004-search.md              # Postgres FTS + pg_trgm, ranking, cursor pagination
-│   └── 0005-tenants-and-secrets.md # Platform coverage (A), tenant discovery (B), 500k benchmark (C)
+│   ├── 0005-tenants-and-secrets.md # Platform coverage (A), tenant discovery (B), 500k benchmark (C)
+│   └── 0006-frontend-api-contract.md # Public API contract, Next.js frontend, publication policy (Accepted, backend implementation only)
+├── openapi.yaml                    # Versioned public API contract (GET /v1/jobs, /v1/jobs/{id}, /v1/sources, /v1/coverage)
 ├── brief-platforms.txt              # Frozen manifest: 58 ATS + 20 BOARD = 78
 ├── platforms.md                     # v1.0 — 78 rows with class, wave, transport, coverage
 ├── schema.md                        # v2 — Complete DB schema with invariants
@@ -49,6 +51,16 @@ docs/
 - **Canonical consistency**: `job_cluster.canonical_job_id` is authority
 - **S1 baseline**: Explicit table set (§13) — no queue/dedup tables
 
+### `openapi.yaml` (Public API Contract — v1.0.0)
+- Versioned, stable read-only public contract
+- `GET /v1/jobs` — search open canonical jobs with signed, versioned cursor pagination
+- `GET /v1/jobs/{id}` — single canonical job with occurrences and attribution
+- `GET /v1/sources` — published sources under the deny-by-default allowlist
+- `GET /v1/coverage` — aggregated public coverage statistics
+- Defines request parameters, response schemas, nullable fields, examples,
+  validation rules, limits, and error responses
+- Description-based search restricted pending content-policy approval
+
 ### ADRs (Architecture Decision Records)
 | ADR | Title | Status | Key Decision |
 |-----|-------|--------|--------------|
@@ -57,6 +69,7 @@ docs/
 | 0003 | Scheduling & Queue | Accepted | Postgres SKIP LOCKED, tiered refresh |
 | 0004 | Search | Accepted | Postgres FTS + pg_trgm, cursor pagination |
 | 0005 | Tenants & Secrets | Accepted | A=78 platforms (contractual), B=8-10k tenants (feasibility), C=500k (benchmark) |
+| 0006 | Frontend & API contract | Accepted (backend only) | Public OpenAPI contract; Next.js frontend; deny-by-default publication; keyset + signed cursors; 5s UI polling; security and perf criteria |
 
 **Verification**:
 - `scripts/verify_phase0.py` — Asserts manifest ↔ inventory row-for-row, class/wave sums, schema refs
@@ -82,3 +95,33 @@ See [coverage](coverage.md) for connector evidence, [the Greenhouse guide](conne
 | S15 | `docs/runbook.md` | Add/disable source, read failures, rotate credentials |
 | S15 | `docs/cost-model.md` | Arithmetic at 500k jobs / 6-24h refresh |
 | S15 | `docs/limitations.md` | Top 5 fragility risks + mitigations |
+
+---
+
+## Folder documentation rule (permanent)
+
+Every newly created authored project folder and subfolder must contain its own
+`README.md`. This applies to frontend, backend, workers, packages, tests, tools,
+scripts, configuration and documentation directories.
+
+Each directory README must document:
+
+1. Purpose and responsibilities.
+2. Files contained in that directory.
+3. Subdirectories and their responsibilities.
+4. How the directory's components work.
+5. Dependencies and interfaces.
+6. Relevant configuration.
+7. Usage, development and testing instructions.
+8. Known limitations and useful maintenance information.
+9. A dated change history describing changes and their reasons.
+
+Whenever a folder's files, responsibilities or interfaces change, update its README
+accordingly. Whenever subdirectories are added, removed or reorganized, update the
+parent README. Where an existing directory is modified but lacks folder documentation,
+add an appropriate README during implementation. Exclude generated, vendor, virtual
+environment and cache directories. Never put credentials or sensitive information in
+documentation.
+
+Future implementation plans must include folder-level README creation and update tasks.
+Propose an automated offline documentation completeness check for future implementation.

@@ -11,9 +11,12 @@ location, remote status, employment type, salary floor, posted date, and status.
 Requirement: **p95 < 300ms** for filtered queries at that dataset size, with cursor
 pagination and stable ordering.
 
-Queries are conventional job search: free-text over title + description, exact-ish
-matching on company, and structured filters. There is no need for semantic ranking,
-vector search, faceting at scale, or per-tenant index isolation.
+Queries are conventional job search: free-text over approved indexed fields only —
+title, company, structured location (city/region/country) and raw location
+(`location_raw`) — plus exact-ish matching on company and structured filters. Restricted
+employer-authored description text is excluded from both matching and relevance ranking.
+There is no need for semantic ranking, vector search, faceting at scale, or per-tenant
+index isolation.
 
 ## Options considered
 
@@ -57,15 +60,40 @@ null `posted_at`, and a `NULLS LAST` sort cannot be used as a keyset boundary.
 
 ### Query construction
 
-- Keyword: `websearch_to_tsquery('english', $q)` — tolerates user punctuation and
-  quoted phrases, unlike `to_tsquery`.
+- Keyword: a parameterized PostgreSQL search expression over approved fields only:
+  `title`, `company`, `company_normalized`, `city`, `region`, `country_code`,
+  `location_raw`. The expression combines `plainto_tsquery('english', $q)` against
+  the title/company/location text columns with `pg_trgm` similarity on `location_raw`,
+  OR'd together, with relevance rank computed only over matched approved fields.
+  Restricted employer-authored description text (`description_text`, and the
+  `search_tsv` generated column which includes it) is excluded from both matching
+  and relevance ranking.
 - Company: exact match on `company_normalized` first; fall back to trigram similarity
   with a floor (`similarity(...) >= 0.6`) and a bounded result set.
-- Relevance ordering: `ts_rank_cd(search_tsv, query)`; default ordering for the UI is
-  `sort_at DESC, id DESC` because recency beats relevance in job search.
+- Relevance ordering: rank over approved matched fields only; default ordering for the
+  UI is `sort_at DESC, id DESC` because recency beats relevance in job search.
 - Every filter is applied as a conjunctive `WHERE`; the primary query uses
   `EXPLAIN (ANALYZE, BUFFERS)` in CI to assert the plan uses the intended index and
   performs no sequential scan on `job` at **500k** rows.
+
+#### Performance impact of not using `search_tsv`
+
+The existing generated `search_tsv` column and its GIN index are **not** used for
+public keyword matching until content-policy approval exists. Not using the generated
+vector removes a precomputed, indexed search path, so keyword queries over title,
+company and location columns may be slower than an equivalent `search_tsv` GIN lookup,
+particularly for broad keyword queries at 500k rows. This is a known trade-off accepted
+pending content-policy approval.
+
+**No migration is added in this phase.** A new GIN index or generated column for
+approved-field-only search is proposed only after representative benchmarking
+demonstrates its necessity (see `plans/jobindex-blueprint.md` and ADR 0006 §8).
+Benchmarks must use the 500,000-row protocol and compare against the p95 < 300 ms
+target before any additive migration is considered.
+
+- A valid keyword query with no approved matching field match returns HTTP 200 with
+  an empty result set. Ordinary keyword searches are never rejected with 400 or 403
+  merely because description-based search is unavailable.
 
 ### Pagination
 
@@ -77,6 +105,40 @@ duplicates and skips as data shifts during paging.
 
 `/v1/jobs` additionally filters `is_canonical = true`, so a merged duplicate stops
 appearing without its row being deleted.
+
+#### Amendment (ADR 0006)
+
+Cursors are **signed and versioned** (`v1:<signed payload>`), not merely opaque.
+All query-affecting decisions (filters, sort, limit) are included in the signed
+cursor fingerprint. Tampered, expired, and filter-mismatched cursors are rejected
+with `400 Bad Request`. Keyset pagination provides no cross-request snapshot: during
+concurrent updates, closures, and canonical merges a row may move between pages,
+disappear, or reappear; this is a documented limitation, not a bug.
+
+#### Amendment (ADR 0006) — description-based search restriction
+
+Description-based keyword search (`q`) remains subject to content-policy approval. It
+must **not** silently enable matching against restricted employer-authored description
+text through the existing `search_tsv` column, and ordinary keyword searches must **not**
+be rejected with 400 or 403 merely because description-based search is unavailable.
+
+- Until content-policy approval, `q` matches against approved indexed text only
+  (title, company, structured location, raw location). Restricted description text is
+  excluded from both matching and relevance ranking.
+- A valid keyword query with no approved matching field match returns HTTP 200 with
+  an empty result set. Free-text description queries are unavailable for restricted
+  content; users get title/company/location matching only until approval.
+- The `search_tsv` generated column and its GIN index remain defined (per
+  `docs/schema.md` §5 and this ADR) but are not used to match restricted description
+  text. No new index is added for restricted text; adding one awaits content-policy
+  approval and a new ADR.
+
+#### Amendment (ADR 0006) — frontend refresh polling
+
+The frontend polls already-indexed data at a five-second UI refresh interval; it never
+triggers extraction. UI polling frequency is distinct from extraction frequency. This
+is a frontend behavior owned by the Next.js project and does not change the search
+query contract.
 
 ### Degradation path
 

@@ -237,25 +237,50 @@ whose occurrences must survive.
 
 **Context brief:** Prove the consumer shape now, while only one source exists and
 schema changes are cheap. Postgres FTS + trigram, versioned `/v1`, cursor pagination
-with stable ordering. UI is deliberately minimal: query box, filters, results, apply
-link, "also seen on".
+with stable ordering. The public API contract is fixed in `docs/openapi.yaml` before
+any handler is written. The UI is a Next.js frontend, independently replaceable, owned
+by a separate Vercel project (ADR 0006); the backend renders no HTML.
 
 **Tasks**
-- OpenAPI-first: `docs/openapi.yaml` committed before handlers.
+- Contract-first: `docs/openapi.yaml` committed before handlers (`GET /v1/jobs`,
+  `GET /v1/jobs/{id}`, `GET /v1/sources`, `GET /v1/coverage`), defining request
+  parameters, response schemas, nullable fields, examples, validation rules, limits,
+  and error responses (ADR 0006).
 - `GET /v1/jobs` (keyword, company, location, remote, employment_type, salary_min,
-  posted_after, status; opaque cursor; stable `(sort_at DESC, id DESC)` ordering,
-  where `sort_at = coalesce(posted_at, first_seen_at)` is `NOT NULL` — see ADR 0004).
+  posted_after, status; **signed, versioned** cursor; stable `(sort_at DESC,
+  id DESC)` ordering, where `sort_at = coalesce(posted_at, first_seen_at)` is
+  `NOT NULL` — see ADR 0004 as amended by ADR 0006).
 - `GET /v1/jobs/{id}` — canonical record + all occurrences with source/apply URLs.
 - `GET /v1/sources`, `GET /v1/coverage`.
+- Deny-by-default publication allowlist: Figma and Boulevard publication approval
+  pending; excluded from public results; closed/stale/unverified jobs excluded
+  (ADR 0006 §4).
 - GIN index on the generated `search_tsv`, `pg_trgm` GIN on company/location;
   `ts_rank_cd` ordering. The column definition lives in `docs/schema.md` only.
-- Server-rendered minimal UI (Jinja) — no SPA build step to hand off.
+- Description-based search (`q`) remains subject to content-policy approval; restricted
+  employer-authored description text is not matched through `search_tsv`
+  (ADR 0004 as amended by ADR 0006).
+- Next.js frontend scaffolding (no implementation): typed API client and response
+  models mirroring `docs/openapi.yaml`, centralized design tokens, centralized
+  branding config, reusable job cards/search controls/filters/navigation/pagination,
+  search state and business logic separated from presentation; no database queries and
+  no extraction logic inside UI components (ADR 0006 §3).
+- Frontend customization test strategy using mock API responses and independent
+  component testing (ADR 0006 §3).
+- Frontend customization documentation (`apps/web/README.md`) establishing the
+  acceptance criterion: a complete visual redesign must be possible without modifying
+  FastAPI, the database schema, extraction workers, or the public API contract.
 
 **Verification:** `pytest tests/api -q`; `curl '/v1/jobs?q=engineer&remote=remote'`;
-UI loads and every result exposes a working apply link.
+OpenAPI structural validation passes; frontend test fixtures conform to
+`docs/openapi.yaml`.
 **Exit criteria:** p95 < 300ms at **500k** synthetic rows (seeded benchmark test), and
 pagination returns no duplicate or skipped row while rows are inserted mid-page.
-**Rollback:** API is additive over existing tables.
+Folder-level READMEs are created/updated for any folder whose files, responsibilities
+or interfaces change (per the permanent folder documentation rule).
+
+**Rollback:** API is additive over existing tables; frontend is a separate project
+and can be removed without touching the backend.
 
 ---
 

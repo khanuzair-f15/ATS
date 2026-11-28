@@ -194,3 +194,102 @@ None weakened. Two are strengthened:
 - class counts `{C1: 11, C2: 21, C3: 26, C4: 20}`, sum 78;
 - every step `Deps` target exists; every `docs/schema.md §N` reference resolves;
 - every coverage state is one of the four allowed values.
+
+---
+
+## M-004 — S4 public API contract and frontend architecture (contract preparation only)
+
+- **Date:** 2026-11-28
+- **Trigger:** S4-B directive to prepare the versioned public API contract and
+  architecture decision documentation before implementing any API handlers or frontend
+  components.
+- **Scope:** documents and contract only. No API handler implementation, no frontend
+  implementation, no migrations, no live database access, no deployment, no changes to
+  the original `D:\ATS` worktree, no staging/commit/push.
+- **Dependency graph:** unchanged.
+- **Invariants:** none weakened. The closure, liveness, dedup, and no-exclusion
+  invariants are preserved in the publication policy.
+
+### What changed
+
+| Area | Before | After |
+|---|---|---|
+| UI (ADR 0001) | Jinja server-rendered, no SPA build step | Next.js frontend, independently replaceable, separate Vercel project (ADR 0006) |
+| API contract | None (planned inline in S4) | `docs/openapi.yaml` v1.0.0: `/v1/jobs`, `/v1/jobs/{id}`, `/v1/sources`, `/v1/coverage` |
+| Search ADR (0004) | Opaque cursor `(sort_at, id)` | Signed, versioned cursors with filter fingerprint; description-search restriction; frontend 5s polling note |
+| Build plan (S4) | Jinja minimal UI | Contract-first, Next.js frontend, deny-by-default publication, test strategy |
+| Documentation index | ADRs 0001–0005 | Adds ADR 0006 + `openapi.yaml` to `docs/README.md`; root README updated |
+
+### Files touched
+
+- `docs/openapi.yaml` — new; versioned public API contract
+- `docs/adr/0006-frontend-api-contract.md` — new; ADR 0006
+- `docs/adr/0001-tech-stack.md` — UI supporting decision amended
+- `docs/adr/0004-search.md` — cursor, description-search, polling amendments
+- `plans/jobindex-blueprint.md` — §4 S4 amended
+- `docs/README.md` — index updated (ADR 0006, openapi.yaml)
+- `README.md` — table, read order, out-of-scope, next milestone updated
+- `plans/MUTATIONS.md` — this entry
+
+### Acceptance criterion (preserved)
+
+A complete visual redesign must be possible without modifying FastAPI, the database
+schema, extraction workers, or the public API contract.
+
+### Stop point
+
+Contract review of `docs/openapi.yaml` is required before any handler or frontend
+implementation.
+
+---
+
+## M-005 — S4-B2 OpenAPI contract corrections and final architecture review
+
+- **Date:** 2026-11-28
+- **Trigger:** S4-B2 directive to correct the OpenAPI contract, ADR, blueprint and
+  relevant documentation before any API handler or frontend implementation.
+- **Scope:** Contract and documentation corrections only. No API handler
+  implementation, no frontend implementation, no database migration, no live database
+  access, no external requests, no deployment, no changes to the original `D:\ATS`
+  worktree, no staging/commit/push.
+- **Dependency graph:** unchanged.
+- **Invariants:** none weakened. The closure, liveness, dedup, no-exclusion, and
+  publication-policy invariants are preserved.
+
+### What changed
+
+| Area | Before | After |
+|------|--------|-------|
+| Keyword search (`q`) | Matched title + description via `search_tsv`; restricted-description queries rejected 400/403 | Matches approved fields only (title, company, structured location, raw location); `search_tsv` not used for public matching; valid query with no approved match returns HTTP 200 empty; ordinary keyword searches never rejected 400/403 |
+| Visibility predicate | Listing-only eligibility | Same visibility predicate for listing and direct detail: canonical status open, canonical record designated, canonical origin independently allowlisted, ≥1 eligible live occurrence with approved application URL, synthetic records excluded, every occurrence independently allowlisted; deny-by-default kept; Figma/Boulevard pending |
+| Source attribution | Platform, source URL, apply URL | Stable public source key, platform key, platform display name, employer display name, approved original source URL, primary live application URL, approved multi-source attribution, multiple original application URLs in detail; inactive occurrences return null/empty application-link fields; internal UUIDs/private metadata not exposed |
+| Search filters | Keyword, company, location, remote, employment type, salary_min/currency/period, posted_after, sort, limit, cursor | Adds `status` (initially `open` only) and explicit `platform` filter; status/currency/period enum values verified against schema; trimming, normalization, wildcard treatment, company exact/trigram fallback defined; repeated and unknown scalar params rejected consistently; limit 50/20/100; cursor ≤2048 chars with bounded decoded payload |
+| Salary semantics | salary_min/currency/period loosely coupled | `salary_min`, `salary_currency`, `salary_period` required together; invalid combinations 422; match compatible currency+period only, no conversion/annualization; null≠zero; estimated excluded by default; lossless decimals; currency/period verified against schema |
+| Pagination | `(sort_at, id)` opaque cursor | Deterministic total ordering (newest: `sort_at DESC, id DESC`; relevance: `rank DESC, sort_at DESC, id DESC`); cursor preserves version, sort keys, lossless rank, filter fingerprint, sort mode, company exact/fuzzy decision, publication-policy fingerprint, expiry, integrity signature; rejects tampered/expired/malformed/oversized/filter-mismatched cursors; insert-only guarantee, no snapshot claim |
+| Sources endpoint | Unbounded list | Bounded, paginated `GET /v1/sources` with optional platform filter, validated limit, stable ordering, opaque cursor, approved source identity, employer/platform attribution, safe original board URL; restricted/synthetic/private/internal fields excluded |
+| Coverage endpoint | Aggregated stats | Separates contractual platform coverage (58 ATS + 20 boards = 78 required) from environment-specific public inventory; implemented/tested/live-verified platform and tenant counts; evidence timestamp; optional public inventory stats; live verification ≠ publication |
+| Response models / errors | 200/400/401/403/422/429/500 | Adds 503; 400 for malformed cursor/request, 422 for invalid values/combinations, 404 for unavailable/hidden job, 429 with Retry-After, 503 for DB unavailable/exhausted budget/temporary failure; malformed UUID defined; strict public projections; examples marked synthetic |
+| Search security | Read-only search role (partial) | Clarified: search DB role read-only for search path only (not entire FastAPI); extraction credentials/write separate; search restricted to necessary columns/projections; no restricted descriptions/raw payloads/operational tables; rate limiting across serverless instances; caching accounts for environment/publication policy/normalized params; publication revocation invalidates cache; Vercel + Supabase only; no infra changes this phase |
+| Performance benchmark | 500k rows, p95 < 300ms | Preserved; reproducible benchmark protocol defined (warm-up, sample size, concurrency 1 and 8, p50/p95/p99, query plans, separate latency reporting); no live DB access or benchmark execution this phase |
+| Folder documentation | Not established | Every authored folder/subfolder must contain its own README.md (9 required sections); added to architecture docs, root README, and S4 acceptance criteria; automated offline doc completeness check proposed |
+| EOF whitespace | `plans/MUTATIONS.md` missing trailing newline | Trailing newline added |
+
+### Files touched
+
+- `docs/openapi.yaml` — revised public API contract (v1.0.0)
+- `docs/adr/0004-search.md` — keyword search and description-search restriction amendments
+- `docs/adr/0006-frontend-api-contract.md` — visibility predicate, pagination, salary, security amendments
+- `plans/jobindex-blueprint.md` — §4 S4 exit criteria amended (folder README)
+- `docs/README.md` — folder documentation rule added
+- `README.md` — folder documentation rule added
+- `plans/README.md` — new (folder documentation)
+- `docs/adr/README.md` — new (folder documentation)
+- `api/README.md` — new (folder documentation)
+- `plans/MUTATIONS.md` — this entry
+
+### Stop point
+
+Full OpenAPI specification validation is required before any handler or frontend
+implementation. `openapi-spec-validator` is not installed offline; validation is
+limited to PyYAML structural parsing plus manual ref/consistency checks. Full schema
+validation is deferred to contract review.
