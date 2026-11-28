@@ -186,8 +186,12 @@ python -m jobindex.cli coverage [options]
 Examples:
 
 ```bash
-# Regenerate the full report without a database (all unverified rows stay outstanding)
-python -m jobindex.cli coverage --no-db
+# Inspect offline evidence without overwriting the accepted live evidence
+python -m jobindex.cli coverage --no-db --dry-run
+
+# Save diagnostic Markdown and JSON in a temporary directory
+report_dir="$(mktemp -d)"
+python -m jobindex.cli coverage --no-db --output "$report_dir/coverage.md" --json "$report_dir/coverage.json"
 
 # Wave report with CI test evidence, printed to stdout
 python -m jobindex.cli coverage --no-db --wave S3 \

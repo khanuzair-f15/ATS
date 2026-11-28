@@ -80,3 +80,7 @@ Review the preview and obtain separate write authorization. To persist one attem
 The reviewed strategy catalog exposes only the official Greenhouse API. The adapter uses the existing connector, minimum listing count, source attribution checks and posting validation. The strategy manager owns retries for this path. A successful result returns the complete original listing in memory. A blocked, incomplete or exhausted result supplies no inventory. The Boulevard one-time runner continues to call S3B ingestion directly.
 
 See the [connector strategy documentation](../../../src/jobindex/connectors/README.md#selecting-an-extraction-method) for source approvals, failure classification, recovery and monitoring.
+
+## Recorded public listing fixtures
+
+Figma and Boulevard have offline listing fixtures alongside the synthetic Atlas and Beacon cases. The listing request includes `content=true`. The derived JSON envelopes retain real posting identities and use synthetic descriptions, role titles and location labels. They are suitable for connector regression and disposable database tests. Counts of 140 and 11 apply only to these captures. See the [fixture provenance](../../../tests/fixtures/greenhouse/README.md) for timestamps, hashes and privacy treatment.

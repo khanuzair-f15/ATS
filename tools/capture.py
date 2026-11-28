@@ -18,21 +18,19 @@ import argparse
 import asyncio
 import hashlib
 import json
-import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
+from urllib.parse import unquote_plus, urlparse, urlunparse
 
 import httpx
 
+from jobindex.connectors.base import Tenant
 from jobindex.connectors.context import (
     ConnectorConfig,
     ConnectorContext,
-    RedactingFilter,
 )
-from jobindex.connectors.base import Tenant
 from jobindex.settings import get_settings
 
 # -----------------------------------------------------------------------------
@@ -60,6 +58,8 @@ SENSITIVE_HEADERS = {
     "authorization",
     "cookie",
     "set-cookie",
+    "x-vercel-protection-bypass",
+    "x-vercel-set-bypass-cookie",
     "x-api-key",
     "x-auth-token",
     "proxy-authorization",
@@ -78,16 +78,12 @@ def redact_query_params(url: str) -> str:
     if not parsed.query:
         return url
 
-    query_params = parse_qs(parsed.query, keep_blank_values=True)
     parts = []
-    for key, values in query_params.items():
-        if key.lower() in SENSITIVE_QUERY_PARAMS:
-            for _ in values:
-                parts.append(f"{key}=***REDACTED***")
-        else:
-            for value in values:
-                parts.append(f"{key}={value}")
-
+    for part in parsed.query.split("&"):
+        key = part.partition("=")[0]
+        if unquote_plus(key).lower() in SENSITIVE_QUERY_PARAMS:
+            part = f"{key}=***REDACTED***"
+        parts.append(part)
     new_query = "&".join(parts)
     return urlunparse(parsed._replace(query=new_query))
 
@@ -168,7 +164,9 @@ async def capture_request(
     fixture_dir.mkdir(parents=True, exist_ok=True)
 
     # Build request headers
-    request_headers = dict(headers or {})
+    if headers and len({key.lower() for key in headers}) != len(headers):
+        raise ValueError("Duplicate case-insensitive header name")
+    request_headers = httpx.Headers(headers)
     settings = get_settings()
     request_headers.setdefault("User-Agent", settings.require_user_agent())
     request_headers.setdefault("Accept", "application/json, text/html;q=0.9, */*;q=0.8")
@@ -177,7 +175,7 @@ async def capture_request(
     request_data = {
         "method": method.upper(),
         "url": redact_query_params(url),
-        "headers": redact_headers(request_headers),
+        "headers": redact_headers(dict(request_headers)),
         "body": redact_json_body(body) if body else None,
     }
 
@@ -233,7 +231,7 @@ async def capture_request(
         "request_hash": request_hash,
         "response_hash": response_hash,
         "redacted": True,
-        "original_url": url,
+        "original_url": redact_query_params(url),
         "method": method.upper(),
     }
 
@@ -262,7 +260,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_FIXTURES_DIR,
         help=f"Fixtures directory (default: {DEFAULT_FIXTURES_DIR})",
     )
-    parser.add_argument("--dry-run", action="store_true", help="Show what would be captured without making request")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Show what would be captured without making request"
+    )
     return parser
 
 

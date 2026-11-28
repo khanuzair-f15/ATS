@@ -134,8 +134,9 @@ class TestNormalizeRequest:
             "https://api.example.com/jobs",
             headers={"Authorization": "Bearer token", "Content-Type": "application/json"},
         )
-        assert normalized["headers"]["Authorization"] == "***REDACTED***"
-        assert normalized["headers"]["Content-Type"] == "application/json"
+        # Header keys are normalized to lowercase
+        assert normalized["headers"]["authorization"] == "***REDACTED***"
+        assert normalized["headers"]["content-type"] == "application/json"
 
     def test_normalize_with_body(self) -> None:
         body = json.dumps({"token": "secret", "data": "value"}).encode()
@@ -179,7 +180,7 @@ class TestFixtureLoader:
             case_dir = platform_dir / "list_page_1"
             case_dir.mkdir(parents=True)
 
-            request = {
+            request: dict[str, object] = {
                 "method": "GET",
                 "url": "https://api.example.com",
                 "headers": {},
@@ -216,7 +217,7 @@ class TestFixtureLoader:
             case_dir = platform_dir / "case1"
             case_dir.mkdir(parents=True)
 
-            request = {
+            request: dict[str, object] = {
                 "method": "GET",
                 "url": "https://api.example.com",
                 "headers": {},
@@ -255,7 +256,7 @@ class TestFixtureLoader:
                 case_dir = platform_dir / case
                 case_dir.mkdir(parents=True)
 
-                request = {
+                request: dict[str, object] = {
                     "method": "GET",
                     "url": "https://api.example.com",
                     "headers": {},
@@ -304,7 +305,7 @@ class TestReplayTransport:
             case_dir = platform_dir / "case1"
             case_dir.mkdir(parents=True)
 
-            request = {
+            request: dict[str, object] = {
                 "method": "GET",
                 "url": "https://api.example.com/jobs",
                 "headers": {},
@@ -337,11 +338,11 @@ class TestReplayTransport:
 
             transport = ReplayTransport(fixtures_dir=Path(tmpdir))
             request_obj = httpx.Request("GET", "https://api.example.com/jobs")
-            response = transport.handle_request(request_obj)
+            actual = transport.handle_request(request_obj)
 
-            assert response.status_code == 200
-            assert response.headers["Content-Type"] == "application/json"
-            body = json.loads(response.content)
+            assert actual.status_code == 200
+            assert actual.headers["Content-Type"] == "application/json"
+            body = json.loads(actual.content)
             assert body["jobs"][0]["id"] == "1"
 
     def test_replay_transport_not_found_strict(self) -> None:
@@ -356,10 +357,10 @@ class TestReplayTransport:
         with tempfile.TemporaryDirectory() as tmpdir:
             transport = ReplayTransport(fixtures_dir=Path(tmpdir), strict=False)
             request_obj = httpx.Request("GET", "https://api.example.com/unknown")
-            response = transport.handle_request(request_obj)
+            actual = transport.handle_request(request_obj)
 
-            assert response.status_code == 404
-            assert b"Fixture not found" in response.content
+            assert actual.status_code == 404
+            assert b"Fixture not found" in actual.content
 
     def test_replay_transport_with_default_fixture(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -372,10 +373,10 @@ class TestReplayTransport:
                 default_fixture=default_fixture,
             )
             request_obj = httpx.Request("GET", "https://api.example.com/unknown")
-            response = transport.handle_request(request_obj)
+            actual = transport.handle_request(request_obj)
 
-            assert response.status_code == 200
-            body = json.loads(response.content)
+            assert actual.status_code == 200
+            body = json.loads(actual.content)
             assert body["default"] is True
 
 
@@ -391,7 +392,7 @@ class TestCaptureReplayRoundTrip:
             fixture_dir = fixtures_dir / "test_platform" / "list_jobs"
             fixture_dir.mkdir(parents=True)
 
-            request = {
+            request: dict[str, object] = {
                 "method": "GET",
                 "url": "https://api.example.com/jobs?token=***REDACTED***",
                 "headers": {},
@@ -449,13 +450,11 @@ class TestCaptureReplayRoundTrip:
 
             # Test replay
             transport = ReplayTransport(fixtures_dir=fixtures_dir)
-            request_obj = httpx.Request(
-                "GET", "https://api.example.com/jobs?token=secret"
-            )
-            response = transport.handle_request(request_obj)
+            request_obj = httpx.Request("GET", "https://api.example.com/jobs?token=secret")
+            actual = transport.handle_request(request_obj)
 
-            assert response.status_code == 200
-            body = json.loads(response.content)
+            assert actual.status_code == 200
+            body = json.loads(actual.content)
             assert body["jobs"][0]["id"] == "1"
 
     @pytest.mark.asyncio
@@ -481,20 +480,14 @@ class TestCaptureReplayRoundTrip:
                     fixtures_dir=fixtures_dir,
                 )
 
-            request_data = json.loads(
-                (fixtures_dir / "test" / "auth" / "request.json").read_text()
-            )
+            request_data = json.loads((fixtures_dir / "test" / "auth" / "request.json").read_text())
             response_data = json.loads(
                 (fixtures_dir / "test" / "auth" / "response.json").read_text()
             )
 
             # Check header redaction
-            assert request_data["headers"].get("Authorization") is None or True  # Not set
-            # in this test
-            # Response headers should have Set-Cookie redacted
-            # Note: The response headers come from the mock, so they won't be
-            # redacted in the fixture, but the redaction is tested separately
-
+            assert "authorization" not in request_data["headers"]  # Not set
+            assert response_data["headers"]["Set-Cookie"] == "***REDACTED***"
             # Check body redaction in response
             assert response_data["body"]["access_token"] == "***REDACTED***"
             assert response_data["body"]["data"] == "value"
@@ -511,7 +504,7 @@ class TestCredentialScanning:
             case_dir = platform_dir / "case1"
             case_dir.mkdir(parents=True)
 
-            request = {
+            request: dict[str, object] = {
                 "method": "GET",
                 "url": "https://api.example.com",
                 "headers": {},
@@ -563,8 +556,9 @@ class TestCredentialScanning:
                     matches = re.findall(pattern, content, re.IGNORECASE)
                     # Should not find any unredacted credentials
                     for match in matches:
-                        assert "REDACTED" in match or "***" in match, \
+                        assert "REDACTED" in match or "***" in match, (
                             f"Unredacted credential found in {fixture_file}: {match}"
+                        )
 
 
 class TestNoNetworkEnforcement:
@@ -577,7 +571,7 @@ class TestNoNetworkEnforcement:
             case_dir = platform_dir / "case1"
             case_dir.mkdir(parents=True)
 
-            request = {
+            request: dict[str, object] = {
                 "method": "GET",
                 "url": "https://api.example.com/test",
                 "headers": {},
@@ -609,24 +603,24 @@ class TestNoNetworkEnforcement:
             # Mock the underlying HTTP transport to detect any network calls
             # Since we use ReplayTransport directly, it should not make any network calls
             request_obj = httpx.Request("GET", "https://api.example.com/test")
-            response = transport.handle_request(request_obj)
+            actual = transport.handle_request(request_obj)
 
-            assert response.status_code == 200
+            assert actual.status_code == 200
             # The response should come from the fixture, not the network
-            assert response.content is not None
+            assert actual.content is not None
 
 
 class TestCreateReplayContext:
     """Tests for create_replay_context helper."""
 
-    def test_create_replay_context_valid(self) -> None:
+    async def test_create_replay_context_valid(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             fixtures_dir = Path(tmpdir)
             platform_dir = fixtures_dir / "test"
             case_dir = platform_dir / "case1"
             case_dir.mkdir(parents=True)
 
-            request = {
+            request: dict[str, object] = {
                 "method": "GET",
                 "url": "https://api.example.com",
                 "headers": {},
@@ -653,12 +647,57 @@ class TestCreateReplayContext:
             (case_dir / "request.json").write_text(json.dumps(request))
             (case_dir / "response.json").write_text(json.dumps(response))
 
-            client = create_replay_context("test", "case1", fixtures_dir)
-            assert isinstance(client, httpx.AsyncClient)
-            # Transport should be ReplayTransport
-            assert isinstance(client._transport, ReplayTransport)
+            async with create_replay_context("test", "case1", fixtures_dir) as client:
+                assert isinstance(client, httpx.AsyncClient)
+                assert isinstance(client._transport, ReplayTransport)
+            assert client.is_closed
 
     def test_create_replay_context_invalid(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             with pytest.raises(FixtureNotFoundError):
                 create_replay_context("nonexistent", "case1", Path(tmpdir))
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+async def test_capture_strict_round_trip(tmp_path: Path, legacy: bool) -> None:
+    url = "https://example.invalid/list"
+    payload = b'{"page":1}'
+    headers = {"accept": "application/json", "x-vercel-protection-bypass": "fixture-only"}
+    reply = httpx.Response(200, json={"ok": True})
+    with patch.object(httpx.AsyncClient, "request", new=AsyncMock(return_value=reply)):
+        case = await capture_request(
+            url,
+            "sample",
+            "one",
+            method="POST",
+            headers=headers,
+            body=payload,
+            fixtures_dir=tmp_path,
+        )
+    stored = json.loads((case / "request.json").read_bytes())
+    assert stored["headers"]["x-vercel-protection-bypass"] == "***REDACTED***"
+    manifest = json.loads((case / "manifest.json").read_bytes())
+    if legacy:
+        stored["headers"] = {k.title(): v for k, v in stored["headers"].items()}
+        (case / "request.json").write_text(json.dumps(stored))
+        manifest["request_hash"] = compute_request_hash(stored)
+        (case / "manifest.json").write_text(json.dumps(manifest))
+    headers["user-agent"] = manifest["user_agent"]
+    loader = FixtureLoader(tmp_path)
+    assert loader.find_matching_fixture("POST", url, headers, payload)
+    assert not loader.find_matching_fixture("GET", url, headers, payload)
+    assert not loader.find_matching_fixture("POST", url + "?extra=1", headers, payload)
+    assert not loader.find_matching_fixture("POST", url, headers, b'{"page":2}')
+    assert not loader.find_matching_fixture(
+        "POST", url, {**headers, "accept": "text/html"}, payload
+    )
+    with pytest.raises(FixtureIntegrityError, match="Duplicate"):
+        loader.find_matching_fixture("POST", url, {**headers, "Accept": "other"}, payload)
+    stored["headers"] = {**stored["headers"], "ACCEPT": "other"}
+    (case / "request.json").write_text(json.dumps(stored))
+    with pytest.raises(FixtureIntegrityError, match="hash mismatch"):
+        FixtureLoader(tmp_path)
+    manifest["request_hash"] = compute_request_hash(stored)
+    (case / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(FixtureIntegrityError, match="Duplicate"):
+        FixtureLoader(tmp_path)

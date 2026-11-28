@@ -132,13 +132,9 @@ Complex values (objects/arrays) under sensitive keys are recursively redacted ra
 
 ## Integration with ConnectorContext
 
-The capture tool uses the shared Phase 1 `ConnectorContext` for HTTP operations, providing:
-- HTTP/2 support
-- Retry policies with exponential backoff
-- Rate limiting (token bucket)
-- Structured logging with correlation IDs
-- Secret resolution per ADR 0005
-- Secret redaction in logs
+Capture opens a ConnectorContext and calls its HTTPX client directly. The high-level connector retry and rate-limit wrapper is bypassed. Any live capture requires separate authorization. Record the operator's UTC start and finish, HTTP status, client duration, endpoint and SHA-256 of the original response bytes. Preserve raw evidence separately. If original wire headers were not recorded, label replay headers as reconstructed and leave the original user agent unknown.
+
+Replay verifies both manifest hashes against the original sorted-key JSON envelopes before constructing a case-insensitive header matching key. Ordinary header values, method, URL and normalized body participate in strict matching. Host is supplied by HTTPX. Credential headers (including Vercel protection bypass and set-bypass-cookie headers) are masked. Duplicate case-insensitive names and ambiguous fixture matches fail. Legacy capture header spelling remains valid. The offline transport implements HTTPX's sync and async interfaces and owns no connections. Inject a replay client into an unentered test context and close it via its own context manager.
 
 ## Testing
 
