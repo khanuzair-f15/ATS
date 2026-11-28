@@ -84,3 +84,45 @@ See the [connector strategy documentation](../../../src/jobindex/connectors/READ
 ## Recorded public listing fixtures
 
 Figma and Boulevard have offline listing fixtures alongside the synthetic Atlas and Beacon cases. The listing request includes `content=true`. The derived JSON envelopes retain real posting identities and use synthetic descriptions, role titles and location labels. They are suitable for connector regression and disposable database tests. Counts of 140 and 11 apply only to these captures. See the [fixture provenance](../../../tests/fixtures/greenhouse/README.md) for timestamps, hashes and privacy treatment.
+
+### Deterministic Offline Replay
+
+**Replay mechanism:** `tools/replay.py` provides `ReplayTransport` (httpx.BaseTransport) that:
+1. Loads all fixtures from `tests/fixtures/`
+2. Normalizes incoming requests (redacts sensitive params/headers, sorts keys)
+3. Matches by SHA-256 hash of normalized request
+4. Returns a derived replay envelope with reconstructed headers and synthetic content, not original wire responses
+
+**Supported programmatic interfaces (see `tools/README.md`):**
+Use `ReplayTransport` (httpx.BaseTransport) over all fixtures, or `create_replay_context("greenhouse", "figma_list")` for a single-case replay context.
+
+Do not inject private attributes (e.g. `context._client`) into `ConnectorContext`; `_client` is not a supported public interface. For CLI validation run `python -m tools.replay validate` (or `list`); see `tools/README.md` and `tests/connectors/test_capture_replay.py` for the supported capture/replay contract rather than ad-hoc examples.
+
+**Verification:** `python -m tools.replay validate` validates all fixture hashes match manifests.
+
+### Sanitization and Data Minimization
+
+**Automatic redaction (via `capture.py` and `replay.py`):**
+
+| Target | Redaction Rule |
+|--------|----------------|
+| Query parameters | `token`, `key`, `secret`, `password`, `auth`, `access_token`, `refresh_token`, `api_key`, `client_secret`, `client_id`, `authorization` → `***REDACTED***` |
+| Headers | `authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `proxy-authorization`, `x-csrf-token`, `x-xsrf-token` → `***REDACTED***` |
+| JSON body fields | Same parameter names as query params (recursive) |
+| URL userinfo | Username/password removed entirely |
+| URL fragment | Replaced with `[REDACTED]` |
+
+**Data minimization:**
+- Only capture **list page** (one request: `.../jobs?content=true`)
+- Do not capture paginated requests (Greenhouse returns all jobs in one response with `content=true`)
+- Store only the JSON response body; no HTTP/2 frames, timing, or TLS metadata
+
+### Publication Restrictions
+
+- **Original employer-authored raw captures must remain outside the repository** — not committed to source control
+- **Only derived envelopes with synthetic descriptions are published**
+- Public posting facts retained per row: post ID, internal job ID, company name, application URL, published/updated timestamps
+- Source URLs constructed from board token and posting ID
+- Other employer metadata, contacts, and authored copy are omitted
+- Role titles, locations, office and department labels are synthetic (array counts preserved)
+- Source links and IDs document a dated capture — **do not establish current vacancy status**

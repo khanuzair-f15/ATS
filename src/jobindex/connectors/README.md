@@ -271,7 +271,7 @@ headers = inject_secret_headers({}, secret)  # Adds Authorization: Bearer <secre
 
 - **S1 complete** — Protocol and base types defined
 - **S2 complete** — Shared HTTP client, retry, rate limiting, error classification, structured logging, fixture capture/replay
-- **S3** — Greenhouse official API, fixture-tested and exercised for Boulevard.
+- **S3 technically validated** — Greenhouse official API, fixture-tested and live-verified for Boulevard (task 5) and Figma (tasks 6, 7) with idempotency; final PR acceptance pending. Greenhouse is 1 of 78 platforms; do not claim complete project or platform coverage.
 
 ## Future Requirements (S2 Phase 3+)
 

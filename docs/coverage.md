@@ -4,7 +4,7 @@
 |---|---:|---|
 | Implemented | 1 | Greenhouse official Job Board API is registered. |
 | Tested | 1 | Greenhouse has offline fixture tests and PostgreSQL ingestion and worker coverage. |
-| Live-verified | 1 | Boulevard on Greenhouse, Preview task 5, complete listing of 11 jobs. |
+| Live-verified | 1 | Greenhouse (Boulevard and Figma), Preview tasks 5/6/7 — three successful controlled live extraction runs, complete listings of 11 and 140 jobs. |
 | Partially implemented platform connectors | 0 identified | Shared transport, strategy mocks and registry entries do not provide another adapter. |
 | Unsupported by this build | 77 | The other 57 ATS and all 20 job boards remain required. |
 
@@ -12,7 +12,7 @@ The first three rows overlap. Evidence for one tenant and method does not establ
 
 ## Offline CLI snapshot
 
-The following generated inventory has no attached CI evidence file or live database evidence. Its TESTED and VERIFIED totals describe those inputs. The live evidence above comes from the [acceptance audit](../S3C2_FINAL_ACCEPTANCE_AUDIT.md). When refreshing the generated section, write CLI output to a separate file and retain this evidence summary.
+The following generated inventory has no attached CI evidence file or live database evidence. Its TESTED and VERIFIED totals describe those inputs. The live evidence above comes from the [S3 Final Acceptance Report](../S3_FINAL_ACCEPTANCE_REPORT.md) and [S3C-2 acceptance audit](../S3C2_FINAL_ACCEPTANCE_AUDIT.md). When refreshing the generated section, write CLI output to a separate file and retain this evidence summary.
 
 Data as of: no successful live fetch recorded
 
