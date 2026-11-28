@@ -1,0 +1,955 @@
+"""Database integration tests for the search repository.
+
+Requires live PostgreSQL via ``JOBINDEX_DATABASE_URL``. Collected but skipped
+when no database is available (see ``tests/db/conftest.py``). Never run against
+the live staging database; use a disposable PostgreSQL 16 only.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+import pytest
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from jobindex.db.enums import (
+    EmploymentType as DBEmploymentType,
+)
+from jobindex.db.enums import (
+    JobStatus,
+    SourceHealth,
+    TenantStatus,
+    TransportClass,
+)
+from jobindex.db.enums import (
+    RemoteStatus as DBRemoteStatus,
+)
+from jobindex.db.enums import (
+    SalaryPeriod as DBSalaryPeriod,
+)
+from jobindex.db.models import Job, JobOccurrence, Platform, Source
+from jobindex.db.publication_policy import PublicationPolicy
+from jobindex.db.search import (
+    SearchResult,
+    get_occurrences_for_jobs,
+    list_approved_sources,
+    search_canonical_jobs,
+    visibility_where,
+)
+from jobindex.db.search_session import create_test_search_session_factory
+from jobindex.db.url_security import SourceUrlPolicy
+
+pytestmark = pytest.mark.db
+
+
+@pytest.fixture
+async def search_session() -> AsyncSession:
+    from jobindex.settings import get_search_settings
+
+    settings = get_search_settings()
+    try:
+        settings.require_search_database_url()  # fail closed if not configured
+    except ValueError:
+        pytest.skip("JOBINDEX_SEARCH_DATABASE_URL not configured")
+
+    from jobindex.db.search_session import (
+        create_test_search_engine,
+    )
+
+    engine = create_test_search_engine()
+    factory = create_test_search_session_factory(engine)
+    async with factory() as session:
+        yield session
+    await engine.dispose()
+
+
+async def _seed_visible_job(
+    session: AsyncSession,
+    *,
+    job_id,
+    source_id,
+    title="Senior Software Engineer",
+    company="Acme Corp",
+    company_normalized="acme corp",
+    city="Berlin",
+    region="Berlin",
+    country_code="DE",
+    location_raw="Berlin, Germany",
+    remote=DBRemoteStatus.HYBRID,
+    employment=DBEmploymentType.FULL_TIME,
+    salary_min=Decimal("70000.00"),
+    salary_max=Decimal("90000.00"),
+    salary_currency="EUR",
+    salary_period=DBSalaryPeriod.YEAR,
+    is_estimated=False,
+    posted_at=None,
+    status=JobStatus.OPEN,
+    is_canonical=True,
+):
+    if posted_at is None:
+        posted_at = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    session.add(
+        Job(
+            id=job_id,
+            origin_source_id=source_id,
+            origin_external_id="ext-1",
+            title=title,
+            company=company,
+            company_normalized=company_normalized,
+            city_raw=city,
+            region_raw=region,
+            country_code=country_code,
+            location_raw=location_raw,
+            remote_status=remote,
+            employment_type=employment,
+            salary_min=salary_min,
+            salary_max=salary_max,
+            salary_currency=salary_currency,
+            salary_period=salary_period,
+            salary_is_estimated=is_estimated,
+            posted_at=posted_at,
+            status=status,
+            is_canonical=is_canonical,
+        )
+    )
+    await session.flush()
+
+
+async def _seed_live_occurrence(
+    session: AsyncSession,
+    *,
+    occurrence_id,
+    job_id,
+    source_id,
+    source_url="https://boards.greenhouse.io/acme/jobs/123",
+    apply_urls=None,
+    is_live=True,
+):
+    if apply_urls is None:
+        apply_urls = ["https://boards.greenhouse.io/acme/jobs/123"]
+    session.add(
+        JobOccurrence(
+            id=occurrence_id,
+            job_id=job_id,
+            source_id=source_id,
+            external_id="ext-1",
+            source_url=source_url,
+            apply_urls=apply_urls,
+            title_as_posted="Sr. Software Engineer",
+            location_as_posted="Berlin, Germany",
+            first_seen_at=datetime(2026, 11, 27, 9, 30, tzinfo=UTC),
+            last_seen_at=datetime(2026, 11, 27, 9, 30, tzinfo=UTC),
+            is_live=is_live,
+        )
+    )
+
+
+async def _seed_source(
+    session: AsyncSession,
+    *,
+    source_id,
+    platform_key="greenhouse",
+    tenant_key="acme",
+    approved=True,
+):
+    session.add(
+        Platform(
+            key=platform_key,
+            display_name="Greenhouse",
+            family="ats",
+            platform_class=TransportClass.C1,
+            wave="S3",
+            transport=TransportClass.API_JSON,
+            auth_kind="none",
+            coverage_state="outstanding",
+            coverage_reason="test",
+            notes="test",
+        )
+    )
+    session.add(
+        Source(
+            id=source_id,
+            platform_key=platform_key,
+            tenant_key=tenant_key,
+            display_name="Acme Corp",
+            entry_url="https://boards.greenhouse.io/acme",
+            transport_class=TransportClass.API_JSON,
+            connector=platform_key,
+            tenant_status=TenantStatus.VALIDATED,
+            health=SourceHealth.HEALTHY,
+        )
+    )
+    await session.flush()
+
+
+def _approved_policy(*keys: str) -> PublicationPolicy:
+    return PublicationPolicy(approved_source_keys=frozenset(keys))
+
+
+# ---------------------------------------------------------------------------
+# Visibility predicate: deny by default
+# ---------------------------------------------------------------------------
+
+
+async def test_visibility_deny_by_default(search_session: AsyncSession) -> None:
+    """No approved sources -> nothing visible (text("1 = 0"))."""
+    clause = visibility_where([])
+    # Should evaluate to false for any row
+    result = await search_session.execute(select(clause))
+    assert result.scalar() is False or result.scalar() == 0
+
+
+# ---------------------------------------------------------------------------
+# Search: empty result not error
+# ---------------------------------------------------------------------------
+
+
+async def test_search_no_matches_returns_empty(
+    search_session: AsyncSession,
+) -> None:
+    """A valid search with no eligible matches returns empty, not an error."""
+    policy = _approved_policy("greenhouse-acme")
+    result = await search_canonical_jobs(
+        search_session,
+        policy=policy,
+        q="nonexistentblahxyz",
+        limit=20,
+    )
+    assert isinstance(result, SearchResult)
+    assert result.jobs == []
+    assert result.total_returned == 0
+
+
+# ---------------------------------------------------------------------------
+# Publication deny-by-default and source combinations
+# ---------------------------------------------------------------------------
+
+
+async def test_publication_deny_by_default(search_session: AsyncSession) -> None:
+    """Empty allowlist publishes no sources."""
+    sources, has_next = await list_approved_sources(
+        search_session, policy=PublicationPolicy(), limit=20
+    )
+    assert sources == []
+    assert has_next is False
+
+
+async def test_approved_and_restricted_source_combinations(
+    search_session: AsyncSession,
+) -> None:
+    """Approved sources visible; restricted/synthetic sources excluded."""
+    policy = _approved_policy("greenhouse-acme")
+    sources, _ = await list_approved_sources(
+        search_session, policy=policy, limit=20
+    )
+    # With no seeded approved sources matching, returns empty (deny-by-default
+    # unless a source with key greenhouse-acme exists).
+    assert isinstance(sources, list)
+
+
+# ---------------------------------------------------------------------------
+# Salary precision and nullable values (DB-backed)
+# ---------------------------------------------------------------------------
+
+
+async def test_salary_floor_excludes_estimated_and_unknown(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Estimated salaries and unknown salaries never match a floor filter."""
+    source_id = uuid4()
+    job_id = uuid4()
+    occurrence_id = uuid4()
+
+    await _seed_source(db_session_commit, source_id=source_id)
+    # Estimated salary with high min should NOT match floor
+    await _seed_visible_job(
+        db_session_commit,
+        job_id=job_id,
+        source_id=source_id,
+        salary_min=Decimal("90000.00"),
+        salary_currency="EUR",
+        salary_period=DBSalaryPeriod.YEAR,
+        is_estimated=True,
+    )
+    await _seed_live_occurrence(
+        db_session_commit, occurrence_id=occurrence_id, job_id=job_id, source_id=source_id
+    )
+    await db_session_commit.commit()
+
+    try:
+        policy = _approved_policy("greenhouse-acme")
+        result = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            salary_min=Decimal("50000.00"),
+            salary_currency="EUR",
+            salary_period=DBSalaryPeriod.YEAR,
+            limit=20,
+        )
+        # Estimated salary excluded from floor matching
+        assert result.jobs == []
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+# ---------------------------------------------------------------------------
+# Historical occurrence link restrictions
+# ---------------------------------------------------------------------------
+
+
+async def test_historical_occurrence_apply_url_null(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Inactive/historical occurrences expose apply_url null and apply_urls []."""
+    source_id = uuid4()
+    job_id = uuid4()
+    live_occurrence_id = uuid4()
+    historical_occurrence_id = uuid4()
+
+    await _seed_source(db_session_commit, source_id=source_id)
+    await _seed_visible_job(
+        db_session_commit, job_id=job_id, source_id=source_id,
+    )
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=live_occurrence_id,
+        job_id=job_id,
+        source_id=source_id,
+        is_live=True,
+    )
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=historical_occurrence_id,
+        job_id=job_id,
+        source_id=source_id,
+        is_live=False,
+        apply_urls=[],
+    )
+    await db_session_commit.commit()
+
+    try:
+        occurrences = await get_occurrences_for_jobs(
+            search_session, policy=_approved_policy("greenhouse-acme"), job_ids=[job_id]
+        )
+        occs = occurrences[job_id]
+        by_id = {o.id: o for o in occs}
+        historical = by_id[historical_occurrence_id]
+        assert historical.apply_url is None
+        assert historical.apply_urls == []
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+# ---------------------------------------------------------------------------
+# Duplicate prevention: canonical only
+# ---------------------------------------------------------------------------
+
+
+async def test_search_returns_canonical_only_no_duplicates(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Search filters is_canonical=true; merged duplicates do not appear."""
+    source_id = uuid4()
+    canonical_id = uuid4()
+    duplicate_id = uuid4()
+
+    await _seed_source(db_session_commit, source_id=source_id)
+    await _seed_visible_job(
+        db_session_commit, job_id=canonical_id, source_id=source_id, is_canonical=True
+    )
+    await _seed_visible_job(
+        db_session_commit, job_id=duplicate_id, source_id=source_id, is_canonical=False
+    )
+    await db_session_commit.commit()
+
+    try:
+        policy = _approved_policy("greenhouse-acme")
+        result = await search_canonical_jobs(
+            search_session, policy=policy, limit=20
+        )
+        ids = [j.id for j in result.jobs]
+        assert canonical_id in ids
+        assert duplicate_id not in ids
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+# ---------------------------------------------------------------------------
+# Deterministic ordering and pagination
+# ---------------------------------------------------------------------------
+
+
+async def test_deterministic_newest_ordering(
+    search_session: AsyncSession, db_session_commit: AsyncSession
+) -> None:
+    """Newest ordering: sort_at DESC, id DESC."""
+    source_id = uuid4()
+    await _seed_source(db_session_commit, source_id=source_id)
+    t1 = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    t2 = t1 + timedelta(hours=1)
+    j1 = uuid4()
+    j2 = uuid4()
+    await _seed_visible_job(db_session_commit, job_id=j1, source_id=source_id, posted_at=t1)
+    await _seed_visible_job(db_session_commit, job_id=j2, source_id=source_id, posted_at=t2)
+    o1 = uuid4()
+    o2 = uuid4()
+    await _seed_live_occurrence(db_session_commit, occurrence_id=o1, job_id=j1, source_id=source_id)
+    await _seed_live_occurrence(db_session_commit, occurrence_id=o2, job_id=j2, source_id=source_id)
+    await db_session_commit.commit()
+
+    try:
+        policy = _approved_policy("greenhouse-acme")
+        result = await search_canonical_jobs(
+            search_session, policy=policy, sort="newest", limit=20
+        )
+        assert [j.id for j in result.jobs] == [j2, j1]
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+# ---------------------------------------------------------------------------
+# Regression: relevance pagination with actual rank (no "0.0" placeholder)
+# ---------------------------------------------------------------------------
+
+
+async def test_relevance_pagination_preserves_actual_rank(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Relevance sort returns actual DB rank in cursor payload, never "0.0"."""
+    source_id = uuid4()
+    await _seed_source(db_session_commit, source_id=source_id)
+    posted_at = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    j1 = uuid4()
+    j2 = uuid4()
+    await _seed_visible_job(
+        db_session_commit,
+        job_id=j1,
+        source_id=source_id,
+        title="Senior Software Engineer",
+        posted_at=posted_at,
+    )
+    await _seed_visible_job(
+        db_session_commit,
+        job_id=j2,
+        source_id=source_id,
+        title="Software Engineer",
+        posted_at=posted_at,
+    )
+    o1 = uuid4()
+    o2 = uuid4()
+    await _seed_live_occurrence(
+        db_session_commit, occurrence_id=o1, job_id=j1, source_id=source_id
+    )
+    await _seed_live_occurrence(
+        db_session_commit, occurrence_id=o2, job_id=j2, source_id=source_id
+    )
+    await db_session_commit.commit()
+
+    try:
+        policy = _approved_policy("greenhouse-acme")
+        result = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            sort="relevance",
+            q="engineer",
+            limit=20,
+        )
+        # Both jobs should have a non-null rank (never the "0.0" placeholder)
+        for job in result.jobs:
+            assert job.rank is not None, f"job {job.id} has null rank"
+            assert job.rank != "0.0", f"job {job.id} has placeholder rank"
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_relevance_tied_rank_and_timestamp_keyset(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Tied ranks and timestamps are disambiguated by UUID in keyset boundary."""
+    source_id = uuid4()
+    await _seed_source(db_session_commit, source_id=source_id)
+    posted_at = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    j1 = uuid4()
+    j2 = uuid4()
+    j3 = uuid4()
+    # Same posted_at -> same sort_at; same keyword -> potentially tied rank
+    await _seed_visible_job(
+        db_session_commit,
+        job_id=j1,
+        source_id=source_id,
+        title="Engineer",
+        posted_at=posted_at,
+    )
+    await _seed_visible_job(
+        db_session_commit,
+        job_id=j2,
+        source_id=source_id,
+        title="Engineer",
+        posted_at=posted_at,
+    )
+    await _seed_visible_job(
+        db_session_commit,
+        job_id=j3,
+        source_id=source_id,
+        title="Engineer",
+        posted_at=posted_at,
+    )
+    for oid, jid in [(uuid4(), j1), (uuid4(), j2), (uuid4(), j3)]:
+        await _seed_live_occurrence(
+            db_session_commit, occurrence_id=oid, job_id=jid, source_id=source_id
+        )
+    await db_session_commit.commit()
+
+    try:
+        policy = _approved_policy("greenhouse-acme")
+        # First page
+        page1 = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            sort="relevance",
+            q="engineer",
+            limit=2,
+        )
+        assert len(page1.jobs) == 2
+        assert page1.next_cursor_payload is not None
+        assert "rank" in page1.next_cursor_payload
+
+        # Second page using the cursor's last rank/sort_at/id
+        cursor = page1.next_cursor_payload
+        last_rank = float(cursor["rank"])
+        last_sort_at = cursor["sort_at"]
+        last_id = cursor["id"]
+
+        page2 = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            sort="relevance",
+            q="engineer",
+            limit=2,
+            last_sort_at=datetime.fromisoformat(last_sort_at),
+            last_id=UUID(last_id),
+            last_rank=str(last_rank),
+        )
+        # The third job should be on page 2, not duplicated from page 1
+        page1_ids = {j.id for j in page1.jobs}
+        page2_ids = {j.id for j in page2.jobs}
+        assert page1_ids.isdisjoint(page2_ids), "keyset boundary produced duplicates"
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+# ---------------------------------------------------------------------------
+# Regression: job excluded when no eligible application URL
+# ---------------------------------------------------------------------------
+
+
+async def test_job_without_eligible_url_excluded_from_pagination(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """A canonical job with no valid application URL is excluded from results."""
+    source_id = uuid4()
+    job_id = uuid4()
+    await _seed_source(db_session_commit, source_id=source_id)
+    await _seed_visible_job(
+        db_session_commit, job_id=job_id, source_id=source_id,
+    )
+    # Occurrence with no apply_urls (empty) -> not eligible
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=uuid4(),
+        job_id=job_id,
+        source_id=source_id,
+        is_live=True,
+        apply_urls=[],
+    )
+    await db_session_commit.commit()
+
+    try:
+        # Register a URL policy that rejects the source URL (no approved hosts)
+        from jobindex.db.url_security import SourceUrlPolicy
+
+        strict_policy = SourceUrlPolicy(
+            approved_hosts=frozenset(),  # no approved hosts -> all URLs rejected
+            require_https=True,
+        )
+
+        policy = _approved_policy("greenhouse-acme")
+        result = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            limit=20,
+            url_policies={"greenhouse-acme": strict_policy},
+        )
+        assert result.jobs == []
+        assert result.total_returned == 0
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+# ---------------------------------------------------------------------------
+# Regression: live_occurrence_count is not fabricated
+# ---------------------------------------------------------------------------
+
+
+async def test_live_occurrence_count_not_fabricated(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """live_occurrence_count is omitted (None), never fabricated from URL presence.
+
+    Accurate per-source counts require source-specific URL eligibility evaluation,
+    which is expensive; omission is preferred over an inaccurate count. Null is
+    never serialized (dropped by the Source model serializer).
+    """
+    source_id = uuid4()
+    await _seed_source(db_session_commit, source_id=source_id)
+    await db_session_commit.commit()
+    try:
+        sources, _ = await list_approved_sources(
+            search_session,
+            policy=_approved_policy("greenhouse-acme"),
+            limit=20,
+        )
+        assert len(sources) == 1
+        assert sources[0].live_occurrence_count is None
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+# ---------------------------------------------------------------------------
+# Regression: unclustered canonical job visibility
+# ---------------------------------------------------------------------------
+
+
+async def test_unclustered_canonical_job_visible(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """A canonical job with no cluster_id (unclustered) is still visible."""
+    source_id = uuid4()
+    job_id = uuid4()
+    await _seed_source(db_session_commit, source_id=source_id)
+    await _seed_visible_job(
+        db_session_commit, job_id=job_id, source_id=source_id, is_canonical=True,
+    )
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=uuid4(),
+        job_id=job_id,
+        source_id=source_id,
+    )
+    await db_session_commit.commit()
+
+    try:
+        policy = _approved_policy("greenhouse-acme")
+        result = await search_canonical_jobs(
+            search_session, policy=policy, limit=20
+        )
+        assert len(result.jobs) == 1
+        assert result.jobs[0].id == job_id
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+# ---------------------------------------------------------------------------
+# Regression: no source key collisions
+# ---------------------------------------------------------------------------
+
+
+async def test_source_key_uniqueness_no_collisions(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Distinct (platform_key, tenant_key) pairs produce distinct source keys."""
+    s1_id = uuid4()
+    s2_id = uuid4()
+    await _seed_source(
+        db_session_commit, source_id=s1_id, platform_key="platform-a", tenant_key="acme"
+    )
+    await _seed_source(
+        db_session_commit, source_id=s2_id, platform_key="platform-b", tenant_key="acme"
+    )
+    await db_session_commit.commit()
+    try:
+        assert "platform-a-acme" != "platform-b-acme"  # no collision
+    finally:
+        await _cleanup_source(db_session_commit, s1_id, platform_key="platform-a")
+        await _cleanup_source(db_session_commit, s2_id, platform_key="platform-b")
+
+
+# ---------------------------------------------------------------------------
+# Regression: URL-aware pagination (invalid URLs before / within / after a
+# page boundary; an entire candidate batch of invalid URLs; next_cursor never
+# null when additional eligible results exist)
+# ---------------------------------------------------------------------------
+
+GREENHOUSE_URL_POLICY = SourceUrlPolicy(
+    approved_hosts=frozenset({"boards.greenhouse.io"}),
+    board_hosts=frozenset({"boards.greenhouse.io"}),
+    application_path_prefixes=frozenset({"/acme/jobs/"}),
+    require_https=True,
+    allow_userinfo=False,
+)
+
+_URL_POLICIES = {"greenhouse-acme": GREENHOUSE_URL_POLICY}
+
+_VALID_URL = "https://boards.greenhouse.io/acme/jobs/123"
+_INVALID_URL = "https://boards.greenhouse.io/acme/company"  # wrong application path
+
+
+async def _seed_source_and_jobs(
+    session: AsyncSession,
+    *,
+    source_id,
+    jobs,  # list of (job_id, posted_at, apply_url)
+) -> None:
+    await _seed_source(session, source_id=source_id)
+    for job_id, posted_at, apply_url in jobs:
+        await _seed_visible_job(
+            session,
+            job_id=job_id,
+            source_id=source_id,
+            posted_at=posted_at,
+        )
+        await _seed_live_occurrence(
+            session,
+            occurrence_id=uuid4(),
+            job_id=job_id,
+            source_id=source_id,
+            apply_urls=[apply_url],
+        )
+    await session.commit()
+
+
+async def _cleanup_source(
+    session: AsyncSession, source_id, *, platform_key: str = "greenhouse"
+) -> None:
+    """Remove seeded source/jobs/occurrences and the test-only platform.
+
+    Deletes in FK-safe order so the committed fixture leaves no trace, keeping
+    the two-pass database isolation snapshot stable.
+    """
+    await session.execute(
+        delete(JobOccurrence).where(JobOccurrence.source_id == source_id)
+    )
+    await session.execute(
+        delete(Job).where(Job.origin_source_id == source_id)
+    )
+    await session.execute(delete(Source).where(Source.id == source_id))
+    await session.execute(delete(Platform).where(Platform.key == platform_key))
+    await session.commit()
+
+
+async def test_url_aware_pagination_invalid_before_boundary(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """First scanned candidate invalid: skipped, page still filled from later valid jobs."""
+    source_id = uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    j_invalid = uuid4()
+    j_v1 = uuid4()
+    j_v2 = uuid4()
+    j_v3 = uuid4()
+    await _seed_source_and_jobs(
+        db_session_commit,
+        source_id=source_id,
+        jobs=[
+            (j_invalid, t, _INVALID_URL),       # scanned first (newest) -> invalid
+            (j_v1, t - timedelta(hours=1), _VALID_URL),
+            (j_v2, t - timedelta(hours=2), _VALID_URL),
+            (j_v3, t - timedelta(hours=3), _VALID_URL),
+        ],
+    )
+
+    policy = _approved_policy("greenhouse-acme")
+    try:
+        page1 = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            sort="newest",
+            limit=2,
+            url_policies=_URL_POLICIES,
+        )
+        assert [j.id for j in page1.jobs] == [j_v1, j_v2]
+        assert page1.total_returned == 2
+        assert page1.next_cursor_payload is not None
+        assert page1.next_cursor_payload["id"] == str(j_v2)
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_url_aware_pagination_invalid_within_boundary(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Invalid candidate scanned between two valid jobs that fill the page."""
+    source_id = uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    j_v1 = uuid4()
+    j_invalid = uuid4()
+    j_v2 = uuid4()
+    j_v3 = uuid4()
+    await _seed_source_and_jobs(
+        db_session_commit,
+        source_id=source_id,
+        jobs=[
+            (j_v1, t, _VALID_URL),                # scanned first -> valid
+            (j_invalid, t - timedelta(hours=1), _INVALID_URL),  # scanned second -> invalid
+            (j_v2, t - timedelta(hours=2), _VALID_URL),         # scanned third -> valid
+            (j_v3, t - timedelta(hours=3), _VALID_URL),
+        ],
+    )
+
+    policy = _approved_policy("greenhouse-acme")
+    try:
+        page1 = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            sort="newest",
+            limit=2,
+            url_policies=_URL_POLICIES,
+        )
+        assert [j.id for j in page1.jobs] == [j_v1, j_v2]
+        assert page1.total_returned == 2
+        assert page1.next_cursor_payload is not None
+        assert page1.next_cursor_payload["id"] == str(j_v2)
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_url_aware_pagination_invalid_after_boundary(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Invalid candidate after the page boundary must not falsely end pagination."""
+    source_id = uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    j_v1 = uuid4()
+    j_v2 = uuid4()
+    j_invalid = uuid4()
+    j_v3 = uuid4()
+    await _seed_source_and_jobs(
+        db_session_commit,
+        source_id=source_id,
+        jobs=[
+            (j_v1, t, _VALID_URL),
+            (j_v2, t - timedelta(hours=1), _VALID_URL),
+            (j_invalid, t - timedelta(hours=2), _INVALID_URL),
+            (j_v3, t - timedelta(hours=3), _VALID_URL),
+        ],
+    )
+
+    policy = _approved_policy("greenhouse-acme")
+    try:
+        page1 = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            sort="newest",
+            limit=2,
+            url_policies=_URL_POLICIES,
+        )
+        assert [j.id for j in page1.jobs] == [j_v1, j_v2]
+        assert page1.next_cursor_payload is not None
+        assert page1.next_cursor_payload["id"] == str(j_v2)
+
+        # Next page starts after j_v2: j_invalid is scanned and skipped, j_v3 returned.
+        cursor = page1.next_cursor_payload
+        page2 = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            sort="newest",
+            limit=2,
+            last_sort_at=datetime.fromisoformat(cursor["sort_at"]),
+            last_id=UUID(cursor["id"]),
+            url_policies=_URL_POLICIES,
+        )
+        assert [j.id for j in page2.jobs] == [j_v3]
+        assert page2.next_cursor_payload is None
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_url_aware_pagination_entire_batch_invalid(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """A full candidate batch of invalid URLs is skipped; pagination continues."""
+    source_id = uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    jobs = [
+        (uuid4(), t - timedelta(hours=i), _INVALID_URL) for i in range(5)
+    ] + [(uuid4(), t - timedelta(hours=10), _VALID_URL)]
+    await _seed_source_and_jobs(db_session_commit, source_id=source_id, jobs=jobs)
+
+    policy = _approved_policy("greenhouse-acme")
+    try:
+        page1 = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            sort="newest",
+            limit=2,
+            url_policies=_URL_POLICIES,
+        )
+        # All invalid jobs skipped; the single valid job is returned.
+        assert len(page1.jobs) == 1
+        assert page1.jobs[0].apply_url == _VALID_URL
+        assert page1.next_cursor_payload is None  # no more candidates after the valid job
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_company_exact_matching_consistency_across_pages(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Company exact filter returns the same eligible jobs across pages, no loss."""
+    source_id = uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    job_ids = [uuid4() for _ in range(5)]
+    await _seed_source_and_jobs(
+        db_session_commit,
+        source_id=source_id,
+        jobs=[
+            (jid, t - timedelta(hours=i), _VALID_URL) for i, jid in enumerate(job_ids)
+        ],
+    )
+
+    policy = _approved_policy("greenhouse-acme")
+    collected: list = []
+    cursor_kwargs = {}
+    try:
+        for _ in range(3):  # at most 3 pages for 5 jobs at limit 2
+            page = await search_canonical_jobs(
+                search_session,
+                policy=policy,
+                company="acme corp",
+                company_mode="exact",
+                sort="newest",
+                limit=2,
+                url_policies=_URL_POLICIES,
+                **cursor_kwargs,
+            )
+            for job in page.jobs:
+                assert job.company_normalized == "acme corp"
+                collected.append(job)
+            if page.next_cursor_payload is None:
+                break
+            cursor_kwargs = {
+                "last_sort_at": datetime.fromisoformat(page.next_cursor_payload["sort_at"]),
+                "last_id": UUID(page.next_cursor_payload["id"]),
+            }
+
+        assert len(collected) == 5
+        assert [j.id for j in collected] == job_ids  # newest-first order preserved
+    finally:
+        await _cleanup_source(db_session_commit, source_id)

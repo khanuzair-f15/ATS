@@ -3,6 +3,9 @@
 Secrets never live in the database (`source.config` has a `config_no_secrets` check).
 They are resolved by `source.id` from the environment: `JOBINDEX_SECRET_<id>` or
 `$JOBINDEX_SECRET_DIR/<id>` (ADR 0005). This module holds only process settings.
+
+Search path configuration is independent of the operational extraction database and
+fails closed when required search credentials are missing (ADR 0006 §7).
 """
 
 from __future__ import annotations
@@ -41,6 +44,57 @@ class Settings(BaseSettings):
         return self.user_agent
 
 
+class SearchSettings(BaseSettings):
+    """Independent read-only search database configuration.
+
+    The search path uses its own credentials and never falls back to the
+    operational extraction database. Required values are absent by default so the
+    search path fails closed unless explicitly configured.
+    """
+
+    model_config = SettingsConfigDict(
+        env_prefix="JOBINDEX_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # Independent read-only search credentials. No default: missing means fail closed.
+    search_database_url: str | None = None
+    # Cursor signing secret. No default: missing means fail closed.
+    search_cursor_secret: str | None = None
+
+    # Bounded connection pool for the read-only search path.
+    search_pool_size: int = 5
+    search_max_overflow: int = 5
+    # Connection timeout in seconds.
+    search_connect_timeout_s: int = 3
+    # Per-statement timeout in seconds (bounds any public query).
+    search_statement_timeout_s: int = 10
+
+    def require_search_database_url(self) -> str:
+        """Return the search database URL, raising if not configured (fail closed)."""
+        if not self.search_database_url or not self.search_database_url.strip():
+            raise ValueError(
+                "JOBINDEX_SEARCH_DATABASE_URL is required for the search path "
+                "and has no fallback to the operational database"
+            )
+        return self.search_database_url.strip()
+
+    def require_search_cursor_secret(self) -> str:
+        """Return the cursor signing secret, raising if not configured (fail closed)."""
+        if not self.search_cursor_secret or not self.search_cursor_secret.strip():
+            raise ValueError(
+                "JOBINDEX_SEARCH_CURSOR_SECRET is required for signed search cursors"
+            )
+        return self.search_cursor_secret.strip()
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     return Settings()
+
+
+@lru_cache(maxsize=1)
+def get_search_settings() -> SearchSettings:
+    return SearchSettings()

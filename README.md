@@ -4,7 +4,7 @@ A single, deduplicated, searchable index of job postings harvested from ATS plat
 and job-board software platforms — built to stay current, to never lie about a closed
 role, and to be operable by a team that did not write it.
 
-Greenhouse is the first implemented connector. Its official API has been exercised through the queued worker for Boulevard in Preview. The contractual inventory remains 58 ATS and 20 job-board platforms. Public job search and the UI are planned for S4.
+Greenhouse is the first implemented connector. Its official API has been exercised through the queued worker for Boulevard in Preview. The contractual inventory remains 58 ATS and 20 job-board platforms. The S4 backend search foundation (read-only search database session, publication policy, typed search models, signed cursors, and the PostgreSQL query layer) is implemented per `docs/openapi.yaml`; public HTTP routes and the UI remain planned for S4-C2 and the frontend project respectively.
 
 Run `python -m pytest -m "not db"` for offline verification. The native FastAPI entrypoint is `app.py`. Keep Production strategy extraction disabled and schedulers inactive pending operator approval. See [the acceptance audit](S3C2_FINAL_ACCEPTANCE_AUDIT.md) for CI evidence and the Production checklist.
 

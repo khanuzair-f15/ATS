@@ -99,6 +99,61 @@ jobs:
           "
 
       - name: Run alembic upgrade head
+
+      - name: Verify required extensions
+        run: |
+          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
+            SELECT extname FROM pg_extension WHERE extname IN ('pg_trgm', 'unaccent', 'pgcrypto');
+          "
+          # Verify all three required extensions exist
+          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
+            SELECT CASE WHEN count(*) = 3 THEN 'ALL EXTENSIONS PRESENT' ELSE 'MISSING EXTENSIONS' END
+            FROM pg_extension WHERE extname IN ('pg_trgm', 'unaccent', 'pgcrypto');
+          "
+
+      - name: Create least-privilege search role for tests
+        env:
+          PGPASSWORD: jobindex
+        run: |
+          # Create a dedicated, least-privilege read-only role for the search path.
+          # Runs AFTER alembic so the tables it grants on already exist. The search
+          # path must never write and must not read private descriptions, raw
+          # payloads, or operational tables. Column-level grants expose only the
+          # public search projection columns.
+          psql -h localhost -p 5432 -U jobindex -d jobindex -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
+              CREATE ROLE search_reader LOGIN PASSWORD 'search_reader';
+            END IF;
+          END
+          $$;
+          REVOKE ALL ON SCHEMA public FROM search_reader;
+          GRANT USAGE ON SCHEMA public TO search_reader;
+          GRANT SELECT ON platform, source TO search_reader;
+          GRANT SELECT (
+            id, title, company, company_normalized, city_raw, region_raw,
+            country_code, location_raw, remote_status, employment_type,
+            salary_min, salary_max, salary_currency, salary_period,
+            salary_is_estimated, posted_at, first_seen_at, sort_at,
+            origin_source_id, is_canonical, status
+          ) ON job TO search_reader;
+          GRANT SELECT (
+            id, job_id, source_id, source_url, apply_urls, apply_url,
+            title_as_posted, location_as_posted, first_seen_at, last_seen_at,
+            is_live
+          ) ON job_occurrence TO search_reader;
+          -- Match the application's search statement timeout (search_statement_timeout_s)
+          -- so the database itself enforces the per-statement budget for the search role.
+          ALTER ROLE search_reader SET statement_timeout = '10s';
+          ALTER ROLE search_reader SET idle_in_transaction_session_timeout = '60s';
+          -- Deliberately NOT granted: description_html, description_text, salary_raw,
+          -- content_hash, search_tsv (job); raw_payload, salary_raw_as_posted,
+          -- raw_payload_ref (job_occurrence); fetch_run, change_event, job_cluster,
+          -- serverless_* (operational tables).
+          SQL
+
+      - name: Run alembic upgrade head
         env:
           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
@@ -192,6 +247,11 @@ jobs:
           PGUSER: jobindex
           PGDATABASE: jobindex
           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+          # Independent read-only search credentials for the search path. The
+          # search role is provisioned by the "Create least-privilege search role"
+          # step and has no write access and no access to private/operational data.
+          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/jobindex
+          JOBINDEX_SEARCH_CURSOR_SECRET: search-reader-test-secret-do-not-use-in-production
           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
         run: |
           set -euo pipefail
@@ -206,18 +266,114 @@ jobs:
             done
           }
           snapshot > "$RUNNER_TEMP/db-before"
+          # Derive the expected DB test count from actual collection so CI cannot
+          # silently pass with a stale hard-coded count, and fail if any required
+          # DB test is unexpectedly skipped.
+          python -m pytest tests/db --collect-only -q > "$RUNNER_TEMP/db-collect.out"
+          expected_count=$(grep -cE "tests/db/test.*::" "$RUNNER_TEMP/db-collect.out")
+          test "$expected_count" -gt 0
+          echo "Expected DB test count: $expected_count"
+          printf '%s' "$expected_count" > "$RUNNER_TEMP/db-expected-count.txt"
           for pass in 1 2; do
             python -m pytest tests/db -q --junitxml="$RUNNER_TEMP/db-results.xml"
-            python - "$RUNNER_TEMP/db-results.xml" <<'PY'
+            python - "$RUNNER_TEMP/db-results.xml" "$RUNNER_TEMP/db-expected-count.txt" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
-          cases = ET.parse(sys.argv[1]).findall(".//testcase")
-          assert len(cases) == 134, f"Expected 134 DB cases, got {len(cases)}"
-          assert all(c.find("skipped") is None for c in cases), "Database tests skipped"
+          results_path, count_path = sys.argv[1], sys.argv[2]
+          with open(count_path) as f:
+              expected = int(f.read().strip())
+          tree = ET.parse(results_path)
+          root = tree.getroot()
+          total = int(root.get("tests", "0"))
+          skipped = len(root.findall(".//skipped"))
+          failures = len(root.findall(".//failure"))
+          errors = len(root.findall(".//error"))
+          print(f"DB tests: total={total} skipped={skipped} failures={failures} errors={errors}")
+          assert total > 0, "No DB tests collected"
+          assert total == expected, f"Expected {expected} DB cases, got {total}"
+          assert skipped == 0, f"{skipped} database tests were skipped"
+          assert failures == 0 and errors == 0, "Database test failures"
           PY
             snapshot > "$RUNNER_TEMP/db-after"
             diff -u "$RUNNER_TEMP/db-before" "$RUNNER_TEMP/db-after"
           done
+
+      - name: Verify search role is read-only and restricted
+        env:
+          PGPASSWORD: jobindex
+        run: |
+          # The search_reader role must be unable to write, unable to read private
+          # descriptions/raw payloads, unable to read operational tables, and must
+          # enforce read-only transactions and statement timeouts. Each denial is
+          # verified against the actual PostgreSQL error message (not merely a
+          # non-zero exit code, which could reflect a connection or syntax failure).
+          assert_denied() {
+            # $1 = description, $2 = expected error substring, $3.. = psql args.
+            local desc="$1" expected="$2"; shift 2
+            set +e
+            err=$(psql -h localhost -p 5432 -U jobindex -d jobindex -v ON_ERROR_STOP=1 "$@" 2>&1 >/dev/null)
+            rc=$?
+            set -e
+            if [ "$rc" -eq 0 ]; then
+              echo "FAIL: $desc was not denied (rc=0)"
+              exit 1
+            fi
+            if ! printf '%s' "$err" | grep -qi "$expected"; then
+              echo "FAIL: $desc did not report expected PostgreSQL error ($expected):"
+              printf '%s\n' "$err"
+              exit 1
+            fi
+            echo "OK: $desc denied ($expected)"
+          }
+
+          assert_denied "search_reader INSERT into job" "permission denied" <<'SQL'
+          SET ROLE search_reader;
+          INSERT INTO job (id, title, company, company_normalized, origin_source_id, origin_external_id,
+                           status, is_canonical, sort_at, search_tsv)
+          VALUES (gen_random_uuid(), 'x', 'x', 'x', gen_random_uuid(), 'x', 'open', true,
+                  now(), to_tsvector('english', 'x'));
+          SQL
+
+          assert_denied "search_reader read job.description_text" "permission denied" <<'SQL'
+          SET ROLE search_reader;
+          SELECT description_text FROM job LIMIT 1;
+          SQL
+
+          assert_denied "search_reader read job_occurrence.raw_payload" "permission denied" <<'SQL'
+          SET ROLE search_reader;
+          SELECT raw_payload FROM job_occurrence LIMIT 1;
+          SQL
+
+          assert_denied "search_reader read operational table fetch_run" "permission denied" <<'SQL'
+          SET ROLE search_reader;
+          SELECT count(*) FROM fetch_run;
+          SQL
+
+          assert_denied "search_reader READ ONLY INSERT into source" "read-only transaction" <<'SQL'
+          SET ROLE search_reader;
+          SET TRANSACTION READ ONLY;
+          INSERT INTO source (id, platform_key, tenant_key, entry_url, transport_class, connector)
+          VALUES (gen_random_uuid(), 'x', 'x', 'https://example.invalid', 'api_json', 'x');
+          SQL
+
+          # Statement timeout: a statement exceeding the search statement timeout
+          # must be aborted by the database (not the application).
+          set +e
+          err=$(PGPASSWORD=search_reader psql -h localhost -p 5432 -U search_reader -d jobindex -v ON_ERROR_STOP=1 -c "SELECT pg_sleep(30)" 2>&1 >/dev/null)
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            echo "FAIL: search_reader statement timeout was not enforced"
+            exit 1
+          fi
+          if ! printf '%s' "$err" | grep -qi "statement timeout"; then
+            echo "FAIL: search_reader statement timeout did not report cancellation:"
+            printf '%s\n' "$err"
+            exit 1
+          fi
+          echo "OK: search_reader statement timeout enforced"
+
+          echo "search_reader role is read-only and restricted"
 
       - name: Benchmark Figma fixture persistence on disposable PostgreSQL 16
         env:

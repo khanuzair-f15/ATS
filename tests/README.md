@@ -17,8 +17,13 @@ tests/
 ├── test_platform_inventory.py     # 78 platforms, class/wave sums, coverage=outstanding
 ├── test_connector_boundary.py     # Protocol conformance, Completeness, Tenant secret rejection
 ├── test_schema_parity.py          # ORM vs docs/schema.md (columns, types, constraints, indexes)
+├── test_publication_policy.py     # Deny-by-default publication allowlist (offline)
+├── test_search_cursor.py          # Signed cursor round trips, tampering, domain isolation (offline)
+├── test_search_models.py          # Search request/response models, salary precision (offline)
+├── test_url_security.py           # Source-specific URL security validation (offline)
 └── db/
-    └── test_platform_seed.py      # @pytest.mark.db — row-for-row seed verification
+    ├── test_platform_seed.py      # @pytest.mark.db — row-for-row seed verification
+    └── test_search.py             # @pytest.mark.db — search repository integration (skipped without PG)
 ```
 
 **Key Design: Offline-First**
@@ -46,14 +51,24 @@ tests/
 | `test_platform_inventory.py` | 78 platforms | ❌ | ❌ |
 | `test_connector_boundary.py` | Protocol contract | ❌ | ❌ |
 | `test_schema_parity.py` | ORM ↔ Schema.md | ❌ | ❌ |
+| `test_publication_policy.py` | Publication allowlist | ❌ | ❌ |
+| `test_search_cursor.py` | Signed cursors | ❌ | ❌ |
+| `test_search_models.py` | Search models / salary | ❌ | ❌ |
+| `test_url_security.py` | Source-specific URL security | ❌ | ❌ |
 | `db/test_platform_seed.py` | Seed verification | ❌ | ✅ (skipped if no DB) |
+| `db/test_search.py` | Search repository | ❌ | ✅ (skipped if no DB) |
 
 ## Running the gates
 
 - Offline suite: `python -m pytest tests -q -m "not db"`. Connector HTTP is mocked. Timing and cancellation checks run under `tests/cloud`.
 - Static checks: `python -m ruff check src tests` and `python -m mypy src`.
 - Inventory and schema references: `python scripts/verify_phase0.py`.
-- Database suite: point `JOBINDEX_DATABASE_URL` only at a disposable PostgreSQL 16 database, apply migrations through 0007 there, and run `python -m pytest tests/db -q`. Run #37 passed 134 cases twice with zero skips and matching durable snapshots after each pass.
+- Database suite: point `JOBINDEX_DATABASE_URL` (write-capable, for seeding fixtures) and
+  `JOBINDEX_SEARCH_DATABASE_URL` (read-only search role, for search operations) only at a
+  disposable PostgreSQL 16 database, apply migrations through 0007 there, provision the
+  least-privilege `search_reader` role, and run `python -m pytest tests/db -q`. CI derives
+  the expected DB test count from actual collection and fails if any required DB test is
+  skipped; the two-pass durable isolation snapshot gate is preserved.
 
 Coverage includes queue retries, stale claims, strategy coordination, Greenhouse ingestion and recovery. CI also rehearses downgrade and re-upgrade on its disposable database. Offline fixtures cannot establish Production readiness.
 
@@ -66,3 +81,7 @@ Normal discovery includes `tests/connectors/test_greenhouse_real_fixtures.py` an
 For a separately approved CI benchmark, use a disposable PostgreSQL 16 service bound to loopback with a test-only role permitted to create databases. Install the project's development dependencies as in the PostgreSQL workflow. Set `S3_BENCHMARK_LOCAL_ADMIN_URL` privately to its SQLAlchemy asyncpg URL for the maintenance database `postgres` on numeric loopback, with no query parameters. From the checkout root run `python -m pytest -q -s tests/benchmarks/figma_persistence.py` and retain the two JSON timing rows and pytest result. This explicitly named test is outside the default filename pattern. The existing two-pass PostgreSQL workflow remains independently required.
 
 The benchmark creates a unique database, migrates it, uses only replay HTTP, commits both ingestion passes, checks persisted fields and identity in fresh sessions, then drops its database and checks the catalog. CI should discard its service even on runner interruption. Compare transaction and commit times with the eight-second worker budget. The measurements omit actual upstream latency, queue admission, checkpoint writes, platform fencing and hosted database latency.
+
+**Change History**:
+- 2026-11-28: Added S4 search unit tests (`test_publication_policy.py`, `test_search_cursor.py`, `test_search_models.py`) and DB integration tests (`db/test_search.py`, `@pytest.mark.db`, skipped without PostgreSQL). Updated test categories table.
+- 2026-11-28 (S4-C1.1): Added URL security unit tests (`test_url_security.py`) and extended DB integration tests (`db/test_search.py`) with relevance pagination, URL exclusion, occurrence count, and canonical visibility regression tests.

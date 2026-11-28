@@ -1,0 +1,73 @@
+# tests/db — Database integration tests
+
+**Purpose**: Verifies JobIndex search and platform-seeding behaviour against a live
+disposable PostgreSQL 16 database. These tests are marked `@pytest.mark.db` and run
+only when a database is reachable; they are skipped (locally) or fail (in CI) when no
+database is available.
+
+**Responsibilities**:
+- Search repository integration: `search_canonical_jobs`, `get_canonical_job`,
+  `get_occurrences_for_jobs`, `list_approved_sources`, `get_source_attribution`,
+  `visibility_where` (tests/db/test_search.py)
+- Platform seed verification: row-for-row match against docs/platforms.md
+  (tests/db/test_platform_seed.py)
+
+**Architecture**:
+```
+tests/db/
+├── conftest.py           # Database fixtures: postgres_available, db_engine,
+│                         # db_session (savepoint isolation), db_session_commit
+├── test_search.py        # @pytest.mark.db — search repository integration
+└── test_platform_seed.py # @pytest.mark.db — row-for-row seed verification
+```
+
+**Fixtures** (conftest.py):
+- `postgres_available` (session) — checks the configured endpoint is reachable.
+- `db_engine` (function) — per-test async engine; fails hard in CI when PG is down,
+  skips locally.
+- `db_session` (function) — savepoint-based isolation; outer transaction always
+  rolled back.
+- `db_session_commit` (function) — real-commit session for seeding fixtures.
+
+**Search test connections (S4-C1.2)**:
+- Seeding (write-capable): `JOBINDEX_DATABASE_URL` via `db_session_commit`.
+- Search operations (restricted read-only): `JOBINDEX_SEARCH_DATABASE_URL` via
+  `search_session` (the `search_reader` role, `SET TRANSACTION READ ONLY`).
+- Tests seed through `db_session_commit`, commit, run the read-only search, then
+  clean up in `finally` so committed fixtures leave no trace (keeps the two-pass
+  durable-isolation snapshot stable).
+
+**Markers**:
+| Marker | Description |
+|--------|-------------|
+| `db` | Requires live PostgreSQL; skipped locally when unavailable, fails in CI |
+
+**Configuration**:
+- `JOBINDEX_DATABASE_URL` — write-capable operational DB URL (seeding only).
+- `JOBINDEX_SEARCH_DATABASE_URL` — independent read-only search DB URL (search ops
+  only; fail closed if unset).
+- `JOBINDEX_SEARCH_CURSOR_SECRET` — cursor signing secret.
+
+**Usage / testing**:
+```bash
+# Requires a disposable PostgreSQL 16 at JOBINDEX_DATABASE_URL with migrations
+# applied through 0007, plus the least-privilege search_reader role provisioned.
+JOBINDEX_DATABASE_URL=postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex \
+JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@localhost:5432/jobindex \
+JOBINDEX_SEARCH_CURSOR_SECRET=test-secret \
+python -m pytest tests/db -q
+```
+
+**Known limitations**:
+- Cannot run without a live PostgreSQL 16; locally skipped, in CI a missing
+  database is a configuration error.
+- CI derives the expected DB test count from actual collection and fails if any
+  required DB test is skipped (see `.github/workflows/s1-postgresql-verification.yml`).
+
+**Change History**:
+- 2026-11-28 (S4-C1.2): Added `tests/db/README.md` (folder documentation policy).
+  Split search seeding (write-capable `db_session_commit`) from search operations
+  (restricted read-only `search_session`) so tests exercise the `search_reader`
+  role. Added cleanup so committed fixtures leave no trace. Added regression tests
+  for URL-aware pagination (invalid URLs before/within/after a page boundary, an
+  entirely-invalid batch) and company exact-matching consistency across pages.

@@ -1,13 +1,17 @@
 # jobindex.db — Database Layer
 
-**Purpose**: SQLAlchemy 2.x async models, session management, and migration support for the JobIndex PostgreSQL database.
+**Purpose**: SQLAlchemy 2.x async models, session management, and migration support for the JobIndex PostgreSQL database, plus the independent read-only search database path, publication policy, and URL security (S4).
 
 **Responsibilities**:
 - Declarative base with explicit naming convention
 - All S1 table models (7 tables, 14 enums)
-- Async engine and session factory
+- Async engine and session factory (operational extraction path)
 - Health check for readiness probe
 - Alembic migration support
+- Independent read-only search database session (`search_session.py`)
+- Publication policy allowlist (`publication_policy.py`)
+- Search repository read operations (`search.py`)
+- Source-specific URL security validation (`url_security.py`)
 
 **Architecture**:
 ```
@@ -16,12 +20,16 @@ src/jobindex/db/
 ├── base.py           # DeclarativeBase, naming convention, column helpers
 ├── enums.py          # 14 StrEnum classes matching PostgreSQL enums
 ├── models.py         # 7 table models (Platform, Source, Job, JobCluster, JobOccurrence, FetchRun, ChangeEvent)
-├── session.py        # Async engine, session factory, health check
+├── session.py        # Async engine, session factory, health check (operational path)
+├── search_session.py # Independent read-only search engine/session (bounded pool, statement timeout, pgbouncer-safe, read-only transactions)
+├── publication_policy.py # Deny-by-default publication allowlist (independently testable)
+├── search.py         # Repository-level read operations for search (keyword, salary, cursor, visibility, URL validation)
+└── url_security.py   # Source-specific URL security validation (HTTPS required, approved hosts, no deceptive suffixes)
 ```
 
 **Dependencies**:
 - SQLAlchemy 2.x (async), asyncpg
-- `jobindex.settings` — Database URL
+- `jobindex.settings` — Database URL and search settings
 - PostgreSQL 16 with extensions: `pgcrypto`, `pg_trgm`, `unaccent`
 
 **Models** (S1 Baseline):
@@ -57,15 +65,47 @@ src/jobindex/db/
 - `employment_type`, `salary_period`, `fetch_outcome`, `error_class`
 - `verification_status`, `closure_evidence`
 
-**Interfaces**:
+**Interfaces** (operational path):
 - `get_engine()` — Singleton async engine
 - `get_session_factory()` — Singleton session factory
 - `get_session()` — Async context manager for sessions
 - `check_database()` — Round-trip DB health check
 - `dispose_engine()` — Cleanup on shutdown
 
+**Interfaces** (read-only search path, S4):
+- `get_search_engine()` — Singleton read-only async engine (fail closed if `JOBINDEX_SEARCH_DATABASE_URL` unset)
+- `get_search_session_factory()` — Singleton read-only search session factory
+- `get_search_session()` — Short-lived read-only search session context manager
+- `check_search_database()` — Round-trip search DB health check
+- `dispose_search_engine()` — Cleanup on shutdown
+- `create_test_search_engine()` / `create_test_search_session_factory()` — Test engines/factories
+
+**Interfaces** (publication policy, S4):
+- `PublicationPolicy` — Deny-by-default allowlist; `is_source_approved`, `is_occurrence_eligible`, `is_job_eligible`
+- `default_policy()` — Empty allowlist (publishes nothing)
+
+**Interfaces** (search repository, S4):
+- `search_canonical_jobs()` — Parameterized keyword/structured search with keyset pagination; actual DB rank preserved losslessly; jobs without eligible application URLs excluded
+- `get_canonical_job()` — Single visible canonical job (shared visibility predicate)
+- `get_occurrences_for_jobs()` — Approved occurrences across cluster members (no N+1); source-specific URL validation applied
+- `count_live_occurrences_for_sources()` — Bounded COUNT of eligible live occurrences per source (never fabricated)
+- `list_approved_sources()` — Stable-order listing of approved sources with real occurrence counts
+- `get_source_attribution()` — Approved source attribution for a single source key
+- `visibility_where()` — Shared visibility predicate (listing and detail)
+
+**Interfaces** (URL security, S4):
+- `parse_and_validate_url()` — Conservative parsed-URL validation (HTTPS required, approved hosts, no userinfo, no deceptive suffixes)
+- `validate_application_urls()` — Validate and filter a list of application URLs
+- `validate_source_url()` — Validate a single source URL
+- `SourceUrlPolicy` — Source-specific URL approval policy (approved hosts, board hosts, path prefixes)
+- `register_url_policy()` — Register a URL policy for an approved source (Figma/Boulevard blocked)
+
 **Configuration**:
-- `JOBINDEX_DATABASE_URL` — PostgreSQL connection string (asyncpg)
+- `JOBINDEX_DATABASE_URL` — PostgreSQL connection string (asyncpg, operational path)
+- `JOBINDEX_SEARCH_DATABASE_URL` — Independent read-only search database URL (no fallback; fail closed)
+- `JOBINDEX_SEARCH_CURSOR_SECRET` — Cursor signing secret (required for signed cursors)
+- `JOBINDEX_SEARCH_POOL_SIZE`, `JOBINDEX_SEARCH_MAX_OVERFLOW` — Bounded search pool
+- `JOBINDEX_SEARCH_CONNECT_TIMEOUT_S`, `JOBINDEX_SEARCH_STATEMENT_TIMEOUT_S` — Connection and statement timeouts
 
 **Migrations**:
 - Managed by Alembic (`migrations/` directory)
@@ -75,6 +115,8 @@ src/jobindex/db/
 **Testing**:
 - Schema parity: `tests/test_schema_parity.py` — ORM vs `docs/schema.md`
 - Seed verification: `tests/db/test_platform_seed.py` (`@pytest.mark.db`)
+- Search unit tests: `tests/test_publication_policy.py`, `tests/test_search_cursor.py`, `tests/test_search_models.py`
+- Search DB integration tests: `tests/db/test_search.py` (`@pytest.mark.db`, skipped without PostgreSQL)
 - Requires live PostgreSQL for DB tests
 
 **Failure Handling**:
@@ -90,3 +132,17 @@ Migration 0004 adds queue and execution auditing. Migration 0005 identifies each
 The application creates its async engine on demand. Importing the FastAPI app does not run Alembic. Use a disposable PostgreSQL 16 database for migration rehearsal and `python -m pytest tests/db -q`. CI repeats the suite and compares full table snapshots after each pass.
 
 The queue claimer uses `FOR UPDATE SKIP LOCKED`. Reclamation checks lease expiry and ownership before changing attempt state. Queue SQL lives in `jobindex.cloud.queue`; the [worker runbook](../cloud/README.md) documents attempt attribution and recovery procedures.
+
+**Known Limitations**:
+- Search uses existing indexes only; no new migrations are added. Approved-field-only keyword search (no `search_tsv`) and raw location matching at 500k rows are identified performance limitations for later measurement (S4-D).
+- Keyset pagination is a boundary, not a point-in-time snapshot; concurrent updates, closures, and canonical merges may shift rows between pages (documented limitation, ADR 0006 §5).
+- Cursors are short-lived (default 5-minute TTL) and bound to an endpoint domain; job and source cursors are never interchangeable.
+- URL-aware pagination scans ordered candidates in bounded batches (`MAX_PAGINATION_BATCHES`) and continues scanning when invalid URLs remove jobs. It never silently skips an eligible job and never returns a null `next_cursor` when additional eligible results may exist. If the execution budget is exhausted before completeness can be confirmed, `search_canonical_jobs` raises `SearchServiceUnavailable` (route layer maps to HTTP 503) rather than falsely reporting completion.
+- `live_occurrence_count` is omitted (`None`) from source responses: accurate per-source counts require source-specific URL eligibility evaluation, which is expensive; omission is preferred over an inaccurate count derived from `apply_urls[1] IS NOT NULL` alone (that condition does not prove URL eligibility). Null is never serialized.
+- Source identity collision resistance: the public source key is `platform_key-tenant_key` (concatenated with a hyphen). The DB enforces `UNIQUE(platform_key, tenant_key)` on the underlying columns, but the hyphen-concatenated display key is theoretically collision-prone when platform or tenant keys themselves contain hyphens (e.g. `greenhouse-a`/`cme` vs `greenhouse`/`acme`). This is a known limitation; collision resistance for the display key is deferred to a future step (no migrations added in S4-C1.2).
+- `NullPool` does not enforce a global connection limit; connection limiting is the responsibility of the infrastructure pooler (pgbouncer/Supavisor).
+
+**Change History**:
+- 2026-11-28: Added independent read-only search session (`search_session.py`), publication policy (`publication_policy.py`), and search repository (`search.py`) for S4 backend search foundation. Added search settings with fail-closed behavior. No migrations created.
+- 2026-11-28 (S4-C1.1): Hardened search foundation: (1) relevance pagination now computes and preserves actual DB rank (no "0.0" placeholder) with complete rank/sort_at/id keyset boundary; (2) source-specific URL security via `url_security.py` (HTTPS required, approved hosts, no userinfo/deceptive suffixes/unapproved ports); (3) `live_occurrence_count` is now calculated via bounded query, never fabricated (Optional, omitted when not computed); (4) search sessions enforce `SET TRANSACTION READ ONLY`; (5) platform filtering uses eligible secondary occurrences via EXISTS; (6) jobs with zero eligible application URLs are excluded from pagination results. Added regression tests (`tests/test_url_security.py`, extended `tests/db/test_search.py`).
+- 2026-11-28 (S4-C1.2): Fixed URL-aware pagination to scan ordered candidates in bounded batches and continue scanning when invalid URLs remove jobs, so no eligible job is silently skipped and `next_cursor` is never null while additional eligible results exist (raises `SearchServiceUnavailable`/503 if the execution budget is exhausted). Omitted `live_occurrence_count` from source responses (accurate counts require source-specific URL eligibility evaluation; omission preferred over an inaccurate count; null is never serialized). Integrated PostgreSQL 16 CI: disposable database, least-privilege `search_reader` role, write-capable seeding connection plus restricted read-only search connection, two-pass isolation gate preserved, CI fails on any skipped DB test, count derived from actual collection. Added regression tests for invalid URLs before/within/after a page boundary, an entirely-invalid batch, and company exact-matching consistency across pages.
