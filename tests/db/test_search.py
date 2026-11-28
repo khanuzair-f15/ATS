@@ -1082,13 +1082,17 @@ async def _seed_source_and_jobs(
     *,
     source_id,
     jobs,  # list of (job_id, posted_at, apply_url)
+    companies: dict | None = None,
 ) -> None:
     await _seed_source(session, source_id=source_id)
     for job_id, posted_at, apply_url in jobs:
+        company_normalized = (companies or {}).get(job_id, "acme corp")
         await _seed_visible_job(
             session,
             job_id=job_id,
             source_id=source_id,
+            company=company_normalized.title(),
+            company_normalized=company_normalized,
             posted_at=posted_at,
         )
         await _seed_live_occurrence(
@@ -1339,6 +1343,161 @@ async def test_company_exact_matching_consistency_across_pages(
         assert [j.id for j in collected] == job_ids  # newest-first order preserved
     finally:
         await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_company_exact_mode_rejects_near_matches(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Exact company matching must not leak trigram-similar names."""
+    source_id = uuid4()
+    typo_id, target_id, unrelated_id = uuid4(), uuid4(), uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    await _seed_source_and_jobs(
+        db_session_commit,
+        source_id=source_id,
+        jobs=[
+            (typo_id, t, _VALID_URL),
+            (target_id, t - timedelta(hours=1), _VALID_URL),
+            (unrelated_id, t - timedelta(hours=2), _VALID_URL),
+        ],
+        companies={
+            typo_id: "acme cor",
+            target_id: "acme corp",
+            unrelated_id: "globex corporation",
+        },
+    )
+    policy = _approved_policy("greenhouse-acme")
+    try:
+        typo_page = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            company="acme cor",
+            company_mode="exact",
+            sort="newest",
+            url_policies=_URL_POLICIES,
+        )
+        assert [job.id for job in typo_page.jobs] == [typo_id]
+
+        target_page = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            company="acme corp",
+            company_mode="exact",
+            sort="newest",
+            url_policies=_URL_POLICIES,
+        )
+        assert [job.id for job in target_page.jobs] == [target_id]
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_company_fuzzy_mode_finds_typo_target_without_unrelated(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Trigram fallback matches the intended company and excludes unrelated ones."""
+    source_id = uuid4()
+    typo_id, target_id, unrelated_id = uuid4(), uuid4(), uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    await _seed_source_and_jobs(
+        db_session_commit,
+        source_id=source_id,
+        jobs=[
+            (typo_id, t, _VALID_URL),
+            (target_id, t - timedelta(hours=1), _VALID_URL),
+            (unrelated_id, t - timedelta(hours=2), _VALID_URL),
+        ],
+        companies={
+            typo_id: "acme cor",
+            target_id: "acme corp",
+            unrelated_id: "globex corporation",
+        },
+    )
+    policy = _approved_policy("greenhouse-acme")
+    try:
+        result = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            company="acme cor",
+            company_mode="fuzzy",
+            sort="newest",
+            url_policies=_URL_POLICIES,
+        )
+        returned = {job.id for job in result.jobs}
+        assert typo_id in returned
+        assert target_id in returned
+        assert unrelated_id not in returned
+        assert all(
+            job.company_normalized in {"acme cor", "acme corp"}
+            for job in result.jobs
+        )
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_company_fuzzy_mode_pagination_keeps_mode_without_mixing(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Fuzzy company results paginate without reverting to exact or adding noise."""
+    source_id = uuid4()
+    typo_id, target_id, extended_id, unrelated_id = (
+        uuid4(), uuid4(), uuid4(), uuid4()
+    )
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    await _seed_source_and_jobs(
+        db_session_commit,
+        source_id=source_id,
+        jobs=[
+            (typo_id, t, _VALID_URL),
+            (target_id, t - timedelta(hours=1), _VALID_URL),
+            (extended_id, t - timedelta(hours=2), _VALID_URL),
+            (unrelated_id, t - timedelta(hours=3), _VALID_URL),
+        ],
+        companies={
+            typo_id: "acme cor",
+            target_id: "acme corp",
+            extended_id: "acme corpor",
+            unrelated_id: "globex corporation",
+        },
+    )
+    policy = _approved_policy("greenhouse-acme")
+    eligible = {"acme cor", "acme corp", "acme corpor"}
+    try:
+        first = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            company="acme cor",
+            company_mode="fuzzy",
+            sort="newest",
+            limit=2,
+            url_policies=_URL_POLICIES,
+        )
+        assert [job.id for job in first.jobs] == [typo_id, target_id]
+        assert first.next_cursor_payload is not None
+
+        second = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            company="acme cor",
+            company_mode="fuzzy",
+            sort="newest",
+            limit=2,
+            last_sort_at=datetime.fromisoformat(first.next_cursor_payload["sort_at"]),
+            last_id=UUID(first.next_cursor_payload["id"]),
+            url_policies=_URL_POLICIES,
+        )
+        assert [job.id for job in second.jobs] == [extended_id]
+        assert second.next_cursor_payload is None
+        assert unrelated_id not in {job.id for job in first.jobs + second.jobs}
+        assert all(
+            job.company_normalized in eligible
+            for job in first.jobs + second.jobs
+        )
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
 
 async def test_cluster_secondary_platform_approval(
     search_session: AsyncSession, db_session_commit: AsyncSession,

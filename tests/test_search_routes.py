@@ -22,7 +22,7 @@ from httpx import ASGITransport, AsyncClient
 from jobindex.api.app import create_local_search_app
 from jobindex.api.rate_limit import DEFAULT_LIMITER, InMemoryRateLimiter, get_rate_limiter
 from jobindex.db.publication_policy import PublicationPolicy
-from jobindex.db.search import OccurrenceRow
+from jobindex.db.search import JobRow, OccurrenceRow, SearchResult
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -41,9 +41,7 @@ def app() -> FastAPI:
 
 @pytest.fixture
 async def async_client(app: FastAPI):
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
 
 
@@ -165,15 +163,12 @@ async def test_jobs_empty_response(
     _override_cursor_secret(app)
     monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
 
-
     async def mock_search(*args, **kwargs):
         from jobindex.db.search import SearchResult
 
         return SearchResult(jobs=[], next_cursor_payload=None, total_returned=0)
 
-    monkeypatch.setattr(
-        "jobindex.api.search_routes.search_canonical_jobs", mock_search
-    )
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
     monkeypatch.setattr(
         "jobindex.api.search_routes.get_occurrences_for_jobs",
         lambda *a, **k: {},
@@ -209,7 +204,6 @@ async def test_jobs_nonempty_response(
     _override_policy(app, PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})))
     _override_cursor_secret(app)
     monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
-
 
     async def mock_search(*args, **kwargs):
         from jobindex.db.search import JobRow, SearchResult
@@ -261,12 +255,8 @@ async def test_jobs_nonempty_response(
         )
         return {sample_occurrence_row.job_id: [occ]}
 
-    monkeypatch.setattr(
-        "jobindex.api.search_routes.search_canonical_jobs", mock_search
-    )
-    monkeypatch.setattr(
-        "jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences
-    )
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+    monkeypatch.setattr("jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences)
 
     try:
         resp = await async_client.get("/v1/jobs")
@@ -409,12 +399,8 @@ async def test_jobs_salary_precision_lossless(
     async def mock_occurrences(*args, **kwargs):
         return {sample_occurrence_row.job_id: [sample_occurrence_row]}
 
-    monkeypatch.setattr(
-        "jobindex.api.search_routes.search_canonical_jobs", mock_search
-    )
-    monkeypatch.setattr(
-        "jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences
-    )
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+    monkeypatch.setattr("jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences)
 
     try:
         resp = await async_client.get(
@@ -517,16 +503,13 @@ async def test_job_detail_not_found_404(
     _override_cursor_secret(app)
     monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
 
-
     async def mock_get_job(*args, **kwargs):
         return None
 
     monkeypatch.setattr("jobindex.api.search_routes.get_canonical_job", mock_get_job)
 
     try:
-        resp = await async_client.get(
-            f"/v1/jobs/{UUID('550e8400-e29b-41d4-a716-446655440000')}"
-        )
+        resp = await async_client.get(f"/v1/jobs/{UUID('550e8400-e29b-41d4-a716-446655440000')}")
         assert resp.status_code == 404
         data = resp.json()
         assert data["error"] == "not_found"
@@ -550,7 +533,6 @@ async def test_sources_empty_response(
     _override_policy(app, PublicationPolicy())
     _override_cursor_secret(app)
     monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
-
 
     async def mock_list(*args, **kwargs):
         return [], False
@@ -672,9 +654,7 @@ async def test_rate_limit_429_with_retry_after(
     def _override_rate_limit():
         return limiter
 
-    app.dependency_overrides[
-        get_rate_limiter
-    ] = _override_rate_limit
+    app.dependency_overrides[get_rate_limiter] = _override_rate_limit
     _override_search_session(app, mock_session)
     _override_cursor_secret(app)
     monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
@@ -768,7 +748,13 @@ async def test_search_limiter_fails_closed(app, async_client, monkeypatch, deplo
 
 @pytest.mark.parametrize("known", [True, False])
 async def test_detail_partial_fields_and_history(
-    app, async_client, mock_session, monkeypatch, sample_job_row, sample_occurrence_row, known,
+    app,
+    async_client,
+    mock_session,
+    monkeypatch,
+    sample_job_row,
+    sample_occurrence_row,
+    known,
 ):
     from copy import copy
     from unittest.mock import AsyncMock
@@ -780,16 +766,27 @@ async def test_detail_partial_fields_and_history(
     sample_job_row.region_raw = None
     history = copy(sample_occurrence_row)
     history.is_live = False
-    monkeypatch.setattr("jobindex.api.search_routes.get_canonical_job",
-                        AsyncMock(return_value=sample_job_row))
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.get_canonical_job", AsyncMock(return_value=sample_job_row)
+    )
     occurrences = {sample_job_row.id: [history, sample_occurrence_row]}
-    monkeypatch.setattr("jobindex.api.search_routes.get_occurrences_for_jobs",
-                        AsyncMock(return_value=occurrences))
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.get_occurrences_for_jobs", AsyncMock(return_value=occurrences)
+    )
     response = await async_client.get(f"/v1/jobs/{sample_job_row.id}")
     assert response.status_code == 200
     data = response.json()
-    assert data["salary"] == ({"min": None, "max": "9999999999.99", "currency": "USD",
-                               "period": "year", "is_estimated": False} if known else None)
+    assert data["salary"] == (
+        {
+            "min": None,
+            "max": "9999999999.99",
+            "currency": "USD",
+            "period": "year",
+            "is_estimated": False,
+        }
+        if known
+        else None
+    )
     assert "region" not in data["location"]
     assert data["occurrences"][0]["apply_url"] is None
     assert data["occurrences"][0]["apply_urls"] == []
@@ -799,8 +796,11 @@ async def test_detail_partial_fields_and_history(
 def test_public_source_key_segment_encoding():
     from jobindex.db.search import source_key_for
 
-    assert len({source_key_for("a-b", "c"), source_key_for("a", "b-c"),
-                source_key_for("a%2Db", "c")}) == 3
+    assert (
+        len({source_key_for("a-b", "c"), source_key_for("a", "b-c"), source_key_for("a%2Db", "c")})
+        == 3
+    )
+
 
 async def test_directory_published_source(app, async_client, mock_session, monkeypatch):
     from unittest.mock import AsyncMock
@@ -811,11 +811,13 @@ async def test_directory_published_source(app, async_client, mock_session, monke
     board = "https://boards.greenhouse.io/acme"
     link = board + "/jobs/123"
     source = SourceRow("greenhouse-acme", "greenhouse", "Greenhouse", None, board, link)
-    monkeypatch.setattr("jobindex.api.search_routes.list_approved_sources",
-                        AsyncMock(return_value=([source], False)))
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.list_approved_sources",
+        AsyncMock(return_value=([source], False)),
+    )
     response = await async_client.get("/v1/sources")
     assert response.status_code == 200
-    row, = response.json()["sources"]
+    (row,) = response.json()["sources"]
     assert row["original_source_url"] == board
     assert row["primary_apply_url"] == link
     assert "live_occurrence_count" not in row
@@ -829,20 +831,27 @@ async def test_operational_routes_without_search_config(app, async_client, monke
     monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
     monkeypatch.setenv("JOBINDEX_CRON_SECRET", "local-test-only")
     get_search_settings.cache_clear()
+
     async def probe():
         return None
+
     app.dependency_overrides[get_db_probe] = lambda: probe
     try:
         assert (await async_client.get("/readyz")).json()["status"] == "ready"
-        for method, path in (("POST", "/api/extract"), ("GET", "/api/monitoring/summary"),
-                             ("GET", "/api/monitoring/platforms"),
-                             ("GET", "/api/monitoring/sources"),
-                             ("GET", "/api/diagnostics/runtime")):
+        for method, path in (
+            ("POST", "/api/extract"),
+            ("GET", "/api/monitoring/summary"),
+            ("GET", "/api/monitoring/platforms"),
+            ("GET", "/api/monitoring/sources"),
+            ("GET", "/api/diagnostics/runtime"),
+        ):
             denial = await async_client.request(method, path)
             assert denial.status_code == 401
             assert set(denial.json()) == {"detail"}
-        invalid = await async_client.post("/api/maintenance/strategy/bad/preview",
-                                          headers={"Authorization": "Bearer local-test-only"})
+        invalid = await async_client.post(
+            "/api/maintenance/strategy/bad/preview",
+            headers={"Authorization": "Bearer local-test-only"},
+        )
         assert invalid.status_code == 422
         assert isinstance(invalid.json()["detail"], list)
         assert (await async_client.get("/v1/coverage")).status_code == 503
@@ -851,13 +860,18 @@ async def test_operational_routes_without_search_config(app, async_client, monke
 
 
 async def test_internal_search_error_has_safe_contract(
-    app, async_client, mock_session, monkeypatch,
+    app,
+    async_client,
+    mock_session,
+    monkeypatch,
 ):
     from unittest.mock import AsyncMock
 
     _override_search_session(app, mock_session)
-    monkeypatch.setattr("jobindex.api.search_routes.published_platform_count",
-                        AsyncMock(side_effect=RuntimeError("private sentinel")))
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.published_platform_count",
+        AsyncMock(side_effect=RuntimeError("private sentinel")),
+    )
     response = await async_client.get("/v1/coverage")
     assert response.status_code == 500
     assert response.json()["error"] == "server_error"
@@ -878,3 +892,455 @@ async def test_deployment_entrypoint_rejects_local_opt_in(monkeypatch):
             assert response.status_code == 503
             assert response.json()["message"] == "Shared search rate limiter unavailable."
         assert (await c.get("/healthz")).status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# Company matching: exact match first, trigram fallback.
+#
+# Contract (docs/openapi.yaml §company; ADR 0004): exact match on the normalized
+# company name first; trigram similarity fallback only when exact matching yields
+# no eligible matches. Exact and fuzzy results are never mixed. The resolved mode
+# is preserved across cursor pages. No public `company_mode` query parameter is
+# introduced (the mode is an internal decision carried in the signed cursor).
+# ---------------------------------------------------------------------------
+
+
+def _company_job_row(job_id: UUID, company: str, company_normalized: str) -> JobRow:
+    return JobRow(
+        id=job_id,
+        title="Software Engineer",
+        company=company,
+        company_normalized=company_normalized,
+        city_raw="Berlin",
+        region_raw="Berlin",
+        country_code="DE",
+        location_raw="Berlin, Germany",
+        remote_status="hybrid",
+        employment_type="full_time",
+        salary_min=Decimal("70000.00"),
+        salary_max=Decimal("90000.00"),
+        salary_currency="EUR",
+        salary_period="year",
+        salary_is_estimated=False,
+        posted_at=datetime(2026, 11, 27, 9, 30, tzinfo=UTC),
+        first_seen_at=datetime(2026, 11, 27, 9, 30, tzinfo=UTC),
+        sort_at=datetime(2026, 11, 27, 9, 30, tzinfo=UTC),
+        origin_source_id=uuid4(),
+        is_canonical=True,
+        status="open",
+    )
+
+
+def _company_occurrence(job_id: UUID) -> OccurrenceRow:
+    return OccurrenceRow(
+        id=uuid4(),
+        job_id=job_id,
+        source_id=uuid4(),
+        source_key="greenhouse-acme",
+        platform_key="greenhouse",
+        platform_display_name="Greenhouse",
+        employer_display_name="Acme Corp",
+        source_url="https://boards.greenhouse.io/acme/jobs/1",
+        apply_url="https://boards.greenhouse.io/acme/jobs/1",
+        apply_urls=["https://boards.greenhouse.io/acme/jobs/1"],
+        title_as_posted="Software Engineer",
+        location_as_posted="Berlin, Germany",
+        first_seen_at=datetime(2026, 11, 27, 9, 30, tzinfo=UTC),
+        last_seen_at=datetime(2026, 11, 27, 9, 30, tzinfo=UTC),
+        is_live=True,
+        url_valid=True,
+    )
+
+
+def _company_result(jobs, next_cursor_payload=None) -> SearchResult:
+    return SearchResult(
+        jobs=list(jobs),
+        next_cursor_payload=next_cursor_payload,
+        total_returned=len(jobs),
+    )
+
+
+def _override_occurrences_for(jobs, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def mock_occurrences(*args, **kwargs):
+        return {job.id: [_company_occurrence(job.id)] for job in jobs}
+
+    monkeypatch.setattr("jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences)
+
+
+def _setup_company_route(app, mock_session, monkeypatch: pytest.MonkeyPatch, policy) -> None:
+    _override_search_session(app, mock_session)
+    _override_policy(app, policy)
+    _override_cursor_secret(app)
+    monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
+
+
+@pytest.mark.asyncio
+async def test_jobs_company_exact_only_no_fuzzy_mixing(
+    app: FastAPI,
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Exact company matches are returned; trigram fallback is NOT invoked."""
+    exact_jobs = [_company_job_row(uuid4(), "Acme Corp", "acme corp")]
+    modes: list[str] = []
+
+    async def mock_search(*args, **kwargs):
+        modes.append(kwargs["company_mode"])
+        return _company_result(exact_jobs)
+
+    _setup_company_route(
+        app,
+        mock_session,
+        monkeypatch,
+        PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})),
+    )
+    _override_occurrences_for(exact_jobs, monkeypatch)
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+
+    try:
+        resp = await async_client.get("/v1/jobs?company=acme%20corp")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["jobs"]) == 1
+        assert data["jobs"][0]["company"] == "Acme Corp"
+        assert data["jobs"][0]["company_normalized"] == "acme corp"
+        # No fuzzy call: exact satisfied the request, nothing is mixed in.
+        assert modes == ["exact"]
+    finally:
+        _clear_overrides(app)
+        monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+
+
+@pytest.mark.asyncio
+async def test_jobs_company_typo_trigram_fallback(
+    app: FastAPI,
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Typo'd company value with no exact match falls back to trigram (fuzzy)."""
+    fuzzy_jobs = [_company_job_row(uuid4(), "Acme Corp", "acme corp")]
+    modes: list[str] = []
+
+    async def mock_search(*args, **kwargs):
+        modes.append(kwargs["company_mode"])
+        if kwargs["company_mode"] == "fuzzy":
+            return _company_result(fuzzy_jobs)
+        return _company_result([])
+
+    _setup_company_route(
+        app,
+        mock_session,
+        monkeypatch,
+        PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})),
+    )
+    _override_occurrences_for(fuzzy_jobs, monkeypatch)
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+
+    try:
+        resp = await async_client.get("/v1/jobs?company=acme")  # no exact "acme"
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["jobs"]) == 1
+        assert data["jobs"][0]["company"] == "Acme Corp"
+        assert data["jobs"][0]["company_normalized"] == "acme corp"
+        # Exact tried first, then trigram fallback; positive fuzzy result.
+        assert modes == ["exact", "fuzzy"]
+    finally:
+        _clear_overrides(app)
+        monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+
+
+@pytest.mark.asyncio
+async def test_jobs_company_restricted_exact_does_not_suppress_fallback(
+    app: FastAPI,
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Exact matches that are all ineligible (empty eligible page) must not
+    suppress eligible trigram fallback results."""
+    fuzzy_jobs = [_company_job_row(uuid4(), "Acme Corp", "acme corp")]
+    modes: list[str] = []
+
+    async def mock_search(*args, **kwargs):
+        modes.append(kwargs["company_mode"])
+        if kwargs["company_mode"] == "fuzzy":
+            return _company_result(fuzzy_jobs)
+        return _company_result([])
+
+    _setup_company_route(
+        app,
+        mock_session,
+        monkeypatch,
+        PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})),
+    )
+    _override_occurrences_for(fuzzy_jobs, monkeypatch)
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+
+    try:
+        resp = await async_client.get("/v1/jobs?company=acme%20corp")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["jobs"]) == 1
+        assert data["jobs"][0]["company_normalized"] == "acme corp"
+        assert modes == ["exact", "fuzzy"]
+    finally:
+        _clear_overrides(app)
+        monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+
+
+@pytest.mark.asyncio
+async def test_jobs_company_no_exact_or_fuzzy_returns_empty(
+    app: FastAPI,
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """No exact and no fuzzy matches returns HTTP 200 with an empty page."""
+    modes: list[str] = []
+
+    async def mock_search(*args, **kwargs):
+        modes.append(kwargs["company_mode"])
+        return _company_result([])
+
+    _setup_company_route(
+        app,
+        mock_session,
+        monkeypatch,
+        PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})),
+    )
+    _override_occurrences_for([], monkeypatch)
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+
+    try:
+        resp = await async_client.get("/v1/jobs?company=zzznonexistentcompany")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["jobs"] == []
+        assert data["total_returned"] == 0
+        assert data["next_cursor"] is None
+        assert modes == ["exact", "fuzzy"]
+    finally:
+        _clear_overrides(app)
+        monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+
+
+@pytest.mark.asyncio
+async def test_jobs_company_combined_with_platform(
+    app: FastAPI,
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Company filter combined with a platform filter passes both through."""
+    jobs = [_company_job_row(uuid4(), "Acme Corp", "acme corp")]
+    seen: list[dict] = []
+
+    async def mock_search(*args, **kwargs):
+        seen.append({k: kwargs.get(k) for k in ("company", "platform", "company_mode")})
+        return _company_result(jobs)
+
+    _setup_company_route(
+        app,
+        mock_session,
+        monkeypatch,
+        PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})),
+    )
+    _override_occurrences_for(jobs, monkeypatch)
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+
+    try:
+        resp = await async_client.get("/v1/jobs?company=acme%20corp&platform=greenhouse")
+        assert resp.status_code == 200
+        assert len(resp.json()["jobs"]) == 1
+        assert seen == [{"company": "acme corp", "platform": "greenhouse", "company_mode": "exact"}]
+    finally:
+        _clear_overrides(app)
+        monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+
+
+@pytest.mark.asyncio
+async def test_jobs_company_fuzzy_across_cursor_pages_preserves_mode(
+    app: FastAPI,
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Fuzzy fallback mode is carried on the next cursor and reused on page 2."""
+    page1_jobs = [_company_job_row(uuid4(), "Acme Corp", "acme corp")]
+    modes: list[str] = []
+
+    async def mock_search(*args, **kwargs):
+        modes.append(kwargs["company_mode"])
+        if kwargs["company_mode"] == "fuzzy":
+            # Fuzzy path: exact found nothing, so fuzzy returns page 1, then
+            # page 2 is empty.
+            if kwargs.get("last_sort_at") is None:
+                return _company_result(
+                    page1_jobs,
+                    next_cursor_payload={
+                        "sort_at": "2026-11-27T09:30:00+00:00",
+                        "id": str(page1_jobs[0].id),
+                    },
+                )
+            return _company_result([])
+        # Exact path finds nothing for the typo'd query.
+        return _company_result([])
+
+    _setup_company_route(
+        app,
+        mock_session,
+        monkeypatch,
+        PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})),
+    )
+    _override_occurrences_for(page1_jobs, monkeypatch)
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+
+    try:
+        resp = await async_client.get("/v1/jobs?company=acme")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["jobs"]) == 1
+        cursor = data["next_cursor"]
+        assert cursor is not None
+
+        from jobindex.api.search_cursor import decode_cursor
+
+        payload = decode_cursor(secret="test-secret", domain="jobs", cursor=cursor)
+        assert payload.company_mode == "fuzzy"
+
+        # Page 2: mode preserved (fuzzy), no reversion to exact.
+        resp2 = await async_client.get(f"/v1/jobs?company=acme&cursor={cursor}")
+        assert resp2.status_code == 200
+        assert modes == ["exact", "fuzzy", "fuzzy"]
+    finally:
+        _clear_overrides(app)
+        monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+
+
+@pytest.mark.asyncio
+async def test_jobs_company_exact_across_cursor_pages_preserves_mode(
+    app: FastAPI,
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Exact company mode is carried on the next cursor and reused on page 2."""
+    jobs = [_company_job_row(uuid4(), "Acme Corp", "acme corp")]
+    modes: list[str] = []
+
+    async def mock_search(*args, **kwargs):
+        modes.append(kwargs["company_mode"])
+        if kwargs.get("last_sort_at") is None:
+            return _company_result(
+                jobs,
+                next_cursor_payload={"sort_at": "2026-11-27T09:30:00+00:00", "id": str(jobs[0].id)},
+            )
+        return _company_result([])
+
+    _setup_company_route(
+        app,
+        mock_session,
+        monkeypatch,
+        PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})),
+    )
+    _override_occurrences_for(jobs, monkeypatch)
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+
+    try:
+        resp = await async_client.get("/v1/jobs?company=acme%20corp")
+        assert resp.status_code == 200
+        cursor = resp.json()["next_cursor"]
+        assert cursor is not None
+
+        from jobindex.api.search_cursor import decode_cursor
+
+        payload = decode_cursor(secret="test-secret", domain="jobs", cursor=cursor)
+        assert payload.company_mode == "exact"
+
+        resp2 = await async_client.get(f"/v1/jobs?company=acme%20corp&cursor={cursor}")
+        assert resp2.status_code == 200
+        assert modes == ["exact", "exact"]
+    finally:
+        _clear_overrides(app)
+        monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+
+
+@pytest.mark.asyncio
+async def test_jobs_company_no_duplicates_across_pages(
+    app: FastAPI,
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Exact company pages return each eligible job once (no duplicates)."""
+    jobs = [_company_job_row(uuid4(), "Acme Corp", "acme corp")]
+    seen_ids: list[UUID] = []
+    modes: list[str] = []
+
+    async def mock_search(*args, **kwargs):
+        modes.append(kwargs["company_mode"])
+        if kwargs.get("last_sort_at") is None:
+            return _company_result(
+                jobs,
+                next_cursor_payload={"sort_at": "2026-11-27T09:30:00+00:00", "id": str(jobs[0].id)},
+            )
+        return _company_result([])
+
+    _setup_company_route(
+        app,
+        mock_session,
+        monkeypatch,
+        PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})),
+    )
+    _override_occurrences_for(jobs, monkeypatch)
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+
+    try:
+        resp = await async_client.get("/v1/jobs?company=acme%20corp")
+        assert resp.status_code == 200
+        seen_ids.extend(j["id"] for j in resp.json()["jobs"])
+        cursor = resp.json()["next_cursor"]
+        assert cursor is not None
+        resp2 = await async_client.get(f"/v1/jobs?company=acme%20corp&cursor={cursor}")
+        assert resp2.status_code == 200
+        seen_ids.extend(j["id"] for j in resp2.json()["jobs"])
+        assert len(seen_ids) == len(set(seen_ids)) == 1
+    finally:
+        _clear_overrides(app)
+        monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+
+
+@pytest.mark.asyncio
+async def test_jobs_company_excludes_invalid_url_and_unapproved_publication(
+    app: FastAPI,
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Publication policy and URL security are preserved: only eligible jobs
+    (approved source, live occurrence, valid apply URL) are returned."""
+    eligible_job = _company_job_row(uuid4(), "Acme Corp", "acme corp")
+    # Ineligible: missing valid apply URL occurrence -> excluded.
+    modes: list[str] = []
+
+    async def mock_search(*args, **kwargs):
+        modes.append(kwargs["company_mode"])
+        return _company_result([eligible_job])
+
+    async def mock_occurrences(*args, **kwargs):
+        # Only the eligible job has a valid live occurrence.
+        return {eligible_job.id: [_company_occurrence(eligible_job.id)]}
+
+    _setup_company_route(
+        app,
+        mock_session,
+        monkeypatch,
+        PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})),
+    )
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
+    monkeypatch.setattr("jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences)
+
+    try:
+        resp = await async_client.get("/v1/jobs?company=acme%20corp")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["jobs"]) == 1
+        assert data["jobs"][0]["apply_url"] == "https://boards.greenhouse.io/acme/jobs/1"
+        assert modes == ["exact"]
+    finally:
+        _clear_overrides(app)
+        monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)

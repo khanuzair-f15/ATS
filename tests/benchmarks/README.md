@@ -1,0 +1,52 @@
+# tests/benchmarks — Offline S4-D benchmark tests
+
+**Purpose**: Verifies S4-D benchmark logic (workload definitions, correctness
+validators, cursor round-trips, and rate-limiter measurement integrity) without a
+database or network. These tests run offline and make no socket calls.
+
+**Responsibilities**:
+- All 17 workloads have unique names and build valid request parameters
+  (tests/benchmarks/test_benchmark_offline.py)
+- Relevance sorting requires a non-empty `q` (contract defect guard)
+- Combined-filters workload present with a positive filter set
+- Zero-results validator demands an empty job list and zero total
+- Deep pagination targets the intended depth (50 pages)
+- Source-directory pagination is on `/sources` and paginated
+- Cursor round-trips preserve sort keys, filters, domain separation, and the
+  company matching mode (exact | fuzzy)
+- Tampered, expired, malformed, oversized and foreign-domain cursors rejected
+- Rate-limiter reset in one process does not affect a separate server process
+- Benchmark rate-limit capacity is sufficient for the full protocol
+- Job discovery fails closed (returns None) when no server is reachable
+- Workload 6 (trigram company fallback): queries a misspelled company value
+  (`acme cor`) with no exact eligible match; validator accepts the eligible fuzzy
+  match (`acme corp`) and rejects exact matches on the misspelled value and
+  unrelated companies
+
+**Architecture**:
+```
+tests/benchmarks/
+├── conftest.py           # (shared with tests/) offline/no_network autouse fixture
+└── test_benchmark_offline.py  # pure benchmark-logic unit tests (no DB, no network)
+```
+
+**Markers**: None — these are ordinary offline tests included in the
+`not db` regression suite.
+
+**Configuration**: None required beyond the `jobindex` package dev dependencies.
+
+**Usage / testing**:
+```bash
+python -m pytest tests/benchmarks -q
+```
+
+**Known limitations**:
+- Does not exercise live HTTP or PostgreSQL; actual benchmark latency and
+  correctness results are produced by the CI workflow
+  (`.github/workflows/s4-search-benchmark.yml`) against PostgreSQL 16.
+
+**Change History**:
+- 2026-11-28 (S4-D.2): Added `tests/benchmarks/README.md` (folder documentation
+  policy). Added offline tests for workload 6 trigram company fallback
+  (misspelled query, eligible fuzzy match, exact/unrelated exclusion) and the
+  17-workload inventory/correctness checks.

@@ -5,3 +5,35 @@ The S1 workflow starts disposable PostgreSQL 16, applies migrations, provisions 
 ## Change history
 
 - 2026-11-28 (S4-C2.1) — The expected collection is 168 cases. Search can read platform keys/names, approved source identity fields and job cluster membership. CI checks denial of private source configuration.
+
+## S4-D Search Performance Benchmark
+
+`.github/workflows/s4-search-benchmark.yml` runs the S4-D search performance benchmark against a disposable PostgreSQL 16 service container.
+
+### Trigger
+
+- `push` to branch `s4-search-website`, limited to benchmark-related paths
+  (`scripts/benchmark/**`, the workflow itself).
+- `workflow_dispatch` for manual execution (seed and concurrency-level inputs).
+
+### Safety
+
+- Explicit disposable database name (`BENCHMARK_DB`, e.g.
+  `jobindex_benchmark_disposable`), created fresh on loopback before seeding.
+- PostgreSQL 16 client and server verified.
+- `JOBINDEX_BENCHMARK_DATABASE=disposable` fail-closed marker; external and
+  Supabase hosts rejected; no existing job inventory allowed before seeding.
+- Separate write (jobindex admin) and restricted read (search_reader)
+  credentials; search role is column-restricted (no `source.config` or private
+  columns). No production secrets are used.
+- Fresh migration-applied schema (`alembic upgrade head`); the 78-platform
+  registry is preserved.
+
+### Outputs and failure handling
+
+Artifacts are uploaded even when the benchmark acceptance fails (`if: always()`):
+dataset-distribution JSON, benchmark-results JSON/CSV, query plans, benchmark
+report, and the API log. The workflow has a bounded 60-minute timeout and returns
+a failing status when required workloads exceed latency targets or encounter
+unexpected errors. Results are not fabricated; actual benchmark execution is
+pending CI (no local PostgreSQL 16 / Docker on this Windows development machine).

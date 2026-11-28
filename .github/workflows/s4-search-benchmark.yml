@@ -1,0 +1,224 @@
+name: S4-D Search Performance Benchmark
+
+on:
+  push:
+    branches: [s4-search-website]
+    paths:
+      - "scripts/benchmark/**"
+      - ".github/workflows/s4-search-benchmark.yml"
+      - "src/jobindex/api/search_routes.py"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Fixed seed for dataset generation (reproducible)"
+        required: false
+        default: "20261128"
+      concurrency_levels:
+        description: "Concurrency levels to benchmark (comma separated)"
+        required: false
+        default: "1,8"
+
+env:
+  PYTHON_VERSION: "3.12"
+  POSTGRES_VERSION: "16"
+  PGPASSWORD: "jobindex"
+  # Explicit disposable benchmark database name (separate from the S1 "jobindex"
+  # database). The benchmark only ever targets this explicitly-named disposable
+  # database on loopback; external/Supabase hosts are rejected.
+  BENCHMARK_DB: "jobindex_benchmark_disposable"
+  # Fail-closed marker: the dataset generator refuses to run without this.
+  JOBINDEX_BENCHMARK_DATABASE: "disposable"
+  JOBINDEX_BENCHMARK_SEED: ${{ github.event.inputs.seed || '20261128' }}
+  JOBINDEX_SEARCH_CURSOR_SECRET: "s4-d-benchmark-cursor-secret-do-not-use-in-production"
+  JOBINDEX_SEARCH_LIMITER_MODE: "local"
+  JOBINDEX_USER_AGENT: "JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)"
+
+jobs:
+  s4-d-benchmark:
+    name: S4-D Search Performance Benchmark
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: jobindex
+          POSTGRES_PASSWORD: jobindex
+          POSTGRES_DB: jobindex
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U jobindex -d jobindex"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Verify PostgreSQL 16 client and server
+        run: |
+          bin=/usr/lib/postgresql/16/bin
+          if [[ ! -x "$bin/psql" || ! -x "$bin/pg_isready" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client-16
+          fi
+          for tool in psql pg_isready; do
+            "$bin/$tool" --version | grep -E ' \(PostgreSQL\) 16\.'
+          done
+          echo "$bin" >> "$GITHUB_PATH"
+          server_version=$("$bin/psql" -XAt -h localhost -U jobindex -d jobindex -c 'SHOW server_version_num')
+          echo "PostgreSQL server_version_num=$server_version"
+          test "$((server_version / 10000))" -eq 16
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Wait for PostgreSQL
+        run: |
+          for i in {1..30}; do
+            if pg_isready -h localhost -p 5432 -U jobindex -d jobindex; then
+              echo "PostgreSQL is ready"
+              exit 0
+            fi
+            echo "Waiting for PostgreSQL... ($i/30)"
+            sleep 2
+          done
+          exit 1
+
+      - name: Create the disposable benchmark database (explicit, isolated name)
+        env:
+          PGPASSWORD: jobindex
+        run: |
+          # The benchmark only ever targets an explicitly-named disposable
+          # database on loopback. External / Supabase hosts are rejected.
+          if psql -h localhost -p 5432 -U jobindex -d postgres -XAt -c "SELECT 1 FROM pg_database WHERE datname = '${BENCHMARK_DB}'" | grep -q 1; then
+            psql -h localhost -p 5432 -U jobindex -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE ${BENCHMARK_DB}"
+          fi
+          createdb -h localhost -p 5432 -U jobindex "${BENCHMARK_DB}"
+          echo "Created disposable benchmark database: ${BENCHMARK_DB}"
+
+      - name: Assert no existing job inventory before seeding (fresh disposable DB)
+        env:
+          PGPASSWORD: jobindex
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}
+        run: |
+          existing=$(psql -h localhost -p 5432 -U jobindex -d "${BENCHMARK_DB}" -XAt -c "SELECT COUNT(*) FROM job")
+          test "${existing}" = "0"
+
+      - name: Run alembic upgrade head (applies migrations, seeds 78-platform registry)
+        env:
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}
+        run: |
+          alembic upgrade head
+
+      - name: Create least-privilege search role for the benchmark
+        env:
+          PGPASSWORD: jobindex
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}
+        run: |
+          psql -h localhost -p 5432 -U jobindex -d "${BENCHMARK_DB}" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
+              CREATE ROLE search_reader LOGIN PASSWORD 'search_reader';
+            END IF;
+          END
+          $$;
+          REVOKE ALL ON SCHEMA public FROM search_reader;
+          GRANT USAGE ON SCHEMA public TO search_reader;
+          GRANT SELECT (key, display_name) ON platform TO search_reader;
+          GRANT SELECT (id, platform_key, tenant_key, display_name, entry_url) ON source TO search_reader;
+          GRANT SELECT (
+            id, title, company, company_normalized, city_raw, region_raw,
+            country_code, location_raw, remote_status, employment_type,
+            salary_min, salary_max, salary_currency, salary_period,
+            salary_is_estimated, posted_at, first_seen_at, sort_at,
+            origin_source_id, cluster_id, is_canonical, status
+          ) ON job TO search_reader;
+          GRANT SELECT (
+            id, job_id, source_id, source_url, apply_urls, apply_url,
+            title_as_posted, location_as_posted, first_seen_at, last_seen_at,
+            is_live
+          ) ON job_occurrence TO search_reader;
+          ALTER ROLE search_reader SET statement_timeout = '10s';
+          ALTER ROLE search_reader SET idle_in_transaction_session_timeout = '60s';
+          SQL
+
+      - name: Verify the 78-platform registry is preserved
+        env:
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}
+        run: |
+          platform_count=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}" -c "SELECT COUNT(*) FROM platform")
+          echo "Platform count: $platform_count"
+          test "$platform_count" = 78
+
+      - name: Generate the 500,000-record synthetic benchmark dataset
+        env:
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}
+          JOBINDEX_BENCHMARK_DISTRIBUTION_OUT: ${{ runner.temp }}/benchmark_out/dataset-distribution.json
+        run: |
+          python scripts/benchmark/generate_dataset.py
+
+      - name: Start the benchmark API server (development app factory)
+        env:
+          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${BENCHMARK_DB}
+          JOBINDEX_USER_AGENT: ${{ env.JOBINDEX_USER_AGENT }}
+        run: |
+          JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@localhost:5432/${BENCHMARK_DB} \
+          JOBINDEX_SEARCH_CURSOR_SECRET=${{ env.JOBINDEX_SEARCH_CURSOR_SECRET }} \
+          JOBINDEX_SEARCH_LIMITER_MODE=local \
+          JOBINDEX_USER_AGENT=${{ env.JOBINDEX_USER_AGENT }} \
+          uvicorn scripts.benchmark.benchmark_app:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/benchmark-api.log" 2>&1 &
+          API_PID=$!
+
+          # Wait for API readiness (max 30s)
+          for i in {1..30}; do
+            if curl -f -s http://127.0.0.1:8000/healthz >/dev/null 2>&1; then
+              echo "Benchmark API is ready"
+              exit 0
+            fi
+            echo "Waiting for benchmark API... ($i/30)"
+            sleep 1
+          done
+          echo "Benchmark API failed to start:" >&2
+          cat "$RUNNER_TEMP/benchmark-api.log" >&2
+          kill "$API_PID" 2>/dev/null || true
+          exit 1
+
+      - name: Run the S4-D search performance benchmark
+        env:
+          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${BENCHMARK_DB}
+        run: |
+          python scripts/benchmark/run_benchmark.py \
+            --base-url http://127.0.0.1:8000 \
+            --out-dir "$RUNNER_TEMP/benchmark_out"
+
+      - name: Stop the benchmark API server
+        if: always()
+        run: |
+          pkill -f "uvicorn scripts.benchmark.benchmark_app:app" 2>/dev/null || true
+
+      - name: Publish benchmark results as workflow artifact (upload even on failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-d-benchmark-results
+          path: |
+            ${{ runner.temp }}/benchmark_out/benchmark-results.json
+            ${{ runner.temp }}/benchmark_out/benchmark-results.csv
+            ${{ runner.temp }}/benchmark_out/dataset-distribution.json
+            ${{ runner.temp }}/benchmark_out/query-plans.txt
+            ${{ runner.temp }}/benchmark_out/benchmark-report.md
+            ${{ runner.temp }}/benchmark-api.log
+          retention-days: 30

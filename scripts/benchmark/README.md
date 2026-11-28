@@ -1,0 +1,139 @@
+# scripts/benchmark — S4-D Large-Scale Search Performance Benchmark
+
+## Purpose
+
+Contains the benchmark implementation for **S4-D — Large-Scale Search Performance
+Verification**: dataset generation (exactly 500,000 reproducible synthetic job
+records) and the HTTP benchmark runner for the 17 required search workloads at
+concurrency levels 1 and 8.
+
+This directory holds only benchmark tooling. No production code, no frontend, no
+app or web creation, and no changes to the original ATS or S3 worktrees.
+
+## Files
+
+| File | Purpose |
+|------|---------|
+| `generate_dataset.py` | Fixed-seed generator for 500,000 synthetic job records via PostgreSQL COPY. Provisions the least-privilege `search_reader` role, verifies the 78-platform registry, and reports exact distributions plus publicly eligible job counts. |
+| `run_benchmark.py` | HTTP benchmark runner: 17 workloads x concurrency (1, 8); 20 warm-up + 100 measured requests each; p50/p95/p99/min/max/mean, throughput, errors, timeouts; correctness validation; JSON + CSV output. |
+| `README.md` | This file. |
+
+## Credential tiers (safety)
+
+- **Seeding/admin writes** use `JOBINDEX_DATABASE_URL` (jobindex user) — creates sources, jobs, occurrences; provisions `search_reader`.
+- **Benchmark search path** reads as `search_reader` via `JOBINDEX_SEARCH_DATABASE_URL` (read-only, column-restricted, 10s statement timeout).
+
+The generator is **fail-closed**: it refuses to run unless `JOBINDEX_BENCHMARK_DATABASE=disposable` is set. It never connects to staging or production Supabase and makes no real extraction or external platform requests.
+
+## Environment requirements
+
+- PostgreSQL 16 (disposable, e.g. a GitHub Actions `postgres:16` service container)
+- Python 3.12 with the `jobindex` package installed (`pip install -e ".[dev]"`)
+- `asyncpg` (already a project dependency)
+- The migration-applied schema (`alembic upgrade head` must have run; the 78-platform
+  registry from migration `0002_seed_platforms` is preserved)
+
+## Running locally (when PostgreSQL is available)
+
+```bash
+# 1. Apply migrations (seeds the 78-platform registry)
+alembic upgrade head
+
+# 2. Generate the benchmark dataset (fail-closed, disposable only)
+JOBINDEX_BENCHMARK_DATABASE=disposable \
+JOBINDEX_BENCHMARK_SEED=20261128 \
+python scripts/benchmark/generate_dataset.py
+
+# 3. Start the benchmark API (development app factory, rate limiter in local mode)
+JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@localhost:5432/jobindex \
+JOBINDEX_SEARCH_CURSOR_SECRET=benchmark-cursor-secret-do-not-use-in-production \
+JOBINDEX_SEARCH_LIMITER_MODE=local \
+uvicorn scripts.benchmark.benchmark_app:app --host 127.0.0.1 --port 8000
+
+# 4. Run the benchmark
+python scripts/benchmark/run_benchmark.py --base-url http://127.0.0.1:8000 --out-dir benchmark_out
+```
+
+A `benchmark_app.py` entrypoint that wires the development factory with a
+benchmark-approved publication policy is expected alongside the runner (see
+implementation notes below).
+
+## Rate-limit configuration
+
+The development app factory uses an in-memory limiter (limit=60 per 60s window,
+keyed by client host). Because the benchmark server runs in a separate uvicorn
+process, resetting a limiter object inside the HTTP **client** process has no
+effect on the server. To avoid this measurement-integrity defect:
+
+- `scripts/benchmark/benchmark_app.py` installs an explicitly configured
+  benchmark-only rate limiter whose capacity is set by
+  `JOBINDEX_SEARCH_RATE_LIMIT` (default 100,000 requests/minute), sufficient for
+  the full measurement protocol. This is benchmark-only; the production
+  fail-closed boundary in `jobindex.api.rate_limit.get_rate_limiter` is untouched.
+- `scripts/benchmark/run_benchmark.py` resets the limiter in the **server**
+  process via the benchmark-only `POST /__benchmark/reset-rate-limiter` endpoint
+  before each warm-up and measurement phase. Production fail-closed behaviour is
+  preserved.
+
+## Dataset generation safety
+
+`scripts/benchmark/generate_dataset.py` is fail-closed:
+
+- Refuses to run unless `JOBINDEX_BENCHMARK_DATABASE=disposable`.
+- Rejects any database host that is not loopback and not explicitly authorized
+  via `JOBINDEX_BENCHMARK_AUTHORIZED_HOST`; Supabase hosts are always rejected.
+- Connects only to the explicitly-named disposable database (CI:
+  `jobindex_benchmark_disposable`), never the S1 `jobindex` database.
+- Asserts no existing job inventory before seeding (fresh migration-applied
+  schema).
+- Uses separate write (jobindex admin) and restricted read (search_reader)
+  credential tiers. The search role never sees `source.config` or other private
+  columns.
+- Never uses production secrets and never accesses live Supabase.
+
+Disposable smoke-test mode: set `JOBINDEX_BENCHMARK_SMOKE_TEST=1` to load a
+small (2,000-record) dataset first to validate schema constraints, triggers and
+relationships before the full 500,000-record load.
+
+## Output
+
+- `benchmark-results.json` — machine-readable full report
+- `benchmark-results.csv` — per-workload, per-concurrency summary
+- `dataset-distribution.json` — per-category dataset distribution
+  (written via `JOBINDEX_BENCHMARK_DISTRIBUTION_OUT`)
+
+## Workload correctness notes (verified by code inspection)
+
+- All 17 workloads are defined in `run_benchmark.py`. Relevance sorting
+  requires a non-empty `q` (enforced by `SearchParams`).
+- Workload 6 (`6_trigram_company_fallback`) queries a misspelled company value
+  (`acme cor`) with no exact eligible match; the route resolves exact first
+  (empty) then falls back to trigram similarity over the public HTTP API. The
+  validator requires a nonempty eligible fuzzy match (`acme corp`) and excludes
+  both an exact match on the misspelled value and an unrelated company.
+  `company_mode` is resolved internally (no public parameter) and carried in the
+  signed cursor.
+- Workload 15 (`15_approved_source_directory_pagination`) exercises
+  `/sources` cursor pagination.
+
+## Dated change history
+
+- 2026-11-28: Created `scripts/benchmark/` with `generate_dataset.py`,
+  `run_benchmark.py`, and this README for S4-D benchmark preparation.
+- 2026-11-28 (S4-D.1): Corrected rate-limiter measurement integrity (server-side
+  benchmark-only limiter + `/__benchmark/reset-rate-limiter` endpoint; removed
+  ineffective client-process reset); added fail-closed database-safety checks
+  (explicit disposable DB name, loopback/authorized host only, Supabase host
+  rejection, no existing job inventory, separate write/read credentials);
+  fixed dataset-integrity defects (closed-job closure evidence, guaranteed live
+  occurrence per open job for the deferred liveness trigger, generated columns
+  excluded from COPY); added `JOBINDEX_BENCHMARK_SMOKE_TEST` smoke-test mode and
+  `dataset-distribution.json` output; marked workload 15 as paginated. Reported
+  workload 6 trigram company fallback as an unresolved functional contract defect.
+- 2026-11-28 (S4-D.2): Repaired the company-matching contract defect
+  (`search_routes.py` hardcoded `company_mode="exact"`): exact match now
+  precedes trigram fallback, the resolved mode is preserved across cursor pages,
+  and exact/fuzzy results are never mixed. Workload 6 now genuinely reaches
+  trigram fallback over the public HTTP API (misspelled company value,
+  positive fuzzy-match validator, unrelated-company exclusion). Added offline
+  HTTP and PostgreSQL regression tests and offline benchmark tests for WL 6.

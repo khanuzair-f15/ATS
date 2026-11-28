@@ -481,6 +481,12 @@ async def search_jobs(
             )
         except CursorError as exc:
             raise BadRequestError(str(exc)) from exc
+        # The signed cursor carries the company matching mode resolved on the
+        # first page (exact, or trigram fallback). Restore it here so the mode
+        # is preserved across cursor pages instead of being reset to "exact",
+        # and use it for the filter fingerprint so cursor validation stays
+        # consistent with the mode the cursor was issued under.
+        company_mode = payload.company_mode
         current_filters = {
             "q": params.q,
             "company": params.company,
@@ -505,7 +511,6 @@ async def search_jobs(
                 "Cursor filter mismatch: cursor was issued for a different filter set."
             )
         sort = cast(Literal["relevance", "newest"], payload.sort)
-        company_mode = payload.company_mode
         sort_keys = payload.sort_keys or []
         if sort == "relevance" and len(sort_keys) == 3:
             last_rank = str(sort_keys[0])
@@ -524,36 +529,56 @@ async def search_jobs(
 
     sorted(policy.approved_keys)
 
+    search_kwargs = dict(
+        session=session,
+        policy=policy,
+        q=params.q,
+        company=params.company,
+        location=params.location,
+        platform=params.platform,
+        remote=params.remote,
+        employment_type=params.employment_type,
+        salary_min=Decimal(params.salary_min) if params.salary_min else None,
+        salary_currency=params.salary_currency,
+        salary_period=params.salary_period,
+        posted_after=params.posted_after,
+        status=params.status,
+        sort=sort,
+        limit=params.limit,
+        last_sort_at=last_sort_at,
+        last_id=last_id,
+        last_rank=last_rank,
+        company_mode=company_mode,
+        url_policies=SOURCE_URL_POLICIES,
+    )
+
+    async def _search_once(**kwargs: Any) -> SearchResult:
+        """Run one company-mode search, mapping unexpected failures to 503."""
+        try:
+            return await search_canonical_jobs(**kwargs)
+        except ServiceUnavailableError:
+            raise
+        except Exception as exc:
+            raise ServiceUnavailableError(
+                f"search query failed: {type(exc).__name__}",
+                retry_after=60,
+            ) from exc
+
+    # Contract (OpenAPI / ADR 0004): exact match on the normalized company name
+    # first; trigram similarity fallback only when exact matching yields no
+    # eligible matches. The resolved mode is encoded in the next cursor so it is
+    # preserved across pages. Exact and fuzzy results are never mixed: fallback
+    # runs only on the first page and only when the exact page is empty.
     try:
-        result: SearchResult = await search_canonical_jobs(
-            session,
-            policy=policy,
-            q=params.q,
-            company=params.company,
-            location=params.location,
-            platform=params.platform,
-            remote=params.remote,
-            employment_type=params.employment_type,
-            salary_min=Decimal(params.salary_min) if params.salary_min else None,
-            salary_currency=params.salary_currency,
-            salary_period=params.salary_period,
-            posted_after=params.posted_after,
-            status=params.status,
-            sort=sort,
-            limit=params.limit,
-            last_sort_at=last_sort_at,
-            last_id=last_id,
-            last_rank=last_rank,
-            company_mode=company_mode,
-            url_policies=SOURCE_URL_POLICIES,
-        )
+        result: SearchResult = await _search_once(**search_kwargs)
     except ServiceUnavailableError:
         raise
-    except Exception as exc:
-        raise ServiceUnavailableError(
-            f"search query failed: {type(exc).__name__}",
-            retry_after=60,
-        ) from exc
+    if params.cursor is None and params.company and not result.jobs:
+        company_mode = "fuzzy"
+        try:
+            result = await _search_once(**{**search_kwargs, "company_mode": company_mode})
+        except ServiceUnavailableError:
+            raise
 
     job_ids = [str(j.id) for j in result.jobs]
     occurrences_map: dict[str, list[JobOccurrence]] = {}

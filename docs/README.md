@@ -18,6 +18,11 @@ docs/
 │   ├── 0004-search.md              # Postgres FTS + pg_trgm, ranking, cursor pagination
 │   ├── 0005-tenants-and-secrets.md # Platform coverage (A), tenant discovery (B), 500k benchmark (C)
 │   └── 0006-frontend-api-contract.md # Public API contract, Next.js frontend, publication policy (Accepted, backend implementation only)
+├── benchmark/                       # S4-D large-scale search performance verification docs
+│   ├── README.md                    # This folder index
+│   ├── DATASET_METHODOLOGY.md       # 500k synthetic dataset generation
+│   ├── WORKLOADS.md                 # 17 search workloads inventory
+│   └── MEASUREMENT_METHODOLOGY.md   # Warm-up/measured protocol, acceptance criteria
 ├── openapi.yaml                    # Versioned public API contract (GET /v1/jobs, /v1/jobs/{id}, /v1/sources, /v1/coverage)
 ├── brief-platforms.txt              # Frozen manifest: 58 ATS + 20 BOARD = 78
 ├── platforms.md                     # v1.0 — 78 rows with class, wave, transport, coverage
