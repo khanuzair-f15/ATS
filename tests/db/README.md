@@ -71,3 +71,15 @@ python -m pytest tests/db -q
   role. Added cleanup so committed fixtures leave no trace. Added regression tests
   for URL-aware pagination (invalid URLs before/within/after a page boundary, an
   entirely-invalid batch) and company exact-matching consistency across pages.
+- 2026-11-28 (S4-C1.5): Repaired `tests/db/test_search.py` search fixtures that
+  referenced `TransportClass.C1`, which does not exist
+  (`AttributeError: type object 'TransportClass' has no attribute 'C1'`). The
+  `Platform.platform_class` column expects `PlatformClass`
+  (migration `0001_baseline.py`: `platform_class AS ENUM ('C1','C2','C3','C4')`), so
+  `_seed_source` now seeds `platform_class=PlatformClass.C1`. Also made
+  `_seed_visible_job` and `_seed_live_occurrence` generate unique external ids per
+  seeded record (`f"ext-{job_id}"` / `f"ext-{occurrence_id}"`) instead of the shared
+  `"ext-1"`, which previously violated the `job_origin_identity` and
+  `occurrence_identity` unique constraints when multiple jobs/occurrences were seeded
+  for one source. No production code, migrations, or enum definitions were modified;
+  all test assertions and least-privilege `search_reader` controls are preserved.

@@ -20,6 +20,7 @@ from jobindex.db.enums import (
 )
 from jobindex.db.enums import (
     JobStatus,
+    PlatformClass,
     SourceHealth,
     TenantStatus,
     TransportClass,
@@ -88,14 +89,17 @@ async def _seed_visible_job(
     posted_at=None,
     status=JobStatus.OPEN,
     is_canonical=True,
+    origin_external_id: str | None = None,
 ):
     if posted_at is None:
         posted_at = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    if origin_external_id is None:
+        origin_external_id = f"ext-{job_id}"
     session.add(
         Job(
             id=job_id,
             origin_source_id=source_id,
-            origin_external_id="ext-1",
+            origin_external_id=origin_external_id,
             title=title,
             company=company,
             company_normalized=company_normalized,
@@ -126,16 +130,19 @@ async def _seed_live_occurrence(
     source_id,
     source_url="https://boards.greenhouse.io/acme/jobs/123",
     apply_urls=None,
+    external_id: str | None = None,
     is_live=True,
 ):
     if apply_urls is None:
         apply_urls = ["https://boards.greenhouse.io/acme/jobs/123"]
+    if external_id is None:
+        external_id = f"ext-{occurrence_id}"
     session.add(
         JobOccurrence(
             id=occurrence_id,
             job_id=job_id,
             source_id=source_id,
-            external_id="ext-1",
+            external_id=external_id,
             source_url=source_url,
             apply_urls=apply_urls,
             title_as_posted="Sr. Software Engineer",
@@ -160,7 +167,7 @@ async def _seed_source(
             key=platform_key,
             display_name="Greenhouse",
             family="ats",
-            platform_class=TransportClass.C1,
+            platform_class=PlatformClass.C1,
             wave="S3",
             transport=TransportClass.API_JSON,
             auth_kind="none",
