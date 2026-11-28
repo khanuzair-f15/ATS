@@ -55,6 +55,15 @@ The S1 workflow starts disposable PostgreSQL 16, applies migrations, provisions 
   the full 2,000-record smoke path with PostgreSQL I/O mocked and verifies record
   construction, distribution reconciliation, and positive controls before any
   CI rerun. Live PostgreSQL constraint/COPY execution remains a pending CI gate.
+- 2026-11-29 (S4-D.8) — Removed the redundant inline `JOBINDEX_USER_AGENT=...`
+  assignment from both API startup commands. Its value contains parentheses
+  (`(+https://...)`); unquoted expansion made Bash fail with
+  `syntax error near unexpected token '('`, while the step-level `env:` already
+  supplies the variable. All 19 embedded `run:` blocks were extracted with
+  GitHub expressions replaced by representative values and checked with real
+  Git for Windows Bash 5.3.15 via `bash -n`; every block passed. Startup,
+  timeout, PID capture, endpoint probes, cleanup, and redacted diagnostics were
+  also exercised locally with stubbed `uvicorn`/`curl`/`pkill`, no database.
 
 ### Outputs and failure handling
 

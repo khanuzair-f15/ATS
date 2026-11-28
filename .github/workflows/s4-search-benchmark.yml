@@ -313,7 +313,6 @@ jobs:
           JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@localhost:5432/${BENCHMARK_DB}_smoke \
           JOBINDEX_SEARCH_CURSOR_SECRET=${{ env.JOBINDEX_SEARCH_CURSOR_SECRET }} \
           JOBINDEX_SEARCH_LIMITER_MODE=local \
-          JOBINDEX_USER_AGENT=${{ env.JOBINDEX_USER_AGENT }} \
           uvicorn scripts.benchmark.benchmark_app:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/benchmark-api-smoke.log" 2>&1 &
           API_PID=$!
           echo "$API_PID" > "$RUNNER_TEMP/smoke-api.pid"
@@ -397,7 +396,6 @@ jobs:
           JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@localhost:5432/${BENCHMARK_DB} \
           JOBINDEX_SEARCH_CURSOR_SECRET=${{ env.JOBINDEX_SEARCH_CURSOR_SECRET }} \
           JOBINDEX_SEARCH_LIMITER_MODE=local \
-          JOBINDEX_USER_AGENT=${{ env.JOBINDEX_USER_AGENT }} \
           uvicorn scripts.benchmark.benchmark_app:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/benchmark-api.log" 2>&1 &
           API_PID=$!
 
