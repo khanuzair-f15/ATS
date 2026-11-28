@@ -28,7 +28,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import load_only
+from sqlalchemy.orm import aliased, load_only
 
 from jobindex.db.enums import SalaryPeriod as DBSalaryPeriod
 from jobindex.db.models import Job, JobOccurrence, Platform, Source
@@ -184,8 +184,22 @@ class SearchResult:
 
 
 def _source_key_expr() -> Any:
-    """Public source key: ``platform_key-tenant_key`` (e.g. ``greenhouse-acme``)."""
-    return func.concat(Source.platform_key, "-", Source.tenant_key)
+    # Escape the platform segment before adding the first literal separator.
+    platform = func.replace(func.replace(Source.platform_key, "%", "%25"), "-", "%2D")
+    return func.concat(platform, "-", Source.tenant_key)
+
+
+def source_key_for(platform: str, tenant: str) -> str:
+    return platform.replace("%", "%25").replace("-", "%2D") + "-" + tenant
+
+
+def _member_condition(member: Any) -> Any:
+    return or_(member.id == Job.id, member.cluster_id == Job.cluster_id)
+
+
+_SOURCE_PROJECTION = load_only(Source.id, Source.platform_key, Source.tenant_key,
+                               Source.display_name, Source.entry_url, raiseload=True)
+_PLATFORM_PROJECTION = load_only(Platform.key, Platform.display_name, raiseload=True)
 
 
 def visibility_where(approved_source_keys: list[str]) -> Any:
@@ -208,7 +222,7 @@ def visibility_where(approved_source_keys: list[str]) -> Any:
 
     # Canonical origin independently approved.
     origin_approved = exists(
-        select(Source.id).where(
+        select(Source.id).correlate(Job).where(
             and_(
                 Source.id == Job.origin_source_id,
                 source_key.in_(approved),
@@ -222,12 +236,14 @@ def visibility_where(approved_source_keys: list[str]) -> Any:
     # Source must be joined so the source-key approval check is correlated
     # against JobOccurrence.source_id (avoids a cartesian product between
     # source and job_occurrence).
+    member = aliased(Job)
     live_occurrence = exists(
-        select(JobOccurrence.id)
+        select(JobOccurrence.id).correlate(Job)
+        .join(member, member.id == JobOccurrence.job_id)
         .join(Source, JobOccurrence.source_id == Source.id)
         .where(
             and_(
-                JobOccurrence.job_id == Job.id,
+                _member_condition(member),
                 JobOccurrence.is_live.is_(True),
                 JobOccurrence.apply_urls[1].is_not(None),
                 _occurrence_source_approved_expr(approved),
@@ -244,7 +260,7 @@ def visibility_where(approved_source_keys: list[str]) -> Any:
 
 
 def _occurrence_source_approved_expr(approved: tuple[str, ...]) -> Any:
-    source_key = func.concat(Source.platform_key, "-", Source.tenant_key)
+    source_key = _source_key_expr()
     return source_key.in_(approved)
 
 
@@ -313,7 +329,7 @@ def _salary_condition(
     )
 
 
-def _platform_condition(platform: str | None) -> Any:
+def _platform_condition(platform: str | None, approved: list[str]) -> Any:
     """Filter jobs by platform through eligible secondary occurrences.
 
     A job matches when at least one approved live occurrence on the given
@@ -322,15 +338,17 @@ def _platform_condition(platform: str | None) -> Any:
     """
     if not platform:
         return text("1 = 1")
+    member = aliased(Job)
     return exists(
-        select(JobOccurrence.id)
+        select(JobOccurrence.id).correlate(Job)
+        .join(member, member.id == JobOccurrence.job_id)
         .join(Source, JobOccurrence.source_id == Source.id)
         .where(
             and_(
-                JobOccurrence.job_id == Job.id,
+                _member_condition(member),
                 JobOccurrence.is_live.is_(True),
                 Source.platform_key == platform,
-                _occurrence_source_approved_expr(tuple([platform])),
+                _occurrence_source_approved_expr(tuple(approved)),
             )
         )
     )
@@ -485,7 +503,7 @@ async def search_canonical_jobs(
             )
         )
     if platform:
-        conditions.append(_platform_condition(platform))
+        conditions.append(_platform_condition(platform, approved))
     if remote:
         conditions.append(Job.remote_status == remote)
     if employment_type:
@@ -541,7 +559,7 @@ async def search_canonical_jobs(
         else:
             last_keyset = (last_sort_at, last_id)
 
-    while len(eligible) < limit and batches_used < MAX_PAGINATION_BATCHES:
+    while not candidates_exhausted and batches_used < MAX_PAGINATION_BATCHES:
         batches_used += 1
 
         batch = await _fetch_candidate_batch(
@@ -588,7 +606,8 @@ async def search_canonical_jobs(
                 str(db_row[1]) if db_row[1] is not None else None
             )
             occs = occurrences_map.get(job.id, [])
-            valid_occs = [o for o in occs if o.url_valid]
+            valid_occs = [o for o in occs if o.is_live and o.url_valid
+                          and (platform is None or o.platform_key == platform)]
             if not valid_occs:
                 # No eligible application URL — skip this candidate, keep
                 # scanning the ordered candidates.
@@ -619,8 +638,11 @@ async def search_canonical_jobs(
                     rank=rank_value,
                 )
             )
-            if len(eligible) >= limit:
+            if len(eligible) > limit:
                 break
+
+        if len(eligible) > limit:
+            break
 
     # Decide completion and the next cursor.
     #
@@ -629,19 +651,20 @@ async def search_canonical_jobs(
     # unexamined only when the last batch was full (batch_size rows fetched);
     # a short batch means candidates are exhausted. Never return a null
     # next_cursor when additional eligible results may exist.
-    has_next = len(eligible) == limit and not candidates_exhausted
+    has_next = len(eligible) > limit
 
     # Budget exhausted without being able to confirm completion: fail closed
     # with a temporary service failure rather than falsely reporting completion.
     if (
         batches_used >= MAX_PAGINATION_BATCHES
         and not candidates_exhausted
-        and len(eligible) < limit
+        and not has_next
     ):
         raise SearchServiceUnavailable(
             "search pagination execution budget exhausted; unable to confirm result completeness"
         )
 
+    eligible = eligible[:limit]
     total_returned = len(eligible)
 
     next_payload = None
@@ -709,23 +732,28 @@ async def get_occurrences_for_jobs(
 
     url_policies = url_policies or {}
 
+    member = aliased(Job)
     stmt = (
-        select(JobOccurrence, Source, Platform)
-        .options(load_only(*_SEARCH_OCCURRENCE_COLUMNS))
+        select(Job.id, JobOccurrence, Source, Platform)
+        .select_from(Job).join(member, _member_condition(member))
+        .join(JobOccurrence, JobOccurrence.job_id == member.id)
+        .options(load_only(*_SEARCH_OCCURRENCE_COLUMNS), _SOURCE_PROJECTION, _PLATFORM_PROJECTION)
         .join(Source, JobOccurrence.source_id == Source.id)
         .join(Platform, Source.platform_key == Platform.key)
         .where(
             and_(
-                JobOccurrence.job_id.in_(job_ids),
+                Job.id.in_(job_ids),
+                visibility_where(approved),
                 _occurrence_source_approved_expr(tuple(approved)),
             )
         )
-        .order_by(JobOccurrence.job_id, JobOccurrence.first_seen_at.asc())
+        .order_by(Job.id, (JobOccurrence.source_id == Job.origin_source_id).desc(),
+                  JobOccurrence.first_seen_at, JobOccurrence.id)
     )
     result = await session.execute(stmt)
     grouped: dict[UUID, list[OccurrenceRow]] = {jid: [] for jid in job_ids}
-    for occurrence, source, platform_row in result.all():
-        source_key = f"{source.platform_key}-{source.tenant_key}"
+    for canonical_id, occurrence, source, platform_row in result.all():
+        source_key = source_key_for(source.platform_key, source.tenant_key)
         policy_for_source = url_policies.get(source_key)
 
         # Validate source URL and application URLs against the source policy.
@@ -745,7 +773,7 @@ async def get_occurrences_for_jobs(
 
         url_valid = source_url_valid and len(apply_urls_valid) > 0
 
-        grouped[occurrence.job_id].append(
+        grouped[canonical_id].append(
             OccurrenceRow(
                 id=occurrence.id,
                 job_id=occurrence.job_id,
@@ -791,24 +819,9 @@ async def count_live_occurrences_for_sources(
     if not requested_approved:
         return {key: 0 for key in source_keys}
 
-    # Parse source keys back into (platform_key, tenant_key) pairs for the query.
-    conditions = []
-    for key in requested_approved:
-        if "-" in key:
-            platform_key, tenant_key = key.split("-", 1)
-            conditions.append(
-                and_(
-                    Source.platform_key == platform_key,
-                    Source.tenant_key == tenant_key,
-                )
-            )
-
-    if not conditions:
-        return {key: 0 for key in source_keys}
-
     stmt = (
         select(
-            func.concat(Source.platform_key, "-", Source.tenant_key).label("source_key"),
+            _source_key_expr().label("source_key"),
             func.count(JobOccurrence.id).label("cnt"),
         )
         .join(JobOccurrence, JobOccurrence.source_id == Source.id)
@@ -816,7 +829,7 @@ async def count_live_occurrences_for_sources(
             and_(
                 JobOccurrence.is_live.is_(True),
                 JobOccurrence.apply_urls[1].is_not(None),
-                or_(*conditions),
+                _source_key_expr().in_(requested_approved),
             )
         )
         .group_by("source_key")
@@ -856,73 +869,62 @@ async def list_approved_sources(
     if last_source_key:
         conditions.append(source_key > last_source_key)
 
-    stmt = (
-        select(Source, Platform)
-        .join(Platform, Source.platform_key == Platform.key)
-        .where(and_(*conditions))
-        .order_by(source_key.asc())
-        .limit(limit + 1)
-    )
-    result = await session.execute(stmt)
-    rows = result.all()
-    has_next = len(rows) > limit
-    sources = []
-    url_policies = url_policies or {}
-
-    for source, platform_row in rows[:limit]:
-        key = f"{source.platform_key}-{source.tenant_key}"
-        sources.append(
-            SourceRow(
-                source_key=key,
-                platform_key=source.platform_key,
-                platform_display_name=platform_row.display_name,
-                employer_display_name=source.display_name,
-                original_source_url=source.entry_url,
-                primary_apply_url=source.entry_url,
-                live_occurrence_count=None,  # omitted: not yet computed accurately
-            )
-        )
-    return sources, has_next
+    if not url_policies:
+        return [], False
+    member = aliased(Job)
+    candidates = (select(Source, Platform, JobOccurrence.source_url, JobOccurrence.apply_urls)
+                  .select_from(Source).join(Platform, Source.platform_key == Platform.key)
+                  .join(JobOccurrence, JobOccurrence.source_id == Source.id)
+                  .join(member, member.id == JobOccurrence.job_id)
+                  .join(Job, _member_condition(member))
+                  .options(_SOURCE_PROJECTION, _PLATFORM_PROJECTION)
+                  .where(*conditions, JobOccurrence.is_live.is_(True), visibility_where(approved))
+                  .order_by(source_key, JobOccurrence.first_seen_at, JobOccurrence.id))
+    sources: list[SourceRow] = []
+    stream = await session.stream(candidates.execution_options(yield_per=64))
+    try:
+        async for source, platform_row, occurrence_url, links in stream:
+            key = source_key_for(source.platform_key, source.tenant_key)
+            if sources and key == sources[-1].source_key:
+                continue
+            rules = url_policies.get(key)
+            if rules is None or not validate_source_url(source.entry_url, policy=rules):
+                continue
+            if not validate_source_url(occurrence_url, policy=rules):
+                continue
+            safe = validate_application_urls(list(links or []), policy=rules)
+            if safe:
+                sources.append(SourceRow(key, source.platform_key, platform_row.display_name,
+                                         source.display_name, source.entry_url, safe[0]))
+                if len(sources) > limit:
+                    break
+    finally:
+        await stream.close()
+    return sources[:limit], len(sources) > limit
 
 
 async def get_source_attribution(
-    session: AsyncSession,
-    *,
-    policy: PublicationPolicy,
-    source_key: str,
+    session: AsyncSession, *, policy: PublicationPolicy, source_key: str,
     url_policies: dict[str, SourceUrlPolicy] | None = None,
 ) -> SourceRow | None:
-    """Retrieve approved source attribution for a single source key.
-
-    Returns None when the source is not approved for publication.
-    live_occurrence_count is omitted (None): accurate per-source counts require
-    source-specific URL eligibility evaluation, which is expensive; omission is
-    preferred over an inaccurate count derived from `apply_urls[1] IS NOT NULL`
-    alone (that condition does not prove URL eligibility).
-    """
-    approved = list(policy.approved_keys)
-    if not approved or source_key not in approved:
+    if source_key not in policy.approved_keys:
         return None
+    rows, _ = await list_approved_sources(
+        session, policy=policy, url_policies=url_policies, limit=len(policy.approved_keys)
+    )
+    return next((row for row in rows if row.source_key == source_key), None)
 
-    stmt = (
-        select(Source, Platform)
-        .join(Platform, Source.platform_key == Platform.key)
-        .where(_source_key_expr() == source_key)
-    )
-    result = await session.execute(stmt)
-    row = result.first()
-    if row is None:
-        return None
-    source, platform_row = row
-    return SourceRow(
-        source_key=f"{source.platform_key}-{source.tenant_key}",
-        platform_key=source.platform_key,
-        platform_display_name=platform_row.display_name,
-        employer_display_name=source.display_name,
-        original_source_url=source.entry_url,
-        primary_apply_url=source.entry_url,
-        live_occurrence_count=None,  # omitted: not yet computed accurately
-    )
+
+async def published_platform_count(session: AsyncSession, policy: PublicationPolicy) -> int:
+    if not policy.approved_keys:
+        return 0
+    from jobindex.platforms import PLATFORMS
+
+    count = await session.scalar(select(func.count(func.distinct(Source.platform_key))).where(
+        _source_key_expr().in_(policy.approved_keys),
+        Source.platform_key.in_([p.key for p in PLATFORMS]),
+    ))
+    return int(count or 0)
 
 
 def _job_row(job: Job) -> JobRow:

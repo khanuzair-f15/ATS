@@ -18,6 +18,7 @@ tests/db/
 ├── conftest.py           # Database fixtures: postgres_available, db_engine,
 │                         # db_session (savepoint isolation), db_session_commit
 ├── test_search.py        # @pytest.mark.db — search repository integration
+├── test_api_routes.py    # @pytest.mark.db — HTTP route integration tests for /v1/*
 └── test_platform_seed.py # @pytest.mark.db — row-for-row seed verification
 ```
 
@@ -128,3 +129,5 @@ python -m pytest tests/db -q
   preserving the collision-resistant `platform_key-tenant_key` source-key string
   contract. No production code, migrations, or enum changes; DB test count
   unchanged at 156.
+
+- 2026-11-28 (S4-C2.1) — Use the disposable PostgreSQL 16 workflow to run 168 tests twice as configured. The cluster/secondary-platform case creates an independently approved source on each platform, checks denied combinations, and removes the owned cluster before its jobs. HTTP integration tests configure a test-only URL policy. The directory positive control requires a real live occurrence link distinct from the employer board. Confirm zero skips, denied private source configuration, stable database snapshots and the separate persistence benchmark.

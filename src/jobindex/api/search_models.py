@@ -171,6 +171,11 @@ class Location(BaseModel):
     raw: str | None = None
 
 
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        return {key: value for key, value in handler(self).items() if value is not None}
+
+
 class Salary(BaseModel):
     """Normalized salary. The whole object is nullable when nothing is known.
 
@@ -237,6 +242,31 @@ class Job(BaseModel):
     apply_url: SafeUrl | None = None
     source_attribution: list[SourceAttribution] = Field(default_factory=list)
     status: Literal["open"] = "open"
+
+
+class JobDetail(BaseModel):
+    """Strict public projection for a single canonical job (OpenAPI JobDetail).
+
+    Adds `occurrences` to the Job projection. Only the fields listed above are
+    returned; private fields are never exposed.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    title: str
+    company: str
+    company_normalized: str | None = None
+    location: Location | None = None
+    remote_status: DBRemoteStatus | None = None
+    employment_type: DBEmploymentType | None = None
+    salary: Salary | None = None
+    posted_at: datetime | None = None
+    first_seen_at: datetime | None = None
+    apply_url: SafeUrl | None = None
+    source_attribution: list[SourceAttribution] = Field(default_factory=list)
+    status: Literal["open"] = "open"
+    occurrences: list[JobOccurrence] = Field(default_factory=list)
 
 
 class JobPage(BaseModel):

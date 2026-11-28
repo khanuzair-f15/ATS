@@ -21,6 +21,13 @@ from fastapi.responses import JSONResponse
 
 from jobindex import __version__
 from jobindex.api.monitoring import router as monitoring_router
+from jobindex.api.rate_limit import get_local_rate_limiter, get_rate_limiter
+from jobindex.api.search_routes import (
+    install_search_error_handlers,
+)
+from jobindex.api.search_routes import (
+    router as search_router,
+)
 from jobindex.db.session import check_database
 from jobindex.settings import get_settings
 
@@ -79,6 +86,8 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(monitoring_router)
+    app.include_router(search_router)
+    install_search_error_handlers(app)
 
     @app.get("/healthz", tags=["ops"])
     async def healthz() -> dict[str, str]:
@@ -116,6 +125,13 @@ def create_app() -> FastAPI:
         return {"status": "ready", "database": "ok"}
 
     return app
+
+
+def create_local_search_app() -> FastAPI:
+    """Explicit development entrypoint. Vercel imports the independent app below."""
+    local_app = create_app()
+    local_app.dependency_overrides[get_rate_limiter] = get_local_rate_limiter
+    return local_app
 
 
 app = create_app()

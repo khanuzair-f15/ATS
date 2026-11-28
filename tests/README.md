@@ -55,8 +55,10 @@ tests/
 | `test_search_cursor.py` | Signed cursors | ❌ | ❌ |
 | `test_search_models.py` | Search models / salary | ❌ | ❌ |
 | `test_url_security.py` | Source-specific URL security | ❌ | ❌ |
+| `test_search_routes.py` | Offline HTTP contract tests for /v1/* | ❌ | ❌ |
 | `db/test_platform_seed.py` | Seed verification | ❌ | ✅ (skipped if no DB) |
 | `db/test_search.py` | Search repository | ❌ | ✅ (skipped if no DB) |
+| `db/test_api_routes.py` | HTTP route integration tests | ❌ | ✅ (skipped if no DB) |
 
 ## Running the gates
 
@@ -85,3 +87,5 @@ The benchmark creates a unique database, migrates it, uses only replay HTTP, com
 **Change History**:
 - 2026-11-28: Added S4 search unit tests (`test_publication_policy.py`, `test_search_cursor.py`, `test_search_models.py`) and DB integration tests (`db/test_search.py`, `@pytest.mark.db`, skipped without PostgreSQL). Updated test categories table.
 - 2026-11-28 (S4-C1.1): Added URL security unit tests (`test_url_security.py`) and extended DB integration tests (`db/test_search.py`) with relevance pagination, URL exclusion, occurrence count, and canonical visibility regression tests.
+
+- 2026-11-28 (S4-C2.1) — Run `python -m pytest -q -m "not db"` for the offline suite. `tests/test_search_routes.py` exercises the ASGI responses, explicit local limiter, hosted denial, nullable salary, historical links, source directory and operational authentication with search credentials absent. The accepted contract is docs/openapi.yaml.

@@ -36,9 +36,12 @@ from jobindex.db.models import Job, JobOccurrence, Platform, Source
 from jobindex.db.publication_policy import PublicationPolicy
 from jobindex.db.search import (
     SearchResult,
+    _source_key_expr,
     get_occurrences_for_jobs,
     list_approved_sources,
+    published_platform_count,
     search_canonical_jobs,
+    source_key_for,
     visibility_where,
 )
 from jobindex.db.search_session import create_test_search_session_factory
@@ -785,14 +788,15 @@ async def test_live_occurrence_count_not_fabricated(
     never serialized (dropped by the Source model serializer).
     """
     source_id = uuid4()
-    await _seed_source(db_session_commit, source_id=source_id)
-    await db_session_commit.commit()
+    await _seed_source_and_jobs(db_session_commit, source_id=source_id,
+                                jobs=[(uuid4(), datetime.now(UTC), _VALID_URL)])
     try:
         sources, _ = await list_approved_sources(
-            search_session,
-            policy=_approved_policy("greenhouse-acme"),
-            limit=20,
+            search_session, policy=_approved_policy("greenhouse-acme"),
+            limit=20, url_policies=_URL_POLICIES,
         )
+        assert sources[0].primary_apply_url == _VALID_URL
+        assert sources[0].original_source_url != sources[0].primary_apply_url
         assert len(sources) == 1
         assert sources[0].live_occurrence_count is None
     finally:
@@ -843,29 +847,26 @@ async def test_unclustered_canonical_job_visible(
 
 
 async def test_source_key_uniqueness_no_collisions(
-    search_session: AsyncSession,
-    db_session_commit: AsyncSession,
+    search_session: AsyncSession, db_session_commit: AsyncSession,
 ) -> None:
-    """Distinct (platform_key, tenant_key) pairs produce distinct source keys.
-
-    Platform keys are dash-free (derived by stripping non-[a-z0-9], see
-    jobindex.platforms.platform_key), so the ``platform_key-tenant_key`` source
-    key splits unambiguously on the first dash.
-    """
-    s1_id = uuid4()
-    s2_id = uuid4()
-    await _seed_source(
-        db_session_commit, source_id=s1_id, platform_key="platforma", tenant_key="acme"
-    )
-    await _seed_source(
-        db_session_commit, source_id=s2_id, platform_key="platformb", tenant_key="acme"
-    )
+    # Naive platform-tenant concatenation yields the same spelling for both.
+    prefix = f"key{uuid4().hex}"
+    identities = ((uuid4(), prefix, "a-b"), (uuid4(), prefix + "-a", "b"))
+    for sid, platform, tenant in identities:
+        await _seed_source(
+            db_session_commit, source_id=sid, platform_key=platform, tenant_key=tenant
+        )
     await db_session_commit.commit()
     try:
-        assert "platforma-acme" != "platformb-acme"  # no collision
+        expected = {sid: source_key_for(platform, tenant) for sid, platform, tenant in identities}
+        rows = await search_session.execute(
+            select(Source.id, _source_key_expr()).where(Source.id.in_(list(expected)))
+        )
+        assert dict(rows.tuples().all()) == expected
+        assert len(set(expected.values())) == 2
     finally:
-        await _cleanup_source(db_session_commit, s1_id, platform_key="platforma")
-        await _cleanup_source(db_session_commit, s2_id, platform_key="platformb")
+        for sid, platform, _ in identities:
+            await _cleanup_source(db_session_commit, sid, platform_key=platform)
 
 
 async def test_source_key_adversarial_no_collision(
@@ -1338,3 +1339,43 @@ async def test_company_exact_matching_consistency_across_pages(
         assert [j.id for j in collected] == job_ids  # newest-first order preserved
     finally:
         await _cleanup_source(db_session_commit, source_id)
+
+async def test_cluster_secondary_platform_approval(
+    search_session: AsyncSession, db_session_commit: AsyncSession,
+) -> None:
+    from sqlalchemy import update
+
+    from jobindex.db.models import JobCluster
+
+    owner, secondary, canonical, member, cluster = (uuid4() for _ in range(5))
+    tenant = f"cluster-{cluster.hex}"
+    first, second = f"greenhouse-{tenant}", f"leverco-{tenant}"
+    policies = {key: GREENHOUSE_URL_POLICY for key in (first, second)}
+    admin = db_session_commit
+    await _seed_source(admin, source_id=owner, tenant_key=tenant)
+    await _seed_source(admin, source_id=secondary, platform_key="leverco", tenant_key=tenant)
+    for jid, sid in ((canonical, owner), (member, secondary)):
+        await _seed_visible_job(admin, job_id=jid, source_id=sid, is_canonical=jid == canonical)
+        await _seed_live_occurrence(admin, occurrence_id=uuid4(), job_id=jid, source_id=sid)
+    await admin.flush()
+    admin.add(JobCluster(id=cluster, canonical_job_id=canonical, dedup_version="test"))
+    await admin.flush()
+    await admin.execute(
+        update(Job).where(Job.id.in_((canonical, member))).values(cluster_id=cluster)
+    )
+    await admin.commit()
+    try:
+        assert await published_platform_count(search_session, _approved_policy(first, second)) == 2
+        for keys, expected in (((first, second), [canonical]), ((first,), []), ((second,), [])):
+            result = await search_canonical_jobs(search_session, policy=_approved_policy(*keys),
+                                                 platform="leverco", url_policies=policies)
+            assert [row.id for row in result.jobs] == expected
+        rows = await get_occurrences_for_jobs(
+            search_session, policy=_approved_policy(first, second),
+            job_ids=[canonical], url_policies=policies,
+        )
+        assert [row.source_key for row in rows[canonical]] == [first, second]
+    finally:
+        await admin.execute(delete(JobCluster).where(JobCluster.id == cluster))
+        await _cleanup_source(admin, secondary, platform_key="leverco")
+        await _cleanup_source(admin, owner)
