@@ -136,7 +136,7 @@ jobs:
             test "$heads" = 1
             test -n "$current"
             test "$current" = "$head"
-            missing=$(psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT tablename FROM (VALUES ('alembic_version'), ('platform'), ('source'), ('job'), ('job_cluster'), ('job_occurrence'), ('fetch_run'), ('change_event'), ('serverless_task_queue'), ('serverless_execution_log')) AS t(tablename) WHERE to_regclass('public.' || tablename) IS NULL")
+            missing=$(psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT table_name FROM (VALUES ('alembic_version'), ('platform'), ('source'), ('job'), ('job_cluster'), ('job_occurrence'), ('fetch_run'), ('change_event'), ('serverless_task_queue'), ('serverless_execution_log')) AS t(table_name) WHERE to_regclass('public.' || table_name) IS NULL")
             echo "missing_required_tables=${missing:-none}"
             test -z "$missing"
           done
@@ -225,7 +225,7 @@ jobs:
           JOBINDEX_BENCHMARK_DISTRIBUTION_OUT: ${{ runner.temp }}/benchmark_out_smoke/dataset-distribution.json
         run: |
           mkdir -p "$RUNNER_TEMP/benchmark_out_smoke"
-          python scripts/benchmark/generate_dataset.py
+          python -m scripts.benchmark.generate_dataset
           smoke_count=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}_smoke" -c "SELECT COUNT(*) FROM job")
           echo "smoke job count: ${smoke_count}"
           test "$smoke_count" = 2000
@@ -237,7 +237,7 @@ jobs:
         run: |
           existing=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}" -c "SELECT COUNT(*) FROM job")
           test "$existing" = 0
-          python scripts/benchmark/generate_dataset.py
+          python -m scripts.benchmark.generate_dataset
           full_count=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}" -c "SELECT COUNT(*) FROM job")
           echo "full job count: ${full_count}"
           test "$full_count" = 500000
@@ -272,7 +272,7 @@ jobs:
         env:
           JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}
         run: |
-          python scripts/benchmark/run_benchmark.py \
+          python -m scripts.benchmark.run_benchmark \
             --base-url http://127.0.0.1:8000 \
             --out-dir "$RUNNER_TEMP/benchmark_out"
 
@@ -299,9 +299,9 @@ jobs:
             psql -XAt -h localhost -p 5432 -U jobindex -d postgres -c "SELECT datname FROM pg_database WHERE datname = '${BENCHMARK_DB}' OR datname = '${BENCHMARK_DB}_smoke' ORDER BY datname" 2>&1 || true
             for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
               echo "--- ${db} alembic_version ---"
-              psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT version FROM alembic_version" 2>&1 || true
+              psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT version_num FROM alembic_version" 2>&1 || true
               echo "--- ${db} required tables ---"
-              psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT tablename FROM information_schema.tables WHERE table_schema = 'public' AND tablename IN ('alembic_version', 'platform', 'source', 'job', 'job_cluster', 'job_occurrence', 'fetch_run', 'change_event', 'serverless_task_queue', 'serverless_execution_log') ORDER BY tablename" 2>&1 || true
+              psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('alembic_version', 'platform', 'source', 'job', 'job_cluster', 'job_occurrence', 'fetch_run', 'change_event', 'serverless_task_queue', 'serverless_execution_log') ORDER BY table_name" 2>&1 || true
               echo "--- ${db} platform_count ---"
               psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT COUNT(*) FROM platform" 2>&1 || true
               echo "--- ${db} job_count ---"

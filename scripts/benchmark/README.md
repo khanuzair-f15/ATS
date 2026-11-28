@@ -42,7 +42,7 @@ alembic upgrade head
 # 2. Generate the benchmark dataset (fail-closed, disposable only)
 JOBINDEX_BENCHMARK_DATABASE=disposable \
 JOBINDEX_BENCHMARK_SEED=20261128 \
-python scripts/benchmark/generate_dataset.py
+python -m scripts.benchmark.generate_dataset
 
 # 3. Start the benchmark API (development app factory, rate limiter in local mode)
 JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@localhost:5432/jobindex \
@@ -51,7 +51,7 @@ JOBINDEX_SEARCH_LIMITER_MODE=local \
 uvicorn scripts.benchmark.benchmark_app:app --host 127.0.0.1 --port 8000
 
 # 4. Run the benchmark
-python scripts/benchmark/run_benchmark.py --base-url http://127.0.0.1:8000 --out-dir benchmark_out
+python -m scripts.benchmark.run_benchmark --base-url http://127.0.0.1:8000 --out-dir benchmark_out
 ```
 
 A `benchmark_app.py` entrypoint that wires the development factory with a
@@ -137,3 +137,9 @@ relationships before the full 500,000-record load.
   trigram fallback over the public HTTP API (misspelled company value,
   positive fuzzy-match validator, unrelated-company exclusion). Added offline
   HTTP and PostgreSQL regression tests and offline benchmark tests for WL 6.
+- 2026-11-29 (S4-D.5): Benchmark entry points now use module execution
+  (`python -m scripts.benchmark.generate_dataset` and
+  `python -m scripts.benchmark.run_benchmark`) so relative `scripts.*` imports
+  resolve from the repository root without `sys.path` changes. Corrected CI
+  diagnostic SQL to use `alembic_version.version_num` and
+  `information_schema.tables.table_name`.

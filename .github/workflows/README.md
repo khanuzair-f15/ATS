@@ -38,6 +38,9 @@ The S1 workflow starts disposable PostgreSQL 16, applies migrations, provisions 
   expansion inside YAML `env` declarations. Added explicit restricted-role
   permission verification and setup diagnostics that are uploaded even when
   setup fails before dataset generation.
+- 2026-11-29 (S4-D.5) — Switched benchmark dataset generation and runner commands
+  to module execution (`python -m scripts.benchmark.*`) and corrected diagnostic
+  SQL column names (`version_num`, `table_name`).
 
 ### Outputs and failure handling
 

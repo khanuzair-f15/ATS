@@ -18,7 +18,7 @@ Usage::
 
     JOBINDEX_SEARCH_DATABASE_URL=... \
     JOBINDEX_SEARCH_CURSOR_SECRET=... \
-    python scripts/benchmark/run_benchmark.py \
+    python -m scripts.benchmark.run_benchmark \
         --base-url http://127.0.0.1:8000 \
         --out-dir benchmark_out
 
