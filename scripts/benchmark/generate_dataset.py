@@ -912,6 +912,7 @@ async def generate() -> dict[str, Any]:
                     last_seen, is_live,
                 ))
                 if len(occurrence_rows) >= BATCH:
+                    await flush_jobs()
                     await flush_occurrences()
 
                 # Count each eligible job once: open + canonical + approved origin

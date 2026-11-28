@@ -179,3 +179,13 @@ across repeated walks, not inside a single walk.
   workload-positive controls, reconciliation, and serialized distribution output.
   This is local DB-mocked evidence, not live PostgreSQL execution.
 - 2026-11-29 (S4-D.9): Benchmark readiness supplies the restricted search probe as a callable. Each GET /readyz runs one SELECT 1 using the search credentials. Success returns 200 and a database failure returns 503.
+- 2026-11-29 (S4-D.10): Flush buffered parent jobs immediately before every
+  intermediate occurrence batch. The 10,000-row occurrence threshold can be
+  crossed while fewer than 10,000 jobs have been COPYed; without the parent
+  flush, real PostgreSQL rejects the child COPY via
+  `job_occurrence_job_id_fkey`. Added an offline regression that runs the real
+  generator over 11,000 jobs with the real threshold and a fake connection
+  enforcing parent existence and COPY chronology, plus a disposable-PostgreSQL
+  regression that rolls back its outer transaction. The 2,000-record smoke
+  gate, 500,000-record target, 17 workloads, concurrency 1/8 and p95 target are
+  unchanged.

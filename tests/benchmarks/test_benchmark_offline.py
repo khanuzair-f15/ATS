@@ -743,112 +743,150 @@ async def test_runner_native_connection_uses_converted_dsn(
     ]
 
 
+def _generator_platform_keys() -> list[str]:
+    keys = sorted(
+        {s.platform_key for s in APPROVED_BENCHMARK_SOURCES} | set(gd.PLATFORM_WEIGHTS)
+    )
+    keys.extend(f"platform-{i:03d}" for i in range(len(keys), 78))
+    return keys[:78]
+
+
+class _FakeTransaction:
+    def __init__(self) -> None:
+        self.started = False
+        self.committed = False
+        self.rolled_back = False
+
+    async def start(self) -> None:
+        self.started = True
+
+    async def commit(self) -> None:
+        self.committed = True
+
+    async def rollback(self) -> None:
+        self.rolled_back = True
+
+
+class _FakeGeneratorConnection:
+    """PostgreSQL I/O stand-in that immediately enforces the parent-job FK."""
+
+    def __init__(self) -> None:
+        self.source_rows: list[tuple[Any, ...]] = []
+        self.copies: dict[str, dict[str, Any]] = {}
+        self.copy_batches: list[dict[str, Any]] = []
+        self.persisted_job_ids: set[uuid.UUID] = set()
+        self.job_copy_order: dict[uuid.UUID, int] = {}
+        self.assignments: list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None]] = []
+        self.tx = _FakeTransaction()
+        self.closed = False
+
+    async def fetchval(self, sql: str, *args: object) -> object:
+        if "SELECT count(*) FROM job" in sql:
+            return 0
+        if "SELECT count(*) FROM platform" in sql:
+            return 78
+        if "COUNT(DISTINCT j.id)" in sql:
+            return self.eligible_count()
+        raise AssertionError(f"unexpected fetchval: {sql}")
+
+    async def fetch(self, sql: str, *args: object) -> list[dict[str, str]]:
+        if "SELECT key FROM platform" in sql:
+            return [{"key": key} for key in _generator_platform_keys()]
+        raise AssertionError(f"unexpected fetch: {sql}")
+
+    async def execute(self, sql: str, *args: object) -> None:
+        if "INSERT INTO source" in sql:
+            self.source_rows.append(tuple(args[:5]))
+            return
+        if "search_reader" in sql:
+            return
+        raise AssertionError(f"unexpected execute: {sql}")
+
+    async def copy_records_to_table(
+        self, table: str, *, records: list[tuple[Any, ...]], columns: tuple[str, ...]
+    ) -> None:
+        rows = [list(row) for row in records]
+        event_index = len(self.copy_batches)
+        self.copy_batches.append({
+            "table": table,
+            "columns": tuple(columns),
+            "records": rows,
+            "event_index": event_index,
+        })
+        if table == "job":
+            job_ids = [row[0] for row in rows]
+            assert len(job_ids) == len(set(job_ids)), "duplicate job id in job COPY"
+            assert not self.persisted_job_ids.intersection(job_ids), "job persisted twice"
+            for job_id in job_ids:
+                self.job_copy_order[job_id] = event_index
+            self.persisted_job_ids.update(job_ids)
+        elif table == "job_occurrence":
+            missing = sorted({str(row[1]) for row in rows if row[1] not in self.persisted_job_ids})
+            assert not missing, (
+                "job_occurrence COPY references parent jobs not yet persisted: "
+                + ", ".join(missing[:5])
+            )
+            for job_id in {row[1] for row in rows}:
+                assert self.job_copy_order[job_id] < event_index, (
+                    "occurrence COPY preceded its parent job COPY"
+                )
+        aggregated = self.copies.setdefault(table, {"columns": tuple(columns), "records": []})
+        assert aggregated["columns"] == tuple(columns)
+        aggregated["records"].extend(rows)
+
+    async def executemany(
+        self, sql: str, records: list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None]]
+    ) -> None:
+        assert "UPDATE job SET cluster_id" in sql
+        jobs = {row[0]: row for row in self.copies["job"]["records"]}
+        for job_id, cluster_id, merged_id in records:
+            self.assignments.append((job_id, cluster_id, merged_id))
+            jobs[job_id][25] = cluster_id
+            jobs[job_id][27] = merged_id
+
+    def transaction(self) -> _FakeTransaction:
+        return self.tx
+
+    async def close(self) -> None:
+        self.closed = True
+
+    def eligible_count(self) -> int:
+        approved_keys = {(s.platform_key, s.tenant_key) for s in APPROVED_BENCHMARK_SOURCES}
+        prefixes = tuple(
+            f"https://{s.apply_host}{s.apply_path_prefix}" for s in APPROVED_BENCHMARK_SOURCES
+        )
+        source_ids = {
+            row[0] for row in self.source_rows if (row[1], row[2]) in approved_keys
+        }
+        jobs = {row[0]: row for row in self.copies["job"]["records"]}
+        eligible = set()
+        for occ in self.copies["job_occurrence"]["records"]:
+            job = jobs[occ[1]]
+            apply_url = str(occ[5][0]) if occ[5] else ""
+            if (
+                job[23] == "open"
+                and job[26] is True
+                and job[1] in source_ids
+                and occ[9] is True
+                and occ[2] in source_ids
+                and any(apply_url.startswith(prefix) for prefix in prefixes)
+            ):
+                eligible.add(occ[1])
+        return len(eligible)
+
+
 def test_smoke_generation_builds_2000_valid_records_with_mocked_db_io(
     monkeypatch, tmp_path
 ) -> None:
     """Run the real 2,000-record generator with only PostgreSQL I/O faked."""
     approved_keys = {(s.platform_key, s.tenant_key) for s in APPROVED_BENCHMARK_SOURCES}
-    platform_keys = sorted(
-        {s.platform_key for s in APPROVED_BENCHMARK_SOURCES} | set(gd.PLATFORM_WEIGHTS)
-    )
-    platform_keys.extend(f"platform-{i:03d}" for i in range(len(platform_keys), 78))
-    platform_keys = platform_keys[:78]
     prefixes = tuple(
         f"https://{s.apply_host}{s.apply_path_prefix}" for s in APPROVED_BENCHMARK_SOURCES
     )
 
-    class FakeTransaction:
-        def __init__(self) -> None:
-            self.started = False
-            self.committed = False
-            self.rolled_back = False
+    fake = _FakeGeneratorConnection()
 
-        async def start(self) -> None:
-            self.started = True
-
-        async def commit(self) -> None:
-            self.committed = True
-
-        async def rollback(self) -> None:
-            self.rolled_back = True
-
-    class FakeConnection:
-        def __init__(self) -> None:
-            self.source_rows: list[tuple[Any, ...]] = []
-            self.copies: dict[str, dict[str, Any]] = {}
-            self.assignments: list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None]] = []
-            self.tx = FakeTransaction()
-            self.closed = False
-
-        async def fetchval(self, sql: str, *args: object) -> object:
-            if "SELECT count(*) FROM job" in sql:
-                return 0
-            if "SELECT count(*) FROM platform" in sql:
-                return 78
-            if "COUNT(DISTINCT j.id)" in sql:
-                return self.eligible_count()
-            raise AssertionError(f"unexpected fetchval: {sql}")
-
-        async def fetch(self, sql: str, *args: object) -> list[dict[str, str]]:
-            if "SELECT key FROM platform" in sql:
-                return [{"key": key} for key in platform_keys]
-            raise AssertionError(f"unexpected fetch: {sql}")
-
-        async def execute(self, sql: str, *args: object) -> None:
-            if "INSERT INTO source" in sql:
-                self.source_rows.append(tuple(args[:5]))
-                return
-            if "search_reader" in sql:
-                return
-            raise AssertionError(f"unexpected execute: {sql}")
-
-        async def copy_records_to_table(
-            self, table: str, *, records: list[tuple[Any, ...]], columns: tuple[str, ...]
-        ) -> None:
-            self.copies[table] = {
-                "columns": tuple(columns),
-                "records": [list(row) for row in records],
-            }
-
-        async def executemany(
-            self, sql: str, records: list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None]]
-        ) -> None:
-            assert "UPDATE job SET cluster_id" in sql
-            jobs = {row[0]: row for row in self.copies["job"]["records"]}
-            for job_id, cluster_id, merged_id in records:
-                self.assignments.append((job_id, cluster_id, merged_id))
-                jobs[job_id][25] = cluster_id
-                jobs[job_id][27] = merged_id
-
-        def transaction(self) -> FakeTransaction:
-            return self.tx
-
-        async def close(self) -> None:
-            self.closed = True
-
-        def eligible_count(self) -> int:
-            source_ids = {
-                row[0] for row in self.source_rows if (row[1], row[2]) in approved_keys
-            }
-            jobs = {row[0]: row for row in self.copies["job"]["records"]}
-            eligible = set()
-            for occ in self.copies["job_occurrence"]["records"]:
-                job = jobs[occ[1]]
-                apply_url = str(occ[5][0]) if occ[5] else ""
-                if (
-                    job[23] == "open"
-                    and job[26] is True
-                    and job[1] in source_ids
-                    and occ[9] is True
-                    and occ[2] in source_ids
-                    and any(apply_url.startswith(prefix) for prefix in prefixes)
-                ):
-                    eligible.add(occ[1])
-            return len(eligible)
-
-    fake = FakeConnection()
-
-    async def fake_connect(url: str) -> FakeConnection:
+    async def fake_connect(url: str) -> _FakeGeneratorConnection:
         assert url.startswith("postgresql://")
         return fake
 
@@ -1064,6 +1102,70 @@ def test_smoke_generation_builds_2000_valid_records_with_mocked_db_io(
 
     assert fake.tx.started and fake.tx.committed and not fake.tx.rolled_back
     assert fake.closed is True
+
+
+def test_generation_flushes_jobs_before_intermediate_occurrence_batches(
+    monkeypatch, tmp_path
+) -> None:
+    """Occurrence COPY batches must never outrun their unflushed parent jobs."""
+    fake = _FakeGeneratorConnection()
+    distribution_out = tmp_path / "batch-boundary-distribution.json"
+
+    monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
+    monkeypatch.delenv("JOBINDEX_BENCHMARK_SMOKE_TEST", raising=False)
+    monkeypatch.setenv("JOBINDEX_BENCHMARK_DISTRIBUTION_OUT", str(distribution_out))
+    monkeypatch.setattr(gd, "TARGET_JOB_COUNT", 11_000)
+    monkeypatch.setattr(gd, "ADMIN_DATABASE_URL", SQLALCHEMY_BENCHMARK_URL)
+    monkeypatch.setattr(gd.asyncpg, "connect", _connect_to(fake))
+
+    gd.main()
+    distributions = json.loads(distribution_out.read_text(encoding="utf-8"))
+
+    job_batches = [b for b in fake.copy_batches if b["table"] == "job"]
+    occ_batches = [b for b in fake.copy_batches if b["table"] == "job_occurrence"]
+    assert fake.copy_batches[0]["table"] == "job"
+    assert len(job_batches) >= 2
+    assert 0 < len(job_batches[0]["records"]) < 10_000, (
+        "first job flush must be forced by the occurrence threshold, not the job threshold"
+    )
+    assert occ_batches, "expected at least one occurrence COPY batch"
+    assert len(occ_batches[0]["records"]) == 10_000, (
+        "an intermediate occurrence batch must reach the real BATCH threshold"
+    )
+    assert len(occ_batches) >= 2, "expected a subsequent occurrence batch"
+    assert all(len(b["records"]) == 10_000 for b in occ_batches[:-1])
+    assert 0 < len(occ_batches[-1]["records"]) < 10_000, "final partial occurrence batch"
+
+    for batch in occ_batches:
+        event_index = batch["event_index"]
+        for job_id in {row[1] for row in batch["records"]}:
+            assert job_id in fake.job_copy_order, "occurrence referenced an unknown job"
+            assert fake.job_copy_order[job_id] < event_index, (
+                "occurrence COPY was not chronologically preceded by its parent job COPY"
+            )
+
+    job_records = fake.copies["job"]["records"]
+    occ_records = fake.copies["job_occurrence"]["records"]
+    expected_occurrences = sum(
+        int(size) * count
+        for size, count in distributions["categories"]["occurrences_per_job"].items()
+    )
+    assert distributions["target_job_count"] == 11_000
+    assert len(job_records) == len(fake.job_copy_order) == 11_000
+    assert len({row[0] for row in job_records}) == 11_000
+    assert len(occ_records) == expected_occurrences
+    assert len({row[0] for row in occ_records}) == expected_occurrences
+    assert all(row[1] in fake.persisted_job_ids for row in occ_records)
+    assert fake.tx.started and fake.tx.committed and not fake.tx.rolled_back
+    assert fake.closed is True
+
+
+def _connect_to(connection: _FakeGeneratorConnection) -> Callable[[str], Any]:
+    async def connect(url: str) -> Any:
+        assert url.startswith("postgresql://")
+        return connection
+
+    return connect
 
 
 def test_protocol_counts_scale_only_in_smoke_mode() -> None:

@@ -64,6 +64,8 @@ The S1 workflow starts disposable PostgreSQL 16, applies migrations, provisions 
   Git for Windows Bash 5.3.15 via `bash -n`; every block passed. Startup,
   timeout, PID capture, endpoint probes, cleanup, and redacted diagnostics were
   also exercised locally with stubbed `uvicorn`/`curl`/`pkill`, no database.
+- 2026-11-29 (S4-D.10) — Routine database gate expected count raised from 171
+  to 172 for the real PostgreSQL benchmark-generator flush-boundary regression.
 
 ### Outputs and failure handling
 

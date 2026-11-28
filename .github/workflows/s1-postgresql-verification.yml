@@ -251,7 +251,7 @@ jobs:
           # DB test is unexpectedly skipped.
           python -m pytest tests/db --collect-only -q > "$RUNNER_TEMP/db-collect.out"
           expected_count=$(grep -cE "tests/db/test.*::" "$RUNNER_TEMP/db-collect.out")
-          test "$expected_count" -eq 171
+          test "$expected_count" -eq 172
           echo "Expected DB test count: $expected_count"
           printf '%s' "$expected_count" > "$RUNNER_TEMP/db-expected-count.txt"
           for pass in 1 2; do
