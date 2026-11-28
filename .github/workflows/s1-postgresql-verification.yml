@@ -58,12 +58,6 @@ jobs:
           echo "PostgreSQL server_version_num=$server_version"
           test "$((server_version / 10000))" -eq 16
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -74,11 +68,12 @@ jobs:
           for i in {1..30}; do
             if pg_isready -h localhost -p 5432 -U jobindex -d jobindex; then
               echo "PostgreSQL is ready"
-              break
+              exit 0
             fi
             echo "Waiting for PostgreSQL... ($i/30)"
             sleep 2
           done
+          exit 1
 
       - name: Run alembic upgrade head
         env:
@@ -92,24 +87,10 @@ jobs:
           psql -h localhost -p 5432 -U jobindex -d jobindex -c "
             SELECT extname FROM pg_extension WHERE extname IN ('pg_trgm', 'unaccent', 'pgcrypto');
           "
-          # Verify all three required extensions exist
-          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
-            SELECT CASE WHEN count(*) = 3 THEN 'ALL EXTENSIONS PRESENT' ELSE 'MISSING EXTENSIONS' END
-            FROM pg_extension WHERE extname IN ('pg_trgm', 'unaccent', 'pgcrypto');
-          "
-
-      - name: Run alembic upgrade head
-
-      - name: Verify required extensions
-        run: |
-          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
-            SELECT extname FROM pg_extension WHERE extname IN ('pg_trgm', 'unaccent', 'pgcrypto');
-          "
-          # Verify all three required extensions exist
-          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
-            SELECT CASE WHEN count(*) = 3 THEN 'ALL EXTENSIONS PRESENT' ELSE 'MISSING EXTENSIONS' END
-            FROM pg_extension WHERE extname IN ('pg_trgm', 'unaccent', 'pgcrypto');
-          "
+          extension_count=$(psql -XAt -h localhost -p 5432 -U jobindex -d jobindex -c "
+            SELECT count(*) FROM pg_extension WHERE extname IN ('pg_trgm', 'unaccent', 'pgcrypto');
+          ")
+          test "$extension_count" = 3
 
       - name: Create least-privilege search role for tests
         env:
@@ -152,13 +133,6 @@ jobs:
           -- raw_payload_ref (job_occurrence); fetch_run, change_event, job_cluster,
           -- serverless_* (operational tables).
           SQL
-
-      - name: Run alembic upgrade head
-        env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
-          JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
-        run: |
-          alembic upgrade head
 
       - name: Inspect database objects
         env:
@@ -271,10 +245,11 @@ jobs:
           # DB test is unexpectedly skipped.
           python -m pytest tests/db --collect-only -q > "$RUNNER_TEMP/db-collect.out"
           expected_count=$(grep -cE "tests/db/test.*::" "$RUNNER_TEMP/db-collect.out")
-          test "$expected_count" -gt 0
+          test "$expected_count" -eq 153
           echo "Expected DB test count: $expected_count"
           printf '%s' "$expected_count" > "$RUNNER_TEMP/db-expected-count.txt"
           for pass in 1 2; do
+            echo "PostgreSQL test pass $pass"
             python -m pytest tests/db -q --junitxml="$RUNNER_TEMP/db-results.xml"
             python - "$RUNNER_TEMP/db-results.xml" "$RUNNER_TEMP/db-expected-count.txt" <<'PY'
           import sys
@@ -284,7 +259,7 @@ jobs:
               expected = int(f.read().strip())
           tree = ET.parse(results_path)
           root = tree.getroot()
-          total = int(root.get("tests", "0"))
+          total = len(root.findall(".//testcase"))
           skipped = len(root.findall(".//skipped"))
           failures = len(root.findall(".//failure"))
           errors = len(root.findall(".//error"))
@@ -329,7 +304,7 @@ jobs:
           assert_denied "search_reader INSERT into job" "permission denied" <<'SQL'
           SET ROLE search_reader;
           INSERT INTO job (id, title, company, company_normalized, origin_source_id, origin_external_id,
-                           status, is_canonical, sort_at, search_tsv)
+                           status, is_canonical)
           VALUES (gen_random_uuid(), 'x', 'x', 'x', gen_random_uuid(), 'x', 'open', true,
                   now(), to_tsvector('english', 'x'));
           SQL
@@ -351,7 +326,7 @@ jobs:
 
           assert_denied "search_reader READ ONLY INSERT into source" "read-only transaction" <<'SQL'
           SET ROLE search_reader;
-          SET TRANSACTION READ ONLY;
+          BEGIN READ ONLY;
           INSERT INTO source (id, platform_key, tenant_key, entry_url, transport_class, connector)
           VALUES (gen_random_uuid(), 'x', 'x', 'https://example.invalid', 'api_json', 'x');
           SQL
@@ -451,7 +426,7 @@ jobs:
           # Test /readyz (should be 200 with DB available)
           curl -f -s http://localhost:8000/readyz | jq -e '.status == "ready"'
           
-          kill $API_PID
+          kill "$API_PID"
 
       - name: Test API readiness with DB unavailable
         env:
@@ -469,11 +444,11 @@ jobs:
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8001/readyz)
           if [ "$STATUS" != "503" ]; then
             echo "FAIL: Expected 503, got $STATUS"
-            kill $API_PID
+            kill "$API_PID"
             exit 1
           fi
           
-          kill $API_PID
+          kill "$API_PID"
 
       - name: Run all offline tests
         run: |
