@@ -14,7 +14,8 @@ The S1 workflow starts disposable PostgreSQL 16, applies migrations, provisions 
 
 - `push` to branch `s4-search-website`, limited to benchmark-related paths
   (`scripts/benchmark/**`, the workflow itself).
-- `workflow_dispatch` for manual execution (seed and concurrency-level inputs).
+- `workflow_dispatch` for manual execution (seed input only). Concurrency levels
+  remain fixed at 1 and 8 in the runner.
 
 ### Safety
 
@@ -41,12 +42,22 @@ The S1 workflow starts disposable PostgreSQL 16, applies migrations, provisions 
 - 2026-11-29 (S4-D.5) — Switched benchmark dataset generation and runner commands
   to module execution (`python -m scripts.benchmark.*`) and corrected diagnostic
   SQL column names (`version_num`, `table_name`).
+- 2026-11-29 (S4-D.6) — Added an isolated 2,000-record smoke gate before full
+  seeding: migrations, restricted role, dataset counts/eligibility, `/readyz`,
+  all four public `/v1` endpoints, 17 workload validators, query plans, and all
+  result artifacts. Diagnostics now record the failing stage and redacted config,
+  exception signatures, and partial result files; API shutdown and artifact
+  upload run on failure. Logged generation/benchmark commands now propagate
+  pipeline failures. Removed the unused manual concurrency-level input.
 
 ### Outputs and failure handling
 
 Artifacts are uploaded even when the benchmark acceptance fails (`if: always()`):
-dataset-distribution JSON, benchmark-results JSON/CSV, query plans, benchmark
-report, and the API log. The workflow has a bounded 60-minute timeout and returns
-a failing status when required workloads exceed latency targets or encounter
-unexpected errors. Results are not fabricated; actual benchmark execution is
-pending CI (no local PostgreSQL 16 / Docker on this Windows development machine).
+redacted setup diagnostics, generation/benchmark/API logs, smoke and full
+dataset-distribution JSON, benchmark-results JSON/CSV, query plans, and the
+human-readable benchmark report. Fatally aborted measurements leave a
+`status: "partial"` JSON/CSV/report with redacted exception diagnostics for CI
+upload. The workflow has a bounded 60-minute timeout and fails on broken smoke
+functionality, missing artifacts, full-scale p95 regressions, or unexpected
+errors. Results are not fabricated; actual PostgreSQL execution remains pending
+CI (no local PostgreSQL 16 / Docker on this Windows development machine).

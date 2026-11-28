@@ -9,26 +9,38 @@ no socket calls, so they are safe to run offline.
 from __future__ import annotations
 
 import asyncio
+import random
 import sys
+from decimal import Decimal
 
 import pytest
+from fastapi.testclient import TestClient
+from scripts.benchmark import benchmark_app as ba
+from scripts.benchmark import generate_dataset as gd
 from scripts.benchmark import run_benchmark as rb
 from scripts.benchmark.config import (
     APPROVED_BENCHMARK_SOURCES,
     BENCHMARK_SOURCE_KEYS,
     PRIMARY_SOURCE_KEY,
     SECONDARY_PLATFORM_SOURCE_KEY,
+    native_postgres_dsn,
+    redact_secrets,
 )
 from scripts.benchmark.run_benchmark import (
     ALL_WORKLOADS,
     BenchmarkContext,
+    LatencySample,
+    WorkloadResult,
+    api_path,
     build_url,
     discover_benchmark_job_id,
     run_paginated_workload,
     run_workload,
 )
 
+from jobindex.api.app import get_db_probe
 from jobindex.api.search_cursor import decode_cursor, encode_cursor
+from jobindex.db.search_session import check_search_database
 
 SECRET = "offline-benchmark-cursor-secret-do-not-use-in-production"
 
@@ -631,3 +643,247 @@ def test_benchmark_cli_exit_code_reflects_acceptance(
     monkeypatch.setattr(sys, "argv", ["run_benchmark.py", "--out-dir", str(tmp_path)])
 
     assert rb.main() == expected_exit
+
+
+# ---------------------------------------------------------------------------
+# Native asyncpg DSN conversion at benchmark connection boundaries
+# ---------------------------------------------------------------------------
+
+
+SQLALCHEMY_BENCHMARK_URL = (
+    "postgresql+asyncpg://jobindex:s3cr3t@localhost:5432/"
+    "jobindex_benchmark_disposable?sslmode=disable"
+)
+
+
+def test_native_postgres_dsn_preserves_connection_parts() -> None:
+    """Conversion strips only the SQLAlchemy driver suffix."""
+    dsn = native_postgres_dsn(SQLALCHEMY_BENCHMARK_URL)
+    assert dsn.startswith(
+        "postgresql://jobindex:s3cr3t@localhost:5432/jobindex_benchmark_disposable?"
+    )
+    assert "sslmode=disable" in dsn
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgresql://jobindex:s3cr3t@localhost:5432/jobindex_benchmark_disposable",
+        "sqlite+aiosqlite:///benchmark.db",
+        "postgresql+asyncpg:///missing-host-and-database",
+        "not a url with s3cr3t",
+    ],
+)
+def test_native_postgres_dsn_rejects_invalid_urls_without_credentials(url: str) -> None:
+    """Invalid URLs fail closed and never echo credentials in the error."""
+    with pytest.raises(ValueError) as excinfo:
+        native_postgres_dsn(url)
+    assert "s3cr3t" not in str(excinfo.value)
+
+
+async def test_generator_native_connection_uses_converted_dsn(monkeypatch) -> None:
+    """Dataset generation converts the URL immediately before asyncpg.connect."""
+    captured: list[str] = []
+
+    async def fake_connect(url: str):
+        captured.append(url)
+        raise RuntimeError("stop before database work")
+
+    monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
+    monkeypatch.setattr(gd, "ADMIN_DATABASE_URL", SQLALCHEMY_BENCHMARK_URL)
+    monkeypatch.setattr(gd.asyncpg, "connect", fake_connect)
+
+    with pytest.raises(RuntimeError, match="stop before database work"):
+        await gd.generate()
+
+    assert captured == [
+        "postgresql://jobindex:s3cr3t@localhost:5432/"
+        "jobindex_benchmark_disposable?sslmode=disable"
+    ]
+
+
+async def test_runner_native_connection_uses_converted_dsn(
+    monkeypatch, tmp_path
+) -> None:
+    """Query-plan collection converts the URL immediately before asyncpg.connect."""
+    captured: list[str] = []
+
+    class FakeConnection:
+        async def fetchval(self, query: str, *args: object) -> object:
+            return "16.0" if query == "SHOW server_version" else 1
+
+        async def fetch(self, query: str, *args: object) -> list[object]:
+            return []
+
+    async def fake_connect(url: str) -> FakeConnection:
+        captured.append(url)
+        return FakeConnection()
+
+    monkeypatch.setenv("JOBINDEX_SEARCH_DATABASE_URL", SQLALCHEMY_BENCHMARK_URL)
+    monkeypatch.setattr(rb.asyncpg, "connect", fake_connect)
+
+    profile = await rb.collect_database_profile(str(tmp_path))
+
+    assert profile["collected"] is True
+    assert captured == [
+        "postgresql://jobindex:s3cr3t@localhost:5432/"
+        "jobindex_benchmark_disposable?sslmode=disable"
+    ]
+
+
+def test_protocol_counts_scale_only_in_smoke_mode() -> None:
+    """Smoke uses fewer requests; full protocol remains 20/100."""
+    assert rb.protocol_counts(smoke=False) == (20, 100)
+    assert rb.protocol_counts(smoke=True) == (1, 3)
+    assert rb.CONCURRENCY_LEVELS == (1, 8)
+    assert rb.SMOKE_PAGINATION_DEPTH == 2
+
+
+def test_smoke_mode_ignores_latency_but_keeps_correctness_gate(
+    tmp_path, monkeypatch
+) -> None:
+    """Smoke verifies functionality; correctness failures still fail the process."""
+    row: dict[str, object] = {
+        "workload": "1_unfiltered_newest_jobs",
+        "concurrency": 1,
+        "warmup_requests": 1,
+        "measured_requests": 3,
+        "p50_ms": 1.0,
+        "p95_ms": 1.0,
+        "p99_ms": 1.0,
+        "min_ms": 1.0,
+        "max_ms": 1.0,
+        "mean_ms": 1.0,
+        "throughput_rps": 1.0,
+        "p95_below_300ms": False,
+        "error_count": 0,
+        "timeout_count": 0,
+        "validator_invoked": True,
+        "validations_run": 1,
+        "validation_failures": 0,
+        "pages_fetched": 0,
+        "depth_reached": 0,
+        "continuation_pages": 0,
+        "continuation_reached": None,
+        "duplicate_identity_count": 0,
+        "excluded_url_hits": 0,
+    }
+
+    async def fake_run_all(base_url: str) -> dict[str, object]:
+        return {
+            "run_at": "2026-11-29T00:00:00+00:00",
+            "base_url": base_url,
+            "warmup_requests": 1,
+            "measured_requests": 3,
+            "concurrency_levels": [1, 8],
+            "p95_target_ms": 300.0,
+            "workloads_declared": 1,
+            "validators_declared": 1,
+            "workloads_with_validator_invoked": [str(row["workload"])],
+            "validator_invocation_count": 1,
+            "results": [row],
+        }
+
+    async def fake_profile(_out_dir: str) -> dict[str, object]:
+        return {"collected": False}
+
+    monkeypatch.setattr(rb, "SMOKE_TEST", True)
+    monkeypatch.setattr(rb, "run_all", fake_run_all)
+    monkeypatch.setattr(rb, "collect_database_profile", fake_profile)
+    monkeypatch.setattr(sys, "argv", ["run_benchmark.py", "--out-dir", str(tmp_path)])
+
+    assert rb.main() == 0
+    row["validation_failures"] = 1
+    assert rb.main() == 1
+
+
+# ---------------------------------------------------------------------------
+# Public API routing, diagnostic redaction and measurement integrity
+# ---------------------------------------------------------------------------
+
+
+def test_api_path_prefixes_public_routes_exactly_once() -> None:
+    """Public workloads use /v1; a caller-supplied prefix is never doubled."""
+    assert api_path("/jobs") == "/v1/jobs"
+    assert api_path("/sources") == "/v1/sources"
+    assert api_path("/coverage") == "/v1/coverage"
+    assert api_path("/jobs/123") == "/v1/jobs/123"
+    assert api_path("/v1/jobs") == "/v1/jobs"
+    assert api_path("/v1/jobs/123") == "/v1/jobs/123"
+
+
+def test_every_workload_build_url_targets_public_api_prefix() -> None:
+    """No workload may silently fall back to an unprefixed, 404 path."""
+    for spec in ALL_WORKLOADS:
+        url = build_url("http://127.0.0.1:8000", spec.endpoint, spec.build_params(0))
+        assert url.startswith("http://127.0.0.1:8000/v1/"), spec.name
+
+
+def test_benchmark_readiness_uses_restricted_search_probe() -> None:
+    """The benchmark /readyz gate must probe the database the workloads use."""
+    app = ba.create_benchmark_app()
+    assert app.dependency_overrides[get_db_probe] is check_search_database
+
+
+def test_benchmark_reset_endpoint_is_loopback_only() -> None:
+    """A remote client cannot reset the benchmark rate limiter."""
+    remote = TestClient(ba.create_benchmark_app(), client=("203.0.113.10", 50000))
+    local = TestClient(ba.create_benchmark_app(), client=("127.0.0.1", 50000))
+    assert remote.post("/__benchmark/reset-rate-limiter").status_code == 403
+    assert local.post("/__benchmark/reset-rate-limiter").status_code == 200
+
+
+def test_redact_secrets_hides_credentials_and_key_values() -> None:
+    """Diagnostic redaction removes credentials before any CI log is written."""
+    text = (
+        "url=postgresql+asyncpg://jobindex:hunter2@localhost:5432/bench "
+        "url=postgres://reader:hunter2@localhost:5432/bench "
+        "password=hunter2 token=abcdef"
+    )
+    redacted = redact_secrets(text)
+    assert "hunter2" not in redacted
+    assert "abcdef" not in redacted
+    assert "localhost:5432" in redacted
+
+
+def test_throughput_uses_wall_clock_elapsed_not_summed_latency() -> None:
+    """Concurrent throughput must be measured over wall-clock time."""
+    result = WorkloadResult(
+        name="throughput_guard",
+        concurrency=8,
+        warmup=0,
+        measured=2,
+        samples=[
+            LatencySample(ms=100.0, status=200, ok=True),
+            LatencySample(ms=100.0, status=200, ok=True),
+        ],
+        elapsed_ms=100.0,
+    )
+    assert result.throughput_rps == pytest.approx(20.0)
+
+
+def test_generator_apply_prefixes_and_salary_categories_are_consistent() -> None:
+    """Distribution categories derive from the same source contract as generation."""
+    expected = {
+        f"https://{source.apply_host}{source.apply_path_prefix}"
+        for source in APPROVED_BENCHMARK_SOURCES
+    }
+    assert set(gd.BENCHMARK_APPLY_URL_PREFIXES) == expected
+
+    source = {
+        "apply_host": "boards.greenhouse.io",
+        "apply_path_prefix": "/acme/jobs/",
+    }
+    url = gd.gen_apply_url(True, random.Random(1), "ext-000001", source)  # noqa: S311
+    assert url is not None
+    assert any(url.startswith(prefix) for prefix in gd.BENCHMARK_APPLY_URL_PREFIXES)
+
+    assert gd.salary_category(
+        estimated=True, minimum=Decimal("70000"), currency="USD", period="year"
+    ) == "estimated"
+    assert gd.salary_category(
+        estimated=False, minimum=Decimal("70000"), currency="USD", period="year"
+    ) == "known"
+    assert gd.salary_category(
+        estimated=False, minimum=None, currency="USD", period="year"
+    ) == "partial"

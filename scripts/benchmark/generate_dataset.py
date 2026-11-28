@@ -40,6 +40,7 @@ import os
 import random
 import sys
 import uuid
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -53,11 +54,16 @@ from scripts.benchmark.config import (
     PRIMARY_SOURCE_KEY,
     SECONDARY_PLATFORM_SOURCE_KEY,
     BenchmarkSource,
+    native_postgres_dsn,
 )
 
 SEED = int(os.environ.get("JOBINDEX_BENCHMARK_SEED", "20261128"))
 TARGET_JOB_COUNT = 500_000
 SMOKE_TEST_JOB_COUNT = 2_000
+DISPOSABLE_DATABASES = frozenset({
+    "jobindex_benchmark_disposable",
+    "jobindex_benchmark_disposable_smoke",
+})
 
 ADMIN_DATABASE_URL = os.environ.get("JOBINDEX_DATABASE_URL")
 
@@ -121,7 +127,7 @@ JOB_TITLES: list[tuple[str, int]] = [
 ] + [(f"Niche Role {i:03d}", 2) for i in range(80)]
 
 # (city, region, country_code, country_name)
-LOCATIONS: list[tuple[str, str, str, str]] = [
+LOCATIONS: list[tuple[str, str, str | None, str]] = [
     ("Berlin", "Berlin", "DE", "Germany"),
     ("Munich", "Bavaria", "DE", "Germany"),
     ("Hamburg", "Hamburg", "DE", "Germany"),
@@ -143,7 +149,7 @@ LOCATIONS: list[tuple[str, str, str, str]] = [
     ("Melbourne", "Victoria", "AU", "Australia"),
     ("Bangalore", "Karnataka", "IN", "India"),
     ("Mumbai", "Maharashtra", "IN", "India"),
-    ("Remote", "", "", "Remote"),
+    ("Remote", "", None, "Remote"),
     # Rare locations — weight 1 each
 ] + [
     (f"Township {i:03d}", "Region", f"{chr(65 + i % 26)}{chr(65 + (i // 26) % 26)}", "CountryX")
@@ -232,9 +238,9 @@ def gen_external_id(rng: random.Random, source_key: str, job_index: int) -> str:
     return f"ext-{source_key}-{job_index:06d}-{rng.randint(1000, 9999)}"  # nosec: B311
 
 
-def gen_location_raw(loc: tuple[str, str, str, str]) -> str:
-    city, region, country_code, country_name = loc
-    if country_code == "Remote":
+def gen_location_raw(loc: tuple[str, str, str | None, str]) -> str:
+    city, region, _country_code, country_name = loc
+    if city == "Remote":
         return "Remote"
     if region:
         return f"{city}, {region}, {country_name}"
@@ -258,7 +264,7 @@ def gen_apply_url(  # nosec: B311
     are excluded from public results.
     """
     if valid:
-        return str(source["apply_host"]) + str(source["apply_path_prefix"]) + external_id
+        return f"https://{source['apply_host']}{source['apply_path_prefix']}{external_id}"
     kind = rng.randint(0, 3)  # nosec: B311
     host = str(source["apply_host"])
     prefix = str(source["apply_path_prefix"])
@@ -274,6 +280,25 @@ def gen_apply_url(  # nosec: B311
 def gen_source_url(valid: bool, source: dict[str, Any]) -> str:
     """Generate an approved or unapproved employer board URL for a source."""
     return str(source["source_url"]) if valid else "https://unapproved.example.com/jobs/"
+
+
+def salary_category(
+    *, estimated: bool, minimum: Decimal | None, currency: str | None, period: str
+) -> str:
+    """Classify the generated salary shape for the distribution report."""
+    if estimated:
+        return "estimated"
+    if minimum is not None:
+        return "known"
+    if currency is not None and period == "year":
+        return "partial"
+    return "unknown"
+
+
+BENCHMARK_APPLY_URL_PREFIXES = tuple(
+    f"https://{source.apply_host}{source.apply_path_prefix}"
+    for source in APPROVED_BENCHMARK_SOURCES
+)
 
 
 async def provision_search_reader(conn: asyncpg.Connection) -> None:
@@ -370,14 +395,23 @@ async def generate() -> dict[str, Any]:
     # service hostname). External and Supabase hosts are rejected.
     parsed = urlparse(ADMIN_DATABASE_URL)
     host = (parsed.hostname or "").lower()
+    database = parsed.path.lstrip("/").rstrip("/")
+    if database not in DISPOSABLE_DATABASES:
+        print(
+            "ABORT: JOBINDEX_DATABASE_URL must name one of the explicit disposable "
+            "benchmark databases. Refusing to seed an unnamed database.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+    authorized_host = os.environ.get("JOBINDEX_BENCHMARK_AUTHORIZED_HOST", "").lower()
     if host in ("localhost", "127.0.0.1", "::1"):
         pass  # loopback: always authorized
-    elif os.environ.get("JOBINDEX_BENCHMARK_AUTHORIZED_HOST"):
+    elif authorized_host and authorized_host == host:
         pass  # explicitly authorized isolated service hostname
     else:
         print(
-            f"ABORT: JOBINDEX_DATABASE_URL host {host!r} is not loopback and no "
-            "JOBINDEX_BENCHMARK_AUTHORIZED_HOST was set. The benchmark will not "
+            f"ABORT: JOBINDEX_DATABASE_URL host {host!r} is not loopback and does "
+            "not match JOBINDEX_BENCHMARK_AUTHORIZED_HOST. The benchmark will not "
             "run against an external or Supabase database host.",
             file=sys.stderr,
         )
@@ -398,11 +432,23 @@ async def generate() -> dict[str, Any]:
 
     rng = random.Random(SEED)  # noqa: S311
 
-    conn = await asyncpg.connect(ADMIN_DATABASE_URL)
+    conn = await asyncpg.connect(native_postgres_dsn(ADMIN_DATABASE_URL))
+    # One transaction spans role provisioning, source setup and every COPY so
+    # deferred guards are checked only after all dependent rows exist.
+    transaction = conn.transaction()
+    await transaction.start()
     try:
-        async with conn.transaction():
-            # Provision the restricted search role (idempotent).
-            await provision_search_reader(conn)
+        existing_jobs = await conn.fetchval("SELECT count(*) FROM job")
+        if existing_jobs:
+            print(
+                f"ABORT: target database already has {existing_jobs} jobs; "
+                "benchmark seeding requires a fresh disposable database.",
+                file=sys.stderr,
+            )
+            sys.exit(3)
+
+        # Provision the restricted search role (idempotent).
+        await provision_search_reader(conn)
 
         # Verify the 78-platform registry is intact (preserved, not modified).
         platform_count = await conn.fetchval("SELECT count(*) FROM platform")
@@ -507,12 +553,28 @@ async def generate() -> dict[str, Any]:
         job_rows: list[tuple] = []
         occurrence_rows: list[tuple] = []
         job_cluster_rows: list[tuple] = []
+        cluster_assignments: list[tuple[uuid.UUID, uuid.UUID | None, uuid.UUID | None]] = []
 
-        # Canonical job id -> cluster id (for non-canonical duplicates sharing a cluster)
-        canonical_to_cluster: dict[uuid.UUID, uuid.UUID] = {}
+        # cluster id -> canonical job id, for duplicates joining an existing cluster.
+        canonical_by_cluster: dict[uuid.UUID, uuid.UUID] = {}
 
         # Track publicly eligible job count.
         publicly_eligible_count = 0
+
+        distributions_by_category: dict[str, Counter[str]] = {
+            "titles": Counter(),
+            "companies": Counter(),
+            "countries": Counter(),
+            "remote_status": Counter(),
+            "employment_type": Counter(),
+            "salary": Counter(),
+            "status": Counter(),
+            "canonical": Counter(),
+            "cluster_membership": Counter(),
+            "occurrences_per_job": Counter(),
+            "source_attribution": Counter(),
+            "application_urls": Counter(),
+        }
 
         # For batching COPY, we accumulate rows and copy in chunks.
         BATCH = 10_000
@@ -521,9 +583,9 @@ async def generate() -> dict[str, Any]:
             nonlocal job_rows
             if not job_rows:
                 return
-            await conn.copy_to_table(
+            await conn.copy_records_to_table(
                 "job",
-                source=job_rows,
+                records=job_rows,
                 columns=(
                     "id", "origin_source_id", "origin_external_id", "title", "company",
                     "company_normalized", "company_domain", "apply_host", "content_hash",
@@ -540,9 +602,9 @@ async def generate() -> dict[str, Any]:
             nonlocal occurrence_rows
             if not occurrence_rows:
                 return
-            await conn.copy_to_table(
+            await conn.copy_records_to_table(
                 "job_occurrence",
-                source=occurrence_rows,
+                records=occurrence_rows,
                 columns=(
                     "id", "job_id", "source_id", "external_id", "source_url", "apply_urls",
                     "title_as_posted", "location_as_posted", "last_seen_at", "is_live",
@@ -554,9 +616,9 @@ async def generate() -> dict[str, Any]:
             nonlocal job_cluster_rows
             if not job_cluster_rows:
                 return
-            await conn.copy_to_table(
+            await conn.copy_records_to_table(
                 "job_cluster",
-                source=job_cluster_rows,
+                records=job_cluster_rows,
                 columns=("id", "canonical_job_id", "dedup_version"),
             )
             job_cluster_rows = []
@@ -573,7 +635,7 @@ async def generate() -> dict[str, Any]:
             company: str,
             hours_ago: int,
             occurrences: list[tuple[dict[str, Any], bool, bool]],
-            loc: tuple[str, str, str, str] = LOCATIONS[0],
+            loc: tuple[str, str, str | None, str] = LOCATIONS[0],
             remote_status: str = "hybrid",
             employment_type: str = "full_time",
             salary_min: float = 85000.00,
@@ -665,7 +727,7 @@ async def generate() -> dict[str, Any]:
                 company_normalized = control["company_normalized"]
                 title = control["title"]
                 loc = control["loc"]
-                city_raw, region_raw, country_code, _ = loc
+                city_raw, region_raw, country_code, country_name = loc
                 location_raw = gen_location_raw(loc)
                 remote_status = control["remote_status"]
                 employment_type = control["employment_type"]
@@ -681,7 +743,7 @@ async def generate() -> dict[str, Any]:
                 company_normalized = company.lower()
                 title, _ = random_weighted_from(JOB_TITLES, rng)
                 loc, _ = random_weighted_from(LOCATIONS, rng)
-                city_raw, region_raw, country_code, _ = loc
+                city_raw, region_raw, country_code, country_name = loc
                 location_raw = gen_location_raw(loc)
 
                 remote_status, _ = random_weighted_from(REMOTE_DISTRIBUTION, rng)
@@ -721,48 +783,65 @@ async def generate() -> dict[str, Any]:
                 closure_evidence_kind = "manual"
                 closure_evidence_at = posted_at
 
-            stale_since_at = None
-            if status == "stale":
-                stale_since_at = posted_at - timedelta(days=rng.randint(1, 10))  # nosec: B311
-
             cluster_id = None
             merged_into_job_id = None
 
-            # Clustering: ~15% of canonical jobs belong to a cluster; non-canonical
-            # jobs may join an existing cluster as duplicates.
+            # Clustering: `job.cluster_id` and `job.merged_into_job_id` are staged
+            # until every job and every job_cluster row exists, so mutual foreign
+            # keys never reference rows that have not been COPYed yet.
             if is_canonical and rng.random() < 0.15:  # nosec: B311
                 cluster_id = uuid.uuid4()
-                canonical_to_cluster[jid] = cluster_id
+                canonical_by_cluster[cluster_id] = jid
                 job_cluster_rows.append((cluster_id, jid, "v1"))
-                if len(job_cluster_rows) >= BATCH:
-                    await flush_clusters()
+                cluster_assignments.append((jid, cluster_id, None))
             elif (
-                not is_canonical and canonical_to_cluster and rng.random() < 0.5
+                not is_canonical and canonical_by_cluster and rng.random() < 0.5
             ):  # nosec: B311
                 # Non-canonical duplicate: join an existing cluster, point to its canonical.
-                cluster_id = rng.choice(list(canonical_to_cluster.values()))  # nosec: B311
-                canonical_job_id = next(
-                    jid2 for jid2, cid in canonical_to_cluster.items() if cid == cluster_id
-                )
-                merged_into_job_id = canonical_job_id
+                cluster_id = rng.choice(tuple(canonical_by_cluster))  # nosec: B311
+                merged_into_job_id = canonical_by_cluster[cluster_id]
+                cluster_assignments.append((jid, cluster_id, merged_into_job_id))
 
-            content_hash = gen_content_hash(
-                jid, source_id, gen_external_id(rng, source_key, job_index)
-            )
+            origin_external_id = gen_external_id(rng, source_key, job_index)
+            content_hash = gen_content_hash(jid, source_id, origin_external_id)
 
             job_rows.append((
-                jid, source_id, gen_external_id(rng, source_key, job_index),
+                jid, source_id, origin_external_id,
                 title, company, company_normalized, f"{company_normalized}.com", None,
                 content_hash, city_raw, city_raw.lower() if city_raw else None,
                 region_raw, region_raw.lower() if region_raw else None,
                 country_code, location_raw, remote_status, employment_type,
                 salary_min, salary_max, salary_currency, salary_period,
                 salary_is_estimated, posted_at, status, stale_since_at,
-                cluster_id, is_canonical, merged_into_job_id,
+                None, is_canonical, None,
                 closure_evidence_kind, closure_evidence_at,
             ))
             if len(job_rows) >= BATCH:
                 await flush_jobs()
+
+            distributions_by_category["titles"][title] += 1
+            distributions_by_category["companies"][company] += 1
+            distributions_by_category["countries"][country_name] += 1
+            distributions_by_category["remote_status"][remote_status] += 1
+            distributions_by_category["employment_type"][employment_type] += 1
+            distributions_by_category["salary"][
+                salary_category(
+                    estimated=salary_is_estimated,
+                    minimum=salary_min,
+                    currency=salary_currency,
+                    period=salary_period,
+                )
+            ] += 1
+            distributions_by_category["status"][status] += 1
+            distributions_by_category["canonical"][
+                "canonical" if is_canonical else "non_canonical"
+            ] += 1
+            distributions_by_category["cluster_membership"][
+                "clustered" if cluster_id else "unclustered"
+            ] += 1
+            distributions_by_category["source_attribution"][
+                "approved_origin" if source_approved else "restricted_origin"
+            ] += 1
 
             # Controls declare exact occurrence sources; other jobs get 1-3 with
             # occasional approved multi-source membership.
@@ -782,6 +861,8 @@ async def generate() -> dict[str, Any]:
                     else:
                         occ_source = source
                     occurrence_specs.append((occ_source, None, None))
+
+            distributions_by_category["occurrences_per_job"][str(len(occurrence_specs))] += 1
 
             job_publicly_eligible = False
             for occ_i, (occ_source, forced_url_valid, forced_live) in enumerate(
@@ -811,6 +892,9 @@ async def generate() -> dict[str, Any]:
                 apply_url = gen_apply_url(apply_url_valid, rng, external_id, occ_source)
                 apply_urls = [apply_url] if apply_url else []
                 source_url = gen_source_url(occ_source["approved"], occ_source)
+                distributions_by_category["application_urls"][
+                    "policy_valid" if apply_url_valid and occ_source["approved"] else "rejected"
+                ] += 1
 
                 # Occurrence timestamp after job posting.
                 first_seen = posted_at + timedelta(hours=rng.randint(0, 72))  # nosec: B311
@@ -839,6 +923,47 @@ async def generate() -> dict[str, Any]:
         await flush_occurrences()
         await flush_clusters()
 
+        # Apply the staged relationships only after both sides of each mutual FK
+        # exist. Every INSERT/COPY/UPDATE remains inside the same transaction, so
+        # deferred liveness guards are evaluated once at COMMIT.
+        for offset in range(0, len(cluster_assignments), BATCH):
+            await conn.executemany(
+                "UPDATE job SET cluster_id = $2, merged_into_job_id = $3 WHERE id = $1",
+                cluster_assignments[offset:offset + BATCH],
+            )
+
+        # Reconcile the generated eligibility counter against the same visibility
+        # rules the restricted search role enforces through the public API.
+        approved_source_ids = [s["id"] for s in approved_sources]
+        db_eligible_jobs = int(await conn.fetchval(
+            """
+            SELECT COUNT(DISTINCT j.id)
+            FROM job j
+            WHERE j.status = 'open'
+              AND j.is_canonical
+              AND j.origin_source_id = ANY($1::uuid[])
+              AND EXISTS (
+                  SELECT 1 FROM job_occurrence o
+                  WHERE o.job_id = j.id
+                    AND o.is_live
+                    AND o.source_id = ANY($1::uuid[])
+                    AND EXISTS (
+                        SELECT 1 FROM unnest($2::text[]) AS prefix
+                        WHERE starts_with(o.apply_urls[1], prefix)
+                    )
+              )
+            """,
+            approved_source_ids,
+            list(BENCHMARK_APPLY_URL_PREFIXES),
+        ))
+        if db_eligible_jobs != publicly_eligible_count:
+            raise RuntimeError(
+                "public eligibility mismatch: "
+                f"generated={publicly_eligible_count} database={db_eligible_jobs}"
+            )
+
+        await transaction.commit()
+
         # ------------------------------------------------------------------
         # Distributions report.
         # ------------------------------------------------------------------
@@ -854,10 +979,25 @@ async def generate() -> dict[str, Any]:
                 round(publicly_eligible_count / target_count, 6) if target_count else 0.0
             ),
             "smoke_test": smoke_test,
+            "categories": {
+                name: dict(sorted(counter.items()))
+                for name, counter in sorted(distributions_by_category.items())
+            },
+            "reconciliation": {
+                "generated_publicly_eligible_jobs": publicly_eligible_count,
+                "database_publicly_eligible_jobs": db_eligible_jobs,
+                "match": True,
+            },
         }
 
         print(json.dumps(distributions, indent=2))
         return distributions
+    except BaseException:
+        try:
+            await transaction.rollback()
+        except Exception:  # noqa: S110
+            pass
+        raise
     finally:
         await conn.close()
 

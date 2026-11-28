@@ -7,9 +7,37 @@ production deny-by-default policy is not changed.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
+from sqlalchemy.engine import make_url
+
 from jobindex.db.search import source_key_for
+
+
+def redact_secrets(text: str) -> str:
+    """Redact URL credentials and key=value secrets from diagnostic text."""
+    redacted = re.sub(
+        r"((?:postgres(?:ql)?)(?:\+asyncpg)?://[^:/]+:)[^@]+@", r"\1***@", text
+    )
+    return re.sub(r"(?i)\b(password|secret|token)=([^\s&]+)", r"\1=***", redacted)
+
+
+def native_postgres_dsn(sqlalchemy_url: str) -> str:
+    """Return a native asyncpg DSN from the benchmark SQLAlchemy URL.
+
+    SQLAlchemy accepts driver-qualified schemes; native asyncpg accepts only
+    ``postgresql``/``postgres``. Convert at the connection boundary so both
+    layers keep their own supported URL format.
+    """
+    try:
+        parsed = make_url(sqlalchemy_url)
+    except Exception:
+        # The original URL may contain credentials; never echo it.
+        raise ValueError("benchmark database URL is not a valid SQLAlchemy URL") from None
+    if parsed.drivername != "postgresql+asyncpg" or not parsed.host or not parsed.database:
+        raise ValueError("benchmark database URL must be postgresql+asyncpg with host and database")
+    return parsed.set(drivername="postgresql").render_as_string(hide_password=False)
 
 
 @dataclass(frozen=True)

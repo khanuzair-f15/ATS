@@ -5,7 +5,9 @@ on:
     branches: [s4-search-website]
     paths:
       - "scripts/benchmark/**"
+      - "tests/benchmarks/**"
       - ".github/workflows/s4-search-benchmark.yml"
+      - ".github/workflows/README.md"
       - "src/jobindex/api/search_routes.py"
   workflow_dispatch:
     inputs:
@@ -13,10 +15,6 @@ on:
         description: "Fixed seed for dataset generation (reproducible)"
         required: false
         default: "20261128"
-      concurrency_levels:
-        description: "Concurrency levels to benchmark (comma separated)"
-        required: false
-        default: "1,8"
 
 env:
   PYTHON_VERSION: "3.12"
@@ -32,6 +30,7 @@ env:
   JOBINDEX_SEARCH_CURSOR_SECRET: "s4-d-benchmark-cursor-secret-do-not-use-in-production"
   JOBINDEX_SEARCH_LIMITER_MODE: "local"
   JOBINDEX_USER_AGENT: "JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)"
+  CURRENT_STAGE: startup
 
 jobs:
   s4-d-benchmark:
@@ -81,8 +80,17 @@ jobs:
 
       - name: Install dependencies
         run: |
+          echo "CURRENT_STAGE=install_dependencies" >> "$GITHUB_ENV"
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
+          python - <<'PY'
+          import asyncpg
+          import sqlalchemy
+
+          assert tuple(int(p) for p in asyncpg.__version__.split(".")[:2]) >= (0, 30)
+          assert tuple(int(p) for p in sqlalchemy.__version__.split(".")[:2]) >= (2, 0)
+          print(f"asyncpg={asyncpg.__version__} sqlalchemy={sqlalchemy.__version__}")
+          PY
 
       - name: Wait for PostgreSQL
         run: |
@@ -100,6 +108,7 @@ jobs:
         env:
           PGPASSWORD: jobindex
         run: |
+          echo "CURRENT_STAGE=create_databases" >> "$GITHUB_ENV"
           # The benchmark only ever targets explicitly-named disposable
           # databases on loopback. External / Supabase hosts are rejected.
           test -n "${BENCHMARK_DB}"
@@ -115,6 +124,7 @@ jobs:
         env:
           PGPASSWORD: jobindex
         run: |
+          echo "CURRENT_STAGE=apply_migrations" >> "$GITHUB_ENV"
           for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
             echo "Applying migrations to ${db}"
             JOBINDEX_DATABASE_URL="postgresql+asyncpg://jobindex:jobindex@localhost:5432/${db}" alembic upgrade head
@@ -124,6 +134,7 @@ jobs:
         env:
           PGPASSWORD: jobindex
         run: |
+          echo "CURRENT_STAGE=verify_migrations" >> "$GITHUB_ENV"
           for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
             export JOBINDEX_DATABASE_URL="postgresql+asyncpg://jobindex:jobindex@localhost:5432/${db}"
             echo "=== ${db} migration state ==="
@@ -145,6 +156,7 @@ jobs:
         env:
           PGPASSWORD: jobindex
         run: |
+          echo "CURRENT_STAGE=verify_platform_registry" >> "$GITHUB_ENV"
           for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
             platform_count=$(psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT COUNT(*) FROM platform")
             echo "${db} platform count: ${platform_count}"
@@ -155,6 +167,7 @@ jobs:
         env:
           PGPASSWORD: jobindex
         run: |
+          echo "CURRENT_STAGE=verify_empty_inventory" >> "$GITHUB_ENV"
           for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
             existing=$(psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT COUNT(*) FROM job")
             echo "${db} existing job count: ${existing}"
@@ -165,6 +178,7 @@ jobs:
         env:
           PGPASSWORD: jobindex
         run: |
+          echo "CURRENT_STAGE=configure_search_role" >> "$GITHUB_ENV"
           for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
             echo "Configuring search role in ${db}"
             psql -h localhost -p 5432 -U jobindex -d "${db}" -v ON_ERROR_STOP=1 <<'SQL'
@@ -218,26 +232,158 @@ jobs:
             test "$insert" = f
           done
 
-      - name: Execute isolated smoke test (2,000 records, smoke-only database)
+      - name: Generate and verify isolated smoke dataset (2,000 records)
         env:
           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${{ env.BENCHMARK_DB }}_smoke
           JOBINDEX_BENCHMARK_SMOKE_TEST: "1"
           JOBINDEX_BENCHMARK_DISTRIBUTION_OUT: ${{ runner.temp }}/benchmark_out_smoke/dataset-distribution.json
         run: |
+          set -o pipefail
+          echo "CURRENT_STAGE=smoke_dataset" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/benchmark_out_smoke"
-          python -m scripts.benchmark.generate_dataset
+          python -m scripts.benchmark.generate_dataset 2>&1 | tee "$RUNNER_TEMP/smoke-generation.log"
           smoke_count=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}_smoke" -c "SELECT COUNT(*) FROM job")
-          echo "smoke job count: ${smoke_count}"
+          occurrence_count=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}_smoke" -c "SELECT COUNT(*) FROM job_occurrence")
+          canonical_duplicates=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}_smoke" -c "SELECT COUNT(*) FROM (SELECT cluster_id FROM job WHERE is_canonical AND cluster_id IS NOT NULL GROUP BY cluster_id HAVING COUNT(*) > 1) d")
+          open_without_live=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}_smoke" -c "SELECT COUNT(*) FROM job j WHERE j.status = 'open' AND NOT EXISTS (SELECT 1 FROM job_occurrence o WHERE o.job_id = j.id AND o.is_live)")
+          echo "smoke job_count=${smoke_count} occurrence_count=${occurrence_count} canonical_duplicates=${canonical_duplicates} open_without_live=${open_without_live}"
           test "$smoke_count" = 2000
+          test "$occurrence_count" -gt 0
+          test "$canonical_duplicates" = 0
+          test "$open_without_live" = 0
+          # Use the exact approved application-path prefixes from the shared
+          # benchmark source contract, not merely the host (which would also
+          # admit rejected wrong-path URLs).
+          db_eligible=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}_smoke" -c "
+            WITH approved(prefix) AS (
+              VALUES ('https://boards.greenhouse.io/acme/jobs/'),
+                     ('https://boards.greenhouse.io/benchmark-acme-2/jobs/'),
+                     ('https://boards.greenhouse.io/benchmark-acme-3/jobs/'),
+                     ('https://boards.greenhouse.io/benchmark-acme-4/jobs/'),
+                     ('https://boards.greenhouse.io/benchmark-acme-5/jobs/'),
+                     ('https://boards.greenhouse.io/benchmark-acme-6/jobs/'),
+                     ('https://jobs.lever.co/benchmark-lever/')
+            )
+            SELECT COUNT(DISTINCT j.id)
+            FROM job j
+            JOIN source s ON s.id = j.origin_source_id
+            WHERE j.status = 'open' AND j.is_canonical
+              AND s.platform_key IN ('greenhouse', 'leverco')
+              AND s.tenant_key LIKE 'benchmark-%'
+              AND EXISTS (
+                SELECT 1 FROM job_occurrence o JOIN source os ON os.id = o.source_id
+                WHERE o.job_id = j.id AND o.is_live
+                  AND os.platform_key IN ('greenhouse', 'leverco')
+                  AND os.tenant_key LIKE 'benchmark-%'
+                  AND EXISTS (
+                    SELECT 1 FROM approved a
+                    WHERE starts_with(o.apply_urls[1], a.prefix)
+                  )
+              )")
+          echo "smoke database_eligible_jobs=${db_eligible}"
+          SMOKE_DB_ELIGIBLE="${db_eligible}" python - <<'PY'
+          import json
+          import os
+
+          path = os.environ["JOBINDEX_BENCHMARK_DISTRIBUTION_OUT"]
+          with open(path, encoding="utf-8") as f:
+              data = json.load(f)
+          assert data["target_job_count"] == 2000
+          assert data["smoke_test"] is True
+          assert data["publicly_eligible_jobs"] > 0
+          assert set(data["categories"]) >= {
+              "titles", "companies", "countries", "remote_status", "employment_type",
+              "salary", "status", "canonical", "cluster_membership",
+              "occurrences_per_job", "source_attribution", "application_urls",
+          }
+          assert data["reconciliation"]["match"] is True
+          assert data["reconciliation"]["generated_publicly_eligible_jobs"] == data["publicly_eligible_jobs"]
+          assert data["reconciliation"]["database_publicly_eligible_jobs"] == int(os.environ["SMOKE_DB_ELIGIBLE"])
+          print(f"smoke publicly_eligible_jobs={data['publicly_eligible_jobs']}")
+          PY
+
+      - name: Start isolated smoke benchmark API server
+        env:
+          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}_smoke
+          JOBINDEX_SEARCH_CURSOR_SECRET: ${{ env.JOBINDEX_SEARCH_CURSOR_SECRET }}
+          JOBINDEX_SEARCH_LIMITER_MODE: local
+          JOBINDEX_USER_AGENT: ${{ env.JOBINDEX_USER_AGENT }}
+        run: |
+          echo "CURRENT_STAGE=smoke_api_start" >> "$GITHUB_ENV"
+          JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@localhost:5432/${BENCHMARK_DB}_smoke \
+          JOBINDEX_SEARCH_CURSOR_SECRET=${{ env.JOBINDEX_SEARCH_CURSOR_SECRET }} \
+          JOBINDEX_SEARCH_LIMITER_MODE=local \
+          JOBINDEX_USER_AGENT=${{ env.JOBINDEX_USER_AGENT }} \
+          uvicorn scripts.benchmark.benchmark_app:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/benchmark-api-smoke.log" 2>&1 &
+          API_PID=$!
+          echo "$API_PID" > "$RUNNER_TEMP/smoke-api.pid"
+          for i in {1..30}; do
+            if curl -f -s http://127.0.0.1:8000/readyz >/dev/null 2>&1; then
+              echo "Smoke benchmark API is ready"
+              break
+            fi
+            if [ "$i" = 30 ]; then
+              echo "Smoke benchmark API failed to start:" >&2
+              cat "$RUNNER_TEMP/benchmark-api-smoke.log" >&2
+              kill "$API_PID" 2>/dev/null || true
+              exit 1
+            fi
+            sleep 1
+          done
+          # Explicit smoke coverage of all four public endpoints (the benchmark
+          # reset endpoint is intentionally not public and is not probed here).
+          jobs_json=$(curl -f -s "http://127.0.0.1:8000/v1/jobs?limit=1")
+          job_id=$(JOBS_JSON="$jobs_json" python -c 'import json,os; print(json.loads(os.environ["JOBS_JSON"])["jobs"][0]["id"])')
+          echo "smoke discovered job_id=${job_id}"
+          for endpoint in "/v1/jobs?limit=1" "/v1/jobs/${job_id}" "/v1/sources?limit=1" "/v1/coverage"; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000${endpoint}")
+            echo "GET ${endpoint} -> ${code}"
+            test "$code" = 200
+          done
+
+      - name: Execute all 17 workloads against the smoke API
+        env:
+          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}_smoke
+          JOBINDEX_BENCHMARK_SMOKE_TEST: "1"
+        run: |
+          set -o pipefail
+          echo "CURRENT_STAGE=smoke_benchmark" >> "$GITHUB_ENV"
+          python -m scripts.benchmark.run_benchmark \
+            --base-url http://127.0.0.1:8000 \
+            --out-dir "$RUNNER_TEMP/benchmark_out_smoke" 2>&1 | tee "$RUNNER_TEMP/smoke-benchmark.log"
+          python - <<'PY'
+          import json
+          import os
+
+          out_dir = os.path.join(os.environ["RUNNER_TEMP"], "benchmark_out_smoke")
+          with open(os.path.join(out_dir, "benchmark-results.json"), encoding="utf-8") as f:
+              report = json.load(f)
+          assert report["smoke_test"] is True
+          assert report["workloads_declared"] == 17
+          assert len(report["workloads_with_validator_invoked"]) == 17
+          assert report["database_profile"]["collected"] is True
+          assert report["database_profile"]["error"] is None
+          for name in ("benchmark-results.csv", "benchmark-report.md", "query-plans.txt"):
+              assert os.path.getsize(os.path.join(out_dir, name)) > 0, name
+          print("smoke benchmark artifacts validated")
+          PY
+
+      - name: Stop isolated smoke benchmark API server
+        if: always()
+        run: |
+          pkill -f "uvicorn scripts.benchmark.benchmark_app:app" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/smoke-api.pid"
 
       - name: Generate the 500,000-record synthetic benchmark dataset in a fresh database
         env:
           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${{ env.BENCHMARK_DB }}
           JOBINDEX_BENCHMARK_DISTRIBUTION_OUT: ${{ runner.temp }}/benchmark_out/dataset-distribution.json
         run: |
+          set -o pipefail
+          echo "CURRENT_STAGE=full_dataset" >> "$GITHUB_ENV"
           existing=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}" -c "SELECT COUNT(*) FROM job")
           test "$existing" = 0
-          python -m scripts.benchmark.generate_dataset
+          python -m scripts.benchmark.generate_dataset 2>&1 | tee "$RUNNER_TEMP/full-generation.log"
           full_count=$(psql -XAt -h localhost -U jobindex -d "${BENCHMARK_DB}" -c "SELECT COUNT(*) FROM job")
           echo "full job count: ${full_count}"
           test "$full_count" = 500000
@@ -247,6 +393,7 @@ jobs:
           JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}
           JOBINDEX_USER_AGENT: ${{ env.JOBINDEX_USER_AGENT }}
         run: |
+          echo "CURRENT_STAGE=full_api_start" >> "$GITHUB_ENV"
           JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@localhost:5432/${BENCHMARK_DB} \
           JOBINDEX_SEARCH_CURSOR_SECRET=${{ env.JOBINDEX_SEARCH_CURSOR_SECRET }} \
           JOBINDEX_SEARCH_LIMITER_MODE=local \
@@ -256,7 +403,7 @@ jobs:
 
           # Wait for API readiness (max 30s)
           for i in {1..30}; do
-            if curl -f -s http://127.0.0.1:8000/healthz >/dev/null 2>&1; then
+            if curl -f -s http://127.0.0.1:8000/readyz >/dev/null 2>&1; then
               echo "Benchmark API is ready"
               exit 0
             fi
@@ -272,9 +419,11 @@ jobs:
         env:
           JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}
         run: |
+          set -o pipefail
+          echo "CURRENT_STAGE=full_benchmark" >> "$GITHUB_ENV"
           python -m scripts.benchmark.run_benchmark \
             --base-url http://127.0.0.1:8000 \
-            --out-dir "$RUNNER_TEMP/benchmark_out"
+            --out-dir "$RUNNER_TEMP/benchmark_out" 2>&1 | tee "$RUNNER_TEMP/full-benchmark.log"
 
       - name: Stop the benchmark API server
         if: always()
@@ -291,9 +440,16 @@ jobs:
             echo "branch=${GITHUB_REF_NAME}"
             echo "sha=${GITHUB_SHA}"
             echo "workflow=${GITHUB_WORKFLOW}"
+            echo "job_status=${{ job.status }}"
+            echo "current_stage=${CURRENT_STAGE:-startup}"
             echo "benchmark_db=${BENCHMARK_DB}"
             echo "smoke_db=${BENCHMARK_DB}_smoke"
-            echo "jobindex_database_url=postgresql+asyncpg://jobindex:jobindex@localhost:5432/${BENCHMARK_DB}"
+            echo "seed=${JOBINDEX_BENCHMARK_SEED}"
+            echo "smoke_test=${JOBINDEX_BENCHMARK_SMOKE_TEST:-0}"
+            echo "concurrency_levels=1,8"
+            echo "p95_target_ms=300"
+            # Redacted config only: never emit literal disposable passwords or URLs.
+            echo "jobindex_database_url=postgresql+asyncpg://jobindex:***@localhost:5432/${BENCHMARK_DB}"
             echo "jobindex_search_database_url=postgresql+asyncpg://search_reader:***@localhost:5432/${BENCHMARK_DB}"
             echo "--- databases ---"
             psql -XAt -h localhost -p 5432 -U jobindex -d postgres -c "SELECT datname FROM pg_database WHERE datname = '${BENCHMARK_DB}' OR datname = '${BENCHMARK_DB}_smoke' ORDER BY datname" 2>&1 || true
@@ -307,6 +463,41 @@ jobs:
               echo "--- ${db} job_count ---"
               psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT COUNT(*) FROM job" 2>&1 || true
             done
+            echo "--- redacted exception signatures from logs ---"
+            python - <<'PY'
+          import glob
+          import os
+          import re
+
+          from scripts.benchmark.config import redact_secrets
+
+          temp = os.environ["RUNNER_TEMP"]
+          out_dir = os.path.join(temp, "benchmark_out")
+          signature = re.compile(
+              r"^(Traceback|[A-Za-z_][A-Za-z0-9_.]*(Error|Exception):|ERROR|FAIL)"
+          )
+          for path in sorted(glob.glob(os.path.join(temp, "*.log"))):
+              with open(path, encoding="utf-8", errors="replace") as f:
+                  lines = f.readlines()
+              print(f"=== {os.path.basename(path)} ===")
+              signatures = [
+                  redact_secrets(line.rstrip())
+                  for line in lines
+                  if signature.match(line)
+              ]
+              for line in signatures[-25:]:
+                  print(line)
+              redacted = os.path.join(
+                  out_dir, f"{os.path.basename(path).removesuffix('.log')}.redacted.log"
+              )
+              with open(redacted, "w", encoding="utf-8") as f:
+                  f.writelines(redact_secrets(line) for line in lines)
+          PY
+            echo "--- partial result files ---"
+            for dir in "$RUNNER_TEMP/benchmark_out" "$RUNNER_TEMP/benchmark_out_smoke"; do
+              [ -d "$dir" ] || continue
+              find "$dir" -maxdepth 1 -type f -printf '%f %s bytes\n' | sort || true
+            done
           } > "$RUNNER_TEMP/benchmark_out/setup-diagnostics.txt" 2>&1
 
       - name: Publish benchmark results as workflow artifact (upload even on failure)
@@ -316,11 +507,20 @@ jobs:
           name: s4-d-benchmark-results
           path: |
             ${{ runner.temp }}/benchmark_out/setup-diagnostics.txt
+            ${{ runner.temp }}/benchmark_out/smoke-generation.redacted.log
+            ${{ runner.temp }}/benchmark_out/smoke-benchmark.redacted.log
+            ${{ runner.temp }}/benchmark_out/benchmark-api-smoke.redacted.log
             ${{ runner.temp }}/benchmark_out_smoke/dataset-distribution.json
+            ${{ runner.temp }}/benchmark_out_smoke/benchmark-results.json
+            ${{ runner.temp }}/benchmark_out_smoke/benchmark-results.csv
+            ${{ runner.temp }}/benchmark_out_smoke/query-plans.txt
+            ${{ runner.temp }}/benchmark_out_smoke/benchmark-report.md
+            ${{ runner.temp }}/benchmark_out/full-generation.redacted.log
+            ${{ runner.temp }}/benchmark_out/full-benchmark.redacted.log
             ${{ runner.temp }}/benchmark_out/benchmark-results.json
             ${{ runner.temp }}/benchmark_out/benchmark-results.csv
             ${{ runner.temp }}/benchmark_out/dataset-distribution.json
             ${{ runner.temp }}/benchmark_out/query-plans.txt
             ${{ runner.temp }}/benchmark_out/benchmark-report.md
-            ${{ runner.temp }}/benchmark-api.log
+            ${{ runner.temp }}/benchmark_out/benchmark-api.redacted.log
           retention-days: 30

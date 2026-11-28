@@ -15,7 +15,9 @@ app or web creation, and no changes to the original ATS or S3 worktrees.
 | File | Purpose |
 |------|---------|
 | `generate_dataset.py` | Fixed-seed generator for 500,000 synthetic job records via PostgreSQL COPY. Provisions the least-privilege `search_reader` role, verifies the 78-platform registry, and reports exact distributions plus publicly eligible job counts. |
-| `run_benchmark.py` | HTTP benchmark runner: 17 workloads x concurrency (1, 8); 20 warm-up + 100 measured requests each; p50/p95/p99/min/max/mean, throughput, errors, timeouts; correctness validation; JSON + CSV output. |
+| `config.py` | Shared benchmark source contract plus `native_postgres_dsn()` (SQLAlchemy URL to native asyncpg DSN at connection boundaries) and `redact_secrets()` for diagnostics. |
+| `benchmark_app.py` | Benchmark-only FastAPI entrypoint: restricted publication policy, high-capacity benchmark limiter, loopback-only reset endpoint, and `/readyz` bound to the search database. |
+| `run_benchmark.py` | HTTP benchmark runner: 17 workloads x concurrency (1, 8); 20 warm-up + 100 measured requests each; p50/p95/p99/min/max/mean, wall-clock throughput, errors, timeouts; correctness validation; JSON + CSV + report output. |
 | `README.md` | This file. |
 
 ## Credential tiers (safety)
@@ -24,6 +26,8 @@ app or web creation, and no changes to the original ATS or S3 worktrees.
 - **Benchmark search path** reads as `search_reader` via `JOBINDEX_SEARCH_DATABASE_URL` (read-only, column-restricted, 10s statement timeout).
 
 The generator is **fail-closed**: it refuses to run unless `JOBINDEX_BENCHMARK_DATABASE=disposable` is set. It never connects to staging or production Supabase and makes no real extraction or external platform requests.
+
+Both credential URLs stay driver-qualified (`postgresql+asyncpg://...`) for SQLAlchemy/Alembic. Only native `asyncpg.connect()` boundaries call `native_postgres_dsn()`, which strips the driver suffix while preserving host, port, database, credentials and query options. Invalid URLs fail closed and never echo credentials.
 
 ## Environment requirements
 
@@ -54,9 +58,15 @@ uvicorn scripts.benchmark.benchmark_app:app --host 127.0.0.1 --port 8000
 python -m scripts.benchmark.run_benchmark --base-url http://127.0.0.1:8000 --out-dir benchmark_out
 ```
 
-A `benchmark_app.py` entrypoint that wires the development factory with a
-benchmark-approved publication policy is expected alongside the runner (see
-implementation notes below).
+`benchmark_app.py` is the benchmark-only FastAPI entrypoint. It publishes only
+approved benchmark sources in this isolated process, installs a high-capacity
+in-memory limiter, restricts the rate-limiter reset endpoint to loopback clients,
+and binds `/readyz` to the restricted search database.
+
+Public search routes are mounted under `/v1`:
+`GET /v1/jobs`, `GET /v1/jobs/{id}`, `GET /v1/sources`, and `GET /v1/coverage`.
+The benchmark-only `POST /__benchmark/reset-rate-limiter` intentionally remains
+at the root path and is not a public API route.
 
 ## Rate-limit configuration
 
@@ -92,15 +102,26 @@ effect on the server. To avoid this measurement-integrity defect:
 - Never uses production secrets and never accesses live Supabase.
 
 Disposable smoke-test mode: set `JOBINDEX_BENCHMARK_SMOKE_TEST=1` to load a
-small (2,000-record) dataset first to validate schema constraints, triggers and
-relationships before the full 500,000-record load.
+small (2,000-record) dataset into the isolated smoke database and run the same 17
+workload validators through the runner with scaled counts (1 warm-up, 3 measured
+requests, pagination depth 2). Smoke mode keeps concurrency levels (1, 8) and
+functionality gates but does not assert the full-scale p95 < 300 ms target. The
+full benchmark remains exactly 500,000 records with the documented protocol.
 
 ## Output
 
-- `benchmark-results.json` — machine-readable full report
+- `benchmark-results.json` — machine-readable full or smoke report; failures
+  write a `status: "partial"` report with redacted exception diagnostics
 - `benchmark-results.csv` — per-workload, per-concurrency summary
+- `query-plans.txt` — restricted-role `EXPLAIN` plans
+- `benchmark-report.md` — human-readable acceptance/failure summary
 - `dataset-distribution.json` — per-category dataset distribution
   (written via `JOBINDEX_BENCHMARK_DISTRIBUTION_OUT`)
+
+`throughput_rps` uses measured wall-clock elapsed time, so overlapping requests
+at concurrency 8 are not reported as if they were serial. Keyset pagination is
+inherently sequential within one cursor walk; the reported concurrency applies
+across repeated walks, not inside a single walk.
 
 ## Workload correctness notes (verified by code inspection)
 
@@ -143,3 +164,9 @@ relationships before the full 500,000-record load.
   resolve from the repository root without `sys.path` changes. Corrected CI
   diagnostic SQL to use `alembic_version.version_num` and
   `information_schema.tables.table_name`.
+- 2026-11-29 (S4-D.6): Native `asyncpg.connect()` boundaries now convert
+  SQLAlchemy URLs to native DSNs without echoing credentials. Generator writes
+  are transactional with staged foreign keys and approved application-path
+  reconciliation. Public workload URLs use `/v1`, readiness probes the search DB,
+  and reset is loopback-only. Added an isolated smoke gate, redacted diagnostics,
+  wall-clock throughput, and partial-result artifacts on failure.

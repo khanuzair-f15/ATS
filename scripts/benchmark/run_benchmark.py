@@ -42,6 +42,7 @@ import math
 import os
 import sys
 import time
+import traceback
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -52,7 +53,11 @@ from uuid import uuid4
 
 import httpx
 
-from scripts.benchmark.config import APPROVED_BENCHMARK_SOURCES
+from scripts.benchmark.config import (
+    APPROVED_BENCHMARK_SOURCES,
+    native_postgres_dsn,
+    redact_secrets,
+)
 
 try:
     import asyncpg  # type: ignore
@@ -63,10 +68,21 @@ except Exception:  # pragma: no cover - asyncpg is a project dependency
 # Concurrency and request-count protocol (Measurement protocol, section 5).
 # ---------------------------------------------------------------------------
 
-WARMUP_REQUESTS = 20
-MEASURED_REQUESTS = 100
+SMOKE_TEST = os.environ.get("JOBINDEX_BENCHMARK_SMOKE_TEST", "").lower() in (
+    "1", "true", "yes", "on",
+)
+# Smoke checks functionality, not the full-scale p95 target: enough requests to
+# invoke every validator at both concurrency levels, with shallow pagination.
+def protocol_counts(*, smoke: bool) -> tuple[int, int]:
+    return (1, 3) if smoke else (20, 100)
+
+
+WARMUP_REQUESTS, MEASURED_REQUESTS = protocol_counts(smoke=SMOKE_TEST)
+SMOKE_PAGINATION_DEPTH = 2
 CONCURRENCY_LEVELS = (1, 8)
 REQUEST_TIMEOUT_S = 30.0
+# Public search routes are mounted under this prefix; benchmark-only reset is not.
+API_PREFIX = "/v1"
 
 # Primary acceptance target: p95 search latency below 300 ms.
 P95_TARGET_MS = 300.0
@@ -99,6 +115,8 @@ class WorkloadResult:
     continuation_reached: bool | None = None
     duplicate_identity_count: int = 0
     excluded_url_hits: int = 0
+    # Wall-clock duration of the measured phase; the denominator for throughput.
+    elapsed_ms: float = 0.0
 
     @property
     def errors(self) -> int:
@@ -138,12 +156,15 @@ class WorkloadResult:
 
     @property
     def throughput_rps(self) -> float | None:
-        if not self.samples:
+        """Requests per second over measured wall-clock time.
+
+        Dividing by the sum of per-request latencies overstates throughput when
+        requests overlap (concurrency 8); wall-clock elapsed time is the correct
+        denominator for a concurrent workload.
+        """
+        if not self.samples or self.elapsed_ms <= 0:
             return None
-        total_s = sum(self.latencies_ms) / 1000.0
-        if total_s <= 0:
-            return None
-        return len(self.samples) / total_s
+        return len(self.samples) / (self.elapsed_ms / 1000.0)
 
     @property
     def p95_meets_target(self) -> bool | None:
@@ -176,6 +197,7 @@ class WorkloadResult:
             "continuation_reached": self.continuation_reached,
             "duplicate_identity_count": self.duplicate_identity_count,
             "excluded_url_hits": self.excluded_url_hits,
+            "elapsed_ms": round(self.elapsed_ms, 3),
         }
 
 
@@ -218,11 +240,18 @@ BROAD_QUERY = "engineer"
 SELECTIVE_QUERY = "Niche Role 001"
 
 
+def api_path(path: str) -> str:
+    """Return the public API path, adding the router prefix exactly once."""
+    if path == API_PREFIX or path.startswith(f"{API_PREFIX}/"):
+        return path
+    return f"{API_PREFIX}{path}"
+
+
 def build_url(base: str, path: str, params: dict[str, Any]) -> str:
     from urllib.parse import urlencode
 
     query = urlencode({k: v for k, v in params.items() if v is not None})
-    return f"{base}{path}?{query}"
+    return f"{base}{api_path(path)}?{query}"
 
 
 async def fetch_once(
@@ -813,6 +842,7 @@ async def run_workload(
     # validator observes exactly what was measured instead of an unmeasured
     # extra request.
     await reset_server_rate_limiter(ctx.client, ctx.base_url)
+    started = time.perf_counter()
     samples = await run_concurrent(
         ctx.client,
         make_url,
@@ -821,6 +851,7 @@ async def run_workload(
         reset_rate_limit=True,
         capture_body=True,
     )
+    result.elapsed_ms = (time.perf_counter() - started) * 1000.0
     result.samples = samples
 
     bodies = [sample.body for sample in samples if sample.ok and sample.body is not None]
@@ -905,7 +936,9 @@ async def run_paginated_workload(
     await walk(1, measured=False)
 
     await reset_server_rate_limiter(ctx.client, ctx.base_url)
+    started = time.perf_counter()
     samples, max_pages = await walk(MEASURED_REQUESTS, measured=True)
+    result.elapsed_ms = (time.perf_counter() - started) * 1000.0
     result.samples = samples
     result.pages_fetched = len(samples)
     result.depth_reached = max_pages
@@ -960,6 +993,8 @@ async def run_all(base_url: str) -> dict[str, Any]:
 
             if spec.is_paginated:
                 depth = spec.pagination_depth
+                if SMOKE_TEST:
+                    depth = min(depth, SMOKE_PAGINATION_DEPTH)
                 for concurrency in CONCURRENCY_LEVELS:
                     print(f"RUN {spec.name} concurrency={concurrency} depth={depth}")
                     result = await run_paginated_workload(
@@ -980,6 +1015,7 @@ async def run_all(base_url: str) -> dict[str, Any]:
         "benchmark_id": str(uuid4()),
         "run_at": datetime.now(UTC).isoformat(),
         "base_url": base_url,
+        "smoke_test": SMOKE_TEST,
         "warmup_requests": WARMUP_REQUESTS,
         "measured_requests": MEASURED_REQUESTS,
         "concurrency_levels": list(CONCURRENCY_LEVELS),
@@ -1005,6 +1041,7 @@ def write_csv(report: dict[str, Any], path: str) -> None:
         "validator_invoked", "validations_run", "validation_failures",
         "pages_fetched", "depth_reached", "continuation_pages",
         "continuation_reached", "duplicate_identity_count", "excluded_url_hits",
+        "elapsed_ms",
     ]
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -1028,8 +1065,9 @@ def print_summary(report: dict[str, Any]) -> None:
     print()
     all_pass = True
     for r in report["results"]:
+        performance_ok = SMOKE_TEST or r["p95_below_300ms"] is True
         passed = (
-            r["p95_below_300ms"] is True
+            performance_ok
             and r["error_count"] == 0
             and r["validation_failures"] == 0
             and r["validator_invoked"] is True
@@ -1045,7 +1083,8 @@ def print_summary(report: dict[str, Any]) -> None:
             f"{r['validation_failures']} throughput={r['throughput_rps']} req/s"
         )
     print()
-    print("ALL ACCEPTANCE CHECKS MET:", all_pass)
+    label = "ALL SMOKE FUNCTIONALITY CHECKS MET" if SMOKE_TEST else "ALL ACCEPTANCE CHECKS MET"
+    print(label + ":", all_pass)
 
 
 async def collect_database_profile(out_dir: str) -> dict[str, Any]:
@@ -1073,12 +1112,14 @@ async def collect_database_profile(out_dir: str) -> dict[str, Any]:
     if not db_url:
         profile["error"] = "JOBINDEX_SEARCH_DATABASE_URL not set"
         return profile
-    # Hide credentials in the recorded URL.
-    profile["database_url"] = db_url.split("@")[-1] if "@" in db_url else db_url
+    # Record the full connection target but never credentials or key=value secrets.
+    profile["database_url"] = redact_secrets(db_url)
 
     conn = None
     try:
-        conn = await asyncio.wait_for(asyncpg.connect(db_url), timeout=15.0)
+        conn = await asyncio.wait_for(
+            asyncpg.connect(native_postgres_dsn(db_url)), timeout=15.0
+        )
         profile["collected"] = True
         profile["server_version"] = await conn.fetchval("SHOW server_version")
 
@@ -1090,7 +1131,9 @@ async def collect_database_profile(out_dir: str) -> dict[str, Any]:
                 )
                 profile["table_sizes"][table] = int(size)
             except Exception as exc:
-                profile["table_sizes"][table] = f"error: {exc}"
+                profile["table_sizes"][table] = redact_secrets(
+                    f"{type(exc).__name__}: {exc}"
+                )
         try:
             rows = await conn.fetch(
                 """
@@ -1101,7 +1144,9 @@ async def collect_database_profile(out_dir: str) -> dict[str, Any]:
             )
             profile["index_sizes"] = {r["indexname"]: int(r["size"]) for r in rows}
         except Exception as exc:
-            profile["index_sizes"] = {"error": str(exc)}
+            profile["index_sizes"] = {
+                "error": redact_secrets(f"{type(exc).__name__}: {exc}")
+            }
         for setting in ("shared_buffers", "work_mem", "max_connections",
                         "random_page_cost", "effective_cache_size"):
             try:
@@ -1137,12 +1182,15 @@ async def collect_database_profile(out_dir: str) -> dict[str, Any]:
                 profile["explain_plans"].append({"workload": name, "plan": plan_text})
             except Exception as exc:
                 profile["explain_plans"].append(
-                    {"workload": name, "plan": f"ERROR: {type(exc).__name__}: {exc}"}
+                    {
+                        "workload": name,
+                        "plan": redact_secrets(f"ERROR: {type(exc).__name__}: {exc}"),
+                    }
                 )
     except asyncio.CancelledError:
         raise
     except Exception as exc:
-        profile["error"] = f"{type(exc).__name__}: {exc}"
+        profile["error"] = redact_secrets(f"{type(exc).__name__}: {exc}")
     finally:
         if conn is not None:
             try:
@@ -1200,6 +1248,11 @@ def write_human_report(
     lines.append("# S4-D Search Performance Benchmark Report")
     lines.append("")
     lines.append(f"Run at: {report.get('run_at')}")
+    lines.append(f"Status: {report.get('status', 'unknown')}")
+    if report.get("error"):
+        error = report["error"]
+        lines.append(f"- failure type: {error.get('type')}")
+        lines.append(f"- failure message: {error.get('message')}")
     lines.append(f"Base URL: {report.get('base_url')}")
     lines.append(f"p95 target: {report.get('p95_target_ms')} ms")
     lines.append(
@@ -1258,6 +1311,17 @@ def write_human_report(
         "- Rate limiting is benchmark-only (server-side high-capacity limiter); "
         "production fail-closed behaviour is preserved."
     )
+    lines.append(
+        "- Keyset pagination is inherently sequential per cursor walk: the "
+        "reported concurrency applies across repeated walks, not within one "
+        "walk. `throughput_rps` uses measured wall-clock elapsed time, so it "
+        "does not overstate throughput when requests overlap."
+    )
+    if report.get("smoke_test"):
+        lines.append(
+            "- Smoke mode verifies functionality with scaled request counts and "
+            "pagination depth; it does not assert the full-scale p95 target."
+        )
     path = os.path.join(out_dir, "benchmark-report.md")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
@@ -1272,8 +1336,41 @@ async def _amain() -> int:
     args = parser.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
+    json_path = os.path.join(args.out_dir, "benchmark-results.json")
+    csv_path = os.path.join(args.out_dir, "benchmark-results.csv")
 
-    report = await run_all(args.base_url)
+    # Fail open on artifacts, closed on acceptance: even an aborted measurement
+    # must leave a machine-readable partial report for CI diagnosis/upload.
+    try:
+        report = await run_all(args.base_url)
+    except Exception as exc:
+        error = {
+            "type": type(exc).__name__,
+            "message": redact_secrets(str(exc)),
+            "traceback": redact_secrets(traceback.format_exc()),
+        }
+        report = {
+            "benchmark_id": str(uuid4()),
+            "run_at": datetime.now(UTC).isoformat(),
+            "base_url": args.base_url,
+            "smoke_test": SMOKE_TEST,
+            "status": "partial",
+            "error": error,
+            "results": [],
+            "workloads_declared": len(ALL_WORKLOADS),
+            "workloads_with_validator_invoked": [],
+        }
+        profile = {"collected": False, "error": "benchmark did not complete"}
+        write_json(report, json_path)
+        write_csv(report, csv_path)
+        write_human_report(report, profile, args.out_dir)
+        print(
+            f"FAIL: benchmark stopped before completion: {error['type']}",
+            file=sys.stderr,
+        )
+        print(f"Partial results written to {json_path} and {csv_path}", file=sys.stderr)
+        return 1
+    report["status"] = "smoke_complete" if SMOKE_TEST else "complete"
 
     # Best-effort database profile under restricted search credentials (EXPLAIN
     # plans, table/index sizes, PostgreSQL settings). Skips gracefully without a
@@ -1281,8 +1378,6 @@ async def _amain() -> int:
     profile = await collect_database_profile(args.out_dir)
     report["database_profile"] = profile
 
-    json_path = os.path.join(args.out_dir, "benchmark-results.json")
-    csv_path = os.path.join(args.out_dir, "benchmark-results.csv")
     write_json(report, json_path)
     write_csv(report, csv_path)
     write_human_report(report, profile, args.out_dir)
@@ -1290,11 +1385,10 @@ async def _amain() -> int:
     print_summary(report)
     print(f"\nResults written to {json_path} and {csv_path}")
 
-    # Fail closed: if any primary latency target failed or any workload
-    # produced errors (including correctness/validation failures), return
-    # non-zero so benchmark acceptance failure is surfaced.
+    # Fail closed: full runs enforce the p95 target; smoke runs enforce only
+    # correctness/functional checks because they use scaled-down traffic.
     any_fail = any(
-        r["p95_below_300ms"] is False
+        (r["p95_below_300ms"] is False and not SMOKE_TEST)
         or r["error_count"] > 0
         or r["validation_failures"] > 0
         or r["validator_invoked"] is False

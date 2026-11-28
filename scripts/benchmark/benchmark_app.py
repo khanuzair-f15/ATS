@@ -30,15 +30,17 @@ Environment (all required):
 from __future__ import annotations
 
 import os
+from ipaddress import ip_address
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from jobindex.api.app import create_local_search_app
+from jobindex.api.app import create_local_search_app, get_db_probe
 from jobindex.api.rate_limit import InMemoryRateLimiter, get_rate_limiter
 from jobindex.api.search_routes import default_policy
 from jobindex.db.publication_policy import PublicationPolicy
+from jobindex.db.search_session import check_search_database
 from jobindex.db.url_security import (
     SourceUrlPolicy,
     register_url_policy,
@@ -56,6 +58,10 @@ def create_benchmark_app() -> FastAPI:
     """Create the benchmark API app with the approved publication policy override
     and a benchmark-only rate limiter."""
     app: FastAPI = create_local_search_app()
+
+    # Readiness must probe the restricted search DB used by the public endpoints,
+    # not the unrelated operational DB used by the default app factory.
+    app.dependency_overrides[get_db_probe] = check_search_database
 
     # High-capacity benchmark-only limiter, shared within this server process.
     benchmark_limiter = InMemoryRateLimiter(limit=BENCHMARK_RATE_LIMIT, window_seconds=60)
@@ -79,6 +85,12 @@ def create_benchmark_app() -> FastAPI:
         enforce requests. Localhost-only; reserved for benchmark mode.
         """
         client_host = request.client.host if request.client else "anonymous"
+        try:
+            loopback = ip_address(client_host).is_loopback
+        except ValueError:
+            loopback = False
+        if not loopback:
+            return JSONResponse(status_code=403, content={"detail": "loopback only"})
         key = f"search:{client_host}"
         benchmark_limiter.reset(key)
         return JSONResponse(status_code=200, content={"reset": key, "limit": BENCHMARK_RATE_LIMIT})
