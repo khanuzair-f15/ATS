@@ -178,3 +178,4 @@ across repeated walks, not inside a single walk.
   types/enums, lifecycle/canonical invariants, approved fixture identities,
   workload-positive controls, reconciliation, and serialized distribution output.
   This is local DB-mocked evidence, not live PostgreSQL execution.
+- 2026-11-29 (S4-D.9): Benchmark readiness supplies the restricted search probe as a callable. Each GET /readyz runs one SELECT 1 using the search credentials. Success returns 200 and a database failure returns 503.

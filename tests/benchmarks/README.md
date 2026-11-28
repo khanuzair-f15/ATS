@@ -50,3 +50,4 @@ python -m pytest tests/benchmarks -q
   policy). Added offline tests for workload 6 trigram company fallback
   (misspelled query, eligible fuzzy match, exact/unrelated exclusion) and the
   17-workload inventory/correctness checks.
+- 2026-11-29 (S4-D.9): Run `python -m pytest -q tests/benchmarks/test_benchmark_offline.py -k benchmark_readiness` to exercise the benchmark ASGI entrypoint. The success and failure cases replace only database connection I/O and assert the selected role, SQL and HTTP response.

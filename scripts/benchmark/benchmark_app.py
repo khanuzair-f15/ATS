@@ -61,7 +61,7 @@ def create_benchmark_app() -> FastAPI:
 
     # Readiness must probe the restricted search DB used by the public endpoints,
     # not the unrelated operational DB used by the default app factory.
-    app.dependency_overrides[get_db_probe] = check_search_database
+    app.dependency_overrides[get_db_probe] = lambda: check_search_database
 
     # High-capacity benchmark-only limiter, shared within this server process.
     benchmark_limiter = InMemoryRateLimiter(limit=BENCHMARK_RATE_LIMIT, window_seconds=60)

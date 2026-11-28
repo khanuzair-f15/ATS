@@ -17,9 +17,11 @@ from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import ASGITransport, AsyncClient
 from scripts.benchmark import benchmark_app as ba
 from scripts.benchmark import generate_dataset as gd
 from scripts.benchmark import run_benchmark as rb
@@ -44,10 +46,13 @@ from scripts.benchmark.run_benchmark import (
     run_paginated_workload,
     run_workload,
 )
+from sqlalchemy.ext.asyncio import AsyncEngine
 
-from jobindex.api.app import get_db_probe
+from jobindex.api.app import create_app, get_db_probe
 from jobindex.api.search_cursor import decode_cursor, encode_cursor
-from jobindex.db.search_session import check_search_database
+from jobindex.db import search_session
+from jobindex.db.session import check_database
+from jobindex.settings import get_search_settings
 
 SECRET = "offline-benchmark-cursor-secret-do-not-use-in-production"
 
@@ -1149,10 +1154,42 @@ def test_every_workload_build_url_targets_public_api_prefix() -> None:
         assert url.startswith("http://127.0.0.1:8000/v1/"), spec.name
 
 
-def test_benchmark_readiness_uses_restricted_search_probe() -> None:
-    """The benchmark /readyz gate must probe the database the workloads use."""
-    app = ba.create_benchmark_app()
-    assert app.dependency_overrides[get_db_probe] is check_search_database
+@pytest.mark.parametrize("db_available", [True, False])
+async def test_benchmark_readiness_uses_restricted_search_probe(
+    monkeypatch: pytest.MonkeyPatch, db_available: bool,
+) -> None:
+    monkeypatch.setenv(
+        "JOBINDEX_SEARCH_DATABASE_URL", "postgresql+asyncpg://search_reader@localhost/benchmark"
+    )
+    monkeypatch.setattr(search_session, "_engine", None)
+    get_search_settings.cache_clear()
+    connection = AsyncMock()
+    if not db_available:
+        connection.execute.side_effect = ConnectionError("database unavailable")
+    context = MagicMock()
+    context.__aenter__.return_value = connection
+    acquired_as = []
+
+    def connect(engine: AsyncEngine) -> MagicMock:
+        acquired_as.append(engine.url.username)
+        return context
+
+    monkeypatch.setattr(AsyncEngine, "connect", connect)
+    try:
+        async with AsyncClient(transport=ASGITransport(app=ba.app), base_url="http://test") as c:
+            response = await c.get("/readyz")
+        assert acquired_as == ["search_reader"]
+        connection.execute.assert_awaited_once()
+        assert str(connection.execute.await_args.args[0]) == "SELECT 1"
+        assert response.status_code == (200 if db_available else 503), response.text
+        assert response.json() == (
+            {"status": "ready", "database": "ok"} if db_available
+            else {"status": "not_ready", "detail": "ConnectionError"}
+        )
+        assert get_db_probe not in create_app().dependency_overrides
+        assert get_db_probe() is check_database
+    finally:
+        get_search_settings.cache_clear()
 
 
 def test_benchmark_reset_endpoint_is_loopback_only() -> None:
