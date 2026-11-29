@@ -14,7 +14,7 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from jobindex.db import Base  # noqa: F401 - registers all models on the metadata
+from jobindex.db import Base
 from jobindex.settings import get_settings
 
 config = context.config

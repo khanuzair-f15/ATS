@@ -13,8 +13,16 @@ migrations/
 ├── env.py              # Alembic environment (async, reads JOBINDEX_DATABASE_URL)
 ├── script.py.mako      # Migration template
 └── versions/
-    ├── 0001_baseline.py    # S1: 14 enums, 7 tables, all constraints/indexes/triggers/views
-    └── 0002_seed_platforms.py  # S1: Seeds platform table from docs/platforms.md
+    ├── 0001_baseline.py
+    ├── 0002_seed_platforms.py
+    ├── 0003_occurrence_fetch_run.py
+    ├── 0004_serverless_execution.py
+    ├── 0005_fetch_run_attempt.py
+    ├── 0006_greenhouse_ingestion.py
+    ├── 0007_strategy_coordination.py
+    ├── 0008_optimize_liveness_triggers.py
+    ├── 0009_dispatcher_insert_conflict.py
+    └── 0010_search_approved_vector.py
 ```
 
 **Migration Conventions**:
@@ -76,11 +84,30 @@ alembic history
 - Downgrade drops objects in correct dependency order
 - `IF EXISTS` / `IF NOT EXISTS` guards for idempotency
 
-**Current Implementation Status**: S1 complete — baseline + seed migrations. S5 adds `source_run_queue`, S9 adds dedup tables.
+**Current Implementation Status**:
+- revisions 0001–0007 are present in the migration history;
+- revision `0008_optimize_liveness_triggers` is present but uncommitted and unapplied;
+- revision `0009_dispatcher_insert_conflict` is present but uncommitted and unapplied;
+- revision `0010_search_approved_vector` is present but uncommitted and unapplied;
+- no live Supabase or production database migration was executed.
 
-**Future Migrations** (planned):
-| Step | Migration | Description |
-|------|-----------|-------------|
-| S5 | `source_run_queue` | Queue table + indexes + reclaim |
-| S9 | `dedup_candidate`, `dedup_rejected_edge`, `job_description_shingle` | Dedup engine tables |
-| S9 | `job.cluster_id` backfill | Populate cluster_id for existing jobs |
+**Pending Migration 0008**:
+- replaces global open-job liveness validation with affected-job validation;
+- adds DELETE coverage and parent-row locking for old/new reassignment IDs;
+- requires live PostgreSQL upgrade/downgrade/re-upgrade and independent-connection concurrency validation.
+
+**Pending Migration 0009**:
+- replaces the migration 0004 dispatcher scalar count with `GET DIAGNOSTICS ROW_COUNT`;
+- uses live-task partial-unique conflict handling to avoid losing unrelated due work;
+- requires live PostgreSQL zero/one/multiple-source and overlapping-dispatch verification.
+
+**Pending Migration 0010**:
+- adds `job.search_tsv_approved` STORED generated tsvector column over the approved fields only
+  (`title, company, company_normalized, city_raw, region_raw, country_code, location_raw`);
+  deliberately excludes `description_text`;
+- adds GIN index `job_search_tsv_approved_gin` for public keyword/relevance search;
+- public search now targets `search_tsv_approved` instead of recomputing `to_tsvector` per
+  candidate (P08/P22); requires `search_reader` column-level SELECT grant on
+  `search_tsv_approved` without granting `search_tsv`, `description_text`, or `description_html`;
+- requires live PostgreSQL generated-vector equivalence, update-behavior, and
+  upgrade/downgrade/re-upgrade verification.

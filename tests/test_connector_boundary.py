@@ -6,6 +6,8 @@ requiring any live network or database.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from jobindex.connectors.base import (
@@ -132,3 +134,17 @@ def test_connector_missing_attribute_fails_protocol() -> None:
     incomplete = Incomplete()
     assert not hasattr(incomplete, "transport")
     assert not hasattr(incomplete, "completeness")
+
+
+def test_greenhouse_http_fetch_is_outside_database_transaction() -> None:
+    source = (
+        Path(__file__).parents[1]
+        / "src"
+        / "jobindex"
+        / "db"
+        / "greenhouse_ingestion.py"
+    ).read_text(encoding="utf-8")
+    function = source[source.index("async def ingest_greenhouse("):]
+    assess_pos = function.index("posts = await assess_greenhouse_listing")
+    transaction_pos = function.index("async with session.begin_nested():")
+    assert assess_pos < transaction_pos

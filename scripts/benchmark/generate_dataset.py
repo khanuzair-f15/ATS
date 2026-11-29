@@ -347,7 +347,8 @@ async def provision_search_reader(conn: asyncpg.Connection) -> None:
             country_code, location_raw, remote_status, employment_type,
             salary_min, salary_max, salary_currency, salary_period,
             salary_is_estimated, posted_at, first_seen_at, sort_at,
-            origin_source_id, cluster_id, is_canonical, status
+            origin_source_id, cluster_id, is_canonical, status,
+            search_tsv_approved
         ) ON job TO search_reader
         """
     )
@@ -1066,25 +1067,24 @@ async def generate() -> dict[str, Any]:
 
         # Reconcile the generated eligibility counter against the same visibility
         # rules the restricted search role enforces through the public API.
+        # Optimized: start from live occurrences (smaller set) with valid URLs,
+        # then join to jobs. Uses partial indexes: occurrence_job_live, job_open_liveness.
         approved_source_ids = [s["id"] for s in approved_sources]
         progress("reconciliation_start")
         with timed("reconciliation"):
             db_eligible_jobs = int(await conn.fetchval(
                 """
                 SELECT COUNT(DISTINCT j.id)
-                FROM job j
-                WHERE j.status = 'open'
+                FROM job_occurrence o
+                JOIN job j ON j.id = o.job_id
+                WHERE o.is_live
+                  AND o.source_id = ANY($1::uuid[])
+                  AND j.status = 'open'
                   AND j.is_canonical
                   AND j.origin_source_id = ANY($1::uuid[])
                   AND EXISTS (
-                      SELECT 1 FROM job_occurrence o
-                      WHERE o.job_id = j.id
-                        AND o.is_live
-                        AND o.source_id = ANY($1::uuid[])
-                        AND EXISTS (
-                            SELECT 1 FROM unnest($2::text[]) AS prefix
-                            WHERE starts_with(o.apply_urls[1], prefix)
-                        )
+                      SELECT 1 FROM unnest($2::text[]) AS prefix
+                      WHERE starts_with(o.apply_urls[1], prefix)
                   )
                 """,
                 approved_source_ids,

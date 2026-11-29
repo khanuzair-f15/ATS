@@ -18,11 +18,18 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import func, text
+from sqlalchemy.dialects import postgresql
 
 from jobindex.api.app import create_local_search_app
 from jobindex.api.rate_limit import DEFAULT_LIMITER, InMemoryRateLimiter, get_rate_limiter
 from jobindex.db.publication_policy import PublicationPolicy
-from jobindex.db.search import JobRow, OccurrenceRow, SearchResult
+from jobindex.db.search import (
+    JobRow,
+    OccurrenceRow,
+    SearchResult,
+    _fetch_candidate_batch,
+)
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -296,6 +303,44 @@ async def test_jobs_invalid_limit_rejected(
     finally:
         _clear_overrides(app)
         monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+
+
+async def test_relevance_cursor_rank_is_bound_as_string_float_not_python_float() -> None:
+    class CapturingSession:
+        def __init__(self) -> None:
+            self.params: dict[str, Any] = {}
+            self.statement = None
+
+        async def execute(self, statement: object, params: dict[str, Any]) -> object:
+            self.statement = statement
+            self.params = params
+
+            class Result:
+                def all(self) -> list[object]:
+                    return []
+
+            return Result()
+
+    session = CapturingSession()
+    rank_expr = func.ts_rank_cd(text("'title'"), text("'engineer'"))
+    params: dict[str, Any] = {}
+    exact_rank = "0.12345678901234568"
+    rows = await _fetch_candidate_batch(
+        session,  # type: ignore[arg-type]
+        conditions=[],
+        order_by=[rank_expr.desc()],
+        rank_expr=rank_expr,
+        sort="relevance",
+        after=(exact_rank, datetime.now(UTC), UUID("00000000-0000-0000-0000-000000000001")),
+        batch_size=20,
+        exec_params=params,
+    )
+    assert rows == []
+    assert session.params["last_rank"] == exact_rank
+    assert isinstance(session.params["last_rank"], str)
+    compiled = str(session.statement.compile(dialect=postgresql.dialect()))
+    assert "last_rank" in compiled
+    assert "FLOAT" in compiled
 
 
 @pytest.mark.asyncio

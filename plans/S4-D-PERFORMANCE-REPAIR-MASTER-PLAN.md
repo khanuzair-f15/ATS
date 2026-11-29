@@ -1,8 +1,62 @@
 # S4-D Performance Repair Master Plan
 
 **Branch**: `s4-search-website`
-**Baseline HEAD**: `66ed19c650eab4668a667a514e304a3c4d13b971`
-**Status**: Phase 1 — Diagnostic Infrastructure Repair
+**Baseline HEAD**: `5b68e6e6c26cf0357125adcb374e597bd4bcccfb`
+**Current HEAD**: `5b68e6e6c26cf0357125adcb374e597bd4bcccfb`
+**Status**: Consolidated backend finalization; the former separate future roadmap is superseded
+
+---
+
+## 0. Consolidated Authorization and Roadmap Disposition
+
+The former multi-phase roadmap in this file is **superseded for future execution**. It remains
+historical evidence and its completed or locally repaired milestones are preserved. Database
+integrity, dispatcher correctness, search, extraction, connections, schema/storage, monitoring,
+security and validation are now one consolidated implementation initiative.
+
+The authorized implementation boundary is:
+
+- preserve Vercel + Supabase/PostgreSQL architecture and the approved search contract;
+- use the existing `s4-search-website` checkout and preserve dirty/untracked changes;
+- add or correct migrations without rewriting historical applied revisions;
+- do not modify live Supabase, activate scheduling, publish sources, commit, push, tag or deploy;
+- do not execute the 500K acceptance benchmark or fabricate performance evidence;
+- distinguish confirmed defects, measurements, locally repaired changes and unresolved evidence.
+
+No report or measurement is claimed for P41-P43 or P52-P68 unless repository evidence is cited.
+
+### Consolidated implementation checkpoint: migration 0009
+
+**Locally implemented:** migration `0009_dispatcher_insert_conflict.py` replaces the
+scalar `RETURNING 1 INTO inserted_count` implementation from migration 0004 with
+`GET DIAGNOSTICS ROW_COUNT` and `ON CONFLICT (source_id) WHERE state IN ('pending','running') DO NOTHING`.
+
+**Local validation:** focused migration tests pass (4/4), scoped Ruff passes, Alembic
+head is `0009_dispatcher_insert_conflict`, and `git diff --check` is clean.
+
+**Not yet evidenced:** live PostgreSQL zero/one/multiple due-source behavior,
+overlapping dispatcher transactions, migration upgrade/downgrade/re-upgrade, and actual
+inserted-row counts. PostgreSQL execution remains unavailable locally.
+
+### Permanent changed files for this consolidated implementation turn
+
+- `migrations/versions/0008_optimize_liveness_triggers.py` — deterministic old/new
+  parent-row lock order corrected while the revision remained pending/unapplied
+- `migrations/versions/0009_dispatcher_insert_conflict.py` — new migration
+- `migrations/README.md` — revision/status documentation reconciled through 0009
+- `tests/test_dispatcher_migration.py` — static migration 0008/0009 regression tests
+- `plans/S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md` — consolidated roadmap/status
+- `plans/README.md` — superseded roadmap terminology reconciled
+- `docs/database/SQL-QUERIES-README.md` — migration 0009 SQL/count reconciliation
+
+### Pre-existing dirty/untracked state retained
+
+The initial Git status already contained the benchmark, migration 0008, SQL inventory,
+plan/report, and Node/package changes listed in the actual final status. This
+implementation turn made a surgical lock-order correction to pre-existing migration 0008,
+plus documented updates to the master plan, SQL inventory and component READMEs identified
+above. Migration
+`0009_dispatcher_insert_conflict.py` is the only new migration file from this turn.
 
 ---
 
@@ -23,13 +77,16 @@
 
 ---
 
-## 2. Master Repair Roadmap
+## 2. Historical Phase Roadmap (Superseded; Not a Future Execution Plan)
 
-| Phase | Scope | Exit Criteria |
+The table below records the old work breakdown only. It is not an authorized sequence for
+continued implementation; the superseding instruction requires one consolidated initiative.
+
+| Historical phase | Historical scope | Historical exit criteria |
 |-------|-------|---------------|
 | **0** | Preserve baseline diagnostic evidence | All CI artifacts from 66ed19c archived and retrievable |
 | **1** | Repair diagnostic workflow infrastructure | Required directories exist; sampler/generator/logging pipeline handles exit cleanly; partial evidence preserved on timeout/failure; 10K/50K diagnostic triggers work; smoke-only on push; explicit full-benchmark trigger; no auto-execution of full benchmark |
-| **2** | Optimize deferred database integrity checks and write performance | Deferred commit time reduced; liveness triggers scoped to affected clusters; DELETE covered |
+| **2** | Optimize deferred database integrity checks and write performance | Deferred commit time reduced; liveness triggers scoped to affected job IDs with parent-row locking; DELETE covered; write-skew prevented; reconciliation query optimized |
 | **3** | Optimize approved-field full-text and trigram indexing | GIN index matches `_approved_text_expression()`; trigram indexes support fallback |
 | **4** | Optimize actual search SQL and data retrieval | p95 < 300 ms on all 17 workloads at concurrency 1 and 8 |
 | **5** | Measure and optimize connection management | Connection pool sizing validated; checkout latency characterized |
@@ -38,26 +95,24 @@
 | **8** | Execute final 500,000-job acceptance benchmark | All acceptance criteria met; results published as artifact |
 | **9** | Review staging migration and deployment readiness | Migration plan approved; rollback verified; no live Supabase modifications |
 
-**Current scope: Phase 1 only.** Phases 2–9 are planned but not implemented here.
-
 ---
 
-## 3. Cumulative Problem Register (P01–P39) — Permanent Identities
+## 3. Cumulative Problem Register (P01–P68) — Permanent Identities
 
 | ID | Original Finding | Category | Status | Notes |
 |----|------------------|----------|--------|-------|
-| P01 | Repeated global deferred trigger checks | Confirmed defect | Open | Deferred liveness trigger scans entire job table on every occurrence INSERT/UPDATE |
+| P01 | Repeated global deferred trigger checks | Confirmed defect | **Locally implemented; CI verification pending** | Migration 0008 replaces global scan with indexed validation of affected job IDs only; live upgrade/downgrade and concurrency evidence remains pending |
 | P02 | Extremely slow transaction commit | Measured symptom | Open | 164.6s commit for 10K jobs; single transaction spanning all COPY + cluster assignment |
-| P03 | Missing DELETE liveness trigger | Confirmed defect | Open | Occurrence liveness trigger does not cover DELETE event |
+| P03 | Missing DELETE liveness trigger | Confirmed defect | **Locally implemented; CI verification pending** | Migration 0008 adds DELETE coverage; live trigger behavior remains pending |
 | P04 | Missing diagnostic directory | Confirmed defect | **Locally repaired; CI verification pending** | `diagnostic_init.sh` creates `DIAGNOSTIC_ROOT` before writers; sampler/generator output captured |
 | P05 | Excessive WAL checkpoint activity | Measured symptom | Open | Checkpoint pressure observed during generator run; performance contribution unmeasured |
 | P06 | High search API latency | Measured symptom | Open | Search smoke latency exceeded target in several workloads |
 | P07 | Extra candidate and occurrence retrieval | Confirmed defect | Open | All matching candidates processed before LIMIT; nested-loop index lookups |
-| P08 | Full-text GIN index mismatch | Confirmed defect | Open | `job_search_tsv_gin` includes `description_text` but search uses approved fields only |
+| P08 | Full-text GIN index mismatch | Confirmed defect | **Locally implemented; CI verification pending** | Migration 0010 adds `job.search_tsv_approved` (approved fields only, excludes `description_text`) and matching GIN index `job_search_tsv_approved_gin`; public search now targets `search_tsv_approved` so `@@` matching and `ts_rank_cd` can use the index. Live planner selection remains unverified |
 | P09 | Potential duplicate occurrence retrieval | Potential risk | Open | Complex platform filtering SQL may retrieve duplicates |
 | P10 | Fresh database connection overhead | Measurement gap | Open | Connection pool sizing unvalidated; checkout latency uncharacterized |
 | P11 | Complex platform filtering SQL | Confirmed defect | Open | Platform membership uses nested-loop with repeated index lookups |
-| P12 | Concurrent transaction integrity risks | Potential risk | Open | Deferred triggers + concurrent writes not stress-tested |
+| P12 | Concurrent transaction integrity risks | Potential risk | **Locally implemented; CI verification pending** | Migration 0008 adds parent-row locking and concurrency tests; live independent-connection and isolation-level behavior is unverified |
 | P13 | Unverified large-scale search performance | Measurement gap | Open | 500K-job acceptance benchmark not yet executed |
 | P14 | CPU saturation | Measurement gap | Open | No CPU measurements under load |
 | P15 | RAM/cache limitations | Measurement gap | Open | No memory/cache measurements under load |
@@ -67,7 +122,7 @@
 | P19 | Maximum sustainable throughput | Measurement gap | Open | Not measured at scale |
 | P20 | Historical temporary disk usage | Measured symptom | Open | Observed temporary disk usage associated with metadata queries |
 | P21 | I/O timing disabled | Measurement gap | Open | I/O timing monitoring limitation in profiler |
-| P22 | Dynamic relevance calculation cost | Confirmed defect | Open | Relevance rank computed for all candidates before LIMIT |
+| P22 | Dynamic relevance calculation cost | Confirmed defect | **Locally implemented; CI verification pending** | Relevance rank now computed from stored `job.search_tsv_approved` (`ts_rank_cd(search_tsv_approved, tsquery)`) instead of recomputing `to_tsvector('english', <approved expression>)` per candidate; actual before/after plan evidence pending PostgreSQL execution |
 | P23 | Trigram index and predicate compatibility | Potential risk | Open | `pg_trgm` indexes may not match `similarity()` and `%` operator usage |
 | P24 | Zero observed usage of several search indexes | Measurement gap | Open | No evidence that search indexes are being used by planner |
 | P25 | Potential table bloat | Potential risk | Open | Not measured; autovacuum behavior uncharacterized |
@@ -85,19 +140,52 @@
 | P37 | All matching candidates processed before LIMIT | Measured symptom (simplified query) | Open | All 151 matching candidates processed before returning 20 results |
 | P38 | Repeated nested-loop index lookups | Measured symptom (simplified query) | Open | Nested-loop execution with 151 index lookups |
 | P39 | Sorting index not selected in tested query | Measured symptom (simplified query) | Open | Sorting index not selected; top-N heapsort performed |
+| P40 | Poor reconciliation scaling | Measured symptom | **Locally implemented; CI verification pending** | Reconciliation query was rewritten to start from live occurrences and join to jobs; actual before/after plan and scale evidence remains pending |
+| P41 | Expensive OR-based cluster membership joins | Potential risk | Open | Source shows cluster membership joins and correlated visibility checks; live-plan/cardinality evidence remains unavailable |
+| P42 | Excessive repeated buffer accesses during search | Measured symptom (reported baseline) | Open | Reported approximately 2.08 million shared-buffer accesses; original artifact still needs verification |
+| P43 | Repeated visibility evaluation during occurrence hydration | Potential risk | Open | Repeated URL/publication and occurrence visibility evaluation is source-identifiable; cost plan is unavailable |
+| P44 | Computed source-key approval predicates | Potential risk | Open | Source-key approval expressions may reduce index compatibility; actual predicate-plan evidence is unavailable |
+| P45 | Variable-length SQL IN-list overhead | Potential risk | Open | Dynamic IN lists are source-identifiable; representative plans and cardinality evidence are unavailable |
+| P46 | Source-directory retrieval scaling | Potential risk | Open | Source-directory retrieval can scale with all sources/live occurrences; row caps and pagination need live evidence |
+| P47 | Relevance cursor floating-point precision | Potential risk | **Locally repaired; PostgreSQL precision verification pending** | Relevance cursor ranks remain lossless strings and keyset binding now casts the bound rank as PostgreSQL `FLOAT` instead of converting through Python `float`; live tie/pagination equivalence remains pending |
+| P48 | Queue and monitoring index coverage | Potential risk | Open | Queue/latest-task/lease/exhausted/monitoring predicates lack matching evidence for several declared indexes |
+| P49 | Cron-secret access permissions | Potential risk | **Locally repaired; production configuration pending** | Authentication rejects missing/empty/wrong cron secrets offline; database and production secret permissions are not activated or live-verified |
+| P50 | Unnecessary scheduled worker invocations | Potential risk | **Locally repaired; live scheduling verification pending** | `supabase/cron.sql` guards `pg_net.http_post` with due-pending or stale-running queue existence; live cron invocation/cost remains unmeasured |
+| P51 | Repeated targeted trigger executions and locking | Confirmed defect | **Locally implemented; CI verification pending** | Migration 0008 scopes liveness validation and adds explicit parent locks; PostgreSQL 16 tests now cover overlapping deactivation under READ COMMITTED and REPEATABLE READ, but live stale-snapshot behavior remains unverified |
+| P52 | External HTTP operations inside database transactions | Potential risk | **Partial/blocked; caller transaction-safe split only** | HTTP is outside strict ingestion transactions and source snapshots are independent, but live callback-transaction evidence and caller migration semantics remain pending |
+| P53 | Closure-candidate query scalability | Measured symptom (reported baseline) | Open | Reported reconciliation time increased from 2.218s at 10K to 41.770s at 50K; original artifact needs verification |
+| P54 | Unbounded source-monitoring retrieval | Potential risk | Open | `_fetch_source_rows` retrieves and enriches source rows without a verified row cap; scale impact is unmeasured |
+| P55 | Migration–ORM index parity | Potential risk | **Locally repaired; catalog verification pending** | The ORM now declares the existing `job_search_tsv_gin`, `job_company_trgm`, and `job_location_trgm` migration index names; static parity test passes, but live catalog equivalence remains unverified |
+| P56 | Operational connection pooling and timeout policy | Measurement gap | Open | Operational/public search pooling and statement/lock/idle timeout behavior is not live-measured |
+| P57 | High first-DB-operation latency on Vercel | Measurement gap | Open | Vercel region, cold/warm session and first-operation latency remain unmeasured |
+| P58 | Incorrect migration downgrade function signature | Confirmed defect | **Locally repaired; CI verification pending** | Migration 0008 downgrade drops `assert_open_jobs_have_live_occurrence_optimized(uuid[])`; static signature regression passes |
+| P59 | Multi-row dispatcher `RETURNING` failure | Confirmed defect | **Locally repaired; live PostgreSQL pending** | Migration 0009 replaces scalar `RETURNING 1 INTO inserted_count` with `GET DIAGNOSTICS ROW_COUNT` |
+| P60 | Concurrent dispatcher insertion conflicts | Potential risk | Open | Migration 0009 adds live-task conflict handling; overlapping dispatch correctness requires PostgreSQL 16 |
+| P61 | Large change-event values in unique B-tree indexes | Potential risk | Open | Large idempotency/change-event values and index write amplification require catalog/size evidence |
+| P62 | Nullable change-event idempotency keys | Potential risk | Open | Nullable idempotency-key behavior and uniqueness semantics require live PostgreSQL verification |
+| P63 | Transaction-start timestamps used for heartbeats | Potential risk | **Locally repaired; live lease verification pending** | Queue claim and heartbeat refresh now use `clock_timestamp()` instead of transaction-start `now()`; live heartbeat timing and reclaim evidence remains pending |
+| P64 | `SET CONSTRAINTS ALL IMMEDIATE` executing unrelated deferred checks | Potential risk | Open | Global constraint execution side effects require migration/test evidence; no live PG verification |
+| P65 | Migration DDL blocking concurrent writes | Potential risk | Open | Migration lock behavior and deployment concurrency require PostgreSQL 16 lock/DDL evidence |
+| P66 | SQL inventory accuracy | Measurement gap | **Locally improved; remaining unresolved templates explicit** | SQL inventory was expanded and reconciled, but dynamic variants and captured runtime evidence remain incomplete until PG/observability data exists |
+| P67 | Missing cron authentication configuration | Potential risk | **Locally repaired; production activation pending** | Offline auth fail-closes on missing/empty/wrong secret; production secret and placeholder endpoint are not configured or activated |
+| P68 | Redundant transaction-setup database round trips | Potential risk | Open | Operational session setup and transaction boundaries remain unmeasured for setup-round-trip overhead |
 
 > **Note**: P36–P39 originate from a simplified query against a 152-job database, not a full-scale production workload. They are not independently proven production bottlenecks.
 > **Categories**: Confirmed defect = directly observed in code or logs; Measured symptom = observed in metrics/query plans; Potential risk = architectural concern not yet measured; Measurement gap = no data collected yet.
 
 ---
 
-## 4. Phase 1 Deliverables
+## 4. Historical Phase 1 Evidence
 
 ### 4.1 Permanent Master Plan
 This document: `plans/S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md`
 
 ### 4.2 Updated Cumulative Problem Register
-Section 3 above, maintained as issues are resolved. **Infrastructure fixes implemented for P01–P05, P18–P24; real CI verification pending for P01–P05; P18–P24 verified.**
+**Historical report snapshot only (2026-11-29).** The old report claimed P18–P24
+verified and P01–P05/CI pending. Those claims are not consolidated-current evidence:
+the permanent register in Section 3 remains authoritative, and P18–P24 must remain
+open or pending according to their listed dispositions until live/CI evidence is
+available. P44–P51 remain source-grounded potential risks, not confirmed defects.
 
 ### 4.3 Minimal Diagnostic Infrastructure Repair (COMPLETED)
 Files created/modified:
@@ -108,12 +196,11 @@ Files created/modified:
 - **New test**: `test_smoke_benchmark_p95_target` in `tests/benchmarks/test_benchmark_offline.py` verifying p95 acceptance threshold logic and that all 17 workloads have validators.
 - **Updated**: `scripts/benchmark/README.md`, `plans/README.md`, `docs/benchmark/README.md` with Phase 1 changes.
 
-### 4.4 Validation Results
-- All 48 benchmark offline tests pass (including new `test_smoke_benchmark_p95_target`).
-- All 6 diagnostic integration tests skipped (no local PostgreSQL, as expected).
-- Bash syntax validated: `bash -n` passes for `sample_load.sh` and `diagnostic_init.sh`.
-- Workflow YAML syntax validated: `yaml.safe_load` passes.
-- Diagnostic init script tested: `source diagnostic_init.sh test123` creates `/tmp/diagnostic/test123`, exports `DIAGNOSTIC_ROOT` and `BENCHMARK_DB`, and trap cleans up on exit.
+### 4.4 Historical Validation Results
+- **Claimed at the time, not verified now:** all 48 benchmark offline tests were reported passing.
+- Historical report: all 6 diagnostic integration tests were skipped because local PostgreSQL was unavailable.
+- Historical report: Bash syntax, workflow YAML loading and `diagnostic_init.sh` source behavior passed.
+- These values come from the old handover/plan snapshot dated 2026-11-29; they do not supersede the current recheck or live-DB blockers.
 
 ### 4.5 Exact Changed-File Inventory
 | File | Change Type |
@@ -128,20 +215,68 @@ Files created/modified:
 | `plans/README.md` | Modified (master plan reference) |
 | `docs/benchmark/README.md` | Modified (Phase 1 documentation) |
 
-### 4.6 Remaining Blockers and Next-Phase Requirements
-| Blocker | Next-Phase Requirement |
+### 4.6 Historical Remaining-Blocker Snapshot
+**Superseded by the consolidated workstream assessment.** The table below records what
+the old report named as next-phase work; it is not current sequencing or authorization.
+
+| Historical blocker | Historical next-phase text |
 |---------|------------------------|
 | P01–P05 | Real CI verification of diagnostic infrastructure fixes |
-| P06–P17, P25–P39 | Phases 2–9 as per roadmap; require live PostgreSQL benchmark execution in CI |
+| P01, P03 | Old report said locally repaired; CI verification was still pending with no local PostgreSQL |
+| P02 | Old report said locally repaired; CI verification was still pending |
+| P04 | Old report said locally repaired; CI verification was still pending |
+| P05 | Old report recorded a measurement gap; it was not an addressed finding |
+| P06–P17, P25–P39 | Historical text referred to old Phases 3–9; the superseding instruction makes these one consolidated initiative and requires live PostgreSQL benchmark execution in CI |
 | P18, P19 | Verified consistent; no action needed |
 
 ---
 
-## 8. Approval Gate
+## 5. Historical Phase 2 Evidence
 
-**Phase 1 complete.** All deliverables in Section 4 have been presented. The master plan, problem register, diagnostic infrastructure repairs, validation results, and changed-file inventory are documented above.
+### 5.1 Migration: `0008_optimize_liveness_triggers`
+Replaces the global-scan liveness trigger with efficient indexed validation:
+- New function `assert_open_jobs_have_live_occurrence_optimized(p_job_ids uuid[])` validates only affected job IDs using `job_open_liveness` partial index.
+- Adds DELETE coverage for `job_occurrence` through row-level deferred constraint triggers.
+- Preserves `DEFERRABLE INITIALLY DEFERRED` semantics for final-state validation.
+- Downgrade restores original behavior.
 
-**Stop for review before proceeding to Phase 2.**
+### 5.2 Optimized Reconciliation Query (`generate_dataset.py`)
+- Rewritten to start from `job_occurrence` (filtered by `is_live`) and join to `job`.
+- Uses `occurrence_job_live` partial index (is_live filter) and `job_open_liveness` partial index (status = 'open').
+- Eliminates nested subquery over full job table.
+
+### 5.3 Regression Tests (`tests/db/test_invariants.py`, `tests/db/test_benchmark_generator.py`)
+- `test_occurrence_delete_triggers_liveness` — DELETE triggers liveness validation (P03).
+- `test_multiple_occurrence_changes_batch_validated` — batch validation via statement trigger.
+- `test_concurrent_deactivation_cannot_leave_open_job_without_live_occurrence` — write-skew prevention with two independent connections (P12).
+- `test_liveness_only_validates_affected_jobs` — trigger does not global-scan (P01).
+- `test_reconciliation_query_uses_efficient_plan` — EXPLAIN plan uses partial indexes (P40).
+- `test_reconciliation_queries_are_equivalent` — original vs optimized query produce identical results (P40).
+- `test_liveness_trigger_only_scans_affected_jobs` — optimized function exists, old function dropped, triggers present.
+
+### 5.4 Historical Validation Results
+The following counts are reproduced from old reports dated 2026-11-29 and are
+**claimed-at-the-time**, not current consolidated-suite results.
+
+| Validation | Command | Status |
+|------------|---------|--------|
+| Benchmark offline tests | `python -m pytest tests/benchmarks/test_benchmark_offline.py -q` | **Historical Phase 2 report: 48 passed** |
+| Full offline regression suite | `python -m pytest tests/ -m "not db" -q` | **Historical Phase 2 report: 575 passed** |
+| PostgreSQL test collection | `python -m pytest tests/ -m "db" --collect-only -q` | **180 collected** |
+| Scoped Ruff | `ruff check src tests scripts/benchmark migrations` | **All clean** |
+| Workflow YAML validation | `python -c "import yaml; yaml.safe_load(...)"` | **Valid** |
+| Git Bash syntax | `validate_workflow.py` | **25 blocks OK** |
+| `git diff --check` | `git diff --check` | **Clean** |
+
+> PostgreSQL integration tests (marked `@pytest.mark.db`) require live PostgreSQL 16 service container — cannot run locally on Windows dev machine without Docker/PostgreSQL. Migration upgrade/downgrade and trigger behavior require CI execution.
+
+---
+
+## 8. Historical Approval Gate
+
+This gate belonged to the superseded phase sequence. It is preserved as history only.
+It does not mean the consolidated initiative is complete or that the next workstream
+is approved without evidence.
 
 ---
 
@@ -163,7 +298,7 @@ Each affected directory will maintain a README covering:
 
 ---
 
-## 6. Phase 1 Implementation Checklist
+## 6. Historical Phase 1 Implementation Checklist
 
 - [ ] Create `scripts/benchmark/diagnostic_init.sh` with directory creation and cleanup traps
 - [ ] Update `scripts/benchmark/sample_load.sh` to use `diagnostic_init.sh` and handle exits
@@ -218,9 +353,10 @@ The following requirements apply to all database query work in this project:
 
 ---
 
-## 9. Diagnostic Infrastructure Audit
+## 9. Historical Diagnostic Infrastructure Audit
 
-The following items must be verified before Phase 1 is considered complete:
+The following items belong to the historical diagnostic phase and are not a current
+separate execution phase:
 
 | # | Check | Status | Notes |
 |---|-------|--------|-------|
@@ -238,9 +374,9 @@ The following items must be verified before Phase 1 is considered complete:
 
 ---
 
-## 10. Workflow Triggers
+## 10. Historical Workflow Triggers
 
-Repeatable, explicitly authorized diagnostic mechanism for future reviewed commits:
+Historical repeatable diagnostic mechanism, retained as evidence:
 
 | Trigger | Scope | Authorization |
 |---------|-------|---------------|
@@ -258,20 +394,22 @@ Preserved invariants:
 
 ---
 
-## 11. Validation Requirements
+## 11. Consolidated Validation Status
 
-Execute and report:
+The table distinguishes old report claims from current rechecks:
 
 | Category | Command | Status |
 |----------|---------|--------|
-| Benchmark offline tests | `python -m pytest tests/benchmarks/test_benchmark_offline.py -v` | **Pass** (48 passed) |
-| Full offline regression suite | `python -m pytest tests/ -v -k "not db"` | **Pass** (565 passed) |
-| PostgreSQL test collection | `python -m pytest tests/db/ -v` | **Skipped** (no local PostgreSQL; 171 skipped, 1 failed due to connection) |
-| Ruff lint | `ruff check .` | **Issues found** (23 errors, 16 fixable; pre-existing issues in migrations, plans/verify_openapi.py, tools/__init__.py) |
-| Mypy checks | `mypy src/ tests/` | **Issues found** (13 errors in benchmark files; pre-existing type annotation issues) |
-| Workflow schema validation | `actionlint .github/workflows/s4-search-benchmark.yml` | **Pass** (via CI step) |
-| Git Bash syntax check | `bash -n` on all workflow `run:` blocks and benchmark `.sh` files | **Pass** (2/2 scripts) |
-| `git diff --check` | `git diff --check` | **Pass** (no whitespace errors) |
+| Benchmark offline tests | `python -m pytest tests/benchmarks/test_benchmark_offline.py -v` | **Historical evidence: 48 passed**; current recheck combined with dispatcher tests produced 49 passed and 1 `MemoryError` in the 10K fake-generator test |
+| Worktree offline recheck | `PYTHONPATH=src python -m pytest tests/benchmarks/test_benchmark_offline.py tests/test_dispatcher_migration.py -q` | **Current recheck: 52 passed** |
+| Broad offline recheck | `PYTHONPATH=src python -m pytest tests -m "not db" -q` | **Current recheck: 584 passed, 187 deselected** |
+| Full offline regression suite | `python -m pytest tests/ -v -k "not db"` | **Historical `S4-D.12-HANDOVER-REPORT.md` claim** (565 passed); not rerun in the current consolidation |
+| PostgreSQL test collection | `python -m pytest tests/db/ -v` | **Historical/unavailable**; no local PostgreSQL execution, with old report showing skips/failure to connect |
+| Ruff lint | `ruff check .` | **Historical report: issues found** (23 errors, 16 fixable); current scoped Ruff passed for migration/test files only |
+| Mypy checks | `mypy src/ tests/` | **Historical report: issues found**; not rerun in the current consolidation |
+| Workflow schema validation | `actionlint .github/workflows/s4-search-benchmark.yml` | **Historical report: pass via CI step**; actionlint was not rerun locally |
+| Git Bash syntax check | `bash -n` on all workflow `run:` blocks and benchmark `.sh` files | **Historical report: pass**; not rerun in the current consolidation |
+| `git diff --check` | `git diff --check` | **Current pass** (no whitespace errors) |
 
 Report skipped tests, unavailable tools and unverified integration checks separately.
 
@@ -287,10 +425,70 @@ Report skipped tests, unavailable tools and unverified integration checks separa
 | `plans/README.md` | **Updated** (master plan reference) |
 | `docs/benchmark/README.md` | **Updated** (Phase 1 documented) |
 
+## 14. Consolidated Workstream Assessment
+
+This section is a source-evidence assessment, not a claim that live performance or
+concurrency gates passed.
+
+| Workstream | P IDs | Evidence established | Safe local change / disposition | Live blocker |
+|---|---|---|---|---|
+| A Database integrity and writes | P01-P05, P12, P40 | Migration 0008 source exists; 0008 trigger/test changes are present; reconciliation query source/test changes are present | P01/P03/P12/P40 remain locally implemented and CI pending; migration 0008 lock order is now explicit | Upgrade/downgrade/re-upgrade, independent-connection concurrency, READ COMMITTED/REPEATABLE READ behavior and commit timing require PostgreSQL 16 |
+| B Search and indexes | P06-P11, P22-P24, P30-P32, P36-P39, P59-P63 | Search source, inventory, simplified query evidence and known GIN/trigram/cluster risks | No index/query change without actual plan evidence; P06-P11/P22-P24/P30-P32/P36-P39/P59-P63 remain open | 17-workload execution, JSON plans, actual/estimated rows, loops, buffers and p95 at concurrency 1/8 |
+| C Extraction and reconciliation | P27-P28, P33, P52, P56-P58 | ORM and raw reconciliation source, closure view and transaction boundaries are identifiable | HTTP transaction boundary is partial/blocked; no extraction column or lock reduction is claimed complete | Live transaction-duration, lock-contention, reconciliation equivalence and 10K/50K/500K measurements |
+| D Dispatcher, queue and worker | P50, P53-P54 | Migration 0004 scalar count defect and cron scheduling are source-identifiable | Migration 0009 and static cron guard are locally prepared; P50/P53/P54 remain live-evidence pending | Zero/one/multiple due source, overlap, unique-index conflicts and exact row-count behavior |
+| E Connections/resources | P10, P14-P21, P64, P68 | Session implementations and measurement code exist; no live resource evidence | No pool or timeout change from static code alone | Pool checkout, setup round trips, network, cold/warm latency, CPU/RAM/I/O/WAL/checkpoints and saturation |
+| F Schema/storage/integrity | P25-P26, P34-P35, P55, P65-P66 | Migration definitions, change-event and execution-log models exist | Migration/ORM parity remains unverified; no retention/storage change until volume and evidence justify it | Table/index bloat, write amplification, autovacuum, cardinality, migration catalog and retention approval |
+| G Monitoring/security | P29, P44-P49, P51, P67 | Source SQL and cron-secret/placeholder configuration are identifiable | No live schedule activation or publication; P44-P49/P51/P67 remain open or potential-risk | Monitoring cardinality, authentication/secret configuration, cron activation and live row-count evidence |
+
+## 15. Missing Reports and Artifacts
+
+No repository or local artifact was found for the following required evidence:
+- complete P01-P68 findings/report that separately identifies all original P41-P68 findings;
+- both named SQL performance investigation reports if distinct files exist outside the current checkout;
+- 10K/50K result archives with PostgreSQL JSON plans and resource measurements;
+- 500K benchmark artifacts;
+- live `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` JSON for the search and reconciliation workstreams;
+- local PostgreSQL 16 execution, CI workflow execution, or live Supabase evidence.
+
+P41-P43 and P52-P68 entries do not invent missing findings; P41-P43 remain measurement gaps,
+and P52-P68 are statused from the source scope or explicit known defects.
+
+## 16. Consolidated Deliverables Status
+
+| Deliverable | Status |
+|---|---|
+| 1 Consolidated master plan | Available in this file; old phases are historical/superseded |
+| 2 P01-P68 register | Available; every permanent ID has a disposition, but many remain open or CI/measurement pending |
+| 3 Backend implementation summary | Migration 0008 lock-order correction and migration 0009 dispatcher repair are source-implemented only |
+| 4 Database migration inventory | Revisions 0001-0009 are inventoried; 0008/0009 are pending and unapplied |
+| 5 SQL before/after inventory | Migration 0009 before/after SQL is in the SQL inventory; search/extraction/queue no unsafe optimization was claimed |
+| 6 Index additions/removals | None added or removed; evidence is insufficient |
+| 7 Correctness/concurrency evidence | Static migration tests exist; live independent-connection evidence is absent |
+| 8 Regression test results | Focused migration tests pass; broader benchmark recheck reported 49 passes and 1 fake 10K `MemoryError` |
+| 9 CI validation instructions | Historical workflow evidence retained; no CI workflow was run |
+| 10 Performance comparisons | None established; no live EXPLAIN/latency evidence |
+| 11 Remaining unresolved problems/blockers | Documented in this section and P register |
+| 12 Permanent changed-file inventory | This-turn and pre-existing sections are maintained |
+| 13 Temporary files that must not be committed | `node_modules/`, baseline/current test text, reports and plan artifacts remain untracked pre-existing state; no new temporary artifacts were created by this work |
+
 ---
 
-## 13. Approval Gate
+## 13. Consolidated Current-Status and Review Gate
 
-Phase 1 completes with a review checkpoint. All deliverables in Sections 4, 9, 10, 11, 12 must be presented and approved before Phase 2 begins.
+The consolidated initiative is **not complete**. Implemented and locally validated:
+- migration `0009_dispatcher_insert_conflict.py`;
+- focused static migration tests;
+- consolidated P01-P68 register and SQL inventory reconciliation.
 
-**Stop for review before proceeding to Phase 2.**
+Blocked or unverified because no local PostgreSQL/CI evidence exists:
+- migration 0008/0009 upgrade, downgrade and re-upgrade;
+- independent-connection concurrency and isolation-level behavior;
+- search/index plan comparisons and 17-workload benchmark;
+- extraction and reconciliation before/after plans;
+- dispatcher zero/one/multiple overlapping execution;
+- connection, storage, monitoring and security measurements.
+
+The benchmark recheck also reported one 10K fake-generator `MemoryError`; no performance
+or search conclusions are drawn from that failure.
+
+**Stop for consolidated review; no commit, push, tag, deployment or live database activation.**

@@ -12,7 +12,12 @@ from uuid import UUID, uuid4
 
 import httpx
 from sqlalchemy import func, literal_column, or_, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import (
+    AsyncConnection,
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+)
 
 from jobindex.connectors.base import ListingPage, closure_eligible
 from jobindex.connectors.context import classify_error
@@ -296,9 +301,94 @@ async def assess_greenhouse_listing(
 
 
 async def ingest_greenhouse(
-    session: AsyncSession, source_id: UUID, connector: GreenhouseConnector
+    session: AsyncSession,
+    source_id: UUID,
+    connector: GreenhouseConnector,
+    *,
+    allow_caller_transaction: bool = False,
 ) -> FetchRun:
-    """Fetch and persist one independently authorized board. Caller commits the transaction."""
+    """Fetch and persist one independently authorized board. Caller commits the transaction.
+
+    The strict default requires no caller-owned transaction so HTTP I/O cannot occur inside
+    one. ``allow_caller_transaction`` exists only for legacy caller/session fixtures that
+    intentionally own the outer transaction; it does not make P55 fully repaired.
+    """
+    if session.in_transaction() and not allow_caller_transaction:
+        raise RuntimeError(
+            "ingest_greenhouse requires a transaction-free AsyncSession before network I/O"
+        )
+
+    source_query = (
+        select(Source)
+        .where(
+            Source.id == source_id,
+            Source.platform_key == PLATFORM,
+            Source.connector == PLATFORM,
+            Source.enabled.is_(True),
+            Source.health.not_in((SourceHealth.DISABLED, SourceHealth.OPEN)),
+            or_(Source.backoff_until.is_(None), Source.backoff_until <= func.now()),
+            Source.tenant_status == TenantStatus.VALIDATED,
+            literal_column("claimed_task_token").is_(None),
+        )
+        .execution_options(populate_existing=True)
+    )
+
+    bind = session.bind
+    snapshot_engine: AsyncEngine | None = None
+    if isinstance(bind, AsyncEngine):
+        snapshot_engine = bind
+    elif isinstance(bind, AsyncConnection):
+        snapshot_engine = bind.engine
+
+    if snapshot_engine is not None:
+        snapshot_sessions = async_sessionmaker(
+            snapshot_engine,
+            expire_on_commit=False,
+        )
+        async with snapshot_sessions() as snapshot_session:
+            source = await snapshot_session.scalar(source_query)
+            await snapshot_session.rollback()
+    else:
+        source = await session.scalar(source_query)
+        await session.rollback()
+    if source is None:
+        raise ValueError("Source unavailable, ineligible or owned by another worker")
+
+    config = connector.context.config
+    tenant = config.tenant
+
+    def connector_owns_source(candidate: Source) -> bool:
+        return (
+            config.platform_key == PLATFORM
+            and config.source_id == str(candidate.id)
+            and tenant.tenant_key == candidate.tenant_key
+            and discover_board(candidate.entry_url).tenant_key == tenant.tenant_key
+            and discover_board(tenant.entry_url).tenant_key == tenant.tenant_key
+        )
+
+    if not connector_owns_source(source):
+        raise ValueError("Connector does not own this source")
+
+    started = datetime.now(UTC)
+    run = FetchRun(
+        id=uuid4(),
+        source_id=source.id,
+        started_at=started,
+        worker_id="greenhouse-ingestion",
+        jobs_new=0,
+        jobs_updated=0,
+        jobs_unchanged=0,
+        jobs_rejected=0,
+        jobs_stale=0,
+        jobs_closed=0,
+        jobs_found=0,
+        pages_expected=1,
+        pages_fetched=0,
+        listing_complete=False,
+    )
+
+    posts = await assess_greenhouse_listing(connector, source, run)
+
     async with session.begin_nested():
         source = await session.scalar(
             select(Source)
@@ -315,37 +405,10 @@ async def ingest_greenhouse(
             .with_for_update(skip_locked=True)
             .execution_options(populate_existing=True)
         )
-        if source is None:
+        if source is None or not connector_owns_source(source):
             raise ValueError("Source unavailable, ineligible or owned by another worker")
-        config = connector.context.config
-        tenant = config.tenant
-        if (
-            config.platform_key != PLATFORM
-            or config.source_id != str(source.id)
-            or tenant.tenant_key != source.tenant_key
-            or discover_board(source.entry_url).tenant_key != tenant.tenant_key
-            or discover_board(tenant.entry_url).tenant_key != tenant.tenant_key
-        ):
-            raise ValueError("Connector does not own this source")
-        started = datetime.now(UTC)
-        run = FetchRun(
-            id=uuid4(),
-            source_id=source.id,
-            started_at=started,
-            worker_id="greenhouse-ingestion",
-            jobs_new=0,
-            jobs_updated=0,
-            jobs_unchanged=0,
-            jobs_rejected=0,
-            jobs_stale=0,
-            jobs_closed=0,
-            jobs_found=0,
-            pages_expected=1,
-            pages_fetched=0,
-            listing_complete=False,
-        )
+
         session.add(run)
-        posts = await assess_greenhouse_listing(connector, source, run)
         if run.listing_complete:
             await persist_greenhouse_posts(session, source, run, posts, datetime.now(UTC))
         run.finished_at = datetime.now(UTC)

@@ -11,6 +11,7 @@ ORM ``source``/``platform`` models for fixtures.
 
 from __future__ import annotations
 
+import asyncio
 from json import dumps
 from uuid import uuid4
 
@@ -103,6 +104,119 @@ async def _claim_retry(session: AsyncSession, task_id: int, previous_token: str)
     token = str(claimed[0]["claim_token"])
     assert token != previous_token
     return token
+
+
+async def test_dispatcher_returns_zero_when_no_sources_are_due(db_session) -> None:
+    result = await db_session.execute(
+        text("SELECT dispatch_serverless_tasks(:batch_limit)"),
+        {"batch_limit": 25},
+    )
+    assert int(result.scalar_one()) == 0
+
+
+async def test_dispatcher_inserts_one_task_per_due_source(db_session) -> None:
+    sources = [
+        await _make_source(
+            db_session,
+            platform_key=f"d_dispatch_platform_{index}",
+            tenant_key=f"d_dispatch_tenant_{index}",
+        )
+        for index in range(3)
+    ]
+    await db_session.commit()
+
+    result = await db_session.execute(
+        text("SELECT dispatch_serverless_tasks(:batch_limit)"),
+        {"batch_limit": 25},
+    )
+    inserted = int(result.scalar_one())
+
+    queued = await db_session.execute(
+        text(
+            "SELECT source_id, state "
+            "FROM serverless_task_queue "
+            "WHERE source_id = ANY(:source_ids)"
+        ),
+        {"source_ids": [str(source.id) for source in sources]},
+    )
+    rows = queued.all()
+    assert inserted == 3
+    assert len(rows) == 3
+    assert {row[1] for row in rows} == {"pending"}
+
+
+async def test_dispatcher_does_not_add_live_duplicate(db_session) -> None:
+    source = await _make_source(
+        db_session,
+        platform_key="d_dispatch_existing_platform",
+        tenant_key="d_dispatch_existing",
+    )
+    await db_session.commit()
+    await db_session.execute(
+        text(
+            "INSERT INTO serverless_task_queue "
+            "(source_id, task_kind, payload, state) "
+            "VALUES (:source_id, 'refresh', '{}'::jsonb, 'pending')"
+        ),
+        {"source_id": str(source.id)},
+    )
+    await db_session.commit()
+
+    result = await db_session.execute(
+        text("SELECT dispatch_serverless_tasks(:batch_limit)"),
+        {"batch_limit": 25},
+    )
+    assert int(result.scalar_one()) == 0
+
+
+async def test_overlapping_dispatchers_create_only_one_live_task(db_engine) -> None:
+    async with AsyncSession(db_engine) as setup:
+        source = await _make_source(
+            setup,
+            platform_key="d_dispatch_overlap_platform",
+            tenant_key="d_dispatch_overlap",
+        )
+        await setup.commit()
+        source_id = source.id
+
+    async def dispatch() -> int:
+        async with AsyncSession(db_engine) as session:
+            result = await session.execute(
+                text("SELECT dispatch_serverless_tasks(:batch_limit)"),
+                {"batch_limit": 25},
+            )
+            inserted = int(result.scalar_one())
+            await session.commit()
+            return inserted
+
+    counts = await asyncio.gather(dispatch(), dispatch())
+    assert sum(counts) == 1
+
+    async with AsyncSession(db_engine) as verify:
+        live = await verify.execute(
+            text(
+                "SELECT count(*) "
+                "FROM serverless_task_queue "
+                "WHERE source_id = :source_id "
+                "AND state IN ('pending', 'running')"
+            ),
+            {"source_id": str(source_id)},
+        )
+        assert int(live.scalar_one()) == 1
+
+    async with AsyncSession(db_engine) as cleanup:
+        await cleanup.execute(
+            text("DELETE FROM serverless_task_queue WHERE source_id = :source_id"),
+            {"source_id": str(source_id)},
+        )
+        await cleanup.execute(
+            text("DELETE FROM source WHERE id = :source_id"),
+            {"source_id": str(source_id)},
+        )
+        await cleanup.execute(
+            text("DELETE FROM platform WHERE key = 'd_dispatch_overlap_platform'")
+        )
+        await cleanup.commit()
 
 
 async def test_concurrent_worker_claims_no_overlap(db_session) -> None:

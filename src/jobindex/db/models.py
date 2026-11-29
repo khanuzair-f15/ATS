@@ -271,6 +271,20 @@ class Job(Base):
         nullable=False,
     )
     search_tsv: Mapped[str] = mapped_column(TSVECTOR, Computed(SEARCH_TSV_SQL, persisted=True))
+    # Approved-field-only full-text vector (excludes description_text). Mirrors
+    # migration 0010's stored generated column so public search can use the
+    # matching GIN index instead of recomputing to_tsvector per candidate (P08/P22).
+    search_tsv_approved: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "to_tsvector('english', "
+            "coalesce(title, '') || ' ' || coalesce(company, '') || ' ' || "
+            "coalesce(company_normalized, '') || ' ' || coalesce(city_raw, '') || ' ' || "
+            "coalesce(region_raw, '') || ' ' || coalesce(country_code, '') || ' ' || "
+            "coalesce(location_raw, ''))",
+            persisted=True,
+        ),
+    )
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 
@@ -329,6 +343,19 @@ class Job(Base):
             postgresql_where=text("status = 'open'"),
         ),
         Index("job_status_sort", "status", text("sort_at DESC"), "id"),
+        Index("job_search_tsv_gin", "search_tsv", postgresql_using="gin"),
+        Index("job_search_tsv_approved_gin", "search_tsv_approved", postgresql_using="gin"),
+        Index(
+            "job_company_trgm",
+            "company_normalized",
+            postgresql_using="gin",
+            postgresql_ops={"company_normalized": "gin_trgm_ops"},
+        ),
+        Index(
+            "job_location_trgm",
+            text("(coalesce(city_raw,'') || ' ' || coalesce(region_raw,''))"),
+            postgresql_using="gin",
+        ),
     )
 
 

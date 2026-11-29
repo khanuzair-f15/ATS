@@ -203,6 +203,7 @@ row; there is no random-key race (review C1).
 | `merged_into_job_id` | `uuid references job(id)` | set on non-canonical members |
 | `sort_at` | `timestamptz generated always as (coalesce(posted_at, first_seen_at)) stored` | keyset pagination (review C11) |
 | `search_tsv` | `tsvector generated` | ADR 0004 |
+| `search_tsv_approved` | `tsvector generated` | approved fields only; excludes description_text |
 | `created_at` / `updated_at` | `timestamptz` | |
 
 ```sql

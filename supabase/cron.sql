@@ -35,7 +35,8 @@ SELECT cron.schedule(
 
 -- ---------------------------------------------------------------------------
 -- 2. Trigger the Vercel worker after dispatching.
---    Runs every minute so indexing is fully automatic in the cloud.
+--    Runs every minute, but only invokes the endpoint when a pending task is due
+--    or a running task has exceeded the 15-minute worker lease.
 -- ---------------------------------------------------------------------------
 SELECT cron.schedule(
   'jobindex-trigger-vercel-worker',
@@ -48,6 +49,14 @@ SELECT cron.schedule(
       'Authorization', 'Bearer ' || current_setting('jobindex.cron_secret', true)
     ),
     body := '{"batch_size": 5}'::jsonb
+  )
+  WHERE EXISTS (
+    SELECT 1
+    FROM serverless_task_queue q
+    WHERE (q.state = 'pending' AND q.next_claim_at <= clock_timestamp())
+       OR (q.state = 'running'
+        AND (q.heartbeat_at IS NULL
+             OR q.heartbeat_at < clock_timestamp() - interval '15 minutes'))
   );
   $$
 );

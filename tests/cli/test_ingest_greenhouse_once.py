@@ -51,8 +51,10 @@ def test_project_validation(host):
 @pytest.mark.parametrize("status", [200, 403])
 async def test_preview_is_read_only_and_uses_shared_listing_validation(monkeypatch, status):
     session = MagicMock()
+    session.in_transaction.return_value = False
     session.execute = AsyncMock()
-    session.begin.return_value.__aenter__.return_value.rollback = AsyncMock()
+    session.begin.return_value.__aenter__ = AsyncMock()
+    session.begin.return_value.__aexit__ = AsyncMock()
     source = Source(
         id=runner.SOURCE_ID,
         tenant_key=runner.BOARD,
@@ -82,7 +84,6 @@ async def test_preview_is_read_only_and_uses_shared_listing_validation(monkeypat
     assert not source.enabled and source.tenant_status == TenantStatus.CANDIDATE
     assert run.jobs_new == run.jobs_updated == run.jobs_closed == 0
     assert str(session.execute.await_args.args[0]) == "SET TRANSACTION READ ONLY"
-    session.begin.return_value.__aenter__.return_value.rollback.assert_awaited_once()
     session.add.assert_not_called()
     session.flush.assert_not_called()
 

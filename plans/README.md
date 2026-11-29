@@ -58,6 +58,11 @@ None. No runtime configuration lives here.
   rule, issue 12). No content change to `jobindex-blueprint.md` or `MUTATIONS.md`
   beyond existing mutation entries M-001 through M-004.
 - 2026-11-29: Added `S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md` as the authoritative
-  performance repair roadmap for S4-D (Phase 1: diagnostic infrastructure repair).
+  consolidated backend finalization plan. The former Phase 1/2 roadmap is preserved
+  as historical evidence and explicitly superseded for future execution.
   Updated cumulative problem register P01–P29 tracking all confirmed and planned
   issues with evidence, root cause, priority, phase, validation, and status.
+- 2026-11-29 (S4-D.13): Added Phase 2 deliverables to `S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md`:
+  migration `0008_optimize_liveness_triggers.py`, optimized reconciliation query,
+  regression tests for DELETE coverage/batch validation/concurrency safety/affected-job-only
+  validation/reconciliation EXPLAIN plan, and added P40 to problem register.

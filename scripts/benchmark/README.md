@@ -220,3 +220,22 @@ Updated `.github/workflows/s4-search-benchmark.yml`:
 - Diagnostic artifact upload path includes `search.jsonl`.
 
 Added regression test `test_smoke_benchmark_p95_target` in `tests/benchmarks/test_benchmark_offline.py` verifying the p95 acceptance threshold logic and that all 17 workloads have validators.
+
+## S4-D.13 Phase 2: Database Write Performance Optimization (2026-11-29)
+
+Created migration `migrations/versions/0008_optimize_liveness_triggers.py`:
+
+- **Replaced global-scan liveness trigger** with efficient indexed validation via `assert_open_jobs_have_live_occurrence_optimized(p_job_ids uuid[])` — only validates affected job IDs using `job_open_liveness` partial index.
+- **Added DELETE coverage** on `job_occurrence` via row-level + statement-level trigger pair (`P03` fix).
+- **Added parent-row locking (SELECT ... FOR UPDATE)** in deferred triggers to prevent write skew: concurrent deactivation of separate live occurrences of the same open job cannot both commit (`P12` fix).
+- **Preserves DEFERRABLE INITIALLY DEFERRED** semantics for final-state validation.
+- Downgrade restores original behavior.
+
+Updated `scripts/benchmark/generate_dataset.py`:
+- **Optimized reconciliation query** — starts from `job_occurrence` (filtered by `is_live`) and joins to `job`, using `occurrence_job_live` and `job_open_liveness` partial indexes (`P40` fix).
+
+Added regression tests:
+- `tests/db/test_invariants.py`: `test_occurrence_delete_triggers_liveness`, `test_multiple_occurrence_changes_batch_validated`, `test_concurrent_deactivation_cannot_leave_open_job_without_live_occurrence` (write-skew with two independent connections), `test_liveness_only_validates_affected_jobs`.
+- `tests/db/test_benchmark_generator.py`: `test_reconciliation_query_uses_efficient_plan` (EXPLAIN plan uses partial indexes), `test_reconciliation_queries_are_equivalent` (original vs optimized produce identical results), `test_liveness_trigger_only_scans_affected_jobs`.
+
+Updated permanent problem register: P01, P03, P12, P40 marked as Phase 2 locally repaired (CI verification pending).

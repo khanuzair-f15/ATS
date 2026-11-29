@@ -36,7 +36,14 @@ async def board(session):
     return source_id, tenant
 
 
-async def ingest(session, identity, rows=None, *, status=200, partial=False):
+async def ingest(
+    session,
+    identity,
+    rows=None,
+    *,
+    status=200,
+    partial=False,
+):
     source_id, tenant = identity
     rows = jobs() if rows is None else rows
     config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
@@ -56,8 +63,46 @@ async def ingest(session, identity, rows=None, *, status=200, partial=False):
                 with patch.object(
                     connector, "list_page", AsyncMock(return_value=ListingPage(page.postings))
                 ):
-                    return await ingest_greenhouse(session, source_id, connector)
-            return await ingest_greenhouse(session, source_id, connector)
+                    return await ingest_greenhouse(
+                        session,
+                        source_id,
+                        connector,
+                        allow_caller_transaction=True,
+                    )
+            run = await ingest_greenhouse(
+                session,
+                source_id,
+                connector,
+                allow_caller_transaction=True,
+            )
+            await session.commit()
+            return run
+
+
+async def test_http_callback_runs_without_active_session_transaction(db_session_commit):
+    identity = await board(db_session_commit)
+    await db_session_commit.commit()
+    source_id, tenant = identity
+    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+    context = ConnectorContext(config)
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"jobs": []}))
+    ) as client:
+        with patch.object(context, "_client", client):
+            connector = GreenhouseConnector(context)
+
+            async def no_transaction_callback(_tenant):
+                assert db_session_commit.in_transaction() is False
+                return ListingPage(postings=())
+
+            with patch.object(connector, "list_page", no_transaction_callback):
+                run = await ingest_greenhouse(db_session_commit, source_id, connector)
+                assert run.finished_at is not None
+                await db_session_commit.commit()
+
+    await db_session_commit.execute(delete(Source).where(Source.id == source_id))
+    await db_session_commit.commit()
 
 
 async def test_insert_repeat_changes_and_provenance(db_session):

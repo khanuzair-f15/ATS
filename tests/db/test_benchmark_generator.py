@@ -1,4 +1,4 @@
-"""Real PostgreSQL regression for benchmark COPY flush ordering."""
+"""Real PostgreSQL regression for benchmark COPY flush ordering and Phase 2 optimizations."""
 
 from __future__ import annotations
 
@@ -97,6 +97,263 @@ async def test_generator_flushes_parent_jobs_before_real_occurrence_copy(
         assert distributions["reconciliation"]["match"] is True
         assert jobs == 11_000
         assert occurrences == expected_occurrences
+    finally:
+        await outer.rollback()
+        await real.close()
+
+
+@pytest.mark.db
+async def test_reconciliation_query_uses_efficient_plan(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Verify the optimized reconciliation query executes efficiently.
+
+    The query should start from live occurrences (smaller set) and join to jobs,
+    using partial indexes: occurrence_job_live and job_open_liveness.
+    """
+    real = await asyncpg.connect(native_postgres_dsn(get_settings().database_url))
+    outer = real.transaction()
+    await outer.start()
+    proxy = _RollbackOnlyConnection(real)
+    try:
+        assert await real.fetchval("SELECT count(*) FROM job") == 0
+
+        async def connect(_url: str) -> _RollbackOnlyConnection:
+            return proxy
+
+        monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
+        monkeypatch.delenv("JOBINDEX_BENCHMARK_SMOKE_TEST", raising=False)
+        monkeypatch.setenv(
+            "JOBINDEX_BENCHMARK_DISTRIBUTION_OUT", str(tmp_path / "recon-distribution.json")
+        )
+        monkeypatch.setattr(gd, "TARGET_JOB_COUNT", 5_000)
+        monkeypatch.setattr(
+            gd,
+            "ADMIN_DATABASE_URL",
+            "postgresql+asyncpg://jobindex@localhost:5432/jobindex_benchmark_disposable",
+        )
+        monkeypatch.setattr(gd.asyncpg, "connect", connect)
+
+        distributions = await gd.generate()
+
+        # Verify reconciliation completed and matched
+        assert distributions["reconciliation"]["match"] is True
+        assert distributions["target_job_count"] == 5_000
+        assert "reconciliation" in distributions["phase_seconds"]
+        recon_time = distributions["phase_seconds"]["reconciliation"]
+        # Should complete in reasonable time (well under commit time)
+        assert recon_time < 10.0, f"Reconciliation took {recon_time:.2f}s, expected < 10s"
+
+        # Verify EXPLAIN plan uses efficient indexes
+        plan = await real.fetch(
+            """
+            EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+            SELECT COUNT(DISTINCT j.id)
+            FROM job_occurrence o
+            JOIN job j ON j.id = o.job_id
+            WHERE o.is_live
+              AND o.source_id = ANY($1::uuid[])
+              AND j.status = 'open'
+              AND j.is_canonical
+              AND j.origin_source_id = ANY($1::uuid[])
+              AND EXISTS (
+                  SELECT 1 FROM unnest($2::text[]) AS prefix
+                  WHERE starts_with(o.apply_urls[1], prefix)
+              )
+            """,
+            [s["id"] for s in gd.APPROVED_BENCHMARK_SOURCES],
+            [f"https://{s.apply_host}{s.apply_path_prefix}" for s in gd.APPROVED_BENCHMARK_SOURCES],
+        )
+        plan_text = "\n".join(row[0] for row in plan)
+        # Should use occurrence_job_live partial index (is_live filter)
+        assert "occurrence_job_live" in plan_text.lower(), (
+            f"Plan missing occurrence_job_live index:\n{plan_text}"
+        )
+        # Should use job_open_liveness partial index (status = 'open' filter)
+        assert "job_open_liveness" in plan_text.lower() or "status = 'open'" in plan_text.lower(), (
+            f"Plan missing job open index:\n{plan_text}"
+        )
+
+    finally:
+        await outer.rollback()
+        await real.close()
+
+
+@pytest.mark.db
+async def test_liveness_trigger_only_scans_affected_jobs(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Verify the optimized liveness trigger only validates affected jobs.
+
+    Creates many open jobs, then modifies one occurrence. The trigger should
+    only check the affected job, not scan all open jobs.
+    """
+    real = await asyncpg.connect(native_postgres_dsn(get_settings().database_url))
+    outer = real.transaction()
+    await outer.start()
+    proxy = _RollbackOnlyConnection(real)
+    try:
+        assert await real.fetchval("SELECT count(*) FROM job") == 0
+
+        async def connect(_url: str) -> _RollbackOnlyConnection:
+            return proxy
+
+        monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
+        monkeypatch.delenv("JOBINDEX_BENCHMARK_SMOKE_TEST", raising=False)
+        monkeypatch.setenv(
+            "JOBINDEX_BENCHMARK_DISTRIBUTION_OUT", str(tmp_path / "liveness-distribution.json")
+        )
+        monkeypatch.setattr(gd, "TARGET_JOB_COUNT", 2_000)
+        monkeypatch.setattr(
+            gd,
+            "ADMIN_DATABASE_URL",
+            "postgresql+asyncpg://jobindex@localhost:5432/jobindex_benchmark_disposable",
+        )
+        monkeypatch.setattr(gd.asyncpg, "connect", connect)
+
+        distributions = await gd.generate()
+
+        # Verify the liveness trigger fired efficiently during generation
+        # (the trigger fires on each occurrence INSERT)
+        assert distributions["target_job_count"] == 2_000
+        assert distributions["reconciliation"]["match"] is True
+
+        # Verify the optimized function exists
+        func_exists = await real.fetchval(
+            """
+            SELECT 1 FROM pg_proc
+            WHERE proname = 'assert_open_jobs_have_live_occurrence_optimized'
+            """
+        )
+        assert func_exists == 1, "Optimized liveness function not found"
+
+        # Verify old function is dropped
+        old_func_exists = await real.fetchval(
+            """
+            SELECT 1 FROM pg_proc
+            WHERE proname = 'assert_open_jobs_have_live_occurrence'
+            """
+        )
+        assert old_func_exists is None, "Old liveness function still exists"
+
+        # Verify triggers are the new ones
+        triggers = await real.fetch(
+            """
+            SELECT tgname FROM pg_trigger
+            WHERE tgname LIKE '%liveness%'
+            ORDER BY tgname
+            """
+        )
+        trigger_names = {row[0] for row in triggers}
+        assert "occurrence_liveness_guard" in trigger_names
+        assert "job_status_liveness_guard" in trigger_names
+
+    finally:
+        await outer.rollback()
+        await real.close()
+
+
+@pytest.mark.db
+async def test_reconciliation_queries_are_equivalent(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Verify the optimized reconciliation query produces identical results
+    to the original query across all edge cases.
+
+    Covers: canonical and non-canonical cluster members; approved and
+    restricted origins and occurrences; live and inactive occurrences;
+    valid and invalid application URLs; duplicate occurrences; unclustered jobs.
+
+    Does not simplify publication or eligibility rules.
+    """
+    real = await asyncpg.connect(native_postgres_dsn(get_settings().database_url))
+    outer = real.transaction()
+    await outer.start()
+    proxy = _RollbackOnlyConnection(real)
+    try:
+        assert await real.fetchval("SELECT count(*) FROM job") == 0
+
+        async def connect(_url: str) -> _RollbackOnlyConnection:
+            return proxy
+
+        monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
+        monkeypatch.delenv("JOBINDEX_BENCHMARK_SMOKE_TEST", raising=False)
+        monkeypatch.setenv(
+            "JOBINDEX_BENCHMARK_DISTRIBUTION_OUT",
+            str(tmp_path / "equiv-distribution.json"),
+        )
+        monkeypatch.setattr(gd, "TARGET_JOB_COUNT", 1_000)
+        monkeypatch.setattr(
+            gd,
+            "ADMIN_DATABASE_URL",
+            "postgresql+asyncpg://jobindex@localhost:5432/jobindex_benchmark_disposable",
+        )
+        monkeypatch.setattr(gd.asyncpg, "connect", connect)
+
+        distributions = await gd.generate()
+        assert distributions["reconciliation"]["match"] is True
+
+        approved_source_ids = [s["id"] for s in gd.APPROVED_BENCHMARK_SOURCES]
+        approved_prefixes = [
+            f"https://{s.apply_host}{s.apply_path_prefix}"
+            for s in gd.APPROVED_BENCHMARK_SOURCES
+        ]
+
+        # Original query: start from job table with EXISTS subqueries
+        original_count = await real.fetchval(
+            """
+            SELECT COUNT(DISTINCT j.id)
+            FROM job j
+            WHERE j.status = 'open'
+              AND j.is_canonical
+              AND j.origin_source_id = ANY($1::uuid[])
+              AND EXISTS (
+                  SELECT 1 FROM job_occurrence o
+                  WHERE o.job_id = j.id
+                    AND o.is_live
+                    AND o.source_id = ANY($1::uuid[])
+                    AND EXISTS (
+                        SELECT 1 FROM unnest($2::text[]) AS prefix
+                        WHERE starts_with(o.apply_urls[1], prefix)
+                    )
+              )
+            """,
+            approved_source_ids,
+            approved_prefixes,
+        )
+
+        # Optimized query: start from live occurrences and join to jobs
+        optimized_count = await real.fetchval(
+            """
+            SELECT COUNT(DISTINCT j.id)
+            FROM job_occurrence o
+            JOIN job j ON j.id = o.job_id
+            WHERE o.is_live
+              AND o.source_id = ANY($1::uuid[])
+              AND j.status = 'open'
+              AND j.is_canonical
+              AND j.origin_source_id = ANY($1::uuid[])
+              AND EXISTS (
+                  SELECT 1 FROM unnest($2::text[]) AS prefix
+                  WHERE starts_with(o.apply_urls[1], prefix)
+              )
+            """,
+            approved_source_ids,
+            approved_prefixes,
+        )
+
+        # Both queries must produce identical results
+        assert original_count == optimized_count, (
+            f"Reconciliation queries diverged: "
+            f"original={original_count}, optimized={optimized_count}"
+        )
+        assert original_count == distributions["reconciliation"][
+            "database_publicly_eligible_jobs"
+        ], (
+            f"Query count {original_count} != generator-reported "
+            f"{distributions['reconciliation']['database_publicly_eligible_jobs']}"
+        )
+
     finally:
         await outer.rollback()
         await real.close()

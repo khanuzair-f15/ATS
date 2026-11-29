@@ -18,14 +18,17 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    Float,
     and_,
     bindparam,
+    cast,
     exists,
     func,
     null,
     or_,
     select,
     text,
+    true,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, load_only
@@ -291,13 +294,14 @@ def _approved_text_expression() -> Any:
 def _keyword_condition(q: str) -> Any:
     """Parameterized keyword match over approved fields only.
 
-    Combines to_tsvector/plainto_tsquery on title/company/structured location with
-    pg_trgm similarity on raw location and company. Restricted employer-authored
-    description text (and the existing search_tsv which includes it) is excluded.
+    Combines the stored approved-field tsvector (`search_tsv_approved`, which
+    excludes description_text) with plainto_tsquery, plus pg_trgm similarity on
+    raw location and company. The stored vector is indexed by
+    `job_search_tsv_approved_gin`, so the `@@` match can use a GIN index scan
+    instead of recomputing to_tsvector per candidate (P08/P22).
     """
-    tsvector = func.to_tsvector("english", _approved_text_expression())
     tsquery = func.plainto_tsquery("english", q)
-    fts_match = tsvector.op("@@")(tsquery)
+    fts_match = Job.search_tsv_approved.op("@@")(tsquery)
     location_trigram = Job.location_raw.op("%")(q)
     company_trigram = Job.company.op("%")(q)
     return or_(fts_match, location_trigram, company_trigram)
@@ -401,27 +405,28 @@ async def _fetch_candidate_batch(
     stmt = (
         select(Job, rank_select)
         .options(load_only(*_SEARCH_JOB_COLUMNS))
-        .where(and_(*conditions))
+        .where(true() if not conditions else and_(*conditions))
     )
 
     if after is not None:
         if sort == "relevance" and len(after) == 3:
             last_rank, last_sort_at, last_id = after
+            rank_cursor_param = cast(bindparam("last_rank"), Float())
             stmt = stmt.where(
                 or_(
-                    rank_expr < bindparam("last_rank"),
+                    rank_expr < rank_cursor_param,
                     and_(
-                        rank_expr == bindparam("last_rank"),
+                        rank_expr == rank_cursor_param,
                         Job.sort_at < last_sort_at,
                     ),
                     and_(
-                        rank_expr == bindparam("last_rank"),
+                        rank_expr == rank_cursor_param,
                         Job.sort_at == last_sort_at,
                         Job.id < last_id,
                     ),
                 )
             )
-            exec_params["last_rank"] = float(last_rank)
+            exec_params["last_rank"] = str(last_rank)
         else:
             last_sort_at, last_id = after
             stmt = stmt.where(
@@ -524,7 +529,7 @@ async def search_canonical_jobs(
     if sort == "relevance":
         assert q is not None
         rank_expr = func.ts_rank_cd(
-            func.to_tsvector("english", _approved_text_expression()),
+            Job.search_tsv_approved,
             func.plainto_tsquery("english", q),
         ).label(rank_label)
         order_by = [

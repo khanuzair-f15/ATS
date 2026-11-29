@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 from sqlalchemy import UniqueConstraint
 from sqlalchemy.sql.schema import Column
@@ -164,7 +165,7 @@ S1_TABLES = {
 # (computed/generated columns, FK columns with different naming, etc.)
 # The doc lists logical columns; the ORM has the physical ones.
 ORM_EXTRA_COLUMNS = {
-    "job": {"sort_at", "search_tsv", "created_at", "updated_at"},
+    "job": {"sort_at", "search_tsv", "search_tsv_approved", "created_at", "updated_at"},
     "source": {"created_at", "updated_at"},
     "platform": {"created_at", "updated_at"},
     "job_cluster": {"created_at", "updated_at"},
@@ -392,3 +393,21 @@ def test_model_table_names_match() -> None:
     assert JobOccurrence.__tablename__ == "job_occurrence"
     assert FetchRun.__tablename__ == "fetch_run"
     assert ChangeEvent.__tablename__ == "change_event"
+
+
+def test_search_index_names_match_migration_0001_ddl() -> None:
+    migration_text = (
+        Path(__file__).parents[1]
+        / "migrations"
+        / "versions"
+        / "0001_baseline.py"
+    ).read_text(encoding="utf-8")
+    orm_names = {idx.name for idx in Job.__table__.indexes}
+    expected = {
+        "job_search_tsv_gin",
+        "job_company_trgm",
+        "job_location_trgm",
+    }
+    assert expected.issubset(orm_names)
+    for name in expected:
+        assert name in migration_text

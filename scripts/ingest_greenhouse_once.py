@@ -68,7 +68,9 @@ def verify_project(database_url: str, reference: str) -> None:
 
 
 async def run_once(session: AsyncSession, *, commit: bool) -> FetchRun:
-    async with session.begin() as transaction:
+    if session.in_transaction():
+        raise Refused("Boulevard preview requires a transaction-free session.")
+    async with session.begin():
         if not commit:
             await session.execute(text("SET TRANSACTION READ ONLY"))
         stmt = select(Source).where(
@@ -83,38 +85,37 @@ async def run_once(session: AsyncSession, *, commit: bool) -> FetchRun:
             or_(Source.backoff_until.is_(None), Source.backoff_until <= func.now()),
             literal_column("claimed_task_token").is_(None),
         )
-        if commit:
-            stmt = stmt.with_for_update(skip_locked=True)
         source = await session.scalar(stmt)
         if source is None:
             raise Refused("Boulevard source is missing, mismatched, busy or ineligible.")
-        context = await create_connector_context(
-            PLATFORM,
-            discover_board(BOARD_URL),
-            str(source.id),
-            rate_limit_rps=float(source.rate_limit_rps),
-            max_concurrency=source.max_concurrency,
-        )
-        async with context:
-            connector = GreenhouseConnector(context)
-            if commit:
-                source.enabled, source.tenant_status = True, TenantStatus.VALIDATED
-                run = await ingest_greenhouse(session, SOURCE_ID, connector)
-                source.enabled, source.tenant_status = False, TenantStatus.CANDIDATE
-            else:
-                # Transient metrics only. Never attach this object to the session.
-                run = FetchRun(
-                    jobs_found=0,
-                    jobs_new=0,
-                    jobs_updated=0,
-                    jobs_unchanged=0,
-                    jobs_rejected=0,
-                    jobs_stale=0,
-                    jobs_closed=0,
-                    listing_complete=False,
-                )
-                await assess_greenhouse_listing(connector, source, run)
-                await transaction.rollback()
+        rate_limit_rps = float(source.rate_limit_rps)
+        max_concurrency = source.max_concurrency
+        source_id = str(source.id)
+    # The short snapshot transaction has completed before connector HTTP starts.
+    context = await create_connector_context(
+        PLATFORM,
+        discover_board(BOARD_URL),
+        source_id,
+        rate_limit_rps=rate_limit_rps,
+        max_concurrency=max_concurrency,
+    )
+    async with context:
+        connector = GreenhouseConnector(context)
+        if commit:
+            run = await ingest_greenhouse(session, SOURCE_ID, connector)
+            await session.commit()
+        else:
+            run = FetchRun(
+                jobs_found=0,
+                jobs_new=0,
+                jobs_updated=0,
+                jobs_unchanged=0,
+                jobs_rejected=0,
+                jobs_stale=0,
+                jobs_closed=0,
+                listing_complete=False,
+            )
+            await assess_greenhouse_listing(connector, source, run)
     return run
 
 

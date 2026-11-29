@@ -27,6 +27,8 @@ docs/
 ├── brief-platforms.txt              # Frozen manifest: 58 ATS + 20 BOARD = 78
 ├── platforms.md                     # v1.0 — 78 rows with class, wave, transport, coverage
 ├── schema.md                        # v2 — Complete DB schema with invariants
+├── database/
+│   └── SQL-QUERIES-README.md       # Source inventory of SQL statements, migrations, and measurement limits
 └── README.md                        # This file
 ```
 
@@ -55,6 +57,11 @@ docs/
 - **Liveness**: Deferred triggers on `job_occurrence.is_live` and `job.status`
 - **Canonical consistency**: `job_cluster.canonical_job_id` is authority
 - **S1 baseline**: Explicit table set (§13) — no queue/dedup tables
+
+### [`database/SQL-QUERIES-README.md`](database/SQL-QUERIES-README.md)
+- Searchable inventory of SQL-bearing application paths, generated SQL families, migrations (including pending 0008), scripts, tests and Supabase Cron
+- Distinguishes source SQL, PostgreSQL-dialect SQLAlchemy compilation, and captured/measured database evidence
+- Reports static census counts, relevant existing indexes and the limits of static query resolution
 
 ### `openapi.yaml` (Public API Contract — v1.0.0)
 - Versioned, stable read-only public contract

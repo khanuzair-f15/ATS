@@ -42,3 +42,8 @@ benchmark measurements are available.
   - Updated CI workflow: diagnostic runs source `diagnostic_init.sh`; full benchmark only on explicit `workflow_dispatch`; branch pushes are smoke-only; added `shellcheck` and `actionlint` validation.
   - Added regression test for p95 acceptance threshold and workload validator coverage.
   - Master plan and problem register created at `plans/S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md`.
+- 2026-11-29 (S4-D.13): Phase 2 database write performance optimization completed.
+  - Added migration `0008_optimize_liveness_triggers.py`: replaced global-scan liveness trigger with indexed validation of affected job IDs; added DELETE coverage; added parent-row locking (SELECT ... FOR UPDATE) to prevent write skew between concurrent transactions; preserved DEFERRABLE INITIALLY DEFERRED semantics.
+  - Optimized reconciliation query in `generate_dataset.py`: starts from live occurrences and joins to jobs using partial indexes.
+  - Added regression tests for DELETE liveness coverage, batch validation, write-skew concurrency safety (two independent connections), affected-job-only validation, reconciliation EXPLAIN plan, and original-vs-optimized query equivalence.
+  - Updated problem register: P01, P03, P12, P40 locally repaired; P40 added.

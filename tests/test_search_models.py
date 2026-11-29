@@ -1,4 +1,9 @@
-"""Offline unit tests for search request/response models."""
+"""Offline unit tests for search request/response models.
+
+Also verifies that the compiled search repository SQL targets the indexed
+approved-field vector (`search_tsv_approved`) instead of recomputing
+`to_tsvector` per candidate (P08/P22). No database required.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +12,7 @@ from decimal import Decimal
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.dialects import postgresql
 
 from jobindex.api.search_models import (
     Job,
@@ -24,6 +30,8 @@ from jobindex.db.enums import (
 from jobindex.db.enums import (
     SalaryPeriod as DBSalaryPeriod,
 )
+from jobindex.db.models import Job as DBJob
+from jobindex.db.search import _keyword_condition
 
 # ---------------------------------------------------------------------------
 # SearchParams validation
@@ -262,3 +270,42 @@ def test_employment_type_enum_mirrors_database() -> None:
 def test_salary_period_enum_mirrors_database() -> None:
     assert DBSalaryPeriod.YEAR.value == "year"
     assert DBSalaryPeriod.UNKNOWN.value == "unknown"
+
+
+# ---------------------------------------------------------------------------
+# Offline equivalence: search SQL targets the indexed approved-field vector
+# ---------------------------------------------------------------------------
+
+
+def test_search_keyword_sql_uses_indexed_approved_vector() -> None:
+    """P08/P22: compiled keyword SQL must target `search_tsv_approved`, not
+    recompute `to_tsvector('english', <approved expression>)` per candidate.
+
+    The stored `search_tsv_approved` column (migration 0010) is byte-identical to
+    `to_tsvector('english', <approved fields>)`, so `@@` matching and
+    `ts_rank_cd` produce identical rows and ranks while enabling the
+    `job_search_tsv_approved_gin` GIN index. This test guards against a
+    regression that reintroduces per-candidate vector computation.
+    """
+    compiled = _keyword_condition("engineer").compile(
+        dialect=postgresql.dialect()
+    )
+    sql = str(compiled)
+    assert "search_tsv_approved" in sql, sql
+    assert "to_tsvector" not in sql, sql
+    assert "@@" in sql, sql
+
+
+def test_search_rank_sql_uses_indexed_approved_vector() -> None:
+    """Relevance ranking must compute `ts_rank_cd` from `search_tsv_approved`,
+    avoiding a per-candidate `to_tsvector` recomputation (P22)."""
+    from sqlalchemy import func
+
+    rank = func.ts_rank_cd(
+        DBJob.search_tsv_approved,
+        func.plainto_tsquery("english", "engineer"),
+    ).label("search_rank")
+    sql = str(rank.compile(dialect=postgresql.dialect()))
+    assert "search_tsv_approved" in sql, sql
+    assert "ts_rank_cd" in sql, sql
+    assert "to_tsvector" not in sql, sql

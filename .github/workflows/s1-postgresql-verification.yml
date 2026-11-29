@@ -123,7 +123,8 @@ jobs:
             country_code, location_raw, remote_status, employment_type,
             salary_min, salary_max, salary_currency, salary_period,
             salary_is_estimated, posted_at, first_seen_at, sort_at,
-            origin_source_id, cluster_id, is_canonical, status
+            origin_source_id, cluster_id, is_canonical, status,
+            search_tsv_approved
           ) ON job TO search_reader;
           GRANT SELECT (
             id, job_id, source_id, source_url, apply_urls, apply_url,
@@ -251,7 +252,7 @@ jobs:
           # DB test is unexpectedly skipped.
           python -m pytest tests/db --collect-only -q > "$RUNNER_TEMP/db-collect.out"
           expected_count=$(grep -cE "tests/db/test.*::" "$RUNNER_TEMP/db-collect.out")
-          test "$expected_count" -eq 172
+          test "$expected_count" -eq 187
           echo "Expected DB test count: $expected_count"
           printf '%s' "$expected_count" > "$RUNNER_TEMP/db-expected-count.txt"
           for pass in 1 2; do
@@ -375,7 +376,134 @@ jobs:
           fi
           echo "OK: permitted SELECT of public columns succeeds"
 
+          # search_tsv_approved (approved-field-only vector, migration 0010) must be
+          # readable by search_reader so public keyword/relevance search can use it.
+          set +e
+          err=$(psql -h localhost -p 5432 -U jobindex -d jobindex -v ON_ERROR_STOP=1 -c "SET ROLE search_reader; SELECT search_tsv_approved FROM job LIMIT 1;" 2>&1 >/dev/null)
+          rc=$?
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            echo "FAIL: permitted SELECT of search_tsv_approved was denied:"
+            printf '%s\n' "$err"
+            exit 1
+          fi
+          echo "OK: search_reader can read search_tsv_approved"
+
+          # Private/employer-authored columns must remain inaccessible to search_reader.
+          assert_denied "search_reader read job.search_tsv" "permission denied" <<'SQL'
+          SET ROLE search_reader;
+          SELECT search_tsv FROM job LIMIT 1;
+          SQL
+
+          assert_denied "search_reader read job.description_text" "permission denied" <<'SQL'
+          SET ROLE search_reader;
+          SELECT description_text FROM job LIMIT 1;
+          SQL
+
+          assert_denied "search_reader read job.description_html" "permission denied" <<'SQL'
+          SET ROLE search_reader;
+          SELECT description_html FROM job LIMIT 1;
+          SQL
+
           echo "search_reader role is read-only and restricted"
+
+      - name: Verify generated search vector equivalence and update behavior
+        env:
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+        run: |
+          # Migration 0010: search_tsv_approved is a STORED generated column over the
+          # approved fields only. Verify (a) it equals to_tsvector('english', <approved
+          # expression>) at insert time, (b) updating description_text (excluded field)
+          # does not change it, and (c) updating an approved field (title) does change it.
+          psql -h localhost -p 5432 -U jobindex -d jobindex -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            vec_platform_key text := 'vec_test_platform_0010';
+            vec_source_id uuid;
+            vec_job_id uuid;
+            vec_ok boolean;
+          BEGIN
+            -- Insert a platform the source can reference (idempotent).
+            INSERT INTO platform (
+              key, display_name, family, class, wave, transport, auth_kind,
+              coverage_state, coverage_reason
+            )
+            VALUES (
+              vec_platform_key, 'Vector Test Platform', 'ats', 'C1', 'S3', 'api_json',
+              'none', 'outstanding', 'test'
+            )
+            ON CONFLICT (key) DO NOTHING;
+
+            -- Insert a source so job.origin_source_id satisfies its FK.
+            INSERT INTO source (
+              id, platform_key, tenant_key, entry_url, transport_class, connector,
+              tenant_status
+            )
+            VALUES (
+              gen_random_uuid(), vec_platform_key, 'vec_test_tenant',
+              'https://vec-test.example.com/careers', 'api_json', 'vec-test', 'validated'
+            )
+            RETURNING id INTO vec_source_id;
+
+            -- Insert the job under the valid source.
+            INSERT INTO job (
+              id, origin_source_id, origin_external_id, title, company, company_normalized,
+              city_raw, region_raw, country_code, location_raw, description_text,
+              status, is_canonical, sort_at, created_at, updated_at
+            )
+            VALUES (
+              gen_random_uuid(), vec_source_id, 'ext-vec-test', 'Senior Software Engineer',
+              'Acme Corp', 'acme-corp', 'Seattle', 'WA', 'US', 'Seattle, WA',
+              'private employer description that must not be indexed',
+              'open', true, now(), now(), now()
+            )
+            RETURNING id INTO vec_job_id;
+
+            -- (a) Generated vector equals to_tsvector of approved fields only.
+            SELECT (search_tsv_approved = to_tsvector('english',
+              coalesce(title, '') || ' ' || coalesce(company, '') || ' ' ||
+              coalesce(company_normalized, '') || ' ' || coalesce(city_raw, '') || ' ' ||
+              coalesce(region_raw, '') || ' ' || coalesce(country_code, '') || ' ' ||
+              coalesce(location_raw, '')))
+            INTO vec_ok
+            FROM job WHERE id = vec_job_id;
+            IF NOT vec_ok THEN
+              RAISE EXCEPTION 'Generated vector equivalence failed at insert';
+            END IF;
+
+            -- (b) Updating description_text (excluded) must NOT change the vector.
+            UPDATE job SET description_text = 'completely different private text'
+            WHERE id = vec_job_id;
+            SELECT (search_tsv_approved = to_tsvector('english',
+              coalesce(title, '') || ' ' || coalesce(company, '') || ' ' ||
+              coalesce(company_normalized, '') || ' ' || coalesce(city_raw, '') || ' ' ||
+              coalesce(region_raw, '') || ' ' || coalesce(country_code, '') || ' ' ||
+              coalesce(location_raw, '')))
+            INTO vec_ok
+            FROM job WHERE id = vec_job_id;
+            IF NOT vec_ok THEN
+              RAISE EXCEPTION 'Vector changed after description_text-only update';
+            END IF;
+
+            -- (c) Updating an approved field (title) MUST change the vector.
+            UPDATE job SET title = 'Senior Product Manager' WHERE id = vec_job_id;
+            SELECT (search_tsv_approved = to_tsvector('english',
+              coalesce(title, '') || ' ' || coalesce(company, '') || ' ' ||
+              coalesce(company_normalized, '') || ' ' || coalesce(city_raw, '') || ' ' ||
+              coalesce(region_raw, '') || ' ' || coalesce(country_code, '') || ' ' ||
+              coalesce(location_raw, '')))
+            INTO vec_ok
+            FROM job WHERE id = vec_job_id;
+            IF NOT vec_ok THEN
+              RAISE EXCEPTION 'Vector did not change after approved field update';
+            END IF;
+
+            -- Cleanup: leave no persistent test records.
+            DELETE FROM job WHERE id = vec_job_id;
+            DELETE FROM source WHERE id = vec_source_id;
+            DELETE FROM platform WHERE key = vec_platform_key;
+          END $$;
+          SQL
 
       - name: Benchmark Figma fixture persistence on disposable PostgreSQL 16
         env:

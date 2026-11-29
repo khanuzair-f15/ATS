@@ -67,8 +67,8 @@ def _claim_sql(*, strategy: bool = False) -> str:
         SET state = 'running',
             claim_token = gen_random_uuid(),
             claimed_by = :worker_id,
-            claimed_at = now(),
-            heartbeat_at = now(),
+            claimed_at = clock_timestamp(),
+            heartbeat_at = clock_timestamp(),
             attempts = q.attempts + 1
         WHERE q.id IN (
             SELECT q2.id
@@ -211,7 +211,7 @@ RETRY_TASK_SQL = text(
 REFRESH_HEARTBEAT_SQL = text(
     """
     UPDATE serverless_task_queue
-    SET heartbeat_at = now()
+    SET heartbeat_at = clock_timestamp()
     WHERE id = :task_id
       AND state = 'running'
       AND claim_token = :claim_token
@@ -277,13 +277,6 @@ INSERT_PENDING_TASK_SQL = text(
     INSERT INTO serverless_task_queue (source_id, run_id, task_kind, payload, next_claim_at)
     VALUES (:source_id, :run_id, 'refresh', :payload, now())
     RETURNING id
-    """
-)
-
-LOG_EVENT_SQL = text(
-    """
-    INSERT INTO serverless_execution_log (task_id, run_id, worker_id, event, detail)
-    VALUES (:task_id, :run_id, :worker_id, :event, :detail)
     """
 )
 
