@@ -114,6 +114,7 @@ src/jobindex/db/
 - `0008_optimize_liveness_triggers.py` — scoped liveness validation, DELETE coverage, parent-row locking (P01/P03/P12)
 - `0009_dispatcher_insert_conflict.py` — `GET DIAGNOSTICS ROW_COUNT` counting + live-task conflict handling (P59/P60)
 - `0010_search_approved_vector.py` — `job.search_tsv_approved` generated tsvector + `job_search_tsv_approved_gin` GIN index for public search (P08/P22)
+- `0011_parent_live_occurrence_counter.py` — parent-row `job.live_occurrence_count` counter maintained atomically by the deferred liveness trigger; prevents write skew where an open job loses its final live occurrence under REPEATABLE READ (P12)
 
 **Testing**:
 - Schema parity: `tests/test_schema_parity.py` — ORM vs `docs/schema.md`

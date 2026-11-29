@@ -305,7 +305,7 @@ async def test_jobs_invalid_limit_rejected(
         monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
 
 
-async def test_relevance_cursor_rank_is_bound_as_string_float_not_python_float() -> None:
+async def test_relevance_cursor_rank_is_bound_as_float_not_string() -> None:
     class CapturingSession:
         def __init__(self) -> None:
             self.params: dict[str, Any] = {}
@@ -336,8 +336,11 @@ async def test_relevance_cursor_rank_is_bound_as_string_float_not_python_float()
         exec_params=params,
     )
     assert rows == []
-    assert session.params["last_rank"] == exact_rank
-    assert isinstance(session.params["last_rank"], str)
+    # The rank is validated and converted to the correct Python numeric type
+    # (float) at the database binding boundary; asyncpg rejects a str for a
+    # real/float8 parameter (defect P47).
+    assert session.params["last_rank"] == float(exact_rank)
+    assert isinstance(session.params["last_rank"], float)
     compiled = str(session.statement.compile(dialect=postgresql.dialect()))
     assert "last_rank" in compiled
     assert "FLOAT" in compiled

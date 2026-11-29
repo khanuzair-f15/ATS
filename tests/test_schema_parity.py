@@ -165,7 +165,14 @@ S1_TABLES = {
 # (computed/generated columns, FK columns with different naming, etc.)
 # The doc lists logical columns; the ORM has the physical ones.
 ORM_EXTRA_COLUMNS = {
-    "job": {"sort_at", "search_tsv", "search_tsv_approved", "created_at", "updated_at"},
+    "job": {
+        "sort_at",
+        "search_tsv",
+        "search_tsv_approved",
+        "live_occurrence_count",
+        "created_at",
+        "updated_at",
+    },
     "source": {"created_at", "updated_at"},
     "platform": {"created_at", "updated_at"},
     "job_cluster": {"created_at", "updated_at"},

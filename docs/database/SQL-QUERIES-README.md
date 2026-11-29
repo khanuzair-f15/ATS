@@ -153,6 +153,7 @@ Migration statements are a separate category from application query templates. C
 | `MIG-0007-UP` / `MIG-0007-DOWN` | `0007_strategy_coordination.py:9-27`; **2 + 2** | Add/drop platform strategy token/lease/schedule/cooldown and source strategy checkpoint/status. |
 | `MIG-0008-UP` / `MIG-0008-DOWN` | `0008_optimize_liveness_triggers.py:29-228`; **8 + 8** | Pending revision replaces global-scan liveness function with affected-job validation, row-locks affected parents, adds `DELETE` coverage and restores the former function/triggers on downgrade. Function and trigger definitions are part of the migration SQL. Uses the existing `job_open_liveness` partial index; exact performance benefit is a source rationale, not measured evidence. |
 | `MIG-0009-UP` / `MIG-0009-DOWN` | `migrations/versions/0009_dispatcher_insert_conflict.py:24-116`; **1 + 1** | Upgrade replaces `dispatch_serverless_tasks(int)` with `GET DIAGNOSTICS ROW_COUNT` and live-task conflict handling. Downgrade restores the historical 0004 function shape. Pending and unapplied; live PostgreSQL behavior is not measured here. |
+| `MIG-0011-UP` / `MIG-0011-DOWN` | `migrations/versions/0011_parent_live_occurrence_counter.py:29-226`; **5 + 4** | Adds parent-row `job.live_occurrence_count` counter (backfilled from live occurrences) and replaces the 0008 trigger functions with counter-maintaining versions that lock parent job rows (`FOR UPDATE`) before validating. Locking reads fetch the latest committed counter under REPEATABLE READ, preventing stale-snapshot write skew where an open job loses its final live occurrence (P12). Downgrade restores the 0008 trigger functions and drops the counter column. Pending and unapplied; live PostgreSQL behavior is not measured here. |
 
 The 0008 row-level deferred constraint trigger's SQL behavior is sourced at `0008_optimize_liveness_triggers.py:50-179`; its function performs a query over `job` and `job_occurrence`, locks parent job rows with `FOR UPDATE`, and calls the indexed affected-ID check. The downgrade SQL is at `:188-228`. This migration is uncommitted at the inventory snapshot and must be treated as pending.
 
@@ -2125,8 +2126,9 @@ SELECT
         | `MIG-0008-UP` / `MIG-0008-DOWN` | `migrations/versions/0008_optimize_liveness_triggers.py:29-228` | Pending; `RAW-SQL-123` through `RAW-SQL-132`, with the baseline trigger SQL also represented by `RAW-SQL-043` through `RAW-SQL-045` |
 | `MIG-0009-UP` / `MIG-0009-DOWN` | `migrations/versions/0009_dispatcher_insert_conflict.py:24-116` | Pending; complete upgrade/downgrade function definitions are reproduced below |
 | `MIG-0010-UP` / `MIG-0010-DOWN` | `migrations/versions/0010_search_approved_vector.py:29-68` | Pending; adds `job.search_tsv_approved` (approved-field-only generated tsvector) and GIN index `job_search_tsv_approved_gin`; public search targets this indexed column instead of recomputing `to_tsvector` per candidate |
+| `MIG-0011-UP` / `MIG-0011-DOWN` | `migrations/versions/0011_parent_live_occurrence_counter.py` | Pending; adds `job.live_occurrence_count` counter and counter-maintaining liveness triggers; prevents write skew where an open job loses its final live occurrence (P12); downgrade restores 0008 triggers and drops the counter column |
 
-        Each `RAW-SQL-NNN` entry carries the full SQL block and exact source location. Migration operation totals are not changed by this mapping. Pending 0008 remains unapplied and unexecuted.
+        Each `RAW-SQL-NNN` entry carries the full SQL block and exact source location. Migration operation totals are not changed by this mapping. Pending 0008 and 0011 remain unapplied and unexecuted.
 
 ### `MIG-0009-UP`
 

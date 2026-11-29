@@ -59,7 +59,7 @@ docs/
 - **S1 baseline**: Explicit table set (§13) — no queue/dedup tables
 
 ### [`database/SQL-QUERIES-README.md`](database/SQL-QUERIES-README.md)
-- Searchable inventory of SQL-bearing application paths, generated SQL families, migrations (including pending 0008), scripts, tests and Supabase Cron
+- Searchable inventory of SQL-bearing application paths, generated SQL families, migrations (0008–0011, including pending liveness and counter migrations), scripts, tests and Supabase Cron
 - Distinguishes source SQL, PostgreSQL-dialect SQLAlchemy compilation, and captured/measured database evidence
 - Reports static census counts, relevant existing indexes and the limits of static query resolution
 

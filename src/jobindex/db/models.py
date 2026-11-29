@@ -285,6 +285,12 @@ class Job(Base):
             persisted=True,
         ),
     )
+    # Parent-row live-occurrence counter, maintained atomically by the deferred
+    # liveness trigger (migration 0011) to prevent write skew under REPEATABLE READ
+    # (P12). Zero means no live occurrences; open jobs must keep it >= 1.
+    live_occurrence_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 

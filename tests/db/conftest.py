@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import delete, or_, select, text
+from sqlalchemy import delete, or_, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -16,6 +16,8 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from jobindex.db import (
+    ChangeEvent,
+    FetchRun,
     Job,
     JobCluster,
     JobOccurrence,
@@ -215,37 +217,34 @@ async def committed_records(
     finally:
         await db_session_commit.rollback()
         async with db_engine.begin() as conn:
-            # Lock both FK targets before checking for incoming SET NULL links.
-            # Other incoming links use RESTRICT or NO ACTION and fail atomically.
-            job = (Job.id == records.job_id) & (Job.origin_source_id == records.source_id)
-            cluster = (JobCluster.id == records.cluster_id) & (
-                JobCluster.canonical_job_id == records.job_id
-            )
-            await conn.execute(select(Job.id).where(job).with_for_update())
-            await conn.execute(select(JobCluster.id).where(cluster).with_for_update())
-            shared = await conn.scalar(
-                select(Job.id)
-                .where(
-                    Job.id != records.job_id,
+            # FK dependency order: children before parents. Remove every record
+            # owned by this fixture (reserved source_id/job_id/cluster_id), not
+            # just the single seed row, so tests that seed additional jobs,
+            # occurrences, change events or fetch runs cannot leave rows that
+            # block source deletion (job_origin_source_id_fkey). This runs in
+            # `finally` so it executes after failed assertions and errors.
+            await conn.execute(
+                delete(ChangeEvent).where(
                     or_(
-                        Job.cluster_id == records.cluster_id,
-                        Job.merged_into_job_id == records.job_id,
-                    ),
+                        ChangeEvent.job_id == records.job_id,
+                        ChangeEvent.occurrence_id == records.occurrence_id,
+                    )
                 )
-                .limit(1)
             )
-            if shared is not None:
-                raise RuntimeError(f"Unrelated job {shared} references fixture records")
-
             await conn.execute(
                 delete(JobOccurrence).where(
-                    JobOccurrence.id == records.occurrence_id,
-                    JobOccurrence.source_id == records.source_id,
-                    JobOccurrence.job_id == records.job_id,
+                    JobOccurrence.source_id == records.source_id
                 )
             )
-            await conn.execute(delete(JobCluster).where(cluster))
-            await conn.execute(delete(Job).where(job))
+            await conn.execute(
+                delete(FetchRun).where(FetchRun.source_id == records.source_id)
+            )
+            await conn.execute(
+                delete(Job).where(Job.origin_source_id == records.source_id)
+            )
+            await conn.execute(
+                delete(JobCluster).where(JobCluster.id == records.cluster_id)
+            )
             await conn.execute(
                 delete(Source).where(
                     Source.id == records.source_id,

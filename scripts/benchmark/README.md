@@ -231,6 +231,11 @@ Created migration `migrations/versions/0008_optimize_liveness_triggers.py`:
 - **Preserves DEFERRABLE INITIALLY DEFERRED** semantics for final-state validation.
 - Downgrade restores original behavior.
 
+Created migration `migrations/versions/0011_parent_live_occurrence_counter.py`:
+- **Added parent-row `job.live_occurrence_count` counter** (backfilled from live occurrences) maintained atomically under the deferred liveness trigger — locking reads fetch the latest committed counter under REPEATABLE READ, preventing stale-snapshot write skew where an open job loses its final live occurrence (`P12` completion).
+- **READ COMMITTED, REPEATABLE READ and SERIALIZABLE preserved**; deferred final-state validation and independent-job concurrency preserved; counter cannot silently diverge (maintained in the same transaction as the occurrence change).
+- Downgrade restores the 0008 trigger functions and drops the counter column.
+
 Updated `scripts/benchmark/generate_dataset.py`:
 - **Optimized reconciliation query** — starts from `job_occurrence` (filtered by `is_live`) and joins to `job`, using `occurrence_job_live` and `job_open_liveness` partial indexes (`P40` fix).
 

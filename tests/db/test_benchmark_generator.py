@@ -161,8 +161,11 @@ async def test_reconciliation_query_uses_efficient_plan(
                   WHERE starts_with(o.apply_urls[1], prefix)
               )
             """,
-            [s["id"] for s in gd.APPROVED_BENCHMARK_SOURCES],
-            [f"https://{s.apply_host}{s.apply_path_prefix}" for s in gd.APPROVED_BENCHMARK_SOURCES],
+            [s.id for s in gd.APPROVED_BENCHMARK_SOURCES],
+            [
+                f"https://{s.apply_host}{s.apply_path_prefix}"
+                for s in gd.APPROVED_BENCHMARK_SOURCES
+            ],
         )
         plan_text = "\n".join(row[0] for row in plan)
         # Should use occurrence_job_live partial index (is_live filter)
@@ -293,7 +296,7 @@ async def test_reconciliation_queries_are_equivalent(
         distributions = await gd.generate()
         assert distributions["reconciliation"]["match"] is True
 
-        approved_source_ids = [s["id"] for s in gd.APPROVED_BENCHMARK_SOURCES]
+        approved_source_ids = [s.id for s in gd.APPROVED_BENCHMARK_SOURCES]
         approved_prefixes = [
             f"https://{s.apply_host}{s.apply_path_prefix}"
             for s in gd.APPROVED_BENCHMARK_SOURCES

@@ -170,53 +170,60 @@ async def test_dispatcher_does_not_add_live_duplicate(db_session) -> None:
 
 
 async def test_overlapping_dispatchers_create_only_one_live_task(db_engine) -> None:
-    async with AsyncSession(db_engine) as setup:
-        source = await _make_source(
-            setup,
-            platform_key="d_dispatch_overlap_platform",
-            tenant_key="d_dispatch_overlap",
-        )
-        await setup.commit()
-        source_id = source.id
-
-    async def dispatch() -> int:
-        async with AsyncSession(db_engine) as session:
-            result = await session.execute(
-                text("SELECT dispatch_serverless_tasks(:batch_limit)"),
-                {"batch_limit": 25},
+    source_id = None
+    try:
+        async with AsyncSession(db_engine) as setup:
+            source = await _make_source(
+                setup,
+                platform_key="d_dispatch_overlap_platform",
+                tenant_key="d_dispatch_overlap",
             )
-            inserted = int(result.scalar_one())
-            await session.commit()
-            return inserted
+            await setup.commit()
+            # Capture the scalar ID before commit: the ORM object expires after
+            # commit and re-reading .id raises MissingGreenlet.
+            source_id = source.id
 
-    counts = await asyncio.gather(dispatch(), dispatch())
-    assert sum(counts) == 1
+        async def dispatch() -> int:
+            async with AsyncSession(db_engine) as session:
+                result = await session.execute(
+                    text("SELECT dispatch_serverless_tasks(:batch_limit)"),
+                    {"batch_limit": 25},
+                )
+                inserted = int(result.scalar_one())
+                await session.commit()
+                return inserted
 
-    async with AsyncSession(db_engine) as verify:
-        live = await verify.execute(
-            text(
-                "SELECT count(*) "
-                "FROM serverless_task_queue "
-                "WHERE source_id = :source_id "
-                "AND state IN ('pending', 'running')"
-            ),
-            {"source_id": str(source_id)},
-        )
-        assert int(live.scalar_one()) == 1
+        counts = await asyncio.gather(dispatch(), dispatch())
+        assert sum(counts) == 1
 
-    async with AsyncSession(db_engine) as cleanup:
-        await cleanup.execute(
-            text("DELETE FROM serverless_task_queue WHERE source_id = :source_id"),
-            {"source_id": str(source_id)},
-        )
-        await cleanup.execute(
-            text("DELETE FROM source WHERE id = :source_id"),
-            {"source_id": str(source_id)},
-        )
-        await cleanup.execute(
-            text("DELETE FROM platform WHERE key = 'd_dispatch_overlap_platform'")
-        )
-        await cleanup.commit()
+        async with AsyncSession(db_engine) as verify:
+            live = await verify.execute(
+                text(
+                    "SELECT count(*) "
+                    "FROM serverless_task_queue "
+                    "WHERE source_id = :source_id "
+                    "AND state IN ('pending', 'running')"
+                ),
+                {"source_id": str(source_id)},
+            )
+            assert int(live.scalar_one()) == 1
+    finally:
+        # Guaranteed cleanup even when assertions fail, so the test-owned
+        # platform/source never contaminate the shared 78-platform inventory.
+        if source_id is not None:
+            async with AsyncSession(db_engine) as cleanup:
+                await cleanup.execute(
+                    text("DELETE FROM serverless_task_queue WHERE source_id = :source_id"),
+                    {"source_id": str(source_id)},
+                )
+                await cleanup.execute(
+                    text("DELETE FROM source WHERE id = :source_id"),
+                    {"source_id": str(source_id)},
+                )
+                await cleanup.execute(
+                    text("DELETE FROM platform WHERE key = 'd_dispatch_overlap_platform'")
+                )
+                await cleanup.commit()
 
 
 async def test_concurrent_worker_claims_no_overlap(db_session) -> None:

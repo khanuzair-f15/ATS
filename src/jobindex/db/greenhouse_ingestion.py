@@ -340,6 +340,11 @@ async def ingest_greenhouse(
     elif isinstance(bind, AsyncConnection):
         snapshot_engine = bind.engine
 
+    # Capture an immutable scalar snapshot before any rollback / session close.
+    # The ORM object expires once its session rolls back or closes, and later
+    # detached attribute access raises DetachedInstanceError (defect at
+    # greenhouse_ingestion.py:363/369).
+    snapshot: tuple[UUID, str, str] | None = None
     if snapshot_engine is not None:
         snapshot_sessions = async_sessionmaker(
             snapshot_engine,
@@ -347,32 +352,45 @@ async def ingest_greenhouse(
         )
         async with snapshot_sessions() as snapshot_session:
             source = await snapshot_session.scalar(source_query)
+            if source is not None:
+                snapshot = (source.id, source.tenant_key, source.entry_url)
             await snapshot_session.rollback()
     else:
         source = await session.scalar(source_query)
+        if source is not None:
+            snapshot = (source.id, source.tenant_key, source.entry_url)
         await session.rollback()
-    if source is None:
+    if snapshot is None:
         raise ValueError("Source unavailable, ineligible or owned by another worker")
 
     config = connector.context.config
     tenant = config.tenant
+    source_id, tenant_key, entry_url = snapshot
 
-    def connector_owns_source(candidate: Source) -> bool:
+    def connector_owns_source(
+        candidate_id: UUID, candidate_tenant_key: str, candidate_entry_url: str
+    ) -> bool:
         return (
             config.platform_key == PLATFORM
-            and config.source_id == str(candidate.id)
-            and tenant.tenant_key == candidate.tenant_key
-            and discover_board(candidate.entry_url).tenant_key == tenant.tenant_key
+            and config.source_id == str(candidate_id)
+            and tenant.tenant_key == candidate_tenant_key
+            and discover_board(candidate_entry_url).tenant_key == tenant.tenant_key
             and discover_board(tenant.entry_url).tenant_key == tenant.tenant_key
         )
 
-    if not connector_owns_source(source):
+    if not connector_owns_source(source_id, tenant_key, entry_url):
         raise ValueError("Connector does not own this source")
+
+    # Load a live Source in the caller session for HTTP-driven ingestion. The
+    # snapshot ORM object is detached after rollback and must not be used here.
+    source = await session.scalar(source_query)
+    if source is None:
+        raise ValueError("Source unavailable, ineligible or owned by another worker")
 
     started = datetime.now(UTC)
     run = FetchRun(
         id=uuid4(),
-        source_id=source.id,
+        source_id=source_id,
         started_at=started,
         worker_id="greenhouse-ingestion",
         jobs_new=0,
@@ -405,7 +423,10 @@ async def ingest_greenhouse(
             .with_for_update(skip_locked=True)
             .execution_options(populate_existing=True)
         )
-        if source is None or not connector_owns_source(source):
+        if (
+            source is None
+            or not connector_owns_source(source.id, source.tenant_key, source.entry_url)
+        ):
             raise ValueError("Source unavailable, ineligible or owned by another worker")
 
         session.add(run)

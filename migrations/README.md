@@ -22,7 +22,8 @@ migrations/
     ├── 0007_strategy_coordination.py
     ├── 0008_optimize_liveness_triggers.py
     ├── 0009_dispatcher_insert_conflict.py
-    └── 0010_search_approved_vector.py
+    ├── 0010_search_approved_vector.py
+    └── 0011_parent_live_occurrence_counter.py
 ```
 
 **Migration Conventions**:
@@ -89,6 +90,7 @@ alembic history
 - revision `0008_optimize_liveness_triggers` is present but uncommitted and unapplied;
 - revision `0009_dispatcher_insert_conflict` is present but uncommitted and unapplied;
 - revision `0010_search_approved_vector` is present but uncommitted and unapplied;
+- revision `0011_parent_live_occurrence_counter` is present but uncommitted and unapplied;
 - no live Supabase or production database migration was executed.
 
 **Pending Migration 0008**:
@@ -111,3 +113,16 @@ alembic history
   `search_tsv_approved` without granting `search_tsv`, `description_text`, or `description_html`;
 - requires live PostgreSQL generated-vector equivalence, update-behavior, and
   upgrade/downgrade/re-upgrade verification.
+
+**Pending Migration 0011**:
+- adds `job.live_occurrence_count` integer column (default 0), backfilled from live
+  occurrences on upgrade;
+- replaces the 0008 liveness trigger functions with counter-maintaining versions that
+  lock parent job rows (`FOR UPDATE`) before validating; counter maintenance occurs
+  before deferred validation in the same trigger;
+- prevents stale-snapshot write skew where an open job loses its final live occurrence
+  under REPEATABLE READ (P12); READ COMMITTED, REPEATABLE READ and SERIALIZABLE
+  preserved; deferred final-state validation and independent-job concurrency preserved;
+- downgrade restores the 0008 trigger functions and drops the counter column;
+- requires live PostgreSQL counter-consistency, rollback, upgrade/downgrade/re-upgrade
+  and independent-connection concurrency verification.

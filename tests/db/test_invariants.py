@@ -414,7 +414,7 @@ async def test_multiple_occurrence_changes_batch_validated(
         status=JobStatus.OPEN,
     )
     job2 = Job(
-        id=committed_records.job_id + 1,  # Different ID
+        id=uuid4(),  # Different ID
         origin_source_id=committed_records.source_id,
         origin_external_id="ext-batch-2",
         title="Batch Job 2",
@@ -439,7 +439,7 @@ async def test_multiple_occurrence_changes_batch_validated(
         is_live=True,
     )
     occ2 = JobOccurrence(
-        id=committed_records.occurrence_id + 1,
+        id=uuid4(),
         job_id=job2.id,
         source_id=committed_records.source_id,
         external_id="occ-batch-2",
@@ -464,90 +464,175 @@ async def test_multiple_occurrence_changes_batch_validated(
     await db_session_commit.rollback()
 
 
-async def test_concurrent_transaction_liveness_safety(
-    db_session, db_session_commit, test_source
-) -> None:
+async def test_concurrent_transaction_liveness_safety(db_engine) -> None:
     """Test concurrent transaction safety: two transactions modifying different jobs.
 
     Each transaction should only validate its own affected jobs, not scan globally.
+    Independent connections with real commits so deferred liveness triggers fire,
+    and the parent source is committed for real so both connections see it (FK).
     """
-    # Session 1: Create job and occurrence
-    job1 = Job(
-        origin_source_id=test_source.id,
-        origin_external_id="ext-concurrent-1",
-        title="Concurrent Job 1",
-        company="Test Co",
-        company_normalized="test co",
-        description_text="desc",
-        content_hash=b"hashconcurrent1",
-        status=JobStatus.OPEN,
-    )
-    db_session.add(job1)
-    await db_session.flush()
+    sessions = async_sessionmaker(db_engine, expire_on_commit=False)
+    platform_key = f"conc_{uuid4().hex}"
 
-    occ1 = JobOccurrence(
-        job_id=job1.id,
-        source_id=test_source.id,
-        external_id="occ-concurrent-1",
-        source_url="https://test.example.com/jobs/1",
-        apply_urls=["https://test.example.com/apply/1"],
-        title_as_posted="Concurrent Job 1",
-        last_seen_at=datetime.now(UTC),
-        is_live=True,
-    )
-    db_session.add(occ1)
-    await db_session.commit()
+    # Commit platform + source for real so both independent connections see them (FK).
+    async with sessions() as setup:
+        await setup.execute(
+            text(
+                "INSERT INTO platform (key, display_name, family, class, wave, "
+                "transport, auth_kind, coverage_state, coverage_reason, notes) "
+                "VALUES (:key, 'Concurrent Test Platform', 'ats', 'C1', 'S3', "
+                "'api_json', 'none', 'outstanding', 'test', 'test') "
+                "ON CONFLICT (key) DO NOTHING"
+            ),
+            {"key": platform_key},
+        )
+        source = Source(
+            platform_key=platform_key,
+            tenant_key="concurrent_tenant",
+            display_name="Concurrent Test Tenant",
+            entry_url="https://concurrent.example.com/careers",
+            transport_class=TransportClass.API_JSON,
+            connector=platform_key,
+            tenant_status=TenantStatus.VALIDATED,
+        )
+        setup.add(source)
+        await setup.commit()
+    source_id = source.id
 
-    # Session 2: Create another job and occurrence (separate transaction)
-    job2 = Job(
-        origin_source_id=test_source.id,
-        origin_external_id="ext-concurrent-2",
-        title="Concurrent Job 2",
-        company="Test Co",
-        company_normalized="test co",
-        description_text="desc",
-        content_hash=b"hashconcurrent2",
-        status=JobStatus.OPEN,
-    )
-    db_session_commit.add(job2)
-    await db_session_commit.flush()
+    async def commit_session(session: AsyncSession) -> bool:
+        try:
+            await session.commit()
+            return True
+        except Exception:
+            await session.rollback()
+            return False
 
-    occ2 = JobOccurrence(
-        job_id=job2.id,
-        source_id=test_source.id,
-        external_id="occ-concurrent-2",
-        source_url="https://test.example.com/jobs/2",
-        apply_urls=["https://test.example.com/apply/2"],
-        title_as_posted="Concurrent Job 2",
-        last_seen_at=datetime.now(UTC),
-        is_live=True,
-    )
-    db_session_commit.add(occ2)
-    await db_session_commit.commit()
+    job1_id = uuid4()
+    occ1_id = uuid4()
+    # Session 1: create job1 + occ1, commit
+    async with sessions() as t1:
+        t1.add(
+            Job(
+                id=job1_id,
+                origin_source_id=source_id,
+                origin_external_id="ext-concurrent-1",
+                title="Concurrent Job 1",
+                company="Test Co",
+                company_normalized="test co",
+                description_text="desc",
+                content_hash=b"hashconcurrent1",
+                status=JobStatus.OPEN,
+            )
+        )
+        t1.add(
+            JobOccurrence(
+                id=occ1_id,
+                job_id=job1_id,
+                source_id=source_id,
+                external_id="occ-concurrent-1",
+                source_url="https://test.example.com/jobs/1",
+                apply_urls=["https://test.example.com/apply/1"],
+                title_as_posted="Concurrent Job 1",
+                last_seen_at=datetime.now(UTC),
+                is_live=True,
+            )
+        )
+        assert await commit_session(t1) is True
 
-    # Session 1: Try to disable occ1 (should fail - job1 would have zero live)
-    occ1.is_live = False
-    await db_session.flush()
-    with pytest.raises(DBAPIError, match="is open with zero live occurrences"):
-        await db_session.commit()
-    await db_session.rollback()
+    job2_id = uuid4()
+    occ2_id = uuid4()
+    # Session 2: create job2 + occ2 (independent job), commit
+    async with sessions() as t2:
+        t2.add(
+            Job(
+                id=job2_id,
+                origin_source_id=source_id,
+                origin_external_id="ext-concurrent-2",
+                title="Concurrent Job 2",
+                company="Test Co",
+                company_normalized="test co",
+                description_text="desc",
+                content_hash=b"hashconcurrent2",
+                status=JobStatus.OPEN,
+            )
+        )
+        t2.add(
+            JobOccurrence(
+                id=occ2_id,
+                job_id=job2_id,
+                source_id=source_id,
+                external_id="occ-concurrent-2",
+                source_url="https://test.example.com/jobs/2",
+                apply_urls=["https://test.example.com/apply/2"],
+                title_as_posted="Concurrent Job 2",
+                last_seen_at=datetime.now(UTC),
+                is_live=True,
+            )
+        )
+        assert await commit_session(t2) is True
 
-    # Session 2: Disable occ2 AND change job2 to closed in same transaction (should succeed)
-    # First re-enable occ1 in session 1 so we can test session 2 independently
-    await db_session.refresh(occ1)
-    assert occ1.is_live is True
+    # Session 1: disable occ1 -> must fail (job1 would have zero live occurrences)
+    async with sessions() as t1b:
+        await t1b.execute(
+            text("UPDATE job_occurrence SET is_live = false WHERE id = :id"),
+            {"id": occ1_id},
+        )
+        assert await commit_session(t1b) is False
 
-    # Session 2: Close job2 properly - set occurrence dead then job closed
-    occ2.is_live = False
-    await db_session_commit.flush()
-    job2.status = JobStatus.CLOSED
-    job2.closure_evidence_kind = ClosureEvidence.HTTP_404
-    job2.closure_evidence_at = datetime.now(UTC)
-    await db_session_commit.commit()
+    # Session 2: close job2 properly (disable occ2 then mark job closed) -> must succeed
+    async with sessions() as t2b:
+        await t2b.execute(
+            text("UPDATE job_occurrence SET is_live = false WHERE id = :id"),
+            {"id": occ2_id},
+        )
+        await t2b.execute(
+            text(
+                "UPDATE job SET status = 'closed', closure_evidence_kind = :kind, "
+                "closure_evidence_at = :at WHERE id = :id"
+            ),
+            {
+                "kind": ClosureEvidence.HTTP_404,
+                "at": datetime.now(UTC),
+                "id": job2_id,
+            },
+        )
+        assert await commit_session(t2b) is True
 
-    # Verify job2 is closed
-    result = await db_session_commit.execute(select(Job).where(Job.id == job2.id))
-    assert result.scalar_one().status == JobStatus.CLOSED
+    # Verify job1 remains open with its live occurrence (disable failed/rolled back)
+    # and job2 is closed with no live occurrences.
+    async with sessions() as verify:
+        job1 = (await verify.execute(select(Job).where(Job.id == job1_id))).scalar_one()
+        job2 = (await verify.execute(select(Job).where(Job.id == job2_id))).scalar_one()
+        assert job1.status == JobStatus.OPEN
+        assert job2.status == JobStatus.CLOSED
+        live1 = (
+            await verify.execute(
+                text(
+                    "SELECT count(*) FROM job_occurrence WHERE job_id = :jid AND is_live"
+                ),
+                {"jid": job1_id},
+            )
+        ).scalar_one()
+        live2 = (
+            await verify.execute(
+                text(
+                    "SELECT count(*) FROM job_occurrence WHERE job_id = :jid AND is_live"
+                ),
+                {"jid": job2_id},
+            )
+        ).scalar_one()
+        assert live1 == 1, f"job1 should retain its live occurrence, got {live1}"
+        assert live2 == 0
+
+    # Cleanup in FK dependency order: occurrences, jobs, source, platform.
+    async with sessions() as cleanup:
+        await cleanup.execute(
+            delete(JobOccurrence).where(JobOccurrence.source_id == source_id)
+        )
+        await cleanup.execute(delete(Job).where(Job.origin_source_id == source_id))
+        await cleanup.execute(delete(Source).where(Source.id == source_id))
+        await cleanup.execute(delete(Platform).where(Platform.key == platform_key))
+        await cleanup.commit()
 
 
 async def test_liveness_only_validates_affected_jobs(
@@ -870,14 +955,61 @@ async def test_liveness_write_skew_across_isolation_levels(db_engine, isolation:
         )
         await setup.commit()
 
-    async def commit_session(session: AsyncSession) -> bool:
-        try:
-            await session.commit()
-            return True
-        except Exception:
-            await session.rollback()
-            return False
+    def _liveness_rejection(message: str) -> bool:
+        return message is not None and "zero live occurrences" in message
 
+    def _sqlstate(exc: BaseException) -> str | None:
+        orig = getattr(exc, "orig", None)
+        return getattr(orig, "sqlstate", None) if orig is not None else None
+
+    def _expected_rejection(sqlstate: str | None, message: str | None) -> bool:
+        # Expected concurrency/liveness rejections only:
+        # - SQLSTATE 40001 (serialization_failure) under REPEATABLE READ /
+        #   SERIALIZABLE when a locking write conflicts with a concurrent commit.
+        # - SQLSTATE P0001 for the specific liveness violation raised by the
+        #   deferred guard at COMMIT ("job ... is open with zero live occurrences").
+        if sqlstate == "40001":
+            return True
+        if sqlstate == "P0001" and _liveness_rejection(message):
+            return True
+        return False
+
+    async def attempt(
+        session: AsyncSession, occurrence_id: UUID
+    ) -> tuple[bool, str | None, str | None]:
+        """Deactivate one live occurrence and commit.
+
+        The UPDATE may block briefly while the immediate counter trigger waits on
+        the parent-job row lock held by the overlapping transaction; the lock is
+        released as soon as the holder commits or rolls back, so there is no
+        indefinite hang. The liveness violation is raised by the deferred guard
+        at COMMIT. Returns (committed, error_message, sqlstate).
+        Any exception that is not an expected concurrency/liveness rejection
+        fails the test.
+        """
+        try:
+            await session.execute(
+                text(
+                    "UPDATE job_occurrence SET is_live = false WHERE id = :id"
+                ),
+                {"id": occurrence_id},
+            )
+            await session.commit()
+            return True, None, None
+        except Exception as exc:
+            await session.rollback()
+            message = str(exc)
+            sqlstate = _sqlstate(exc)
+            if not _expected_rejection(sqlstate, message):
+                pytest.fail(
+                    f"unexpected concurrency failure: {message!r} "
+                    f"(sqlstate={sqlstate!r})"
+                )
+            return False, message, sqlstate
+
+    # Both transactions overlap (started before either commits) and each
+    # deactivates a different live occurrence of the same open job. Exactly one
+    # commit must succeed; the other must be rejected by liveness validation.
     async with sessions() as t1, sessions() as t2:
         await t1.execute(text(f"SET TRANSACTION ISOLATION LEVEL {isolation}"))
         await t2.execute(text(f"SET TRANSACTION ISOLATION LEVEL {isolation}"))
@@ -889,22 +1021,61 @@ async def test_liveness_write_skew_across_isolation_levels(db_engine, isolation:
             text("UPDATE job_occurrence SET is_live = false WHERE id = :id"),
             {"id": occ_b_id},
         )
-        committed = await asyncio.gather(commit_session(t1), commit_session(t2))
+        (t1_ok, t1_msg, t1_state), (t2_ok, t2_msg, t2_state) = await asyncio.gather(
+            attempt(t1, occ_a_id), attempt(t2, occ_b_id)
+        )
 
-    assert sum(committed) <= 1
+    committed_count = int(t1_ok) + int(t2_ok)
+    assert committed_count == 1, (
+        f"expected exactly one successful commit, got {committed_count}"
+    )
 
+    # Exactly one transaction must be rejected by expected concurrency/liveness
+    # logic; any other failure mode fails the test.
+    rejected = [
+        (ok, message, sqlstate)
+        for ok, message, sqlstate in (
+            (t1_ok, t1_msg, t1_state),
+            (t2_ok, t2_msg, t2_state),
+        )
+        if not ok
+    ]
+    assert len(rejected) == 1, (
+        f"expected exactly one rejected transaction, got {len(rejected)}"
+    )
+    _, message, sqlstate = rejected[0]
+    assert _expected_rejection(sqlstate, message), (
+        f"concurrent failure was not an expected rejection: "
+        f"sqlstate={sqlstate!r} message={message!r}"
+    )
+    if sqlstate == "P0001":
+        assert _liveness_rejection(message), (
+            f"P0001 failure was not the liveness violation: {message!r}"
+        )
+
+    # Final database state: job is open, exactly one live occurrence remains,
+    # and the parent-row counter equals the actual live-occurrence count.
     async with sessions() as verify:
         job = (
             await verify.execute(select(Job).where(Job.id == job_id))
         ).scalar_one()
+        assert job.status == JobStatus.OPEN
         live_count = (
             await verify.execute(
                 text("SELECT count(*) FROM job_occurrence WHERE job_id = :jid AND is_live"),
                 {"jid": job_id},
             )
         ).scalar_one()
-        assert live_count >= 1
-        assert job.status == JobStatus.OPEN
+        assert live_count == 1, f"expected exactly 1 live occurrence, got {live_count}"
+        counter = (
+            await verify.execute(
+                text("SELECT live_occurrence_count FROM job WHERE id = :jid"),
+                {"jid": job_id},
+            )
+        ).scalar_one()
+        assert counter == live_count, (
+            f"parent-row counter {counter} diverges from live occurrences {live_count}"
+        )
 
     async with sessions() as cleanup:
         await cleanup.execute(delete(JobOccurrence).where(JobOccurrence.job_id == job_id))

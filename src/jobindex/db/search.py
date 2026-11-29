@@ -426,7 +426,7 @@ async def _fetch_candidate_batch(
                     ),
                 )
             )
-            exec_params["last_rank"] = str(last_rank)
+            exec_params["last_rank"] = float(last_rank)
         else:
             last_sort_at, last_id = after
             stmt = stmt.where(

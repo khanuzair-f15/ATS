@@ -47,3 +47,4 @@ benchmark measurements are available.
   - Optimized reconciliation query in `generate_dataset.py`: starts from live occurrences and joins to jobs using partial indexes.
   - Added regression tests for DELETE liveness coverage, batch validation, write-skew concurrency safety (two independent connections), affected-job-only validation, reconciliation EXPLAIN plan, and original-vs-optimized query equivalence.
   - Updated problem register: P01, P03, P12, P40 locally repaired; P40 added.
+  - Completed P12 write-skew prevention with migration `0011_parent_live_occurrence_counter.py`: added parent-row `live_occurrence_count` counter maintained atomically under the deferred liveness trigger, so REPEATABLE READ stale-snapshot write skew cannot leave an open job with zero live occurrences; READ COMMITTED, REPEATABLE READ and SERIALIZABLE all preserved; deferred final-state validation and independent-job concurrency preserved.
