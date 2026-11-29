@@ -12,10 +12,42 @@ The S1 workflow starts disposable PostgreSQL 16, applies migrations, provisions 
 
 ### Trigger
 
-- `push` to branch `s4-search-website`, limited to benchmark-related paths
-  (`scripts/benchmark/**`, the workflow itself).
-- `workflow_dispatch` for manual execution (seed input only). Concurrency levels
-  remain fixed at 1 and 8 in the runner.
+Path-matched pushes to `s4-search-website` run smoke only. Creating the exact lightweight tag `s4-d11-diagnostics-v1` runs two independent jobs on its commit, with seed `20261128` and separate PostgreSQL services and artifacts. Other tags do not match. Deleting the tag skips the job. To repeat a failed diagnostic on the same SHA, rerun the existing Actions run.
+
+After commit review and separate push approval, publish the reviewed branch commit first. With PowerShell in the worktree:
+
+```powershell
+if ((git branch --show-current) -ne 's4-search-website') { throw 'Wrong branch' }
+$sha = (git rev-parse --verify HEAD).Trim()
+$remote = git ls-remote --exit-code origin refs/heads/s4-search-website
+if ($LASTEXITCODE -ne 0 -or ($remote -split '\s+')[0] -ne $sha) { throw 'Publish the reviewed branch SHA first' }
+$tagRef = 'refs/tags/s4-d11-diagnostics-v1'
+git ls-remote --exit-code origin $tagRef
+if ($LASTEXITCODE -ne 2) { throw 'Tag exists or remote check failed' }
+git push origin "${sha}:$tagRef"
+```
+
+Check the run SHA, both diagnostic job names and both size-labelled non-acceptance artifacts. The tag uses the pushed workflow revision even when main lacks its file. Manual dispatch offers one size or `full`, plus a seed. For eventual full acceptance, use an explicit dispatch at a reviewed ref once dispatch is available. No push selects full. The default dispatch choice is the 10k diagnostic.
+
+Before committing, validate every embedded run block with the installed Git for Windows Bash. From the repository root run this in PowerShell with Python and PyYAML available:
+
+```powershell
+@'
+from pathlib import Path
+import os, subprocess, yaml
+bash = Path(os.environ["ProgramFiles"]) / "Git/bin/bash.exe"
+flow = yaml.safe_load(Path(".github/workflows/s4-search-benchmark.yml").read_bytes())
+blocks = [(s["name"], s["run"]) for j in flow["jobs"].values() for s in j["steps"] if "run" in s]
+blocks.append(("sample_load.sh", Path("scripts/benchmark/sample_load.sh").read_text()))
+for name, body in blocks:
+    body = body.replace("${{ env.JOBINDEX_SEARCH_CURSOR_SECRET }}", "ci_test_value")
+    body = body.replace("${{ job.status }}", "success")
+    assert "${{" not in body, name
+    subprocess.run([str(bash), "--noprofile", "--norc", "-n"], input=body.encode(), check=True)
+print(f"Git Bash syntax OK for {len(blocks)} inputs")
+'@ | python -
+if ($LASTEXITCODE -ne 0) { throw 'Git Bash validation failed' }
+```
 
 ### Safety
 
@@ -78,3 +110,7 @@ upload. The workflow has a bounded 60-minute timeout and fails on broken smoke
 functionality, missing artifacts, full-scale p95 regressions, or unexpected
 errors. Results are not fabricated; actual PostgreSQL execution remains pending
 CI (no local PostgreSQL 16 / Docker on this Windows development machine).
+
+- 2026-11-29 (S4-D.11) — Push runs smoke only. Manual modes diagnostic-10000 and diagnostic-50000 collect non-acceptance evidence under a 25-minute generator cutoff, followed by restricted smoke search profiling. Download the early smoke artifact and the size-labelled diagnostic artifact even if generation times out. Manual full mode alone runs acceptance with 500,000 jobs, 17 workloads, concurrency 1 and 8, and the original sample and latency gates.
+
+- 2026-11-29 (S4-D.11 trigger review) — Added a one-time diagnostic tag, same-SHA matrix jobs and distinct artifact names. Branch push filters and full dispatch authorization are preserved.

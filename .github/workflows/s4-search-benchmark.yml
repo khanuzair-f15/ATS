@@ -3,6 +3,7 @@ name: S4-D Search Performance Benchmark
 on:
   push:
     branches: [s4-search-website]
+    tags: [s4-d11-diagnostics-v1]
     paths:
       - "scripts/benchmark/**"
       - "tests/benchmarks/**"
@@ -11,12 +12,18 @@ on:
       - "src/jobindex/api/search_routes.py"
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Select diagnostic size or explicitly authorize full acceptance"
+        type: choice
+        default: diagnostic-10000
+        options: [diagnostic-10000, diagnostic-50000, full]
       seed:
         description: "Fixed seed for dataset generation (reproducible)"
         required: false
         default: "20261128"
 
 env:
+  PYTHONUNBUFFERED: "1"
   PYTHON_VERSION: "3.12"
   POSTGRES_VERSION: "16"
   PGPASSWORD: "jobindex"
@@ -34,7 +41,15 @@ env:
 
 jobs:
   s4-d-benchmark:
-    name: S4-D Search Performance Benchmark
+    name: S4-D / ${{ matrix.mode }}
+    if: github.event_name != 'push' || (!github.event.deleted && (github.ref_type != 'tag' || github.event.created))
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: >-
+          ${{ github.event_name == 'push' && github.ref == 'refs/tags/s4-d11-diagnostics-v1'
+              && fromJSON('["diagnostic-10000","diagnostic-50000"]')
+              || fromJSON(format('[{0}]', toJSON(inputs.mode || 'smoke-only'))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
@@ -341,6 +356,8 @@ jobs:
           done
 
       - name: Execute all 17 workloads against the smoke API
+        id: smoke
+        timeout-minutes: 8
         env:
           JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}_smoke
           JOBINDEX_BENCHMARK_SMOKE_TEST: "1"
@@ -373,7 +390,51 @@ jobs:
           pkill -f "uvicorn scripts.benchmark.benchmark_app:app" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/smoke-api.pid"
 
+      - name: Preserve smoke evidence before extended runs
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-d-smoke-evidence-${{ matrix.mode }}
+          path: ${{ runner.temp }}/benchmark_out_smoke/
+          if-no-files-found: error
+
+      - name: Measure diagnostic load only
+        if: startsWith(matrix.mode, 'diagnostic-')
+        timeout-minutes: 28
+        env:
+          MODE: ${{ matrix.mode }}
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${{ env.BENCHMARK_DB }}
+          JOBINDEX_BENCHMARK_DISTRIBUTION_OUT: ${{ runner.temp }}/diagnostic/distribution.json
+        run: |
+          set -euo pipefail
+          export JOBINDEX_BENCHMARK_DIAGNOSTIC_JOBS="${MODE#diagnostic-}"
+          out="$RUNNER_TEMP/diagnostic"
+          bash scripts/benchmark/sample_load.sh > "$out/postgres-runner.txt" &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true' EXIT
+          timeout -k 15s 25m python -m scripts.benchmark.generate_dataset | tee "$out/load.log"
+          kill -0 "$sampler"
+          count=$(psql -XAt -h localhost -U jobindex -d "$BENCHMARK_DB" -c 'SELECT count(*) FROM job')
+          test "$count" = "$JOBINDEX_BENCHMARK_DIAGNOSTIC_JOBS"
+
+      - name: Profile smoke search stages and actual restricted queries
+        if: always() && !cancelled() && steps.smoke.outcome == 'success' && startsWith(matrix.mode, 'diagnostic-')
+        timeout-minutes: 4
+        env:
+          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}_smoke
+        run: |
+          mkdir -p "$RUNNER_TEMP/diagnostic"
+          python -m scripts.benchmark.profile_search > "$RUNNER_TEMP/diagnostic/search.jsonl"
+
+      - name: Preserve diagnostic evidence including interrupted loads
+        if: always() && startsWith(matrix.mode, 'diagnostic-')
+        uses: actions/upload-artifact@v4
+        with:
+          name: s4-d-${{ matrix.mode }}-non-acceptance
+          path: ${{ runner.temp }}/diagnostic/
+          if-no-files-found: error
+
       - name: Generate the 500,000-record synthetic benchmark dataset in a fresh database
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'full'
         env:
           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${{ env.BENCHMARK_DB }}
           JOBINDEX_BENCHMARK_DISTRIBUTION_OUT: ${{ runner.temp }}/benchmark_out/dataset-distribution.json
@@ -388,6 +449,7 @@ jobs:
           test "$full_count" = 500000
 
       - name: Start the benchmark API server (development app factory)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'full'
         env:
           JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}
           JOBINDEX_USER_AGENT: ${{ env.JOBINDEX_USER_AGENT }}
@@ -414,6 +476,7 @@ jobs:
           exit 1
 
       - name: Run the S4-D search performance benchmark
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'full'
         env:
           JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}
         run: |
@@ -424,7 +487,7 @@ jobs:
             --out-dir "$RUNNER_TEMP/benchmark_out" 2>&1 | tee "$RUNNER_TEMP/full-benchmark.log"
 
       - name: Stop the benchmark API server
-        if: always()
+        if: always() && inputs.mode == 'full'
         run: |
           pkill -f "uvicorn scripts.benchmark.benchmark_app:app" 2>/dev/null || true
 
@@ -502,7 +565,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: s4-d-benchmark-results
+          name: ${{ inputs.mode == 'full' && 's4-d-benchmark-results' || format('s4-d-smoke-results-{0}', matrix.mode) }}
           path: |
             ${{ runner.temp }}/benchmark_out/setup-diagnostics.txt
             ${{ runner.temp }}/benchmark_out/smoke-generation.redacted.log

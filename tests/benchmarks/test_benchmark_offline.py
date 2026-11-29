@@ -795,6 +795,9 @@ class _FakeGeneratorConnection:
         raise AssertionError(f"unexpected fetch: {sql}")
 
     async def execute(self, sql: str, *args: object) -> None:
+        if sql == "ANALYZE job, job_occurrence, job_cluster, source":
+            assert self.tx.committed
+            return
         if "INSERT INTO source" in sql:
             self.source_rows.append(tuple(args[:5]))
             return
@@ -1150,6 +1153,12 @@ def test_generation_flushes_jobs_before_intermediate_occurrence_batches(
         int(size) * count
         for size, count in distributions["categories"]["occurrences_per_job"].items()
     )
+    assert distributions["diagnostic_only"] is False
+    assert distributions["copied_batches"]["job"] == len(job_batches)
+    assert set(distributions["phase_seconds"]) == {
+        "record_generation", "job_copy", "job_occurrence_copy", "job_cluster_copy",
+        "cluster_assignment", "reconciliation", "commit_with_deferred_checks", "analyze",
+    }
     assert distributions["target_job_count"] == 11_000
     assert len(job_records) == len(fake.job_copy_order) == 11_000
     assert len({row[0] for row in job_records}) == 11_000
@@ -1356,3 +1365,22 @@ def test_generator_apply_prefixes_and_salary_categories_are_consistent() -> None
     assert gd.salary_category(
         estimated=False, minimum=None, currency="USD", period="year"
     ) == "partial"
+
+@pytest.mark.parametrize("size", ["10000", "50000"])
+def test_diagnostic_load_is_separately_labelled(monkeypatch, size, capsys):
+    fake = _FakeGeneratorConnection()
+    monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
+    monkeypatch.setenv("JOBINDEX_BENCHMARK_DIAGNOSTIC_JOBS", size)
+    monkeypatch.delenv("JOBINDEX_BENCHMARK_SMOKE_TEST", raising=False)
+    monkeypatch.setattr(gd, "ADMIN_DATABASE_URL", SQLALCHEMY_BENCHMARK_URL)
+    monkeypatch.setattr(gd.asyncpg, "connect", _connect_to(fake))
+    result = asyncio.run(gd.generate())
+    assert result["diagnostic_only"] is True
+    assert result["target_job_count"] == len(fake.persisted_job_ids) == int(size)
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()
+              if line.startswith('{"stage"')]
+    assert [e["generated_jobs"] for e in events if e["stage"] == "generating"] == list(
+        range(10_000, int(size) + 1, 10_000)
+    )
+    assert events[-1]["stage"] == "complete" and events[-1]["committed"]
+    assert events[-1]["copied_rows"]["job"] == int(size)

@@ -9,7 +9,7 @@ is set, so a benchmark database can never be confused with staging/production.
 
 Preserves every integrity constraint and trigger (deferred liveness guard,
 canonical-per-cluster uniqueness, salary range checks, etc.). Creates no
-migrations, no indexes, and no schema changes — it loads data into the existing
+migrations, no indexes, and no schema changes â€” it loads data into the existing
 migration-applied schema.
 
 Two credential tiers are honoured:
@@ -24,7 +24,7 @@ projection columns and nothing else.
 After generation it reports exact per-category distributions and the count of
 publicly eligible jobs (open + canonical + approved-source origin + at least one
 eligible live occurrence). 500,000 physical records is NOT the same as 500,000
-publicly visible jobs — only a subset passes the deny-by-default publication
+publicly visible jobs â€” only a subset passes the deny-by-default publication
 policy.
 
 Note on randomness: ``random.Random`` is used here solely for reproducible
@@ -39,8 +39,11 @@ import json
 import os
 import random
 import sys
+import time
 import uuid
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -99,7 +102,7 @@ COMPANIES: list[tuple[str, int]] = [
     ("Nakatomi", 6),
     ("Omni Consumer Products", 6),
     ("Reindeer Corporation", 5),
-    # Rare (low frequency) — 120 rare companies, weight 1 each
+    # Rare (low frequency) â€” 120 rare companies, weight 1 each
 ] + [(f"RareCo {i:03d}", 1) for i in range(120)]
 
 JOB_TITLES: list[tuple[str, int]] = [
@@ -123,7 +126,7 @@ JOB_TITLES: list[tuple[str, int]] = [
     ("Data Analyst", 25),
     ("Product Designer", 25),
     ("Engineering Director", 20),
-    # Rare titles — weight 2 each
+    # Rare titles â€” weight 2 each
 ] + [(f"Niche Role {i:03d}", 2) for i in range(80)]
 
 # (city, region, country_code, country_name)
@@ -150,7 +153,7 @@ LOCATIONS: list[tuple[str, str, str | None, str]] = [
     ("Bangalore", "Karnataka", "IN", "India"),
     ("Mumbai", "Maharashtra", "IN", "India"),
     ("Remote", "", None, "Remote"),
-    # Rare locations — weight 1 each
+    # Rare locations â€” weight 1 each
 ] + [
     (f"Township {i:03d}", "Region", f"{chr(65 + i % 26)}{chr(65 + (i // 26) % 26)}", "CountryX")
     for i in range(60)
@@ -179,18 +182,18 @@ EMPLOYMENT_TYPE_DISTRIBUTION: list[tuple[str, int]] = [
 
 # salary: (is_estimated, has_min, min_value, currency, period, weight)
 SALARY_DISTRIBUTION: list[tuple[bool, bool, float | None, str | None, str, int]] = [
-    # Known (non-estimated) salaries — 45%
+    # Known (non-estimated) salaries â€” 45%
     (False, True, 55000.00, "EUR", "year", 15),
     (False, True, 70000.00, "EUR", "year", 12),
     (False, True, 85000.00, "USD", "year", 10),
     (False, True, 95000.00, "USD", "year", 8),
     (False, True, 110000.00, "USD", "year", 6),
-    # Known partial (currency+period, min unknown) — 5%
+    # Known partial (currency+period, min unknown) â€” 5%
     (False, False, None, "GBP", "year", 5),
-    # Estimated — 20%
+    # Estimated â€” 20%
     (True, True, 75000.00, "EUR", "year", 10),
     (True, True, 90000.00, "USD", "year", 10),
-    # Unknown — 30%
+    # Unknown â€” 30%
     (False, False, None, None, "unknown", 30),
 ]
 
@@ -435,6 +438,30 @@ async def generate() -> dict[str, Any]:
     )
     target_count = SMOKE_TEST_JOB_COUNT if smoke_test else TARGET_JOB_COUNT
 
+    diagnostic = os.environ.get("JOBINDEX_BENCHMARK_DIAGNOSTIC_JOBS")
+    if diagnostic is not None:
+        if diagnostic not in {"10000", "50000"} or smoke_test:
+            raise ValueError("Diagnostic loads require 10000 or 50000 jobs and smoke mode off")
+        target_count = int(diagnostic)
+
+    started = time.perf_counter()
+    seconds: defaultdict[str, float] = defaultdict(float)
+    batches: Counter[str] = Counter()
+    copied: Counter[str] = Counter()
+
+    def progress(stage: str, **fields: Any) -> None:
+        print(json.dumps({"stage": stage, "elapsed_s": round(time.perf_counter() - started, 3),
+                          "target_jobs": target_count, "copied_batches": dict(batches),
+                          "copied_rows": dict(copied), **fields}), flush=True)
+
+    @contextmanager
+    def timed(stage: str) -> Iterator[None]:
+        tick = time.perf_counter()
+        try:
+            yield
+        finally:
+            seconds[stage] += time.perf_counter() - tick
+
     rng = random.Random(SEED)  # noqa: S311
 
     conn = await asyncpg.connect(native_postgres_dsn(ADMIN_DATABASE_URL))
@@ -442,6 +469,7 @@ async def generate() -> dict[str, Any]:
     # deferred guards are checked only after all dependent rows exist.
     transaction = conn.transaction()
     await transaction.start()
+    committed = False
     try:
         existing_jobs = await conn.fetchval("SELECT count(*) FROM job")
         if existing_jobs:
@@ -588,44 +616,53 @@ async def generate() -> dict[str, Any]:
             nonlocal job_rows
             if not job_rows:
                 return
-            await conn.copy_records_to_table(
-                "job",
-                records=job_rows,
-                columns=(
-                    "id", "origin_source_id", "origin_external_id", "title", "company",
-                    "company_normalized", "company_domain", "apply_host", "content_hash",
-                    "city_raw", "city_key", "region_raw", "region_key", "country_code",
-                    "location_raw", "remote_status", "employment_type", "salary_min",
-                    "salary_max", "salary_currency", "salary_period", "salary_is_estimated",
-                    "posted_at", "status", "stale_since_at", "cluster_id", "is_canonical",
-                    "merged_into_job_id", "closure_evidence_kind", "closure_evidence_at",
-                ),
-            )
+            with timed("job_copy"):
+                await conn.copy_records_to_table(
+                    "job",
+                    records=job_rows,
+                    columns=(
+                        "id", "origin_source_id", "origin_external_id", "title", "company",
+                        "company_normalized", "company_domain", "apply_host", "content_hash",
+                        "city_raw", "city_key", "region_raw", "region_key", "country_code",
+                        "location_raw", "remote_status", "employment_type", "salary_min",
+                        "salary_max", "salary_currency", "salary_period", "salary_is_estimated",
+                        "posted_at", "status", "stale_since_at", "cluster_id", "is_canonical",
+                        "merged_into_job_id", "closure_evidence_kind", "closure_evidence_at",
+                    ),
+                )
+            batches["job"] += 1
+            copied["job"] += len(job_rows)
             job_rows = []
 
         async def flush_occurrences() -> None:
             nonlocal occurrence_rows
             if not occurrence_rows:
                 return
-            await conn.copy_records_to_table(
-                "job_occurrence",
-                records=occurrence_rows,
-                columns=(
-                    "id", "job_id", "source_id", "external_id", "source_url", "apply_urls",
-                    "title_as_posted", "location_as_posted", "last_seen_at", "is_live",
-                ),
-            )
+            with timed("job_occurrence_copy"):
+                await conn.copy_records_to_table(
+                    "job_occurrence",
+                    records=occurrence_rows,
+                    columns=(
+                        "id", "job_id", "source_id", "external_id", "source_url", "apply_urls",
+                        "title_as_posted", "location_as_posted", "last_seen_at", "is_live",
+                    ),
+                )
+            batches["job_occurrence"] += 1
+            copied["job_occurrence"] += len(occurrence_rows)
             occurrence_rows = []
 
         async def flush_clusters() -> None:
             nonlocal job_cluster_rows
             if not job_cluster_rows:
                 return
-            await conn.copy_records_to_table(
-                "job_cluster",
-                records=job_cluster_rows,
-                columns=("id", "canonical_job_id", "dedup_version"),
-            )
+            with timed("job_cluster_copy"):
+                await conn.copy_records_to_table(
+                    "job_cluster",
+                    records=job_cluster_rows,
+                    columns=("id", "canonical_job_id", "dedup_version"),
+                )
+            batches["job_cluster"] += 1
+            copied["job_cluster"] += len(job_cluster_rows)
             job_cluster_rows = []
 
         posted_start = now - timedelta(days=POSTING_WINDOW_DAYS)
@@ -710,6 +747,7 @@ async def generate() -> dict[str, Any]:
             )
         )
 
+        loop_start = time.perf_counter()
         for job_index in range(target_count):
             jid = uuid.uuid4()
             control = controls[job_index] if job_index < len(controls) else None
@@ -924,56 +962,82 @@ async def generate() -> dict[str, Any]:
                     job_publicly_eligible = True
             if job_publicly_eligible:
                 publicly_eligible_count += 1
+            if (job_index + 1) % BATCH == 0:
+                progress("generating", generated_jobs=job_index + 1, committed=False,
+                         copy_seconds=dict(seconds))
+
+        seconds["record_generation"] = (time.perf_counter() - loop_start
+                                        - seconds["job_copy"] - seconds["job_occurrence_copy"])
 
         await flush_jobs()
         await flush_occurrences()
+        progress("cluster_copy_start")
         await flush_clusters()
+        progress("copies_done", phase_seconds=dict(seconds), committed=False)
 
         # Apply the staged relationships only after both sides of each mutual FK
         # exist. Every INSERT/COPY/UPDATE remains inside the same transaction, so
-        # deferred liveness guards are evaluated once at COMMIT.
-        for offset in range(0, len(cluster_assignments), BATCH):
-            await conn.executemany(
-                "UPDATE job SET cluster_id = $2, merged_into_job_id = $3 WHERE id = $1",
-                cluster_assignments[offset:offset + BATCH],
-            )
+        # deferred row-level liveness guards are evaluated at COMMIT.
+        progress("cluster_assignment_start")
+        with timed("cluster_assignment"):
+            for offset in range(0, len(cluster_assignments), BATCH):
+                await conn.executemany(
+                    "UPDATE job SET cluster_id = $2, merged_into_job_id = $3 WHERE id = $1",
+                    cluster_assignments[offset:offset + BATCH],
+                )
+        progress("cluster_assignment_done", duration_s=seconds["cluster_assignment"])
 
         # Reconcile the generated eligibility counter against the same visibility
         # rules the restricted search role enforces through the public API.
         approved_source_ids = [s["id"] for s in approved_sources]
-        db_eligible_jobs = int(await conn.fetchval(
-            """
-            SELECT COUNT(DISTINCT j.id)
-            FROM job j
-            WHERE j.status = 'open'
-              AND j.is_canonical
-              AND j.origin_source_id = ANY($1::uuid[])
-              AND EXISTS (
-                  SELECT 1 FROM job_occurrence o
-                  WHERE o.job_id = j.id
-                    AND o.is_live
-                    AND o.source_id = ANY($1::uuid[])
-                    AND EXISTS (
-                        SELECT 1 FROM unnest($2::text[]) AS prefix
-                        WHERE starts_with(o.apply_urls[1], prefix)
-                    )
-              )
-            """,
-            approved_source_ids,
-            list(BENCHMARK_APPLY_URL_PREFIXES),
-        ))
+        progress("reconciliation_start")
+        with timed("reconciliation"):
+            db_eligible_jobs = int(await conn.fetchval(
+                """
+                SELECT COUNT(DISTINCT j.id)
+                FROM job j
+                WHERE j.status = 'open'
+                  AND j.is_canonical
+                  AND j.origin_source_id = ANY($1::uuid[])
+                  AND EXISTS (
+                      SELECT 1 FROM job_occurrence o
+                      WHERE o.job_id = j.id
+                        AND o.is_live
+                        AND o.source_id = ANY($1::uuid[])
+                        AND EXISTS (
+                            SELECT 1 FROM unnest($2::text[]) AS prefix
+                            WHERE starts_with(o.apply_urls[1], prefix)
+                        )
+                  )
+                """,
+                approved_source_ids,
+                list(BENCHMARK_APPLY_URL_PREFIXES),
+            ))
+        progress("reconciliation_done", duration_s=seconds["reconciliation"])
+
         if db_eligible_jobs != publicly_eligible_count:
             raise RuntimeError(
                 "public eligibility mismatch: "
                 f"generated={publicly_eligible_count} database={db_eligible_jobs}"
             )
 
-        await transaction.commit()
+        progress("commit_with_deferred_checks_start")
+        with timed("commit_with_deferred_checks"):
+            await transaction.commit()
+        committed = True
+        progress("commit_done", duration_s=seconds["commit_with_deferred_checks"])
 
         # ------------------------------------------------------------------
         # Distributions report.
         # ------------------------------------------------------------------
+        progress("analyze_start")
+        with timed("analyze"):
+            await conn.execute("ANALYZE job, job_occurrence, job_cluster, source")
+        progress("complete", committed=True, phase_seconds=dict(seconds))
         distributions = {
+            "diagnostic_only": diagnostic is not None,
+            "phase_seconds": dict(seconds),
+            "copied_batches": dict(batches),
             "target_job_count": target_count,
             "seed": SEED,
             "sources_created": len(sources),
@@ -1000,7 +1064,8 @@ async def generate() -> dict[str, Any]:
         return distributions
     except BaseException:
         try:
-            await transaction.rollback()
+            if not committed:
+                await transaction.rollback()
         except Exception:  # noqa: S110
             pass
         raise

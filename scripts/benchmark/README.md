@@ -189,3 +189,15 @@ across repeated walks, not inside a single walk.
   regression that rolls back its outer transaction. The 2,000-record smoke
   gate, 500,000-record target, 17 workloads, concurrency 1/8 and p95 target are
   unchanged.
+
+## S4-D.11 diagnostic procedure (2026-11-29)
+
+Branch pushes run the existing 2,000-job smoke protocol. For an approved scaling investigation, dispatch the workflow twice on the same commit and seed, first with `diagnostic-10000`, then with `diagnostic-50000`. Each dispatch receives a fresh PostgreSQL 16 service. Review both diagnostic artifacts before separately selecting `full`. Only that selection attempts the 500,000-job acceptance protocol.
+
+Generator JSON lines report cumulative jobs generated, completed COPY batches and rows every 10,000 jobs. COPY counts are transaction-local until the commit completes. The final distribution records wall seconds for the generation loop excluding interleaved COPY, the three COPY targets, batched cluster assignments, eligibility reconciliation, commit including deferred checks, and post-commit ANALYZE. Compare seconds per job and the 50k/10k time ratio by phase. A start event without an end event identifies unfinished work. An interrupted commit has unknown duration; do not enter zero for it.
+
+`sample_load.sh` samples the disposable service and runner about every 30 seconds. Compare changes in WAL bytes and requested/timed checkpoints, backend waits, COPY progress, table/index bytes, CPU, memory and disk. A checkpoint duration includes paced writing and cannot be subtracted from generator wall time. Keep the current checkpoint settings for the first comparison. Consider a separate disposable max_wal_size experiment only if requested checkpoints and write pressure coincide and disk headroom permits.
+
+`profile_search.py` makes serial, untimed-for-acceptance ASGI calls to the real benchmark app on the restricted smoke database. It records physical connect, SQL driver wall time, repository wall time excluding SQL, FastAPI serialization and other ASGI time. Each captured SELECT is replayed separately with its original binds using read-only EXPLAIN (ANALYZE, BUFFERS). Replay warms caches and is separate from request timing. These samples do not include network transit or reproduce concurrency-eight contention.
+
+Run 46195556268 completed the 17 smoke workloads. Each of the five ordinary search probes scheduled only three measured requests at the concurrency-eight setting, so at most three were in flight. The deferred row triggers in migration 0001 invoke a global open-job/live-occurrence anti-join once per triggering job or occurrence event. Cluster assignments also issue one UPDATE per assigned job. If commit dominates, investigate a separately reviewed affected-job liveness check with equivalent transaction and concurrency guarantees. If assignments dominate, compare a set-based update on disposable data. For search, compare platform membership and hydration plan loops, keyword vector construction, relevance sorting and duplicate occurrence reads before proposing production changes.

@@ -51,3 +51,5 @@ python -m pytest tests/benchmarks -q
   (misspelled query, eligible fuzzy match, exact/unrelated exclusion) and the
   17-workload inventory/correctness checks.
 - 2026-11-29 (S4-D.9): Run `python -m pytest -q tests/benchmarks/test_benchmark_offline.py -k benchmark_readiness` to exercise the benchmark ASGI entrypoint. The success and failure cases replace only database connection I/O and assert the selected role, SQL and HTTP response.
+
+- 2026-11-29 (S4-D.11) — The offline generator tests exercise both diagnostic counts using in-memory database doubles. They verify progress boundaries, completed COPY batch counts, phase reporting, post-commit ANALYZE and diagnostic labelling. Run `python -m pytest -q tests/benchmarks/test_benchmark_offline.py`. PostgreSQL phase timings and plans require an explicitly approved disposable workflow dispatch.
