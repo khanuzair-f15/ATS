@@ -201,3 +201,22 @@ Generator JSON lines report cumulative jobs generated, completed COPY batches an
 `profile_search.py` makes serial, untimed-for-acceptance ASGI calls to the real benchmark app on the restricted smoke database. It records physical connect, SQL driver wall time, repository wall time excluding SQL, FastAPI serialization and other ASGI time. Each captured SELECT is replayed separately with its original binds using read-only EXPLAIN (ANALYZE, BUFFERS). Replay warms caches and is separate from request timing. These samples do not include network transit or reproduce concurrency-eight contention.
 
 Run 46195556268 completed the 17 smoke workloads. Each of the five ordinary search probes scheduled only three measured requests at the concurrency-eight setting, so at most three were in flight. The deferred row triggers in migration 0001 invoke a global open-job/live-occurrence anti-join once per triggering job or occurrence event. Cluster assignments also issue one UPDATE per assigned job. If commit dominates, investigate a separately reviewed affected-job liveness check with equivalent transaction and concurrency guarantees. If assignments dominate, compare a set-based update on disposable data. For search, compare platform membership and hydration plan loops, keyword vector construction, relevance sorting and duplicate occurrence reads before proposing production changes.
+
+## S4-D.12 Phase 1 diagnostic infrastructure repair (2026-11-29)
+
+Created `scripts/benchmark/diagnostic_init.sh` — common initialization for all diagnostic runs. Must be sourced before running sampler, generator, or profiler. Creates the output directory (`DIAGNOSTIC_ROOT`), exports it, and installs EXIT/INT/TERM/ERR traps that preserve partial evidence by killing tracked children and writing partial distribution JSON on interrupt.
+
+Updated `scripts/benchmark/sample_load.sh` to require `DIAGNOSTIC_ROOT` (set by `diagnostic_init.sh`) and write to `${DIAGNOSTIC_ROOT}/postgres-runner.txt`. All sampler output is captured in the diagnostic artifact.
+
+Updated `scripts/benchmark/generate_dataset.py` with signal handlers (SIGINT/SIGTERM) that write the partial `partial_distributions` to `JOBINDEX_BENCHMARK_DISTRIBUTION_OUT` before exiting. Progress updates now also update the in-memory partial distributions dict so interrupted runs leave evidence.
+
+Updated `.github/workflows/s4-search-benchmark.yml`:
+- Diagnostic load step now sources `diagnostic_init.sh` before starting sampler and generator, ensuring consistent `DIAGNOSTIC_ROOT` and trap handling.
+- Profile step sources `diagnostic_init.sh` to write `search.jsonl` to the same diagnostic root.
+- Full benchmark only runs on explicit `workflow_dispatch` with `mode=full` (no tag-triggered execution).
+- Branch pushes run `smoke-only` matrix (no diagnostic/full on push).
+- Added `shellcheck` validation for all `.sh` files.
+- Added `actionlint` validation for workflow syntax.
+- Diagnostic artifact upload path includes `search.jsonl`.
+
+Added regression test `test_smoke_benchmark_p95_target` in `tests/benchmarks/test_benchmark_offline.py` verifying the p95 acceptance threshold logic and that all 17 workloads have validators.

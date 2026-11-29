@@ -35,3 +35,10 @@ benchmark measurements are available.
 ## Dated change history
 
 - 2026-11-28: Created `docs/benchmark/` with this index for S4-D documentation.
+- 2026-11-29 (S4-D.12): Phase 1 diagnostic infrastructure repair completed.
+  - Added `scripts/benchmark/diagnostic_init.sh` for common sampler/generator/profiler initialization.
+  - Fixed `sample_load.sh` to require `DIAGNOSTIC_ROOT` and write to diagnostic artifact directory.
+  - Added signal handlers to `generate_dataset.py` for partial evidence preservation on timeout/interrupt.
+  - Updated CI workflow: diagnostic runs source `diagnostic_init.sh`; full benchmark only on explicit `workflow_dispatch`; branch pushes are smoke-only; added `shellcheck` and `actionlint` validation.
+  - Added regression test for p95 acceptance threshold and workload validator coverage.
+  - Master plan and problem register created at `plans/S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md`.

@@ -3,7 +3,9 @@ name: S4-D Search Performance Benchmark
 on:
   push:
     branches: [s4-search-website]
-    tags: [s4-d11-diagnostics-v1]
+    tags:
+      - "s4-d*-diagnostics-*"
+      - "s4-d*-full-acceptance-*"
     paths:
       - "scripts/benchmark/**"
       - "tests/benchmarks/**"
@@ -47,9 +49,13 @@ jobs:
       fail-fast: false
       matrix:
         mode: >-
-          ${{ github.event_name == 'push' && github.ref == 'refs/tags/s4-d11-diagnostics-v1'
+          ${{ github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 's4-d') && contains(github.ref_name, '-diagnostics-') && !contains(github.ref_name, '-full-acceptance-')
               && fromJSON('["diagnostic-10000","diagnostic-50000"]')
-              || fromJSON(format('[{0}]', toJSON(inputs.mode || 'smoke-only'))) }}
+              || (github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 's4-d') && contains(github.ref_name, '-full-acceptance-') && !contains(github.ref_name, '-diagnostics-')
+                  && fromJSON('["full"]')
+                  || (github.event_name == 'push'
+                      && fromJSON('["smoke-only"]')
+                      || fromJSON(format('[{0}]', toJSON(inputs.mode || 'smoke-only'))))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
@@ -106,6 +112,16 @@ jobs:
           assert tuple(int(p) for p in sqlalchemy.__version__.split(".")[:2]) >= (2, 0)
           print(f"asyncpg={asyncpg.__version__} sqlalchemy={sqlalchemy.__version__}")
           PY
+
+      - name: Validate shell scripts (shellcheck)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          shellcheck scripts/benchmark/sample_load.sh scripts/benchmark/diagnostic_init.sh
+
+      - name: Validate workflow syntax (actionlint)
+        run: |
+          curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download_actionlint.bash | bash
+          ./actionlint .github/workflows/s4-search-benchmark.yml
 
       - name: Wait for PostgreSQL
         run: |
@@ -403,16 +419,83 @@ jobs:
         env:
           MODE: ${{ matrix.mode }}
           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${{ env.BENCHMARK_DB }}
-          JOBINDEX_BENCHMARK_DISTRIBUTION_OUT: ${{ runner.temp }}/diagnostic/distribution.json
         run: |
           set -euo pipefail
+          echo "CURRENT_STAGE=diagnostic_load" >> "$GITHUB_ENV"
           export JOBINDEX_BENCHMARK_DIAGNOSTIC_JOBS="${MODE#diagnostic-}"
-          out="$RUNNER_TEMP/diagnostic"
-          bash scripts/benchmark/sample_load.sh > "$out/postgres-runner.txt" &
-          sampler=$!
-          trap 'kill "$sampler" 2>/dev/null || true' EXIT
-          timeout -k 15s 25m python -m scripts.benchmark.generate_dataset | tee "$out/load.log"
-          kill -0 "$sampler"
+          # Source diagnostic_init.sh to set up output directory, default distribution path, and traps.
+          source scripts/benchmark/diagnostic_init.sh "${MODE#diagnostic-}"
+          export JOBINDEX_BENCHMARK_DISTRIBUTION_OUT="${DIAGNOSTIC_ROOT}/distribution.json"
+          # Start sampler in background; track SAMPLER_PID so diagnostic_init.sh cleanup terminates it on any exit.
+          bash scripts/benchmark/sample_load.sh &
+          SAMPLER_PID=$!
+
+          # Pause errexit around the pipeline so PIPESTATUS captures both generator and tee exit codes distinctly.
+          set +e
+          timeout -k 15s 25m python -m scripts.benchmark.generate_dataset 2>&1 | tee "${DIAGNOSTIC_ROOT}/load.log"
+          pipe_status=("${PIPESTATUS[@]}")
+          set -e
+          gen_rc="${pipe_status[0]:-1}"
+          tee_rc="${pipe_status[1]:-1}"
+
+          # Check sampler health before stopping it so premature sampler exit is not masked.
+          sampler_alive=1
+          sampler_rc=0
+          if ! kill -0 "${SAMPLER_PID}" 2>/dev/null; then
+            sampler_alive=0
+            set +e
+            wait "${SAMPLER_PID}"
+            sampler_rc=$?
+            set -e
+            SAMPLER_PID=""
+          else
+            kill "${SAMPLER_PID}" 2>/dev/null || true
+            wait "${SAMPLER_PID}" 2>/dev/null || true
+            SAMPLER_PID=""
+          fi
+
+          # Record failure breakdown in the diagnostic artifact and stderr, preserving original exit codes.
+          {
+            echo "mode=${MODE}"
+            echo "gen_rc=${gen_rc}"
+            echo "tee_rc=${tee_rc}"
+            echo "sampler_alive=${sampler_alive}"
+            echo "sampler_rc=${sampler_rc}"
+          } > "${DIAGNOSTIC_ROOT}/diagnostic-status.txt"
+
+          if [[ "${gen_rc}" -ne 0 ]]; then
+            if [[ "${gen_rc}" -eq 124 ]]; then
+              echo "DIAGNOSTIC_FAILURE source=generator reason=timeout exit_code=${gen_rc}" >&2
+            elif [[ "${gen_rc}" -eq 141 && "${tee_rc}" -ne 0 ]]; then
+              echo "DIAGNOSTIC_FAILURE source=tee reason=sigpipe_from_tee_failure tee_rc=${tee_rc} gen_rc=${gen_rc}" >&2
+            else
+              echo "DIAGNOSTIC_FAILURE source=generator reason=nonzero_exit exit_code=${gen_rc}" >&2
+            fi
+          fi
+          if [[ "${tee_rc}" -ne 0 ]]; then
+            echo "DIAGNOSTIC_FAILURE source=tee reason=nonzero_exit exit_code=${tee_rc}" >&2
+          fi
+          if [[ "${sampler_alive}" -eq 0 ]]; then
+            echo "DIAGNOSTIC_FAILURE source=sampler reason=exited_prematurely exit_code=${sampler_rc}" >&2
+          fi
+
+          if [[ "${gen_rc}" -eq 141 && "${tee_rc}" -ne 0 ]]; then
+            exit "${tee_rc}"
+          fi
+          if [[ "${gen_rc}" -ne 0 ]]; then
+            exit "${gen_rc}"
+          fi
+          if [[ "${tee_rc}" -ne 0 ]]; then
+            exit "${tee_rc}"
+          fi
+          if [[ "${sampler_alive}" -eq 0 ]]; then
+            if [[ "${sampler_rc}" -ne 0 ]]; then
+              exit "${sampler_rc}"
+            fi
+            exit 1
+          fi
+
+          # Verify job count after generation.
           count=$(psql -XAt -h localhost -U jobindex -d "$BENCHMARK_DB" -c 'SELECT count(*) FROM job')
           test "$count" = "$JOBINDEX_BENCHMARK_DIAGNOSTIC_JOBS"
 
@@ -420,10 +503,12 @@ jobs:
         if: always() && !cancelled() && steps.smoke.outcome == 'success' && startsWith(matrix.mode, 'diagnostic-')
         timeout-minutes: 4
         env:
+          MODE: ${{ matrix.mode }}
           JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}_smoke
         run: |
-          mkdir -p "$RUNNER_TEMP/diagnostic"
-          python -m scripts.benchmark.profile_search > "$RUNNER_TEMP/diagnostic/search.jsonl"
+          # Use the exact same diagnostic root as the load step.
+          source scripts/benchmark/diagnostic_init.sh "${MODE#diagnostic-}"
+          python -m scripts.benchmark.profile_search > "${DIAGNOSTIC_ROOT}/search.jsonl"
 
       - name: Preserve diagnostic evidence including interrupted loads
         if: always() && startsWith(matrix.mode, 'diagnostic-')
@@ -434,7 +519,7 @@ jobs:
           if-no-files-found: error
 
       - name: Generate the 500,000-record synthetic benchmark dataset in a fresh database
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'full'
+        if: matrix.mode == 'full' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && startsWith(github.ref_name, 's4-d') && contains(github.ref_name, '-full-acceptance-') && !contains(github.ref_name, '-diagnostics-')))
         env:
           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/${{ env.BENCHMARK_DB }}
           JOBINDEX_BENCHMARK_DISTRIBUTION_OUT: ${{ runner.temp }}/benchmark_out/dataset-distribution.json
@@ -449,7 +534,7 @@ jobs:
           test "$full_count" = 500000
 
       - name: Start the benchmark API server (development app factory)
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'full'
+        if: matrix.mode == 'full' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && startsWith(github.ref_name, 's4-d') && contains(github.ref_name, '-full-acceptance-') && !contains(github.ref_name, '-diagnostics-')))
         env:
           JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}
           JOBINDEX_USER_AGENT: ${{ env.JOBINDEX_USER_AGENT }}
@@ -476,7 +561,7 @@ jobs:
           exit 1
 
       - name: Run the S4-D search performance benchmark
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'full'
+        if: matrix.mode == 'full' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && startsWith(github.ref_name, 's4-d') && contains(github.ref_name, '-full-acceptance-') && !contains(github.ref_name, '-diagnostics-')))
         env:
           JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/${{ env.BENCHMARK_DB }}
         run: |
@@ -487,7 +572,7 @@ jobs:
             --out-dir "$RUNNER_TEMP/benchmark_out" 2>&1 | tee "$RUNNER_TEMP/full-benchmark.log"
 
       - name: Stop the benchmark API server
-        if: always() && inputs.mode == 'full'
+        if: always() && matrix.mode == 'full'
         run: |
           pkill -f "uvicorn scripts.benchmark.benchmark_app:app" 2>/dev/null || true
 
@@ -565,7 +650,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.mode == 'full' && 's4-d-benchmark-results' || format('s4-d-smoke-results-{0}', matrix.mode) }}
+          name: ${{ matrix.mode == 'full' && 's4-d-benchmark-results' || format('s4-d-smoke-results-{0}', matrix.mode) }}
           path: |
             ${{ runner.temp }}/benchmark_out/setup-diagnostics.txt
             ${{ runner.temp }}/benchmark_out/smoke-generation.redacted.log

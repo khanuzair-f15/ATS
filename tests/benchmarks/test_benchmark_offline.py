@@ -1384,3 +1384,47 @@ def test_diagnostic_load_is_separately_labelled(monkeypatch, size, capsys):
     )
     assert events[-1]["stage"] == "complete" and events[-1]["committed"]
     assert events[-1]["copied_rows"]["job"] == int(size)
+
+
+def test_smoke_benchmark_p95_target() -> None:
+    """Regression test: smoke protocol counts, p95 target evaluation, and validator coverage."""
+    from scripts.benchmark.run_benchmark import (
+        ALL_WORKLOADS,
+        P95_TARGET_MS,
+        LatencySample,
+        WorkloadResult,
+        protocol_counts,
+    )
+
+    warmup, measured = protocol_counts(smoke=True)
+    assert warmup == 1
+    assert measured == 3
+
+    samples_pass = [LatencySample(ms=100.0, status=200, ok=True) for _ in range(100)]
+    result_pass = WorkloadResult(
+        name="test_workload",
+        concurrency=1,
+        warmup=20,
+        measured=100,
+        samples=samples_pass,
+    )
+    assert result_pass.p95 is not None
+    assert result_pass.p95 < P95_TARGET_MS
+    assert result_pass.p95_meets_target is True
+
+    samples_fail = [LatencySample(ms=400.0, status=200, ok=True) for _ in range(100)]
+    result_fail = WorkloadResult(
+        name="test_workload",
+        concurrency=1,
+        warmup=20,
+        measured=100,
+        samples=samples_fail,
+    )
+    assert result_fail.p95 is not None
+    assert result_fail.p95 >= P95_TARGET_MS
+    assert result_fail.p95_meets_target is False
+
+    # Verify all 17 workloads are declared.
+    assert len(ALL_WORKLOADS) == 17
+    # Verify all workloads have validators.
+    assert all(spec.validate is not None for spec in ALL_WORKLOADS)

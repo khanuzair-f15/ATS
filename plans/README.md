@@ -57,3 +57,7 @@ None. No runtime configuration lives here.
 - 2026-11-28: Documented as part of S4-B2 contract corrections (folder documentation
   rule, issue 12). No content change to `jobindex-blueprint.md` or `MUTATIONS.md`
   beyond existing mutation entries M-001 through M-004.
+- 2026-11-29: Added `S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md` as the authoritative
+  performance repair roadmap for S4-D (Phase 1: diagnostic infrastructure repair).
+  Updated cumulative problem register P01–P29 tracking all confirmed and planned
+  issues with evidence, root cause, priority, phase, validation, and status.

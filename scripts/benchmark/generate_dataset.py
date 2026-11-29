@@ -29,6 +29,11 @@ policy.
 
 Note on randomness: ``random.Random`` is used here solely for reproducible
 synthetic data generation, not for any cryptographic purpose.
+
+Signal handling: SIGINT/SIGTERM triggers a best-effort write of the partial
+distribution report to JOBINDEX_BENCHMARK_DISTRIBUTION_OUT before exiting.
+This preserves diagnostic evidence even when the generation is interrupted
+(e.g., by CI timeout).
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ import hashlib
 import json
 import os
 import random
+import signal
 import sys
 import time
 import uuid
@@ -450,9 +456,24 @@ async def generate() -> dict[str, Any]:
     copied: Counter[str] = Counter()
 
     def progress(stage: str, **fields: Any) -> None:
-        print(json.dumps({"stage": stage, "elapsed_s": round(time.perf_counter() - started, 3),
-                          "target_jobs": target_count, "copied_batches": dict(batches),
-                          "copied_rows": dict(copied), **fields}), flush=True)
+        elapsed = round(time.perf_counter() - started, 3)
+        payload = {
+            "stage": stage,
+            "elapsed_s": elapsed,
+            "target_jobs": target_count,
+            "copied_batches": dict(batches),
+            "copied_rows": dict(copied),
+            **fields,
+        }
+        print(json.dumps(payload), flush=True)
+        # Update partial distributions with current progress for signal/failure handler.
+        is_committed = bool(fields.get("committed", False))
+        partial_distributions.update({
+            **payload,
+            "partial": not is_committed,
+            "committed": is_committed,
+            "phase_seconds": dict(seconds),
+        })
 
     @contextmanager
     def timed(stage: str) -> Iterator[None]:
@@ -470,6 +491,62 @@ async def generate() -> dict[str, Any]:
     transaction = conn.transaction()
     await transaction.start()
     committed = False
+
+    # Signal handling for graceful partial evidence preservation.
+    # On SIGINT/SIGTERM (e.g., CI timeout), write partial distribution report
+    # to JOBINDEX_BENCHMARK_DISTRIBUTION_OUT before exiting.
+    partial_distributions: dict[str, Any] = {
+        "stage": "startup",
+        "target_jobs": target_count,
+        "diagnostic_only": diagnostic is not None,
+        "seed": SEED,
+        "committed": False,
+        "partial": True,
+    }
+    _shutdown_requested = False
+
+    def _write_partial_distributions() -> None:
+        """Write partial distribution report if we have any progress data."""
+        dist_out = os.environ.get("JOBINDEX_BENCHMARK_DISTRIBUTION_OUT")
+        if dist_out and partial_distributions:
+            try:
+                dist_dir = os.path.dirname(dist_out)
+                if dist_dir:
+                    os.makedirs(dist_dir, exist_ok=True)
+                with open(dist_out, "w", encoding="utf-8") as f:
+                    json.dump(partial_distributions, f, indent=2)
+                print(f"Partial distribution report written to {dist_out}", file=sys.stderr)
+            except Exception as exc:
+                print(f"Failed to write partial distribution report: {exc}", file=sys.stderr)
+
+    def _signal_handler(signum: int, frame: Any) -> None:
+        nonlocal _shutdown_requested
+        _ = signum, frame  # signal handler signature requires these
+        if _shutdown_requested:
+            # Second signal: force exit.
+            print(f"Second signal {signum} received; forcing exit.", file=sys.stderr)
+            _write_partial_distributions()
+            sys.exit(1)
+        _shutdown_requested = True
+        print(f"Signal {signum} received; preserving partial evidence...", file=sys.stderr)
+        _write_partial_distributions()
+        # Re-raise to interrupt the async generator loop.
+        raise KeyboardInterrupt(f"Signal {signum} received")
+
+    # Install signal handlers (only works in main thread; generator runs in main).
+    prev_sigint: Any = None
+    prev_sigterm: Any = None
+    signals_installed = False
+    try:
+        prev_sigint = signal.getsignal(signal.SIGINT)
+        prev_sigterm = signal.getsignal(signal.SIGTERM)
+        signal.signal(signal.SIGINT, _signal_handler)
+        signal.signal(signal.SIGTERM, _signal_handler)
+        signals_installed = True
+    except Exception as exc:
+        # Signal handling may not be available in all environments (e.g., Windows).
+        print(f"Signal handler installation failed: {exc}", file=sys.stderr)
+
     try:
         existing_jobs = await conn.fetchval("SELECT count(*) FROM job")
         if existing_jobs:
@@ -1060,9 +1137,14 @@ async def generate() -> dict[str, Any]:
             },
         }
 
+        # Update partial_distributions with final complete data.
+        partial_distributions.update(distributions)
+
         print(json.dumps(distributions, indent=2))
         return distributions
     except BaseException:
+        if not committed:
+            _write_partial_distributions()
         try:
             if not committed:
                 await transaction.rollback()
@@ -1070,6 +1152,12 @@ async def generate() -> dict[str, Any]:
             pass
         raise
     finally:
+        if signals_installed:
+            try:
+                signal.signal(signal.SIGINT, prev_sigint)
+                signal.signal(signal.SIGTERM, prev_sigterm)
+            except Exception:  # noqa: S110
+                pass
         await conn.close()
 
 
