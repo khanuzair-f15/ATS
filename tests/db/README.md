@@ -93,7 +93,7 @@ This creates the `search_reader` role with `search_reader` password, grants `CON
 
 **Forbidden columns** (permission denied): `description_html`, `description_text`, `search_tsv`, `content_hash`, `live_occurrence_count`, `salary_raw`, `fetch_run_id`, `external_id`, `salary_raw_as_posted`, `raw_payload_ref`, `raw_payload`, `last_verified_at`, `last_verification_status`, and all other unlisted columns.
 
-- 2026-11-29 (S4-C1.2 through S4-D): Consolidated backend repair. All 187 database tests pass twice with zero failures, errors, or unexpected skips. PostgreSQL 16 disposable instance replaces Supabase. search_reader role configured with column-level least-privilege grants. Greenhouse ingestion strict path runs HTTP without an active database transaction. Caller-owned transaction path preserves visibility and rollback semantics. Migration 0011 live_occurrence_counter and concurrency write-skew repair verified under READ COMMITTED and REPEATABLE READ.
+- 2026-11-29 (S4-C1.2 through S4-D): Consolidated backend repair. All 190 database tests pass twice with zero failures, errors, or unexpected skips. PostgreSQL 16 disposable instance replaces Supabase. search_reader role configured with column-level least-privilege grants. Greenhouse ingestion strict path runs HTTP without an active database transaction. Caller-owned transaction path preserves visibility and rollback semantics. Migration 0011 live_occurrence_counter and concurrency write-skew repair verified under READ COMMITTED and REPEATABLE READ.
 
 ```
 
