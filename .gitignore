@@ -21,6 +21,64 @@ htmlcov/
 pgdata/
 fixtures/local/
 
+# Disposable local PostgreSQL 16 (do not commit binaries, data, or credentials)
+pg16/
+pg16-data/
+pg16-download/
+*.log
+
+# Temporary batch scripts and SQL scripts created during local repair
+init_pg16.bat
+start_pg16.bat
+setup_search_reader.bat
+setup_db.bat
+alembic_upgrade.bat
+run_all_db_tests.bat
+run_gi_tests.bat
+run_gi_once_tests.bat
+run_benchmark_tests.bat
+run_invariants_tests.bat
+run_cloud_queue_tests.bat
+run_concurrent_test.bat
+run_cross_source_test.bat
+run_collect_only.bat
+run_full_db_marker.bat
+run_offline_regression.bat
+run_greenhouse_tests.bat
+run_liveness_test.bat
+cleanup_all_orphans.bat
+cleanup_all_test_data.bat
+cleanup_orphans.bat
+cleanup_extra_platforms.bat
+cleanup_leftovers.bat
+setup_search_reader.sql
+setup_db.sql
+cleanup_all_orphans.sql
+cleanup_all_test_data.sql
+cleanup_orphans.sql
+cleanup_extra_platforms.sql
+cleanup_leftovers.sql
+fix_pg_conf.py
+fix_conf.bat
+compare_platforms.py
+compare_platforms2.py
+compare_platforms3.py
+check_extra_platforms.sql
+check_import.bat
+check_platforms.bat
+check_platforms.sql
+current_platforms.txt
+psql_ver.bat
+psql_ver.sql
+validate_workflow.py
+seed_test_data.sql
+cleanup_test_data.sql
+
+# Node.js
+node_modules/
+package-lock.json
+package.json
+
 # Editors / OS
 .vscode/
 .idea/

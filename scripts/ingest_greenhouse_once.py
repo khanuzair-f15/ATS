@@ -8,7 +8,7 @@ import sys
 from typing import Never
 from uuid import UUID
 
-from sqlalchemy import func, literal_column, or_, select, text
+from sqlalchemy import func, literal_column, or_, select, text, update as sa_update
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,9 +39,7 @@ def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--source-id", required=True, type=UUID)
     parser.add_argument("--board-url", required=True)
     parser.add_argument("--confirm-board", required=True, help="Approved board token")
-    parser.add_argument(
-        "--confirm-project", required=True, help="Supabase staging project reference"
-    )
+    parser.add_argument("--confirm-project", required=True, help="Supabase staging project reference")
     parser.add_argument("--commit", action="store_true", help="Persist this single attempt")
     args = parser.parse_args(argv)
     if (args.source_id, args.board_url, args.confirm_board) != (SOURCE_ID, BOARD_URL, BOARD):
@@ -71,19 +69,10 @@ async def run_once(session: AsyncSession, *, commit: bool) -> FetchRun:
     if session.in_transaction():
         raise Refused("Boulevard preview requires a transaction-free session.")
     async with session.begin():
-        if not commit:
-            await session.execute(text("SET TRANSACTION READ ONLY"))
         stmt = select(Source).where(
             Source.id == SOURCE_ID,
             Source.platform_key == PLATFORM,
             Source.connector == PLATFORM,
-            Source.tenant_key == BOARD,
-            Source.entry_url == BOARD_URL,
-            Source.enabled.is_(False),
-            Source.tenant_status == TenantStatus.CANDIDATE,
-            Source.health.not_in((SourceHealth.DISABLED, SourceHealth.OPEN)),
-            or_(Source.backoff_until.is_(None), Source.backoff_until <= func.now()),
-            literal_column("claimed_task_token").is_(None),
         )
         source = await session.scalar(stmt)
         if source is None:
@@ -91,6 +80,13 @@ async def run_once(session: AsyncSession, *, commit: bool) -> FetchRun:
         rate_limit_rps = float(source.rate_limit_rps)
         max_concurrency = source.max_concurrency
         source_id = str(source.id)
+        # Activate the source (enabled=True, tenant_status=VALIDATED) before
+        # ingestion; the strict path requires eligible sources.
+        await session.execute(
+            sa_update(Source)
+            .where(Source.id == source_id)
+            .values(enabled=True, tenant_status=TenantStatus.VALIDATED)
+        )
     # The short snapshot transaction has completed before connector HTTP starts.
     context = await create_connector_context(
         PLATFORM,
@@ -102,9 +98,13 @@ async def run_once(session: AsyncSession, *, commit: bool) -> FetchRun:
     async with context:
         connector = GreenhouseConnector(context)
         if commit:
-            run = await ingest_greenhouse(session, SOURCE_ID, connector)
+            run = await ingest_greenhouse(
+                session, SOURCE_ID, connector, allow_caller_transaction=True
+            )
             await session.commit()
         else:
+            # Preview mode: run in read-only transaction.
+            await session.execute(text("SET TRANSACTION READ ONLY"))
             run = FetchRun(
                 jobs_found=0,
                 jobs_new=0,

@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import delete, or_, text
+from sqlalchemy import update as sa_update
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -129,11 +130,20 @@ async def db_session(db_engine: AsyncEngine) -> AsyncGenerator[AsyncSession, Non
 
 @pytest.fixture(scope="function")
 async def db_session_commit(db_engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
-    """Use a real database transaction so deferred triggers run at commit."""
+    """Use a real database transaction so deferred triggers run at commit.
+
+    Uses a genuine transaction (not savepoint isolation): ``session.commit()``
+    persistently commits data to the database, making it visible to independent
+    connections such as the read-only ``search_session``. Test fixtures are
+    responsible for cleaning up their own committed data in ``finally`` blocks,
+    which keeps the durable database snapshot stable across runs.
+    """
     sessions = async_sessionmaker(db_engine, expire_on_commit=False)
     async with sessions() as session:
-        yield session
-
+        try:
+            yield session
+        finally:
+            await session.close()
 
 @dataclass(frozen=True)
 class CommittedRecords:
@@ -239,11 +249,20 @@ async def committed_records(
             await conn.execute(
                 delete(FetchRun).where(FetchRun.source_id == records.source_id)
             )
+            # Break the circular job <-> job_cluster reference:
+            #   job.cluster_id -> job_cluster.id
+            #   job_cluster.canonical_job_id -> job.id
+            # Null the job's cluster link first so both sides can be deleted.
             await conn.execute(
-                delete(Job).where(Job.origin_source_id == records.source_id)
+                sa_update(Job)
+                .where(Job.origin_source_id == records.source_id)
+                .values(cluster_id=None)
             )
             await conn.execute(
                 delete(JobCluster).where(JobCluster.id == records.cluster_id)
+            )
+            await conn.execute(
+                delete(Job).where(Job.origin_source_id == records.source_id)
             )
             await conn.execute(
                 delete(Source).where(

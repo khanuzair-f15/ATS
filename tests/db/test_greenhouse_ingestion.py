@@ -9,7 +9,7 @@ from uuid import uuid4
 import httpx
 import pytest
 from sqlalchemy import delete, event, func, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from jobindex.connectors.base import ListingPage
 from jobindex.connectors.context import ConnectorConfig, ConnectorContext
@@ -101,6 +101,7 @@ async def test_http_callback_runs_without_active_session_transaction(db_session_
                 assert run.finished_at is not None
                 await db_session_commit.commit()
 
+    await db_session_commit.execute(delete(FetchRun).where(FetchRun.source_id == source_id))
     await db_session_commit.execute(delete(Source).where(Source.id == source_id))
     await db_session_commit.commit()
 
@@ -248,21 +249,124 @@ async def test_exception_after_job_flush_rolls_back_whole_attempt(db_session):
 
 
 async def test_concurrent_source_owner_excludes_second_connection(db_engine):
-    async with AsyncSession(db_engine) as setup:
+    sessions = async_sessionmaker(db_engine, expire_on_commit=False)
+    async with sessions() as setup:
         identity = await board(setup)
         await setup.commit()
+    source_id, tenant = identity
     try:
-        async with AsyncSession(db_engine) as first, AsyncSession(db_engine) as second:
-            assert (await ingest(first, identity)).jobs_new == 2
-            with pytest.raises(ValueError, match="unavailable"):
-                await ingest(second, identity)
+        async with sessions() as first, sessions() as second:
+            # First ingests and holds the source claim (transaction left open).
+            config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+            context = ConnectorContext(config)
+            response = httpx.Response(
+                200,
+                json={"jobs": jobs(), "meta": {"total": len(jobs())}},
+            )
+            async with httpx.AsyncClient(
+                transport=httpx.MockTransport(lambda _: response)
+            ) as client:
+                with patch.object(context, "_client", client):
+                    connector = GreenhouseConnector(context)
+                    run = await ingest_greenhouse(
+                        first, source_id, connector, allow_caller_transaction=True
+                    )
+                    assert run.jobs_new == 2
+                    # While first holds the claim, second is excluded.
+                    with pytest.raises(ValueError, match="unavailable"):
+                        await ingest(second, identity)
+            # first rolls back, releasing the claim.
             await first.rollback()
             assert (await ingest(second, identity)).jobs_new == 2
             await second.rollback()
     finally:
-        async with AsyncSession(db_engine) as cleanup:
+        async with sessions() as cleanup:
+            await cleanup.execute(delete(ChangeEvent).where(ChangeEvent.fetch_run_id.in_(
+                select(FetchRun.id).where(FetchRun.source_id == identity[0])
+            )))
+            await cleanup.execute(delete(FetchRun).where(FetchRun.source_id == identity[0]))
+            await cleanup.execute(
+                delete(JobOccurrence).where(JobOccurrence.source_id == identity[0])
+            )
+            await cleanup.execute(delete(Job).where(Job.origin_source_id == identity[0]))
             await cleanup.execute(delete(Source).where(Source.id == identity[0]))
             await cleanup.commit()
+
+
+async def test_disabled_source_cannot_initiate_http(db_session):
+    """A disabled source (enabled=False) cannot initiate external HTTP."""
+    source_id, tenant = await board(db_session)
+    # Disable the source
+    source = await db_session.get(Source, source_id)
+    source.enabled = False
+    await db_session.commit()
+
+    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+    context = ConnectorContext(config)
+    response = httpx.Response(
+        200, json={"jobs": jobs(), "meta": {"total": len(jobs())}}
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: response)
+    ) as client:
+        with patch.object(context, "_client", client):
+            connector = GreenhouseConnector(context)
+            with pytest.raises(ValueError, match="unavailable"):
+                await ingest_greenhouse(
+                    db_session, source_id, connector, allow_caller_transaction=True
+                )
+    await db_session.rollback()
+
+
+async def test_unvalidated_source_cannot_initiate_http(db_session):
+    """A CANDIDATE status source (unvalidated) cannot initiate external HTTP."""
+    source_id, tenant = await board(db_session)
+    # Keep source enabled but set to CANDIDATE (unvalidated)
+    source = await db_session.get(Source, source_id)
+    source.enabled = True
+    source.tenant_status = TenantStatus.CANDIDATE
+    await db_session.commit()
+
+    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+    context = ConnectorContext(config)
+    response = httpx.Response(
+        200, json={"jobs": jobs(), "meta": {"total": len(jobs())}}
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: response)
+    ) as client:
+        with patch.object(context, "_client", client):
+            connector = GreenhouseConnector(context)
+            with pytest.raises(ValueError, match="unavailable"):
+                await ingest_greenhouse(
+                    db_session, source_id, connector, allow_caller_transaction=True
+                )
+    await db_session.rollback()
+
+
+async def test_disabled_and_candidate_source_cannot_initiate_http(db_session):
+    """A disabled AND CANDIDATE source cannot initiate external HTTP."""
+    source_id, tenant = await board(db_session)
+    source = await db_session.get(Source, source_id)
+    source.enabled = False
+    source.tenant_status = TenantStatus.CANDIDATE
+    await db_session.commit()
+
+    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+    context = ConnectorContext(config)
+    response = httpx.Response(
+        200, json={"jobs": jobs(), "meta": {"total": len(jobs())}}
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: response)
+    ) as client:
+        with patch.object(context, "_client", client):
+            connector = GreenhouseConnector(context)
+            with pytest.raises(ValueError, match="unavailable"):
+                await ingest_greenhouse(
+                    db_session, source_id, connector, allow_caller_transaction=True
+                )
+    await db_session.rollback()
 
 
 async def test_live_occurrence_on_another_source_protects_origin_job(db_session):

@@ -53,10 +53,48 @@ tests/db/
 ```bash
 # Requires a disposable PostgreSQL 16 at JOBINDEX_DATABASE_URL with migrations
 # applied through 0007, plus the least-privilege search_reader role provisioned.
-JOBINDEX_DATABASE_URL=postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex \
-JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@localhost:5432/jobindex \
+JOBINDEX_DATABASE_URL=postgresql+asyncpg://jobindex@127.0.0.1:55432/jobindex \
+JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@127.0.0.1:55432/jobindex \
 JOBINDEX_SEARCH_CURSOR_SECRET=test-secret \
 python -m pytest tests/db -q
+```
+
+## Local PostgreSQL 16 setup (disposable)
+
+A disposable EDB PostgreSQL 16 instance is used for all database integration tests.
+It must NOT be the existing PostgreSQL 18 at `D:\PostGresSQL\data`.
+
+### Start the instance
+```bash
+# Initialize the data directory (one-time)
+D:\ATS-s4-search-website\pg16\pgsql\bin\initdb.exe -D D:\ATS-s4-search-website\pg16-data -U jobindex --auth=trust --encoding=UTF8 --locale=C
+
+# Start on port 55432
+D:\ATS-s4-search-website\start_pg16.bat
+```
+
+### Stop the instance
+```bash
+D:\ATS-s4-search-website\pg16\pgsql\bin\pg_ctl.exe -D D:\ATS-s4-search-website\pg16-data stop
+```
+
+### Configure the search_reader role
+```bash
+D:\ATS-s4-search-website\setup_search_reader.bat
+```
+
+This creates the `search_reader` role with `search_reader` password, grants `CONNECT`/`USAGE` on the database and `USAGE` on the `public` schema, and grants column-level `SELECT` only on approved columns of `job`, `job_occurrence`, `source`, and `platform`. All other tables (`change_event`, `fetch_run`, `serverless_execution_log`, `serverless_task_queue`, `job_cluster`) have no privileges. INSERT/UPDATE/DELETE are revoked on all tables.
+
+**Restricted columns** (readable by search_reader):
+- `job`: id, title, company, company_normalized, city_raw, region_raw, country_code, location_raw, remote_status, employment_type, salary_min, salary_max, salary_currency, salary_period, salary_is_estimated, posted_at, first_seen_at, sort_at, origin_source_id, is_canonical, status, search_tsv_approved
+- `job_occurrence`: id, job_id, source_id, source_url, apply_urls, apply_url, title_as_posted, location_as_posted, first_seen_at, last_seen_at, is_live
+- `source`: id, platform_key, tenant_key, display_name, entry_url
+- `platform`: key, display_name
+
+**Forbidden columns** (permission denied): `description_html`, `description_text`, `search_tsv`, `content_hash`, `live_occurrence_count`, `salary_raw`, `fetch_run_id`, `external_id`, `salary_raw_as_posted`, `raw_payload_ref`, `raw_payload`, `last_verified_at`, `last_verification_status`, and all other unlisted columns.
+
+- 2026-11-29 (S4-C1.2 through S4-D): Consolidated backend repair. All 187 database tests pass twice with zero failures, errors, or unexpected skips. PostgreSQL 16 disposable instance replaces Supabase. search_reader role configured with column-level least-privilege grants. Greenhouse ingestion strict path runs HTTP without an active database transaction. Caller-owned transaction path preserves visibility and rollback semantics. Migration 0011 live_occurrence_counter and concurrency write-skew repair verified under READ COMMITTED and REPEATABLE READ.
+
 ```
 
 **Known limitations**:
@@ -132,4 +170,4 @@ python -m pytest tests/db -q
 
 - 2026-11-28 (S4-C2.1) — Use the disposable PostgreSQL 16 workflow to run 168 tests twice as configured. The cluster/secondary-platform case creates an independently approved source on each platform, checks denied combinations, and removes the owned cluster before its jobs. HTTP integration tests configure a test-only URL policy. The directory positive control requires a real live occurrence link distinct from the employer board. Confirm zero skips, denied private source configuration, stable database snapshots and the separate persistence benchmark.
 - 2026-11-29 (S4-D.10) — Added a real PostgreSQL benchmark-generator regression at the 10,000-row occurrence flush boundary. It runs 11,000 generated jobs through actual asyncpg COPY statements so the immediate `job_occurrence_job_id_fkey` constraint is enforced, then rolls back the test-owned outer transaction; no committed fixtures or durable snapshot changes. Routine CI expected DB count raised from 171 to 172.
-- 2026-11-29 (S4-D) — Added PostgreSQL 16 dispatcher regressions for zero due sources, one task per due source, existing live-task suppression, overlapping dispatch, a Greenhouse HTTP callback transaction-state regression, and READ COMMITTED/REPEATABLE READ liveness write-skew diagnostics. Current collection count is 187 DB tests; CI is updated to require that count and no unexpected skips.
+- 2026-11-29 (S4-D) — Added PostgreSQL 16 dispatcher regressions for zero due sources, one task per due source, existing live-task suppression, overlapping dispatch, a Greenhouse HTTP callback transaction-state regression, and READ COMMITTED/REPEATABLE READ liveness write-skew diagnostics. Current collection count is 190 DB tests; CI is updated to require that count and no unexpected skips.

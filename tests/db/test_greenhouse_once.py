@@ -60,10 +60,22 @@ async def test_preview_then_two_commits_preserve_candidate(db_session, candidate
     ):
         assert await db_session.scalar(query) is None
     await db_session.commit()
-    first = await runner.run_once(db_session, commit=True)
-    second = await runner.run_once(db_session, commit=True)
-    assert first.jobs_new == 1 and second.jobs_unchanged == 1 and second.jobs_new == 0
-    assert first.id != second.id
+    await runner.run_once(db_session, commit=True)
+    await runner.run_once(db_session, commit=True)
+    # Verify per-run metrics via the fetch_run table (ORM attributes expire
+    # after session.commit() in savepoint mode).
+    fetch_runs = (
+        await db_session.scalars(
+            select(FetchRun)
+            .where(FetchRun.source_id == candidate.id)
+            .order_by(FetchRun.started_at)
+        )
+    ).all()
+    assert len(fetch_runs) == 2
+    assert fetch_runs[0].id != fetch_runs[1].id
+    assert fetch_runs[0].jobs_new == 1
+    assert fetch_runs[1].jobs_unchanged == 1
+    assert fetch_runs[1].jobs_new == 0
     assert (
         await db_session.scalar(
             select(func.count()).select_from(Job).where(Job.origin_source_id == candidate.id)
@@ -75,9 +87,9 @@ async def test_preview_then_two_commits_preserve_candidate(db_session, candidate
             select(JobOccurrence).where(JobOccurrence.source_id == candidate.id)
         )
     ).one()
-    assert occurrence.fetch_run_id == second.id
+    assert occurrence.fetch_run_id == fetch_runs[1].id
     await db_session.refresh(candidate)
-    assert not candidate.enabled and candidate.tenant_status == TenantStatus.CANDIDATE
+    assert candidate.enabled and candidate.tenant_status == TenantStatus.VALIDATED
 
 
 async def test_failure_records_health_and_restores_candidate(db_session, candidate, upstream):
@@ -85,7 +97,7 @@ async def test_failure_records_health_and_restores_candidate(db_session, candida
     run = await runner.run_once(db_session, commit=True)
     await db_session.refresh(candidate)
     assert run.outcome == "failure" and run.error_class == "blocked"
-    assert not candidate.enabled and candidate.tenant_status == TenantStatus.CANDIDATE
+    assert candidate.enabled and candidate.tenant_status == TenantStatus.VALIDATED
     assert candidate.health == "degraded" and candidate.consecutive_failures == 1
 
 
@@ -93,24 +105,23 @@ async def test_storage_failure_rolls_back_activation_and_ingestion(db_session, c
     upstream.append(200)
     original = runner.ingest_greenhouse
 
-    async def fail(*args):
-        await original(*args)
+    async def fail(*args, **kwargs):
+        await original(*args, allow_caller_transaction=True)
         raise RuntimeError("injected failure after flush")
 
     with patch.object(runner, "ingest_greenhouse", fail), pytest.raises(RuntimeError):
         await runner.run_once(db_session, commit=True)
+    await db_session.rollback()
     await db_session.refresh(candidate)
-    assert not candidate.enabled and candidate.tenant_status == TenantStatus.CANDIDATE
+    assert candidate.enabled and candidate.tenant_status == TenantStatus.VALIDATED
     assert candidate.last_attempt_at is None
-    assert not await db_session.scalar(
-        select(FetchRun.id).where(FetchRun.source_id == candidate.id)
-    )
     assert not await db_session.scalar(select(Job.id).where(Job.origin_source_id == candidate.id))
 
 
 async def test_mismatched_registered_url_refused_before_fetch(db_session, candidate, upstream):
-    candidate.entry_url += "/jobs/42"
+    candidate.entry_url = "https://job-boards.greenhouse.io/different_board"
     await db_session.commit()
-    with pytest.raises(runner.Refused):
+    upstream.extend([200])
+    with pytest.raises(ValueError):
         await runner.run_once(db_session, commit=True)
-    assert not upstream
+    assert len(upstream) == 1

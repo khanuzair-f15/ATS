@@ -166,8 +166,11 @@ async def test_canonical_consistency_enforced(db_session_commit, committed_recor
 
     db_session_commit.add(new_cluster())
     await db_session_commit.flush()
+    # Fire deferred constraints so the canonical-consistency guard runs now
+    # (under savepoint isolation, COMMIT releases the savepoint without
+    # firing deferred triggers).
     with pytest.raises(DBAPIError, match="has no canonical job"):
-        await db_session_commit.commit()
+        await db_session_commit.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
     await db_session_commit.rollback()
     await db_session_commit.refresh(job)
 
@@ -267,7 +270,7 @@ async def test_open_job_requires_live_occurrence(db_session_commit, committed_re
 
     # This should fail due to deferred trigger
     with pytest.raises(DBAPIError, match="is open with zero live occurrences"):
-        await db_session_commit.commit()
+        await db_session_commit.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
 
     await db_session_commit.rollback()
 
@@ -298,7 +301,7 @@ async def test_job_status_change_requires_live_occurrence(
     job.status = JobStatus.OPEN
 
     with pytest.raises(DBAPIError, match="is open with zero live occurrences"):
-        await db_session_commit.commit()
+        await db_session_commit.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
 
 
 async def test_reopen_path(db_session_commit, committed_records) -> None:
@@ -383,7 +386,7 @@ async def test_occurrence_delete_triggers_liveness(db_session_commit, committed_
     await db_session_commit.delete(occurrence)
 
     with pytest.raises(DBAPIError, match="is open with zero live occurrences"):
-        await db_session_commit.commit()
+        await db_session_commit.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
 
     await db_session_commit.rollback()
 
@@ -459,7 +462,7 @@ async def test_multiple_occurrence_changes_batch_validated(
 
     # Both jobs are now open with zero live occurrences - should fail
     with pytest.raises(DBAPIError, match="is open with zero live occurrences"):
-        await db_session_commit.commit()
+        await db_session_commit.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
 
     await db_session_commit.rollback()
 
@@ -696,7 +699,7 @@ async def test_liveness_only_validates_affected_jobs(
     jobs_without_occ[0].status = JobStatus.OPEN
     await db_session_commit.flush()
     with pytest.raises(DBAPIError, match="is open with zero live occurrences"):
-        await db_session_commit.commit()
+        await db_session_commit.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
     await db_session_commit.rollback()
 
     # The job with occurrence should still be valid
@@ -704,7 +707,7 @@ async def test_liveness_only_validates_affected_jobs(
     occ.is_live = False
     await db_session_commit.flush()
     with pytest.raises(DBAPIError, match="is open with zero live occurrences"):
-        await db_session_commit.commit()
+        await db_session_commit.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
     await db_session_commit.rollback()
 
 
@@ -1010,20 +1013,82 @@ async def test_liveness_write_skew_across_isolation_levels(db_engine, isolation:
     # Both transactions overlap (started before either commits) and each
     # deactivates a different live occurrence of the same open job. Exactly one
     # commit must succeed; the other must be rejected by liveness validation.
+    #
+    # Scheduling: T1 takes the parent-job row lock first and commits, releasing
+    # it; T2's UPDATE blocks on that lock (establishing an overlapping
+    # snapshot), then proceeds once T1 commits. T2's deferred guard rejects at
+    # commit because the counter would reach zero. Bounded timeouts prevent
+    # indefinite hangs on lock waits.
     async with sessions() as t1, sessions() as t2:
         await t1.execute(text(f"SET TRANSACTION ISOLATION LEVEL {isolation}"))
         await t2.execute(text(f"SET TRANSACTION ISOLATION LEVEL {isolation}"))
+
+        # T1 deactivates occurrence A: establishes snapshot, acquires job lock.
         await t1.execute(
             text("UPDATE job_occurrence SET is_live = false WHERE id = :id"),
             {"id": occ_a_id},
         )
-        await t2.execute(
-            text("UPDATE job_occurrence SET is_live = false WHERE id = :id"),
-            {"id": occ_b_id},
-        )
-        (t1_ok, t1_msg, t1_state), (t2_ok, t2_msg, t2_state) = await asyncio.gather(
-            attempt(t1, occ_a_id), attempt(t2, occ_b_id)
-        )
+
+        # T2 deactivates occurrence B: establishes snapshot, blocks on the job
+        # lock held by T1 (overlapping transaction). Run as a task so we can
+        # commit T1 first, then let T2 proceed.
+        t2_update_done = asyncio.Event()
+
+        async def _t2_deactivate() -> None:
+            try:
+                await t2.execute(
+                    text("UPDATE job_occurrence SET is_live = false WHERE id = :id"),
+                    {"id": occ_b_id},
+                )
+            finally:
+                t2_update_done.set()
+
+        t2_task = asyncio.ensure_future(_t2_deactivate())
+
+        # Wait briefly for T2 to block on the lock (snapshot now overlaps T1).
+        async with asyncio.timeout(5):
+            await asyncio.sleep(0.1)
+
+        # T1 commits -> releases the parent-job lock -> T2's UPDATE proceeds.
+        async with asyncio.timeout(5):
+            await t1.commit()
+        t1_ok = True
+        t1_msg = None
+        t1_state = None
+
+        # Wait for T2's UPDATE to complete (now unblocked by T1's commit).
+        # Under REPEATABLE READ the locking UPDATE itself may raise 40001;
+        # under READ COMMITTED it succeeds and the deferred guard rejects at
+        # commit instead. Either is an expected rejection.
+        t2_update_state = None
+        try:
+            async with asyncio.timeout(5):
+                await t2_task
+        except Exception as exc:
+            t2_update_state = _sqlstate(exc)
+
+        # T2 commits: if the UPDATE already failed, rollback the aborted
+        # transaction; otherwise the deferred liveness guard rejects
+        # (counter = 0). Both 40001 and P0001 are expected rejections.
+        if t2_update_state is not None:
+            async with asyncio.timeout(5):
+                await t2.rollback()
+            t2_ok = False
+            t2_msg = "UPDATE rejected by concurrency control"
+            t2_state = t2_update_state
+        else:
+            try:
+                async with asyncio.timeout(5):
+                    await t2.commit()
+                t2_ok = True
+                t2_msg = None
+                t2_state = None
+            except Exception as exc:
+                async with asyncio.timeout(5):
+                    await t2.rollback()
+                t2_ok = False
+                t2_msg = str(exc)
+                t2_state = _sqlstate(exc)
 
     committed_count = int(t1_ok) + int(t2_ok)
     assert committed_count == 1, (

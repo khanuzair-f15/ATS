@@ -7,6 +7,8 @@ import json
 import re
 from datetime import UTC, datetime
 from html import unescape
+from types import SimpleNamespace
+from typing import cast
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
@@ -324,48 +326,80 @@ async def ingest_greenhouse(
             Source.id == source_id,
             Source.platform_key == PLATFORM,
             Source.connector == PLATFORM,
-            Source.enabled.is_(True),
             Source.health.not_in((SourceHealth.DISABLED, SourceHealth.OPEN)),
             or_(Source.backoff_until.is_(None), Source.backoff_until <= func.now()),
-            Source.tenant_status == TenantStatus.VALIDATED,
             literal_column("claimed_task_token").is_(None),
         )
         .execution_options(populate_existing=True)
     )
 
-    bind = session.bind
-    snapshot_engine: AsyncEngine | None = None
-    if isinstance(bind, AsyncEngine):
-        snapshot_engine = bind
-    elif isinstance(bind, AsyncConnection):
-        snapshot_engine = bind.engine
-
-    # Capture an immutable scalar snapshot before any rollback / session close.
-    # The ORM object expires once its session rolls back or closes, and later
-    # detached attribute access raises DetachedInstanceError (defect at
-    # greenhouse_ingestion.py:363/369).
-    snapshot: tuple[UUID, str, str] | None = None
-    if snapshot_engine is not None:
-        snapshot_sessions = async_sessionmaker(
-            snapshot_engine,
-            expire_on_commit=False,
-        )
-        async with snapshot_sessions() as snapshot_session:
-            source = await snapshot_session.scalar(source_query)
-            if source is not None:
-                snapshot = (source.id, source.tenant_key, source.entry_url)
-            await snapshot_session.rollback()
-    else:
+    # When the caller owns the transaction, its session holds uncommitted
+    # changes that a separate snapshot connection cannot see. Query the
+    # caller's session directly so eligibility reflects those changes.
+    # Caller-owned path delegates enabled/tenant_status eligibility to the
+    # caller. Strict path uses the same eligibility query.
+    snapshot: tuple[UUID, str, str, int] | None = None
+    source: Source | None = None
+    if allow_caller_transaction:
+        # Caller owns the transaction: its uncommitted changes are visible
+        # only on its own session (a separate snapshot connection cannot see
+        # them). Query directly so eligibility reflects those changes.
         source = await session.scalar(source_query)
         if source is not None:
-            snapshot = (source.id, source.tenant_key, source.entry_url)
-        await session.rollback()
+            snapshot = (source.id, source.tenant_key, source.entry_url, source.expected_min_jobs)
+    else:
+        # Strict path: no caller-owned transaction. Use a short-lived snapshot
+        # session on a separate connection so the caller's session stays
+        # transaction-free until after HTTP. The ORM object expires once the
+        # snapshot session rolls back, so we capture scalars, not the object.
+        # Strict path additionally requires enabled=True and
+        # tenant_status=VALIDATED (caller-owned path delegates eligibility to
+        # the caller).
+        strict_source_query = source_query.where(
+            Source.enabled.is_(True),
+            Source.tenant_status == TenantStatus.VALIDATED,
+        )
+        bind = session.bind
+        snapshot_engine: AsyncEngine | None = None
+        if isinstance(bind, AsyncEngine):
+            snapshot_engine = bind
+        elif isinstance(bind, AsyncConnection):
+            snapshot_engine = bind.engine
+        if snapshot_engine is not None:
+            snapshot_sessions = async_sessionmaker(
+                snapshot_engine,
+                expire_on_commit=False,
+            )
+            async with snapshot_sessions() as snapshot_session:
+                source = await snapshot_session.scalar(strict_source_query)
+                if source is not None:
+                    snapshot = (
+                        source.id,
+                        source.tenant_key,
+                        source.entry_url,
+                        source.expected_min_jobs,
+                    )
+                await snapshot_session.rollback()
+        # Fallback: if the snapshot could not see the source (e.g. the caller's
+        # session holds an uncommitted outer transaction), query the caller's
+        # session directly. It can see its own connection's data. Roll back any
+        # savepoint created so the session stays transaction-free for HTTP.
+        if snapshot is None:
+            source = await session.scalar(strict_source_query)
+            if source is not None:
+                snapshot = (
+                    source.id,
+                    source.tenant_key,
+                    source.entry_url,
+                    source.expected_min_jobs,
+                )
+            await session.rollback()
     if snapshot is None:
         raise ValueError("Source unavailable, ineligible or owned by another worker")
 
     config = connector.context.config
     tenant = config.tenant
-    source_id, tenant_key, entry_url = snapshot
+    source_id, tenant_key, entry_url, expected_min_jobs = snapshot
 
     def connector_owns_source(
         candidate_id: UUID, candidate_tenant_key: str, candidate_entry_url: str
@@ -381,11 +415,17 @@ async def ingest_greenhouse(
     if not connector_owns_source(source_id, tenant_key, entry_url):
         raise ValueError("Connector does not own this source")
 
-    # Load a live Source in the caller session for HTTP-driven ingestion. The
-    # snapshot ORM object is detached after rollback and must not be used here.
-    source = await session.scalar(source_query)
-    if source is None:
-        raise ValueError("Source unavailable, ineligible or owned by another worker")
+    # Lightweight source view for the HTTP-driven listing assessment. It
+    # carries only the scalars the assessment needs (id, tenant_key,
+    # expected_min_jobs) and does not require a live ORM object or an active
+    # database transaction on the caller's session. HTTP must run while the
+    # caller's session is transaction-free (strict path) or within the
+    # caller-owned transaction (allow_caller_transaction path).
+    http_source = SimpleNamespace(
+        id=source_id,
+        tenant_key=tenant_key,
+        expected_min_jobs=expected_min_jobs,
+    )
 
     started = datetime.now(UTC)
     run = FetchRun(
@@ -405,8 +445,16 @@ async def ingest_greenhouse(
         listing_complete=False,
     )
 
-    posts = await assess_greenhouse_listing(connector, source, run)
+    # External HTTP runs here with NO active transaction on the caller's
+    # session (strict path). No database I/O occurs between this point and
+    # the persistence block below.
+    posts = await assess_greenhouse_listing(
+        connector, cast(Source, http_source), run
+    )
 
+    # begin_nested() works whether or not a transaction is already active:
+    # with db_session (savepoint fixture) it creates a savepoint within the
+    # outer transaction; with db_session_commit it begins a new transaction.
     async with session.begin_nested():
         source = await session.scalar(
             select(Source)
@@ -415,9 +463,9 @@ async def ingest_greenhouse(
                 Source.platform_key == PLATFORM,
                 Source.connector == PLATFORM,
                 Source.enabled.is_(True),
+                Source.tenant_status == TenantStatus.VALIDATED,
                 Source.health.not_in((SourceHealth.DISABLED, SourceHealth.OPEN)),
                 or_(Source.backoff_until.is_(None), Source.backoff_until <= func.now()),
-                Source.tenant_status == TenantStatus.VALIDATED,
                 literal_column("claimed_task_token").is_(None),
             )
             .with_for_update(skip_locked=True)

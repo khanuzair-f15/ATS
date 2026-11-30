@@ -18,7 +18,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from jobindex.cloud import queue, worker
 from jobindex.cloud.queue import (
@@ -170,18 +170,23 @@ async def test_dispatcher_does_not_add_live_duplicate(db_session) -> None:
 
 
 async def test_overlapping_dispatchers_create_only_one_live_task(db_engine) -> None:
+    # Unique platform key per run so this test never collides with committed
+    # data left behind by a previous failed run of itself.
+    suffix = uuid4().hex[:8]
+    platform_key = f"d_dispatch_overlap_platform_{suffix}"
+    tenant_key = f"d_dispatch_overlap_{suffix}"
     source_id = None
     try:
         async with AsyncSession(db_engine) as setup:
             source = await _make_source(
                 setup,
-                platform_key="d_dispatch_overlap_platform",
-                tenant_key="d_dispatch_overlap",
+                platform_key=platform_key,
+                tenant_key=tenant_key,
             )
-            await setup.commit()
             # Capture the scalar ID before commit: the ORM object expires after
             # commit and re-reading .id raises MissingGreenlet.
             source_id = source.id
+            await setup.commit()
 
         async def dispatch() -> int:
             async with AsyncSession(db_engine) as session:
@@ -208,8 +213,9 @@ async def test_overlapping_dispatchers_create_only_one_live_task(db_engine) -> N
             )
             assert int(live.scalar_one()) == 1
     finally:
-        # Guaranteed cleanup even when assertions fail, so the test-owned
-        # platform/source never contaminate the shared 78-platform inventory.
+        # Guaranteed cleanup even when setup or assertions fail, so the
+        # test-owned platform/source never contaminate the shared
+        # 78-platform inventory.
         if source_id is not None:
             async with AsyncSession(db_engine) as cleanup:
                 await cleanup.execute(
@@ -221,7 +227,8 @@ async def test_overlapping_dispatchers_create_only_one_live_task(db_engine) -> N
                     {"source_id": str(source_id)},
                 )
                 await cleanup.execute(
-                    text("DELETE FROM platform WHERE key = 'd_dispatch_overlap_platform'")
+                    text("DELETE FROM platform WHERE key = :platform_key"),
+                    {"platform_key": platform_key},
                 )
                 await cleanup.commit()
 
@@ -438,6 +445,10 @@ async def test_source_health_transitions(db_session) -> None:
 
 async def test_cross_source_isolation(db_session) -> None:
     """Claiming a task for source A does not block claiming for source B."""
+    # Clear any pending tasks and sources left by previously committed tests
+    # so only this test's own data is claimable (test isolation).
+    await db_session.execute(text("DELETE FROM serverless_task_queue"))
+    await db_session.execute(text("DELETE FROM source"))
     source_a = await _make_source(db_session, tenant_key="cq_iso_a")
     source_b = await _make_source(
         db_session, tenant_key="cq_iso_b", platform_key="cq_test_platform_b"
@@ -624,29 +635,73 @@ async def test_reclaim_does_not_clear_newer_claim_token(db_session) -> None:
     row = result.mappings().first()
     assert str(row["claimed_task_token"]) == claim_token_b
 
-async def test_concurrent_claim_skips_locked_task(
-    committed_records, db_session_commit, db_engine
-) -> None:
-    """Hold a real claim open while an independent transaction tries the same task."""
-    task_id = await _insert_pending_task(db_session_commit, committed_records.source_id)
+async def test_concurrent_claim_skips_locked_task(db_engine) -> None:
+    """Hold a real claim open while an independent transaction tries the same task.
+
+    Uses two genuinely independent connections with real commits so the contender
+    can see the committed task and the claimed lock. After the holder rolls back,
+    the contender can claim the task.
+    """
+    sessions = async_sessionmaker(db_engine, expire_on_commit=False)
+    task_id = None
+    source_id = None
+    platform_key = f"claim_skips_{uuid4().hex}"
     try:
-        await db_session_commit.commit()
-        async with AsyncSession(db_engine) as contender:
-            [claimed] = await claim_batch(db_session_commit, "first", 1)
+        async with sessions() as setup:
+            from jobindex.db import Source
+            from jobindex.db.enums import TenantStatus, TransportClass
+            await setup.execute(
+                text(
+                    "INSERT INTO platform (key, display_name, family, class, wave, transport, "
+                    "auth_kind, coverage_state, coverage_reason, notes) "
+                    "VALUES (:key, 'Claim Skips Platform', 'ats', 'C1', 'S3', 'api_json', "
+                    "'none', 'outstanding', 'test', 'test') ON CONFLICT (key) DO NOTHING"
+                ),
+                {"key": platform_key},
+            )
+            src = Source(
+                id=uuid4(),
+                platform_key=platform_key,
+                tenant_key="claim_skips_tenant",
+                display_name="Claim Skips Tenant",
+                entry_url="https://claimskips.example.com/careers",
+                transport_class=TransportClass.API_JSON,
+                connector=platform_key,
+                tenant_status=TenantStatus.VALIDATED,
+            )
+            setup.add(src)
+            await setup.commit()
+            source_id = src.id
+
+        async with sessions() as holder:
+            task_id = await _insert_pending_task(holder, source_id)
+            await holder.commit()
+            [claimed] = await claim_batch(holder, "first", 1)
             assert claimed["id"] == task_id
-            assert not await claim_batch(contender, "second", 1)
-            await db_session_commit.rollback()
-            [available] = await claim_batch(contender, "second", 1)
-            assert available["id"] == task_id
-            assert available["attempts"] == 1
-            await contender.rollback()
+            async with sessions() as contender:
+                assert not await claim_batch(contender, "second", 1)
+            await holder.rollback()
+            async with sessions() as contender:
+                [available] = await claim_batch(contender, "second", 1)
+                assert available["id"] == task_id
+                assert available["attempts"] == 1
+                await contender.rollback()
     finally:
-        await db_session_commit.rollback()
-        await db_session_commit.execute(
-            text("DELETE FROM serverless_task_queue WHERE id = :id AND source_id = :source"),
-            {"id": task_id, "source": committed_records.source_id},
-        )
-        await db_session_commit.commit()
+        if source_id is not None:
+            async with sessions() as cleanup:
+                await cleanup.execute(
+                    text("DELETE FROM serverless_task_queue WHERE source_id = :source_id"),
+                    {"source_id": str(source_id)},
+                )
+                await cleanup.execute(
+                    text("DELETE FROM source WHERE id = :source_id"),
+                    {"source_id": str(source_id)},
+                )
+                await cleanup.execute(
+                    text("DELETE FROM platform WHERE key = :platform_key"),
+                    {"platform_key": platform_key},
+                )
+                await cleanup.commit()
 
 
 async def test_dispatch_rollback_preserves_pending_attempt(db_session, monkeypatch) -> None:
