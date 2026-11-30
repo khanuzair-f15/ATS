@@ -115,6 +115,9 @@ src/jobindex/db/
 - `0009_dispatcher_insert_conflict.py` — `GET DIAGNOSTICS ROW_COUNT` counting + live-task conflict handling (P59/P60)
 - `0010_search_approved_vector.py` — `job.search_tsv_approved` generated tsvector + `job_search_tsv_approved_gin` GIN index for public search (P08/P22)
 - `0011_parent_live_occurrence_counter.py` — parent-row `job.live_occurrence_count` counter maintained atomically by the deferred liveness trigger; prevents write skew where an open job loses its final live occurrence under REPEATABLE READ (P12)
+- `0012_hydration_indexes.py` — `job_occurrence_job` (unconditional, for candidate hydration joins) and `job_cluster_members` (non-canonical cluster member lookups) (P07/P43/P45)
+- `0013_source_directory_indexes.py` — `occurrence_source_live_order` (ordered live-occurrence access path for the source directory LATERAL window) (P46)
+- `0014_keyword_trgm_indexes.py` — `job_keyword_location_trgm`, `job_keyword_company_trgm` (raw trigram OR branches of the keyword predicate; Stage E) (P23/P24/P30/P32)
 
 **Testing**:
 - Schema parity: `tests/test_schema_parity.py` — ORM vs `docs/schema.md`
@@ -157,3 +160,16 @@ The queue claimer uses `FOR UPDATE SKIP LOCKED`. Reclamation checks lease expiry
 - 2026-11-29 (S4-D) — Greenhouse listing assessment has a partial P52 transaction-boundary correction: strict ingestion rejects caller-owned transactions, reads source snapshots through a separate session/connection, and allows HTTP only after that read is closed. Persistence re-acquires and validates the source with a row lock. Live callback evidence remains pending; legacy caller-transaction fixtures use an explicit compatibility flag.
 - 2026-11-29 (S4-D) — ORM metadata now declares the existing migration-provided `job_search_tsv_gin`, `job_company_trgm`, and `job_location_trgm` indexes, closing the source-visible migration/ORM name gap without adding or changing database indexes. The static parity test passes; live catalog equivalence remains CI evidence.
 - 2026-11-29 (S4-D) — Added migration `0010_search_approved_vector.py`: `job.search_tsv_approved` (generated tsvector over approved fields only, excludes `description_text`) plus `job_search_tsv_approved_gin` GIN index. Public search (`_keyword_condition`, relevance `ts_rank_cd`) now targets `search_tsv_approved`, enabling GIN index-backed `@@` matching and rank computation instead of per-candidate `to_tsvector` recomputation (P08/P22). Offline equivalence tests added to `tests/test_search_models.py`; live planner evidence pending PostgreSQL CI.
+- 2026-12-01 (S4-D repair Stages B–H) — Consolidated backend performance repair:
+  - Migration `0012_hydration_indexes.py`: `job_occurrence_job` (unconditional, for candidate hydration joins) and `job_cluster_members` (non-canonical cluster member lookups) (P07/P43/P45).
+  - Migration `0013_source_directory_indexes.py`: `occurrence_source_live_order` (ordered live-occurrence access path for the source directory LATERAL window) (P46).
+  - Migration `0014_keyword_trgm_indexes.py`: `job_keyword_location_trgm`, `job_keyword_company_trgm` (raw trigram OR branches of the keyword predicate) (P23/P24/P30/P32).
+  - `search.py`: Visibility predicate split into two EXISTS branches with direct uuid-array approval comparisons; hydration resolves visible target set once via `member_map` UNION; duplicate occurrence hydration removed (route reuses repository-hydrated rows); bare boolean predicates (`is_live`, `is_canonical`) so partial index predicates are provable; LATERAL bounded candidate window per source with exact fallback.
+  - `search_routes.py`: Reuses repository-hydrated occurrences (`SearchResult.occurrences`) instead of re-querying.
+  - `models.py`: ORM declarations for all five new indexes; `SearchResult.occurrences` carries hydrated rows for route reuse.
+  - `generate_dataset.py`: Reconciliation rewritten set-based; in-transaction `ANALYZE` fixes stale-statistics BitmapAnd root cause (42s → 158ms); env-gated in-transaction plan capture.
+  - `run_benchmark.py`: Token-based keyword validator (`_validate_keyword_page`).
+  - `test_benchmark_generator.py`: Env-driven admin URL (no hardcoded credentials/ports).
+  - Four new DB tests for source-directory regressions: fallback beyond candidate window, no-valid-URL exclusion, cluster-member visibility, pagination order/uniqueness.
+  - Benchmark evidence: 50K → 10K → 2K smoke runs on dedicated port 8001; all 17 workloads pass, 0 errors, 0 timeouts; worst p95 438ms (from 20–33s baseline).
+  - 194 DB tests × 2 passes + 586 offline tests, 0 failures; snapshot equality before/after both runs; Ruff/Mypy/--check clean.

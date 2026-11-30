@@ -143,11 +143,14 @@ async def _seed_live_occurrence(
     apply_urls=None,
     external_id: str | None = None,
     is_live=True,
+    first_seen_at: datetime | None = None,
 ):
     if apply_urls is None:
         apply_urls = ["https://boards.greenhouse.io/acme/jobs/123"]
     if external_id is None:
         external_id = f"ext-{occurrence_id}"
+    if first_seen_at is None:
+        first_seen_at = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
     session.add(
         JobOccurrence(
             id=occurrence_id,
@@ -158,8 +161,8 @@ async def _seed_live_occurrence(
             apply_urls=apply_urls,
             title_as_posted="Sr. Software Engineer",
             location_as_posted="Berlin, Germany",
-            first_seen_at=datetime(2026, 11, 27, 9, 30, tzinfo=UTC),
-            last_seen_at=datetime(2026, 11, 27, 9, 30, tzinfo=UTC),
+            first_seen_at=first_seen_at,
+            last_seen_at=first_seen_at,
             is_live=is_live,
         )
     )
@@ -1538,3 +1541,189 @@ async def test_cluster_secondary_platform_approval(
         await admin.execute(delete(JobCluster).where(JobCluster.id == cluster))
         await _cleanup_source(admin, secondary, platform_key="leverco")
         await _cleanup_source(admin, owner)
+
+
+# ---------------------------------------------------------------------------
+# Source directory: bounded candidate window, exact fallback, cluster
+# membership, pagination order and deny-by-default exclusion.
+# ---------------------------------------------------------------------------
+
+
+async def test_source_directory_fallback_beyond_candidate_window(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """All occurrences inside the bounded window fail URL validation; a later
+    occurrence is valid. The exact per-source ordered scan fallback must find
+    it, so the source is still listed with the later valid apply URL."""
+    from jobindex.db.search import _SOURCE_CANDIDATE_WINDOW
+
+    source_id = uuid4()
+    base = datetime(2026, 11, 27, 9, 0, tzinfo=UTC)
+    valid_job = uuid4()
+    await _seed_source(db_session_commit, source_id=source_id)
+    for i in range(_SOURCE_CANDIDATE_WINDOW):
+        job_id = uuid4()
+        await _seed_visible_job(db_session_commit, job_id=job_id, source_id=source_id)
+        await _seed_live_occurrence(
+            db_session_commit,
+            occurrence_id=uuid4(),
+            job_id=job_id,
+            source_id=source_id,
+            apply_urls=[_INVALID_URL],
+            first_seen_at=base + timedelta(seconds=i),
+        )
+    # The 33rd candidate (just past the window) carries the only valid URL.
+    await _seed_visible_job(db_session_commit, job_id=valid_job, source_id=source_id)
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=uuid4(),
+        job_id=valid_job,
+        source_id=source_id,
+        apply_urls=[_VALID_URL],
+        first_seen_at=base + timedelta(seconds=_SOURCE_CANDIDATE_WINDOW),
+    )
+    await db_session_commit.commit()
+    try:
+        sources, _ = await list_approved_sources(
+            search_session, policy=_approved_policy("greenhouse-acme"),
+            limit=20, url_policies=_URL_POLICIES,
+        )
+        assert len(sources) == 1
+        assert sources[0].primary_apply_url == _VALID_URL
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_source_directory_excluded_when_no_valid_apply_url(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """A source whose every live occurrence fails URL validation is not listed
+    at all (never listed with an empty or null apply URL)."""
+    source_id = uuid4()
+    job_id = uuid4()
+    await _seed_source(db_session_commit, source_id=source_id)
+    await _seed_visible_job(db_session_commit, job_id=job_id, source_id=source_id)
+    await _seed_live_occurrence(
+        db_session_commit,
+        occurrence_id=uuid4(),
+        job_id=job_id,
+        source_id=source_id,
+        apply_urls=[_INVALID_URL],
+    )
+    await db_session_commit.commit()
+    try:
+        sources, has_next = await list_approved_sources(
+            search_session, policy=_approved_policy("greenhouse-acme"),
+            limit=20, url_policies=_URL_POLICIES,
+        )
+        assert sources == []
+        assert has_next is False
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_source_directory_occurrence_via_cluster_member(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """An occurrence living on a non-canonical cluster member makes the source
+    listable when the cluster's canonical job has an approved origin; the
+    member's valid apply URL is the one published."""
+    from sqlalchemy import update
+
+    from jobindex.db.models import JobCluster
+
+    source_id = uuid4()
+    canonical, member, cluster = (uuid4() for _ in range(3))
+    admin = db_session_commit
+    await _seed_source(admin, source_id=source_id)
+    await _seed_visible_job(admin, job_id=canonical, source_id=source_id)
+    await _seed_live_occurrence(
+        admin, occurrence_id=uuid4(), job_id=canonical, source_id=source_id,
+        apply_urls=[_INVALID_URL],
+    )
+    await _seed_visible_job(
+        admin, job_id=member, source_id=source_id, is_canonical=False,
+    )
+    await _seed_live_occurrence(
+        admin, occurrence_id=uuid4(), job_id=member, source_id=source_id,
+        apply_urls=[_VALID_URL],
+    )
+    await admin.flush()
+    admin.add(JobCluster(id=cluster, canonical_job_id=canonical, dedup_version="test"))
+    await admin.flush()
+    await admin.execute(
+        update(Job).where(Job.id.in_((canonical, member))).values(cluster_id=cluster)
+    )
+    await admin.commit()
+    try:
+        sources, _ = await list_approved_sources(
+            search_session, policy=_approved_policy("greenhouse-acme"),
+            limit=20, url_policies=_URL_POLICIES,
+        )
+        assert len(sources) == 1
+        assert sources[0].primary_apply_url == _VALID_URL
+    finally:
+        await admin.execute(delete(JobCluster).where(JobCluster.id == cluster))
+        await _cleanup_source(admin, source_id)
+
+
+async def test_source_directory_pagination_order_no_duplicates(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Walking every page yields each approved source exactly once, in strictly
+    increasing source-key order, and never includes an unapproved source."""
+    tenant_keys = [f"dirpage-{i}" for i in range(5)]
+    source_ids = [uuid4() for _ in tenant_keys]
+    admin = db_session_commit
+    for source_id, tenant in zip(source_ids, tenant_keys, strict=True):
+        job_id = uuid4()
+        await _seed_source(admin, source_id=source_id, tenant_key=tenant)
+        await _seed_visible_job(admin, job_id=job_id, source_id=source_id)
+        await _seed_live_occurrence(
+            admin, occurrence_id=uuid4(), job_id=job_id, source_id=source_id,
+            apply_urls=[_VALID_URL],
+        )
+    # An unapproved source with live, valid occurrences must stay excluded.
+    unapproved_id = uuid4()
+    unapproved_job = uuid4()
+    await _seed_source(admin, source_id=unapproved_id, tenant_key="dirpage-hidden")
+    await _seed_visible_job(admin, job_id=unapproved_job, source_id=unapproved_id)
+    await _seed_live_occurrence(
+        admin, occurrence_id=uuid4(), job_id=unapproved_job,
+        source_id=unapproved_id, apply_urls=[_VALID_URL],
+    )
+    await admin.commit()
+    policies = {
+        source_key_for("greenhouse", tenant): GREENHOUSE_URL_POLICY
+        for tenant in tenant_keys
+    }
+    policy = _approved_policy(*policies.keys())
+    try:
+        seen: list[str] = []
+        last_key: str | None = None
+        for _page in range(len(tenant_keys) + 2):
+            sources, has_next = await list_approved_sources(
+                search_session, policy=policy, limit=2,
+                last_source_key=last_key, url_policies=policies,
+            )
+            # publication_status is applied by the API projection; the
+            # repository layer returns only listed (policy-approved) sources.
+            assert all(s.source_key in policies for s in sources)
+            seen.extend(s.source_key for s in sources)
+            if not has_next or not sources:
+                break
+            last_key = sources[-1].source_key
+        assert seen == sorted(seen), f"keys not strictly ordered: {seen}"
+        assert len(seen) == len(set(seen)), f"duplicate sources across pages: {seen}"
+        assert set(seen) == set(policies.keys()), (
+            f"missing sources: {set(policies.keys()) - set(seen)}"
+        )
+        assert source_key_for("greenhouse", "dirpage-hidden") not in seen
+    finally:
+        for source_id in source_ids:
+            await _cleanup_source(admin, source_id)
+        await _cleanup_source(admin, unapproved_id)

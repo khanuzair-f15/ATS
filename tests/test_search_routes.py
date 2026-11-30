@@ -756,7 +756,9 @@ async def test_search_db_unavailable_503(
 ):
     """Missing search DB config returns 503 Service Unavailable."""
     # Don't set JOBINDEX_SEARCH_DATABASE_URL -> search path fails closed
-    monkeypatch.delenv("JOBINDEX_SEARCH_DATABASE_URL", raising=False)
+    from jobindex.settings import get_search_settings
+    monkeypatch.setenv("JOBINDEX_SEARCH_DATABASE_URL", "")
+    get_search_settings.cache_clear()
     try:
         resp = await async_client.get("/v1/jobs")
         assert resp.status_code == 503
@@ -875,8 +877,8 @@ async def test_operational_routes_without_search_config(app, async_client, monke
     from jobindex.api.app import get_db_probe
     from jobindex.settings import get_search_settings
 
-    monkeypatch.delenv("JOBINDEX_SEARCH_DATABASE_URL", raising=False)
-    monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+    monkeypatch.setenv("JOBINDEX_SEARCH_DATABASE_URL", "")
+    monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "")
     monkeypatch.setenv("JOBINDEX_CRON_SECRET", "local-test-only")
     get_search_settings.cache_clear()
 

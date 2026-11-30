@@ -26,11 +26,22 @@ creation, and no changes to the original ATS or S3 worktrees.
 
 ## Status
 
-Actual benchmark measurements are **pending**. Local PostgreSQL is unavailable on
-this Windows development machine (no PostgreSQL, no Docker). The benchmark is
-prepared for CI execution; results will be reported once the CI workflow has
-run. Per the S4-D acceptance criteria, S4-D is not complete until actual
-benchmark measurements are available.
+Measured on a local disposable PostgreSQL 16 (`127.0.0.1:55432`) in smoke mode
+(1 warm-up + 3 measured, concurrency 1 & 8): **all 17 workloads pass with 0
+errors, 0 timeouts and 17/17 validators invoked at 2K, 10K and 50K jobs**.
+Smoke mode verifies functionality and scaled request counts; it does not assert
+the full-scale 500K p95 target, and the 500K acceptance benchmark has not been
+executed (S4-D remains not complete until that CI run).
+
+Key measured results (50K jobs, smoke mode, dedicated API port):
+
+| Area | Before | After |
+|---|---|---|
+| `/v1/sources` (WL15) p95 | 10.1s, errors at conc 8 | 85ms, 0 errors |
+| Selective keyword raw query | 108ms post-scan filter | 4.7ms (GIN BitmapOr) |
+| Reconciliation (in transaction, 50K) | 42,044ms, 8.7M buffer hits | 158ms, 107K buffer hits |
+| Generator phase `reconciliation` | 64.4s | 0.98s |
+| Visibility predicate (50K set compare) | 24.9s wall | 131ms wall, set-equal |
 
 ## Dated change history
 
@@ -48,3 +59,25 @@ benchmark measurements are available.
   - Added regression tests for DELETE liveness coverage, batch validation, write-skew concurrency safety (two independent connections), affected-job-only validation, reconciliation EXPLAIN plan, and original-vs-optimized query equivalence.
   - Updated problem register: P01, P03, P12, P40 locally repaired; P40 added.
   - Completed P12 write-skew prevention with migration `0011_parent_live_occurrence_counter.py`: added parent-row `live_occurrence_count` counter maintained atomically under the deferred liveness trigger, so REPEATABLE READ stale-snapshot write skew cannot leave an open job with zero live occurrences; READ COMMITTED, REPEATABLE READ and SERIALIZABLE all preserved; deferred final-state validation and independent-job concurrency preserved.
+- 2026-12-01 (Consolidated repair — SQL execution optimization, Stages B–H):
+  - Stage B (P40/P53): reconciliation rewritten set-based; root cause of the
+    42–64s in-transaction duration identified with an in-transaction
+    `EXPLAIN (ANALYZE, BUFFERS)` capture (stale statistics → BitmapAnd over a
+    mis-estimated ~42k-row bitmap, 8.7M buffer hits). Fixed with an
+    in-transaction `ANALYZE` (atomicity preserved, 0011 untouched):
+    42,044ms → 158ms.
+  - Stage C/D (P07/P09/P11/P41/P42/P43/P44/P45): visibility split into two
+    EXISTS branches; direct uuid-array approval comparisons; hydration resolved
+    once per request via `member_map`; migrations `0012_hydration_indexes`.
+  - Stage E (P23/P24/P30/P32): migration `0014_keyword_trgm_indexes` indexes the
+    raw keyword trigram branches; selective keyword 108ms → 4.7ms.
+  - Stage F (P46): migration `0013_source_directory_indexes` + LATERAL bounded
+    window + nested visibility EXISTS + exact fallback; `/v1/sources`
+    10.1s → 85ms p95, 0 errors.
+  - Duplicate occurrence hydration removed (P09): 9 → 7 statements per page.
+  - `is_live`/`is_canonical` predicates emit bare boolean columns so partial
+    index predicates are provable (the `IS TRUE` form defeated
+    `occurrence_source_live_order`, `occurrence_job_live` and `job_sort`).
+  - Full regression on a clean disposable DB: 194 DB tests × 2 runs and 586
+    offline tests, 0 failures; database snapshot equality before/after both
+    runs; Ruff, Mypy (baseline parity) and `git diff --check` clean.

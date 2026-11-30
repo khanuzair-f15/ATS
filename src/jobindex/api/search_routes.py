@@ -584,12 +584,16 @@ async def search_jobs(
     occurrences_map: dict[str, list[JobOccurrence]] = {}
     if job_ids:
         try:
-            occ_map = await get_occurrences_for_jobs(
-                session,
-                policy=policy,
-                job_ids=[UUID(jid) for jid in job_ids],
-                url_policies=SOURCE_URL_POLICIES,
-            )
+            # Reuse the rows hydrated while validating pagination candidates;
+            # only the rare fall-through (no rows carried back) re-queries.
+            occ_map = result.occurrences
+            if occ_map is None or not all(UUID(jid) in occ_map for jid in job_ids):
+                occ_map = await get_occurrences_for_jobs(
+                    session,
+                    policy=policy,
+                    job_ids=[UUID(jid) for jid in job_ids],
+                    url_policies=SOURCE_URL_POLICIES,
+                )
             occurrences_map = {
                 str(k): [_to_job_occurrence(v) for v in vs if v.source_url]
                 for k, vs in occ_map.items()

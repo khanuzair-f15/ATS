@@ -362,6 +362,26 @@ class Job(Base):
             text("(coalesce(city_raw,'') || ' ' || coalesce(region_raw,''))"),
             postgresql_using="gin",
         ),
+        # S4-D repair Stage E: index the raw trigram OR branches of the keyword
+        # predicate (job_location_trgm/job_company_trgm cover other columns).
+        Index(
+            "job_keyword_location_trgm",
+            "location_raw",
+            postgresql_using="gin",
+            postgresql_ops={"location_raw": "gin_trgm_ops"},
+        ),
+        Index(
+            "job_keyword_company_trgm",
+            "company",
+            postgresql_using="gin",
+            postgresql_ops={"company": "gin_trgm_ops"},
+        ),
+        # S4-D repair Stage D: non-canonical cluster-member lookups.
+        Index(
+            "job_cluster_members",
+            "cluster_id",
+            postgresql_where=text("is_canonical = false AND cluster_id IS NOT NULL"),
+        ),
     )
 
 
@@ -419,6 +439,17 @@ class JobOccurrence(Base):
         Index("occurrence_job_live", "job_id", postgresql_where=text("is_live")),
         Index("occurrence_source_stale", "source_id", "is_live", "last_seen_at"),
         Index("occurrence_next_check", "source_id", "last_seen_at"),
+        # S4-D repair Stage D: candidate hydration joins.
+        Index("job_occurrence_job", "job_id"),
+        # S4-D repair Stage F: ordered live-occurrence access path for the
+        # source directory (LATERAL window reads without a blocking sort).
+        Index(
+            "occurrence_source_live_order",
+            "source_id",
+            "first_seen_at",
+            "id",
+            postgresql_where=text("is_live"),
+        ),
         Index(
             "occurrence_fetch_run",
             "fetch_run_id",

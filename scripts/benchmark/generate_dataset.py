@@ -1067,29 +1067,69 @@ async def generate() -> dict[str, Any]:
 
         # Reconcile the generated eligibility counter against the same visibility
         # rules the restricted search role enforces through the public API.
-        # Optimized: start from live occurrences (smaller set) with valid URLs,
-        # then join to jobs. Uses partial indexes: occurrence_job_live, job_open_liveness.
+        # Optimized: start from open canonical jobs on approved origins that
+        # have live occurrences (live_occurrence_count > 0, migration 0011), then
+        # confirm each has an eligible live occurrence with an approved URL.
+        # Avoids scanning all occurrences; uses job table scan (cheap, ~50k rows)
+        # plus per-job occurrence_job_liveness index lookups only for qualifying
+        # jobs. LIKE ANY with prefix patterns avoids per-row unnest scans.
         approved_source_ids = [s["id"] for s in approved_sources]
+        eligible_prefixes = [p + "%" for p in BENCHMARK_APPLY_URL_PREFIXES]
         progress("reconciliation_start")
-        with timed("reconciliation"):
-            db_eligible_jobs = int(await conn.fetchval(
-                """
+        reconciliation_sql = """
                 SELECT COUNT(DISTINCT j.id)
-                FROM job_occurrence o
-                JOIN job j ON j.id = o.job_id
-                WHERE o.is_live
-                  AND o.source_id = ANY($1::uuid[])
-                  AND j.status = 'open'
-                  AND j.is_canonical
+                FROM job j
+                WHERE j.status = 'open'
+                  AND j.is_canonical = true
                   AND j.origin_source_id = ANY($1::uuid[])
+                  AND j.live_occurrence_count > 0
                   AND EXISTS (
-                      SELECT 1 FROM unnest($2::text[]) AS prefix
-                      WHERE starts_with(o.apply_urls[1], prefix)
-                  )
-                """,
+                      SELECT 1 FROM job_occurrence o
+                      WHERE o.job_id = j.id
+                        AND o.source_id = ANY($1::uuid[])
+                        AND o.is_live = true
+                        AND o.apply_urls[1] IS NOT NULL
+                        AND o.apply_urls[1] LIKE ANY($2::text[])
+                    )
+                """
+        with timed("reconciliation"):
+            # The COPY phases leave pg_statistic stale (ANALYZE only ran at the
+            # previous commit / on an empty database). With stale statistics the
+            # planner estimates `occurrence_source_live_order` (source_id = ANY)
+            # at ~1.5k rows when it actually returns ~42k, so it builds a
+            # BitmapAnd of that bitmap for every candidate job — 8.7M buffer
+            # hits, 42s at 50K. Sampling the just-loaded rows inside this same
+            # transaction keeps reconciliation atomic and lets the planner pick
+            # the per-job `job_occurrence_job` probe (~2 rows) instead.
+            await conn.execute("ANALYZE job, job_occurrence, source")
+            db_eligible_jobs = int(await conn.fetchval(
+                reconciliation_sql,
                 approved_source_ids,
-                list(BENCHMARK_APPLY_URL_PREFIXES),
+                eligible_prefixes,
             ))
+        # Optional diagnostic: capture the planner's in-transaction view of the
+        # reconciliation query (stale statistics, uncommitted rows). Off by
+        # default; set JOBINDEX_BENCHMARK_RECONCILE_PLAN_OUT to a file path.
+        _plan_out = os.environ.get("JOBINDEX_BENCHMARK_RECONCILE_PLAN_OUT")
+        if _plan_out:
+            plan_rows = await conn.fetch(
+                "EXPLAIN (ANALYZE, BUFFERS) " + reconciliation_sql,
+                approved_source_ids,
+                eligible_prefixes,
+            )
+
+            def _write_plan(path: str, text: str) -> None:
+                directory = os.path.dirname(path)
+                if directory:
+                    os.makedirs(directory, exist_ok=True)
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+
+            _write_plan(_plan_out, "\n".join(row[0] for row in plan_rows) + "\n")
+            print(
+                f"Reconciliation in-transaction plan written to {_plan_out}",
+                file=sys.stderr,
+            )
         progress("reconciliation_done", duration_s=seconds["reconciliation"])
 
         if db_eligible_jobs != publicly_eligible_count:

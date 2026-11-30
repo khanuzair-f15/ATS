@@ -20,9 +20,11 @@ from uuid import UUID
 from sqlalchemy import (
     Float,
     and_,
+    any_,
     bindparam,
     cast,
     exists,
+    false,
     func,
     null,
     or_,
@@ -179,6 +181,10 @@ class SearchResult:
     jobs: list[JobRow]
     next_cursor_payload: dict[str, Any] | None
     total_returned: int
+    # Occurrence rows already hydrated while validating pagination candidates,
+    # keyed by canonical job id. The API route reuses these instead of issuing a
+    # second identical hydration query for the same job ids (~30ms per page).
+    occurrences: dict[UUID, list[OccurrenceRow]] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -190,6 +196,16 @@ def _source_key_expr() -> Any:
     # Escape the platform segment before adding the first literal separator.
     platform = func.replace(func.replace(Source.platform_key, "%", "%25"), "-", "%2D")
     return func.concat(platform, "-", Source.tenant_key)
+
+
+def _any_ids(values: list[Any]) -> Any:
+    """``column = ANY(values)`` over a bound array (approved-source id list).
+
+    SQLAlchemy accepts a plain Python list here and binds it as one array
+    parameter (rendered ``= ANY ($1)``); the typing stubs only accept a column
+    expression, hence the single contained ignore.
+    """
+    return any_(values)  # type: ignore[arg-type]
 
 
 def source_key_for(platform: str, tenant: str) -> str:
@@ -205,7 +221,10 @@ _SOURCE_PROJECTION = load_only(Source.id, Source.platform_key, Source.tenant_key
 _PLATFORM_PROJECTION = load_only(Platform.key, Platform.display_name, raiseload=True)
 
 
-def visibility_where(approved_source_keys: list[str]) -> Any:
+def visibility_where(
+    approved_source_keys: list[str],
+    approved_source_ids: list[Any] | None = None,
+) -> Any:
     """Shared visibility predicate for listing and detail operations.
 
     A canonical job is publicly visible only when:
@@ -215,23 +234,30 @@ def visibility_where(approved_source_keys: list[str]) -> Any:
     - at least one eligible live occurrence exists with an approved application URL
       (eligible application URL exists before the job is selected for pagination)
     - synthetic validation records excluded (their source is not approved)
+
+    Uses direct source_id comparisons (approved_source_ids) instead of the
+    computed source-key expression to avoid per-row string manipulation and
+    sequential scans on the source table (P11/P30/P36-P38/P41/P42).
     """
     if not approved_source_keys:
         # Deny by default: nothing is visible.
         return text("1 = 0")
 
-    approved = tuple(approved_source_keys)
-    source_key = _source_key_expr()
-
-    # Canonical origin independently approved.
-    origin_approved = exists(
-        select(Source.id).correlate(Job).where(
-            and_(
-                Source.id == Job.origin_source_id,
-                source_key.in_(approved),
-            )
+    if approved_source_ids is None:
+        # Backward compatibility: caller didn't provide source IDs.
+        # Compute them from the approved keys (less efficient).
+        # This path is for old callers only; new callers should pass approved_source_ids.
+        raise TypeError(
+            "visibility_where() requires approved_source_ids argument for efficient "
+            "direct source_id comparisons. Pass the result of resolve_source_keys()."
         )
-    )
+
+    # Canonical origin independently approved. A direct column comparison is
+    # exactly equivalent to joining `source` (origin_source_id is NOT NULL, and
+    # a NULL origin drops out of `= ANY` just as it drops out of the EXISTS) and
+    # lets the planner treat it as a cheap row filter instead of driving a
+    # bitmap scan over `job_origin_identity` for every approved source.
+    origin_approved = Job.origin_source_id == _any_ids(approved_source_ids)
 
     # At least one eligible live occurrence with a non-null primary apply URL.
     # URL host/policy validation is applied in the repository layer after fetch;
@@ -239,32 +265,52 @@ def visibility_where(approved_source_keys: list[str]) -> Any:
     # Source must be joined so the source-key approval check is correlated
     # against JobOccurrence.source_id (avoids a cartesian product between
     # source and job_occurrence).
-    member = aliased(Job)
-    live_occurrence = exists(
+    # Case 1: the canonical job itself has an eligible live occurrence.
+    # Uses the occurrence_job_live partial index on (job_id) WHERE is_live.
+    own_live_occurrence = exists(
         select(JobOccurrence.id).correlate(Job)
-        .join(member, member.id == JobOccurrence.job_id)
         .join(Source, JobOccurrence.source_id == Source.id)
         .where(
             and_(
-                _member_condition(member),
-                JobOccurrence.is_live.is_(True),
-                JobOccurrence.apply_urls[1].is_not(None),
-                _occurrence_source_approved_expr(approved),
+                JobOccurrence.job_id == Job.id,
+                JobOccurrence.is_live,
+                JobOccurrence.apply_url.is_not(None),
+                Source.id == _any_ids(approved_source_ids),
+            )
+        )
+    )
+
+    # Case 2: a non-canonical cluster member of this canonical job has an
+    # eligible live occurrence. Correlates on Job.cluster_id; finds cluster
+    # members via the job_cluster_members partial index and their live
+    # occurrences via occurrence_job_live. Avoids the OR join filter that
+    # previously rejected hundreds of millions of row combinations (P11/P30/P36-P38/P41/P42).
+    member_job = aliased(Job)
+    cluster_live_occurrence = exists(
+        select(JobOccurrence.id).correlate(Job)
+        .join(member_job, and_(
+            member_job.cluster_id == Job.cluster_id,
+            member_job.is_canonical == false(),
+            member_job.id == JobOccurrence.job_id,
+        ))
+        .join(Source, JobOccurrence.source_id == Source.id)
+        .where(
+            and_(
+                JobOccurrence.is_live,
+                JobOccurrence.apply_url.is_not(None),
+                Source.id == _any_ids(approved_source_ids),
             )
         )
     )
 
     return and_(
         Job.status == "open",
-        Job.is_canonical.is_(True),
+        Job.is_canonical,
         origin_approved,
-        live_occurrence,
+        or_(own_live_occurrence, cluster_live_occurrence),
     )
 
 
-def _occurrence_source_approved_expr(approved: tuple[str, ...]) -> Any:
-    source_key = _source_key_expr()
-    return source_key.in_(approved)
 
 
 # ---------------------------------------------------------------------------
@@ -333,29 +379,53 @@ def _salary_condition(
     )
 
 
-def _platform_condition(platform: str | None, approved: list[str]) -> Any:
+def _platform_condition(platform: str | None, approved_source_ids: list[Any]) -> Any:
     """Filter jobs by platform through eligible secondary occurrences.
 
     A job matches when at least one approved live occurrence on the given
-    platform exists. Uses EXISTS to avoid duplicate canonical rows from the
-    occurrence join.
+    platform exists, either on the canonical job itself or on a cluster
+    member. Splits the previous OR join filter (which rejected hundreds of
+    millions of row combinations) into two indexed EXISTS clauses. Uses
+    direct source_id comparisons instead of the computed source-key
+    expression to avoid per-row string manipulation (P11/P30/P36-P38/P41/P42).
     """
     if not platform:
         return text("1 = 1")
-    member = aliased(Job)
-    return exists(
+
+    # Case 1: the canonical job itself has an eligible live occurrence on the platform.
+    own = exists(
         select(JobOccurrence.id).correlate(Job)
-        .join(member, member.id == JobOccurrence.job_id)
         .join(Source, JobOccurrence.source_id == Source.id)
         .where(
             and_(
-                _member_condition(member),
-                JobOccurrence.is_live.is_(True),
+                JobOccurrence.job_id == Job.id,
+                JobOccurrence.is_live,
                 Source.platform_key == platform,
-                _occurrence_source_approved_expr(tuple(approved)),
+                Source.id == _any_ids(approved_source_ids),
             )
         )
     )
+
+    # Case 2: a non-canonical cluster member has an eligible live occurrence on the platform.
+    member_job = aliased(Job)
+    cluster = exists(
+        select(JobOccurrence.id).correlate(Job)
+        .join(member_job, and_(
+            member_job.cluster_id == Job.cluster_id,
+            member_job.is_canonical == false(),
+            member_job.id == JobOccurrence.job_id,
+        ))
+        .join(Source, JobOccurrence.source_id == Source.id)
+        .where(
+            and_(
+                JobOccurrence.is_live,
+                Source.platform_key == platform,
+                Source.id == _any_ids(approved_source_ids),
+            )
+        )
+    )
+
+    return or_(own, cluster)
 
 
 # ---------------------------------------------------------------------------
@@ -479,7 +549,16 @@ async def search_canonical_jobs(
     database and preserved losslessly as a string in the cursor payload.
     """
     approved = list(policy.approved_keys)
-    conditions = [visibility_where(approved)]
+    _source_rows = await session.execute(
+        select(Source.id, Source.platform_key, Source.tenant_key)
+    )
+    _source_key_to_id = {
+        source_key_for(pkey, tkey): sid for sid, pkey, tkey in _source_rows.all()
+    }
+    approved_source_ids = [
+        _source_key_to_id[k] for k in approved if k in _source_key_to_id
+    ]
+    conditions = [visibility_where(approved, approved_source_ids)]
 
     if q:
         conditions.append(_keyword_condition(q))
@@ -508,7 +587,7 @@ async def search_canonical_jobs(
             )
         )
     if platform:
-        conditions.append(_platform_condition(platform, approved))
+        conditions.append(_platform_condition(platform, approved_source_ids))
     if remote:
         conditions.append(Job.remote_status == remote)
     if employment_type:
@@ -549,6 +628,7 @@ async def search_canonical_jobs(
     # validate each, and keep scanning until the page is filled, candidates
     # are exhausted, or the execution budget is spent.
     eligible: list[JobRow] = []
+    hydrated: dict[UUID, list[OccurrenceRow]] = {}
     batches_used = 0
     batch_size = limit + 1
     candidates_exhausted = False
@@ -611,6 +691,9 @@ async def search_canonical_jobs(
                 str(db_row[1]) if db_row[1] is not None else None
             )
             occs = occurrences_map.get(job.id, [])
+            # Keep the full hydrated row set for the route's public projection so
+            # it never has to re-run the identical hydration query.
+            hydrated[job.id] = occs
             valid_occs = [o for o in occs if o.is_live and o.url_valid
                           and (platform is None or o.platform_key == platform)]
             if not valid_occs:
@@ -686,6 +769,7 @@ async def search_canonical_jobs(
         jobs=eligible,
         next_cursor_payload=next_payload,
         total_returned=total_returned,
+        occurrences=hydrated or None,
     )
 
 
@@ -697,13 +781,22 @@ async def get_canonical_job(
 ) -> JobRow | None:
     """Retrieve one visible canonical job by id (shared visibility predicate)."""
     approved = list(policy.approved_keys)
+    _source_rows = await session.execute(
+        select(Source.id, Source.platform_key, Source.tenant_key)
+    )
+    _source_key_to_id = {
+        source_key_for(pkey, tkey): sid for sid, pkey, tkey in _source_rows.all()
+    }
+    approved_source_ids = [
+        _source_key_to_id[k] for k in approved if k in _source_key_to_id
+    ]
     stmt = (
         select(Job)
         .options(load_only(*_SEARCH_JOB_COLUMNS))
         .where(
             and_(
                 Job.id == job_id,
-                visibility_where(approved),
+                visibility_where(approved, approved_source_ids),
             )
         )
     )
@@ -735,25 +828,77 @@ async def get_occurrences_for_jobs(
     if not approved:
         return {jid: [] for jid in job_ids}
 
+    _source_rows = await session.execute(
+        select(Source.id, Source.platform_key, Source.tenant_key)
+    )
+    _source_key_to_id = {
+        source_key_for(pkey, tkey): sid for sid, pkey, tkey in _source_rows.all()
+    }
+    approved_source_ids = [
+        _source_key_to_id[k] for k in approved if k in _source_key_to_id
+    ]
+
     url_policies = url_policies or {}
 
+    # Resolve the visible target set once, restricted to the requested ids.
+    #
+    # Applying the shared visibility predicate to this small target set gives the
+    # exact same security semantics as correlating it across every (Job x cluster
+    # member) join row, but the EXISTS subqueries are then evaluated for a handful
+    # of rows instead of ~1M combinations (P07/P09/P42/P43/P45).
+    target = (
+        select(
+            Job.id.label("canonical_id"),
+            Job.cluster_id,
+            Job.origin_source_id,
+        )
+        .where(
+            Job.id.in_(job_ids),
+            visibility_where(approved, approved_source_ids),
+        )
+        .subquery("visible_target")
+    )
+
+    # Canonical id -> every job row whose occurrences belong to that identity.
+    # The previous single OR join (`member.id = job.id OR
+    # member.cluster_id = job.cluster_id`) forced a materialised sequential scan
+    # of `job` for every target row; the UNION lets PostgreSQL use job_pkey for
+    # the identity itself and the job_cluster_members partial index for members.
     member = aliased(Job)
+    member_map = (
+        select(
+            target.c.canonical_id,
+            target.c.canonical_id.label("member_id"),
+            target.c.origin_source_id,
+        )
+        .union(
+            select(
+                target.c.canonical_id,
+                member.id.label("member_id"),
+                target.c.origin_source_id,
+            )
+            .where(
+                member.cluster_id.is_not(None),
+                member.cluster_id == target.c.cluster_id,
+            )
+        )
+        .subquery("member_map")
+    )
+
     stmt = (
-        select(Job.id, JobOccurrence, Source, Platform)
-        .select_from(Job).join(member, _member_condition(member))
-        .join(JobOccurrence, JobOccurrence.job_id == member.id)
+        select(member_map.c.canonical_id, JobOccurrence, Source, Platform)
+        .select_from(member_map)
+        .join(JobOccurrence, JobOccurrence.job_id == member_map.c.member_id)
         .options(load_only(*_SEARCH_OCCURRENCE_COLUMNS), _SOURCE_PROJECTION, _PLATFORM_PROJECTION)
         .join(Source, JobOccurrence.source_id == Source.id)
         .join(Platform, Source.platform_key == Platform.key)
-        .where(
-            and_(
-                Job.id.in_(job_ids),
-                visibility_where(approved),
-                _occurrence_source_approved_expr(tuple(approved)),
-            )
+        .where(Source.id == _any_ids(approved_source_ids))
+        .order_by(
+            member_map.c.canonical_id,
+            (JobOccurrence.source_id == member_map.c.origin_source_id).desc(),
+            JobOccurrence.first_seen_at,
+            JobOccurrence.id,
         )
-        .order_by(Job.id, (JobOccurrence.source_id == Job.origin_source_id).desc(),
-                  JobOccurrence.first_seen_at, JobOccurrence.id)
     )
     result = await session.execute(stmt)
     grouped: dict[UUID, list[OccurrenceRow]] = {jid: [] for jid in job_ids}
@@ -832,8 +977,8 @@ async def count_live_occurrences_for_sources(
         .join(JobOccurrence, JobOccurrence.source_id == Source.id)
         .where(
             and_(
-                JobOccurrence.is_live.is_(True),
-                JobOccurrence.apply_urls[1].is_not(None),
+                JobOccurrence.is_live,
+                JobOccurrence.apply_url.is_not(None),
                 _source_key_expr().in_(requested_approved),
             )
         )
@@ -844,6 +989,166 @@ async def count_live_occurrences_for_sources(
     for source_key, cnt in result.all():
         counts[source_key] = int(cnt)
     return counts
+
+
+# Number of live occurrences examined per source before falling back to an
+# unbounded ordered scan. In practice the first occurrence of a source has the
+# same host/policy shape as any other, so one row almost always resolves it.
+_SOURCE_CANDIDATE_WINDOW = 32
+
+
+def _source_occurrence_visibility(approved_source_ids: list[Any]) -> Any:
+    """Occurrence-level identity visibility, probed on indexed keys only.
+
+    The directory needs to know, for one occurrence, whether the occurrence's
+    job has a publicly visible canonical identity: either the job itself is that
+    identity, or it belongs to a cluster whose canonical job is. Written as two
+    sibling ``EXISTS`` branches, PostgreSQL decorrelated each one into a hashed
+    subplan over the whole ``job`` table, so the ordered occurrence scan never
+    stopped early (517,645,406 row comparisons, 47.8s at 50K jobs — P46).
+    Nesting the cluster probe inside the job ``EXISTS`` instead gives a
+    correlated nested loop: one ``job_pkey`` probe per occurrence plus one
+    ``job_one_canonical_per_cluster`` probe, so the ``LIMIT`` is reached after a
+    few dozen index tuples.
+    """
+    canonical = aliased(Job)
+    cluster_identity = (
+        select(canonical.id)
+        .where(
+            canonical.cluster_id == Job.cluster_id,
+            canonical.is_canonical,
+            canonical.status == "open",
+            canonical.origin_source_id == _any_ids(approved_source_ids),
+        )
+        .correlate(Job)
+        .exists()
+    )
+    return (
+        select(Job.id)
+        .where(
+            Job.id == JobOccurrence.job_id,
+            or_(
+                and_(
+                    Job.is_canonical,
+                    Job.status == "open",
+                    Job.origin_source_id == _any_ids(approved_source_ids),
+                ),
+                and_(
+                    Job.cluster_id.is_not(None),
+                    cluster_identity,
+                ),
+            ),
+        )
+        .correlate(JobOccurrence)
+        .exists()
+    )
+
+
+def _source_candidate_occurrences(
+    source_id: Any, approved_source_ids: list[Any], limit: int | None
+) -> Any:
+    """Live, identity-visible occurrences of one source in canonical order."""
+    stmt = (
+        select(JobOccurrence.source_url, JobOccurrence.apply_urls)
+        .where(
+            JobOccurrence.source_id == source_id,
+            JobOccurrence.is_live,
+            JobOccurrence.apply_url.is_not(None),
+            _source_occurrence_visibility(approved_source_ids),
+        )
+        .order_by(JobOccurrence.first_seen_at, JobOccurrence.id)
+    )
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    return stmt
+
+
+def _publishable_apply_url(
+    occurrence_url: str | None,
+    links: Any,
+    rules: SourceUrlPolicy,
+) -> str | None:
+    if not validate_source_url(occurrence_url, policy=rules):
+        return None
+    safe = validate_application_urls(list(links or []), policy=rules)
+    return safe[0] if safe else None
+
+
+def _directory_candidate_windows(conditions: list[Any], approved_source_ids: list[Any]) -> Any:
+    """Bounded candidate occurrences per approved source, in source-key order.
+
+    The ``LIMIT`` lives *inside* the lateral so PostgreSQL walks a source's live
+    occurrences in index order and stops after ``_SOURCE_CANDIDATE_WINDOW``
+    identity-visible rows. A top-level ``LIMIT`` cannot do that: the planner
+    scans every occurrence of the source for the outer predicate, then sorts.
+    The lateral form turns the 50K path from 47.8s (517M join-filter
+    rejections) into a few milliseconds, with one query for the whole page.
+    """
+    window = (
+        select(
+            JobOccurrence.source_url.label("occurrence_url"),
+            JobOccurrence.apply_urls.label("occurrence_apply_urls"),
+            JobOccurrence.first_seen_at.label("occurrence_first_seen_at"),
+            JobOccurrence.id.label("occurrence_id"),
+        )
+        .where(
+            JobOccurrence.source_id == Source.id,
+            JobOccurrence.is_live,
+            JobOccurrence.apply_url.is_not(None),
+            _source_occurrence_visibility(approved_source_ids),
+        )
+        .order_by(JobOccurrence.first_seen_at, JobOccurrence.id)
+        .limit(_SOURCE_CANDIDATE_WINDOW)
+        .correlate(Source)
+        .lateral("source_window")
+    )
+    return (
+        select(
+            Source.id,
+            Source.platform_key,
+            Source.tenant_key,
+            Source.display_name,
+            Source.entry_url,
+            Platform.display_name,
+            window.c.occurrence_url,
+            window.c.occurrence_apply_urls,
+        )
+        .select_from(Source)
+        .join(Platform, Source.platform_key == Platform.key)
+        .join(window, true())
+        .where(*conditions)
+        .order_by(
+            _source_key_expr(),
+            window.c.occurrence_first_seen_at,
+            window.c.occurrence_id,
+        )
+    )
+
+
+async def _scan_source_first_apply_url(
+    session: AsyncSession,
+    *,
+    source_id: Any,
+    approved_source_ids: list[Any],
+    rules: SourceUrlPolicy,
+) -> str | None:
+    """Exact scan: first eligible occurrence of one source, no window bound.
+
+    Only used when every occurrence in the bounded candidate window failed URL
+    validation. It can never hide a valid occurrence further down the source,
+    so the directory result is identical to the previous full-stream scan; the
+    common case simply never reaches this path.
+    """
+    stmt = _source_candidate_occurrences(source_id, approved_source_ids, None)
+    stream = await session.stream(stmt.execution_options(yield_per=64))
+    try:
+        async for occurrence_url, links in stream:
+            apply_url = _publishable_apply_url(occurrence_url, links, rules)
+            if apply_url is not None:
+                return apply_url
+    finally:
+        await stream.close()
+    return None
 
 
 async def list_approved_sources(
@@ -867,8 +1172,18 @@ async def list_approved_sources(
     if not approved:
         return [], False
 
+    _source_rows = await session.execute(
+        select(Source.id, Source.platform_key, Source.tenant_key)
+    )
+    _source_key_to_id = {
+        source_key_for(pkey, tkey): sid for sid, pkey, tkey in _source_rows.all()
+    }
+    approved_source_ids = [
+        _source_key_to_id[k] for k in approved if k in _source_key_to_id
+    ]
+
     source_key = _source_key_expr()
-    conditions = [source_key.in_(tuple(approved))]
+    conditions = [Source.id == _any_ids(approved_source_ids)]
     if platform:
         conditions.append(Source.platform_key == platform)
     if last_source_key:
@@ -876,35 +1191,71 @@ async def list_approved_sources(
 
     if not url_policies:
         return [], False
-    member = aliased(Job)
-    candidates = (select(Source, Platform, JobOccurrence.source_url, JobOccurrence.apply_urls)
-                  .select_from(Source).join(Platform, Source.platform_key == Platform.key)
-                  .join(JobOccurrence, JobOccurrence.source_id == Source.id)
-                  .join(member, member.id == JobOccurrence.job_id)
-                  .join(Job, _member_condition(member))
-                  .options(_SOURCE_PROJECTION, _PLATFORM_PROJECTION)
-                  .where(*conditions, JobOccurrence.is_live.is_(True), visibility_where(approved))
-                  .order_by(source_key, JobOccurrence.first_seen_at, JobOccurrence.id))
+
+    # One query returns, for every approved source in key order, at most
+    # `_SOURCE_CANDIDATE_WINDOW` live, identity-visible occurrences. The page is
+    # then assembled in Python because URL eligibility is policy-specific and
+    # cannot be expressed in SQL. Work is proportional to the number of sources
+    # plus a small per-source window, not to the total occurrence count (P46).
+    candidate_stmt = _directory_candidate_windows(conditions, approved_source_ids)
+    grouped: dict[Any, dict[str, Any]] = {}
+    for (
+        source_id,
+        platform_key,
+        tenant_key,
+        display_name,
+        entry_url,
+        platform_display,
+        occurrence_url,
+        links,
+    ) in (await session.execute(candidate_stmt)).all():
+        slot = grouped.setdefault(
+            source_id,
+            {
+                "platform_key": platform_key,
+                "tenant_key": tenant_key,
+                "display_name": display_name,
+                "entry_url": entry_url,
+                "platform_display": platform_display,
+                "occurrences": [],
+            },
+        )
+        slot["occurrences"].append((occurrence_url, links))
+
     sources: list[SourceRow] = []
-    stream = await session.stream(candidates.execution_options(yield_per=64))
-    try:
-        async for source, platform_row, occurrence_url, links in stream:
-            key = source_key_for(source.platform_key, source.tenant_key)
-            if sources and key == sources[-1].source_key:
-                continue
-            rules = url_policies.get(key)
-            if rules is None or not validate_source_url(source.entry_url, policy=rules):
-                continue
-            if not validate_source_url(occurrence_url, policy=rules):
-                continue
-            safe = validate_application_urls(list(links or []), policy=rules)
-            if safe:
-                sources.append(SourceRow(key, source.platform_key, platform_row.display_name,
-                                         source.display_name, source.entry_url, safe[0]))
-                if len(sources) > limit:
-                    break
-    finally:
-        await stream.close()
+    for source_id, slot in grouped.items():
+        key = source_key_for(slot["platform_key"], slot["tenant_key"])
+        rules = url_policies.get(key)
+        if rules is None or not validate_source_url(slot["entry_url"], policy=rules):
+            continue
+        apply_url = None
+        for occurrence_url, links in slot["occurrences"]:
+            apply_url = _publishable_apply_url(occurrence_url, links, rules)
+            if apply_url is not None:
+                break
+        if apply_url is None and len(slot["occurrences"]) >= _SOURCE_CANDIDATE_WINDOW:
+            # Window saturated without a policy-eligible URL: fall back to the
+            # exact ordered scan for this source (rare).
+            apply_url = await _scan_source_first_apply_url(
+                session,
+                source_id=source_id,
+                approved_source_ids=approved_source_ids,
+                rules=rules,
+            )
+        if apply_url is None:
+            continue
+        sources.append(
+            SourceRow(
+                key,
+                slot["platform_key"],
+                slot["platform_display"],
+                slot["display_name"],
+                slot["entry_url"],
+                apply_url,
+            )
+        )
+        if len(sources) > limit:
+            break
     return sources[:limit], len(sources) > limit
 
 

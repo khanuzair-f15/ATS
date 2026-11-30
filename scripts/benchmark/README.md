@@ -244,3 +244,55 @@ Added regression tests:
 - `tests/db/test_benchmark_generator.py`: `test_reconciliation_query_uses_efficient_plan` (EXPLAIN plan uses partial indexes), `test_reconciliation_queries_are_equivalent` (original vs optimized produce identical results), `test_liveness_trigger_only_scans_affected_jobs`.
 
 Updated permanent problem register: P01, P03, P12, P40 marked as Phase 2 locally repaired (CI verification pending).
+
+## S4-D Consolidated Backend Performance Repair — Stages B–H (2026-12-01)
+
+Created migrations:
+- `0012_hydration_indexes.py` — `job_occurrence_job` (unconditional, for candidate hydration joins) and `job_cluster_members` (non-canonical cluster member lookups) (P07/P43/P45).
+- `0013_source_directory_indexes.py` — `occurrence_source_live_order` (ordered live-occurrence access path for the source directory LATERAL window) (P46).
+- `0014_keyword_trgm_indexes.py` — `job_keyword_location_trgm`, `job_keyword_company_trgm` (raw trigram OR branches of the keyword predicate) (P23/P24/P30/P32).
+
+Updated `scripts/benchmark/generate_dataset.py`:
+- Stage B: Reconciliation rewritten set-based (job-driven + EXISTS, LIKE ANY prefix patterns, `live_occurrence_count > 0`).
+- In-transaction `ANALYZE job, job_occurrence, source` before reconciliation fixes the stale-statistics BitmapAnd root cause (42s → 158ms at 50K).
+- Env-gated in-transaction `EXPLAIN (ANALYZE, BUFFERS)` capture via `JOBINDEX_BENCHMARK_RECONCILE_PLAN_OUT`.
+
+Updated `scripts/benchmark/run_benchmark.py`:
+- Token-based keyword validator (`_validate_keyword_page`) — every query token must match the job's public text (faithful to `plainto_tsquery` AND-semantics; fixes false negative where `Niche Role 001` matched `Niche Role 077` in location `Township 001`).
+
+Updated `scripts/benchmark/config.py`:
+- Generator admin URL now comes from `get_settings().database_url` (env-driven, no hardcoded credentials/ports).
+
+Updated `src/jobindex/db/search.py`:
+- Visibility predicate split into two EXISTS branches (own + non-canonical cluster member) with direct uuid-array approval comparisons (`= ANY(uuid[])`).
+- Hydration resolves visible target set once via `member_map` UNION (`job_pkey` + `job_cluster_members`).
+- Duplicate occurrence hydration removed — route reuses repository-hydrated rows via `SearchResult.occurrences`.
+- Bare boolean predicates (`is_live`, `is_canonical`) so partial index predicates are provable (the `IS TRUE` form defeated `occurrence_source_live_order`, `occurrence_job_live`, `job_sort`).
+- LATERAL bounded candidate window per source (`_SOURCE_CANDIDATE_WINDOW = 32`) with exact per-source ordered scan fallback.
+
+Updated `src/jobindex/api/search_routes.py`:
+- Reuses repository-hydrated occurrences via `SearchResult.occurrences` instead of re-querying.
+
+Updated `src/jobindex/db/models.py`:
+- ORM declarations for all five new indexes; `SearchResult.occurrences` carries hydrated rows for route reuse.
+
+Updated `tests/db/test_benchmark_generator.py`:
+- Env-driven admin URL from `get_settings().database_url` (no hardcoded credentials/ports, CI port 5432 compatible).
+
+Added four DB tests in `tests/db/test_search.py`:
+- `test_source_directory_fallback_beyond_candidate_window` — 32 invalid URLs then a valid one at position 33; source listed with valid URL.
+- `test_source_directory_excluded_when_no_valid_apply_url` — no valid occurrence; source excluded entirely.
+- `test_source_directory_occurrence_via_cluster_member` — valid occurrence via cluster membership.
+- `test_source_directory_pagination_order_no_duplicates` — 5 approved + 1 unapproved, limit=2 walked to exhaustion; keys strictly increasing, no duplicates, unapproved excluded.
+
+Updated `tests/benchmarks/test_benchmark_offline.py`:
+- In-transaction ANALYZE registered in fake-connection allowlist.
+
+Benchmark evidence (smoke mode, port 8001, seed 20261128):
+- 50K (50,000 jobs / 79,857 occ): worst p95 438ms (from 20–33s baseline), 17/17 workloads pass, 0 errors.
+- 10K: worst p95 341ms; 2K: worst p95 366ms.
+- `/v1/sources` (WL15): 10.1s p95 (errors at conc 8) → 85ms p95, 0 errors.
+- Reconciliation (in transaction, 50K): 42,044ms → 158ms; phase `reconciliation` 0.98s.
+- Full regression: 194 DB tests × 2 passes + 586 offline tests, 0 failures; snapshot equality before/after both runs.
+
+Updated permanent problem register: P07, P09, P11, P23, P24, P30, P40, P44, P46, P53, P55 marked locally repaired; P13 (500K) intentionally left open.

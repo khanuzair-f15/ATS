@@ -795,6 +795,13 @@ class _FakeGeneratorConnection:
         raise AssertionError(f"unexpected fetch: {sql}")
 
     async def execute(self, sql: str, *args: object) -> None:
+        if sql == "ANALYZE job, job_occurrence, source":
+            # In-transaction statistics sampling before reconciliation: the
+            # planner needs fresh row counts while the COPY data is still
+            # uncommitted (stale statistics otherwise force a 42s BitmapAnd
+            # at 50K). Must run inside the same transaction, before commit.
+            assert not self.tx.committed
+            return
         if sql == "ANALYZE job, job_occurrence, job_cluster, source":
             assert self.tx.committed
             return

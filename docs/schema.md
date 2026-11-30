@@ -232,6 +232,17 @@ ALTER TABLE job ADD CONSTRAINT merged_requires_cluster
   CHECK (merged_into_job_id IS NULL OR cluster_id IS NOT NULL);
 ALTER TABLE job ADD CONSTRAINT canonical_cannot_be_merged
   CHECK (NOT (is_canonical AND merged_into_job_id IS NOT NULL));
+
+-- S4-D repair Stage D: non-canonical cluster-member lookups.
+CREATE INDEX job_cluster_members ON job (cluster_id)
+  WHERE is_canonical = false AND cluster_id IS NOT NULL;
+
+-- S4-D repair Stage E: raw trigram OR branches of the keyword predicate
+-- (search_tsv_approved @@ q OR location_raw % q OR company % q). The existing
+-- job_location_trgm/job_company_trgm indexes cover other expressions; without
+-- these the whole disjunction degrades to a post-scan filter.
+CREATE INDEX job_keyword_location_trgm ON job USING gin (location_raw gin_trgm_ops);
+CREATE INDEX job_keyword_company_trgm ON job USING gin (company gin_trgm_ops);
 ```
 
 ### The dedup model, stated correctly (review C2)
@@ -345,6 +356,13 @@ CREATE INDEX occurrence_job_live ON job_occurrence (job_id) WHERE is_live;
 CREATE INDEX occurrence_source_stale ON job_occurrence (source_id, is_live, last_seen_at);
 CREATE INDEX occurrence_next_check ON job_occurrence (source_id, last_seen_at);
 CREATE INDEX occurrence_fetch_run ON job_occurrence (fetch_run_id) WHERE fetch_run_id IS NOT NULL;
+-- S4-D repair Stage D: candidate hydration (unconditional — hydration must also
+-- reach historical/non-live rows, unlike the partial liveness index above).
+CREATE INDEX job_occurrence_job ON job_occurrence (job_id);
+-- S4-D repair Stage F: ordered live-occurrence access path for the source
+-- directory LATERAL window (no blocking sort per source).
+CREATE INDEX occurrence_source_live_order
+  ON job_occurrence (source_id, first_seen_at, id) WHERE is_live;
 ```
 
 `UNIQUE (source_id, external_id)` is the pipeline's idempotency key.

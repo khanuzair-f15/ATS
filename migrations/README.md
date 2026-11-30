@@ -23,7 +23,10 @@ migrations/
     ├── 0008_optimize_liveness_triggers.py
     ├── 0009_dispatcher_insert_conflict.py
     ├── 0010_search_approved_vector.py
-    └── 0011_parent_live_occurrence_counter.py
+    ├── 0011_parent_live_occurrence_counter.py
+    ├── 0012_hydration_indexes.py
+    ├── 0013_source_directory_indexes.py
+    └── 0014_keyword_trgm_indexes.py
 ```
 
 **Migration Conventions**:
@@ -87,11 +90,50 @@ alembic history
 
 **Current Implementation Status**:
 - revisions 0001–0007 are present in the migration history;
-- revision `0008_optimize_liveness_triggers` is present but uncommitted and unapplied;
-- revision `0009_dispatcher_insert_conflict` is present but uncommitted and unapplied;
-- revision `0010_search_approved_vector` is present but uncommitted and unapplied;
-- revision `0011_parent_live_occurrence_counter` is present but uncommitted and unapplied;
+- revisions 0008–0011 are present, uncommitted;
+- revisions 0012–0014 (S4-D repair Stages D/E/F) are present, uncommitted;
+- 0001–0014 verified live on PostgreSQL 16 disposable instances: upgrade applied,
+  0014 downgrade/re-upgrade cycle exercised, ORM index metadata parity checked
+  (every ORM-declared index present in the catalog; only PK/unique-constraint
+  indexes are intentionally undeclared);
 - no live Supabase or production database migration was executed.
+
+**Repair Migration 0012 (Stage D — hydration indexes)**:
+- `job_occurrence_job` on `job_occurrence (job_id)` — unconditional, serves the
+  occurrence-hydration join which must include historical (non-live) rows;
+  deliberately not a duplicate of the partial `occurrence_job_live`
+  (`(job_id) WHERE is_live`), which serves the liveness-visibility probes;
+- `job_cluster_members` on `job (cluster_id) WHERE is_canonical = false AND
+  cluster_id IS NOT NULL` — non-canonical cluster-member lookups;
+- measured at 50K: occurrence hydration ~230–353ms (from ~0.8–2s);
+- storage: 2.6MB + 168KB at 50K jobs.
+
+**Repair Migration 0013 (Stage F — source-directory access path)**:
+- `occurrence_source_live_order` on
+  `job_occurrence (source_id, first_seen_at, id) WHERE is_live` — lets the
+  directory LATERAL window read one source's live occurrences in canonical order
+  without a blocking sort;
+- measured at 50K: `/v1/sources` p95 10.1s (errors at concurrency 8) → 85ms, 0 errors;
+- storage: 3.9MB at 50K jobs.
+
+**Repair Migration 0014 (Stage E — keyword trigram indexes)**:
+- `job_keyword_location_trgm` on `job USING gin (location_raw gin_trgm_ops)` and
+  `job_keyword_company_trgm` on `job USING gin (company gin_trgm_ops)`;
+- the keyword predicate is `search_tsv_approved @@ q OR location_raw % q OR
+  company % q`; PostgreSQL only extracts index conditions for a top-level AND
+  when *every* OR branch is indexable. `job_location_trgm` indexes
+  `coalesce(city_raw,'') || ' ' || coalesce(region_raw,'')` and
+  `job_company_trgm` indexes `company_normalized` — neither covers the raw
+  columns the predicate actually uses, so the whole disjunction was a post-scan
+  filter (21K-row heap scan, "Rows Removed by Filter: 20969", 108ms at 50K);
+- with both raw columns indexed the planner builds a BitmapOr of the three GIN
+  index conditions: 108ms → 4.7ms (23x), buffers 6,444 → 632; broad relevance
+  116ms → 79ms;
+- semantics unchanged (`x % y` keeps using the session
+  `pg_trgm.similarity_threshold`; the 0.6 company-fuzzy and location filters are
+  separate expressions and untouched);
+- write overhead: two more GIN indexes maintained on job writes; combined build
+  cost ~0.42s at 50K rows; storage 2.3MB + 4.4MB at 50K jobs.
 
 **Pending Migration 0008**:
 - replaces global open-job liveness validation with affected-job validation;

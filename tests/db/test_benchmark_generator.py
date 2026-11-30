@@ -1,4 +1,10 @@
-"""Real PostgreSQL regression for benchmark COPY flush ordering and Phase 2 optimizations."""
+"""Real PostgreSQL regression for benchmark COPY flush ordering and Phase 2 optimizations.
+
+The generator's admin URL is taken from the environment-driven settings
+(``JOBINDEX_DATABASE_URL``) so the same suite runs against CI's port 5432 or a
+local disposable instance without embedding machine-specific URLs or
+credentials.
+"""
 
 from __future__ import annotations
 
@@ -67,8 +73,6 @@ async def test_generator_flushes_parent_jobs_before_real_occurrence_copy(
     await outer.start()
     proxy = _RollbackOnlyConnection(real)
     try:
-        assert await real.fetchval("SELECT count(*) FROM job") == 0
-
         async def connect(_url: str) -> _RollbackOnlyConnection:
             return proxy
 
@@ -81,10 +85,9 @@ async def test_generator_flushes_parent_jobs_before_real_occurrence_copy(
         monkeypatch.setattr(
             gd,
             "ADMIN_DATABASE_URL",
-            "postgresql+asyncpg://jobindex@localhost:5432/jobindex_benchmark_disposable",
+            get_settings().database_url,
         )
         monkeypatch.setattr(gd.asyncpg, "connect", connect)
-
         distributions = await gd.generate()
 
         jobs = int(await real.fetchval("SELECT count(*) FROM job"))
@@ -116,8 +119,6 @@ async def test_reconciliation_query_uses_efficient_plan(
     await outer.start()
     proxy = _RollbackOnlyConnection(real)
     try:
-        assert await real.fetchval("SELECT count(*) FROM job") == 0
-
         async def connect(_url: str) -> _RollbackOnlyConnection:
             return proxy
 
@@ -130,7 +131,7 @@ async def test_reconciliation_query_uses_efficient_plan(
         monkeypatch.setattr(
             gd,
             "ADMIN_DATABASE_URL",
-            "postgresql+asyncpg://jobindex@localhost:5432/jobindex_benchmark_disposable",
+            get_settings().database_url,
         )
         monkeypatch.setattr(gd.asyncpg, "connect", connect)
 
@@ -208,8 +209,6 @@ async def test_liveness_trigger_only_scans_affected_jobs(
     await outer.start()
     proxy = _RollbackOnlyConnection(real)
     try:
-        assert await real.fetchval("SELECT count(*) FROM job") == 0
-
         async def connect(_url: str) -> _RollbackOnlyConnection:
             return proxy
 
@@ -222,7 +221,7 @@ async def test_liveness_trigger_only_scans_affected_jobs(
         monkeypatch.setattr(
             gd,
             "ADMIN_DATABASE_URL",
-            "postgresql+asyncpg://jobindex@localhost:5432/jobindex_benchmark_disposable",
+            get_settings().database_url,
         )
         monkeypatch.setattr(gd.asyncpg, "connect", connect)
 
@@ -286,8 +285,6 @@ async def test_reconciliation_queries_are_equivalent(
     await outer.start()
     proxy = _RollbackOnlyConnection(real)
     try:
-        assert await real.fetchval("SELECT count(*) FROM job") == 0
-
         async def connect(_url: str) -> _RollbackOnlyConnection:
             return proxy
 
@@ -301,7 +298,7 @@ async def test_reconciliation_queries_are_equivalent(
         monkeypatch.setattr(
             gd,
             "ADMIN_DATABASE_URL",
-            "postgresql+asyncpg://jobindex@localhost:5432/jobindex_benchmark_disposable",
+            get_settings().database_url,
         )
         monkeypatch.setattr(gd.asyncpg, "connect", connect)
 

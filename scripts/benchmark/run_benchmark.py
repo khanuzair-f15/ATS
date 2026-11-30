@@ -406,9 +406,19 @@ def _attributions(job: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _validate_keyword_page(page: dict[str, Any], keyword: str) -> bool:
+    """Every returned job must match every query term in its public fields.
+
+    Keyword search is full-text AND over the approved fields (title, company,
+    location), so terms may be satisfied by different fields of the same job.
+    The previous contiguous-substring assertion rejected correct results such as
+    title "Niche Role 077" in location "Township 001" for the query
+    "Niche Role 001" — a cross-field false negative, not a search defect.
+    """
     jobs = _jobs(page)
-    needle = keyword.lower()
-    return bool(jobs) and all(needle in _job_text(job) for job in jobs)
+    tokens = keyword.lower().split()
+    return bool(jobs) and all(
+        all(token in _job_text(job) for token in tokens) for job in jobs
+    )
 
 
 def _validate_unfiltered_page(page: dict[str, Any]) -> bool:
