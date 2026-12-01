@@ -105,6 +105,15 @@ This creates the `search_reader` role with `search_reader` password, grants `CON
   The generator admin URL in `test_benchmark_generator.py` now comes from
   `JOBINDEX_DATABASE_URL` (no machine-specific URL or credentials), so the same
   suite runs on CI port 5432 or a local disposable instance.
+- 2026-12-01 (S1 CI repair): the four generator tests now derive the guarded
+  admin URL from `JOBINDEX_DATABASE_URL` with only the database *name*
+  substituted for an allowed disposable one (`_guarded_admin_url()`), so the
+  generator's safety guard passes against CI's `jobindex` database while the
+  real I/O still flows through the rollback-only proxy wrapping the actual test
+  connection. Each test asserts the generator requested exactly the guarded
+  URL (as a native DSN) and was served by the proxy — no connection is ever
+  opened to the substituted database. Guard rejection of non-disposable names
+  during normal execution re-verified (exit 2).
 
 ```
 

@@ -1,9 +1,14 @@
 """Real PostgreSQL regression for benchmark COPY flush ordering and Phase 2 optimizations.
 
-The generator's admin URL is taken from the environment-driven settings
-(``JOBINDEX_DATABASE_URL``) so the same suite runs against CI's port 5432 or a
-local disposable instance without embedding machine-specific URLs or
-credentials.
+The generator's safety guard only seeds explicitly allowed disposable database
+names, so the guarded admin URL is derived from the environment-driven settings
+(``JOBINDEX_DATABASE_URL``) with only the database *name* substituted for an
+allowed one -- host, port and credentials stay environment-driven, so the same
+suite runs against CI's ``jobindex`` database on port 5432 or a local disposable
+instance without embedding machine-specific URLs or credentials. The actual
+generator I/O flows through the rollback-only proxy wrapping the real test
+connection; ``gd.asyncpg.connect`` is replaced, so no connection is ever opened
+to the substituted URL.
 """
 
 from __future__ import annotations
@@ -14,8 +19,24 @@ import asyncpg
 import pytest
 from scripts.benchmark import generate_dataset as gd
 from scripts.benchmark.config import native_postgres_dsn
+from sqlalchemy.engine import make_url
 
 from jobindex.settings import get_settings
+
+
+def _guarded_admin_url() -> str:
+    """Settings URL with the database name swapped to an allowed disposable one.
+
+    The generator's safety guard rejects any database outside
+    ``DISPOSABLE_DATABASES`` (CI's S1 database is named ``jobindex``). The URL
+    returned here exists only to pass that guard: every generator connection is
+    served by the rollback-only proxy, never by a real connection to this URL.
+    """
+    return str(
+        make_url(get_settings().database_url).set(
+            database=sorted(gd.DISPOSABLE_DATABASES)[0]
+        )
+    )
 
 
 class _NoOpTransaction:
@@ -73,7 +94,13 @@ async def test_generator_flushes_parent_jobs_before_real_occurrence_copy(
     await outer.start()
     proxy = _RollbackOnlyConnection(real)
     try:
-        async def connect(_url: str) -> _RollbackOnlyConnection:
+        requested: list[str] = []
+
+        async def connect(url: str) -> _RollbackOnlyConnection:
+            # Stand-in for the generator's connection factory: every generator
+            # connection is served by the rollback-only proxy, so no real
+            # connection can ever be opened to the substituted URL.
+            requested.append(url)
             return proxy
 
         monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
@@ -85,10 +112,14 @@ async def test_generator_flushes_parent_jobs_before_real_occurrence_copy(
         monkeypatch.setattr(
             gd,
             "ADMIN_DATABASE_URL",
-            get_settings().database_url,
+            _guarded_admin_url(),
         )
         monkeypatch.setattr(gd.asyncpg, "connect", connect)
         distributions = await gd.generate()
+        # The generator requested exactly the guarded URL (as a native DSN);
+        # the proxy served it, so no real connection was opened to the
+        # substituted database.
+        assert requested == [native_postgres_dsn(_guarded_admin_url())]
 
         jobs = int(await real.fetchval("SELECT count(*) FROM job"))
         occurrences = int(await real.fetchval("SELECT count(*) FROM job_occurrence"))
@@ -119,7 +150,13 @@ async def test_reconciliation_query_uses_efficient_plan(
     await outer.start()
     proxy = _RollbackOnlyConnection(real)
     try:
-        async def connect(_url: str) -> _RollbackOnlyConnection:
+        requested: list[str] = []
+
+        async def connect(url: str) -> _RollbackOnlyConnection:
+            # Stand-in for the generator's connection factory: every generator
+            # connection is served by the rollback-only proxy, so no real
+            # connection can ever be opened to the substituted URL.
+            requested.append(url)
             return proxy
 
         monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
@@ -131,11 +168,15 @@ async def test_reconciliation_query_uses_efficient_plan(
         monkeypatch.setattr(
             gd,
             "ADMIN_DATABASE_URL",
-            get_settings().database_url,
+            _guarded_admin_url(),
         )
         monkeypatch.setattr(gd.asyncpg, "connect", connect)
 
         distributions = await gd.generate()
+        # The generator requested exactly the guarded URL (as a native DSN);
+        # the proxy served it, so no real connection was opened to the
+        # substituted database.
+        assert requested == [native_postgres_dsn(_guarded_admin_url())]
 
         # Verify reconciliation completed and matched
         assert distributions["reconciliation"]["match"] is True
@@ -209,7 +250,13 @@ async def test_liveness_trigger_only_scans_affected_jobs(
     await outer.start()
     proxy = _RollbackOnlyConnection(real)
     try:
-        async def connect(_url: str) -> _RollbackOnlyConnection:
+        requested: list[str] = []
+
+        async def connect(url: str) -> _RollbackOnlyConnection:
+            # Stand-in for the generator's connection factory: every generator
+            # connection is served by the rollback-only proxy, so no real
+            # connection can ever be opened to the substituted URL.
+            requested.append(url)
             return proxy
 
         monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
@@ -221,11 +268,15 @@ async def test_liveness_trigger_only_scans_affected_jobs(
         monkeypatch.setattr(
             gd,
             "ADMIN_DATABASE_URL",
-            get_settings().database_url,
+            _guarded_admin_url(),
         )
         monkeypatch.setattr(gd.asyncpg, "connect", connect)
 
         distributions = await gd.generate()
+        # The generator requested exactly the guarded URL (as a native DSN);
+        # the proxy served it, so no real connection was opened to the
+        # substituted database.
+        assert requested == [native_postgres_dsn(_guarded_admin_url())]
 
         # Verify the liveness trigger fired efficiently during generation
         # (the trigger fires on each occurrence INSERT)
@@ -285,7 +336,13 @@ async def test_reconciliation_queries_are_equivalent(
     await outer.start()
     proxy = _RollbackOnlyConnection(real)
     try:
-        async def connect(_url: str) -> _RollbackOnlyConnection:
+        requested: list[str] = []
+
+        async def connect(url: str) -> _RollbackOnlyConnection:
+            # Stand-in for the generator's connection factory: every generator
+            # connection is served by the rollback-only proxy, so no real
+            # connection can ever be opened to the substituted URL.
+            requested.append(url)
             return proxy
 
         monkeypatch.setenv("JOBINDEX_BENCHMARK_DATABASE", "disposable")
@@ -298,11 +355,15 @@ async def test_reconciliation_queries_are_equivalent(
         monkeypatch.setattr(
             gd,
             "ADMIN_DATABASE_URL",
-            get_settings().database_url,
+            _guarded_admin_url(),
         )
         monkeypatch.setattr(gd.asyncpg, "connect", connect)
 
         distributions = await gd.generate()
+        # The generator requested exactly the guarded URL (as a native DSN);
+        # the proxy served it, so no real connection was opened to the
+        # substituted database.
+        assert requested == [native_postgres_dsn(_guarded_admin_url())]
         assert distributions["reconciliation"]["match"] is True
 
         # Resolve real source UUIDs from the database (BenchmarkSource has no .id)
