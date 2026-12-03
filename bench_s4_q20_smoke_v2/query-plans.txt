@@ -1,0 +1,112 @@
+S4-D Query Plans (EXPLAIN ANALYZE BUFFERS, restricted search credentials)
+======================================================================
+
+collected=True
+server_version=16.16
+
+Table sizes (pg_total_relation_size, bytes):
+  job: 1231421440
+  job_occurrence: 669835264
+  job_cluster: 9781248
+  source: 221184
+  platform: 81920
+
+Index sizes (pg_relation_size, bytes):
+  alembic_version_pkc: 16384
+  change_event_idempotent: 16384
+  change_event_job_time: 16384
+  change_event_pkey: 16384
+  change_event_run: 16384
+  fetch_run_complete_listing: 16384
+  fetch_run_failures: 16384
+  fetch_run_pkey: 16384
+  fetch_run_source_time: 16384
+  uq_fetch_run_queue_attempt: 16384
+  job_cluster_members: 1449984
+  job_company_trgm: 44277760
+  job_eligible_open_canonical: 9101312
+  job_keyword_company_trgm: 44277760
+  job_keyword_location_trgm: 70541312
+  job_location_trgm: 51617792
+  job_one_canonical_per_cluster: 3596288
+  job_open_liveness: 17694720
+  job_origin_identity: 86319104
+  job_pkey: 33251328
+  job_remote_type: 7233536
+  job_salary_floor: 17006592
+  job_search_open_canonical_gin: 16424960
+  job_search_tsv_approved_gin: 30261248
+  job_sort: 29433856
+  job_status_sort: 42737664
+  job_cluster_canonical_job_id_key: 2318336
+  job_cluster_pkey: 2375680
+  job_occurrence_job: 26714112
+  job_occurrence_pkey: 34357248
+  occurrence_fetch_run: 16384
+  occurrence_identity: 120111104
+  occurrence_job_live: 18333696
+  occurrence_next_check: 26419200
+  occurrence_source_live_order: 40853504
+  occurrence_source_stale: 35438592
+  platform_pkey: 16384
+  serverless_execution_log_event: 16384
+  serverless_execution_log_pkey: 16384
+  serverless_execution_log_run: 16384
+  serverless_execution_log_task: 16384
+  serverless_task_one_live_per_source: 16384
+  serverless_task_pending: 16384
+  serverless_task_queue_pkey: 16384
+  serverless_task_run: 16384
+  serverless_task_source_run: 40960
+  serverless_task_source_state: 16384
+  source_due: 16384
+  source_pkey: 16384
+  source_tenant: 40960
+
+PostgreSQL settings:
+  shared_buffers: 128MB
+  work_mem: 4MB
+  max_connections: 100
+  random_page_cost: 4
+  effective_cache_size: 4GB
+
+EXPLAIN plans:
+
+--- unfiltered_newest ---
+Limit  (cost=0.42..21.73 rows=20 width=69) (actual time=0.017..0.100 rows=20 loops=1)
+  Buffers: shared hit=30
+  ->  Index Scan using job_status_sort on job  (cost=0.42..298650.30 rows=280377 width=69) (actual time=0.014..0.096 rows=20 loops=1)
+        Index Cond: (status = 'open'::job_status)
+        Filter: is_canonical
+        Rows Removed by Filter: 6
+        Buffers: shared hit=30
+Planning:
+  Buffers: shared hit=89
+Planning Time: 7.166 ms
+Execution Time: 0.114 ms
+
+--- company_filter ---
+Limit  (cost=0.42..218.16 rows=20 width=55) (actual time=0.099..1.487 rows=20 loops=1)
+  Buffers: shared hit=154 read=96
+  ->  Index Scan using job_status_sort on job j  (cost=0.42..299526.37 rows=27512 width=55) (actual time=0.098..1.483 rows=20 loops=1)
+        Index Cond: (status = 'open'::job_status)
+        Filter: (is_canonical AND (company_normalized = 'acme corp'::text))
+        Rows Removed by Filter: 223
+        Buffers: shared hit=154 read=96
+Planning:
+  Buffers: shared hit=16 read=1
+Planning Time: 1.274 ms
+Execution Time: 1.517 ms
+
+--- salary_floor ---
+Limit  (cost=0.42..326.09 rows=20 width=69) (actual time=0.010..0.098 rows=20 loops=1)
+  Buffers: shared hit=93
+  ->  Index Scan using job_status_sort on job  (cost=0.42..301278.52 rows=18502 width=69) (actual time=0.009..0.096 rows=20 loops=1)
+        Index Cond: (status = 'open'::job_status)
+        Filter: (is_canonical AND (salary_min IS NOT NULL) AND (NOT salary_is_estimated) AND (salary_min >= 70000.00) AND (salary_currency = 'USD'::text) AND (salary_period = 'year'::salary_period))
+        Rows Removed by Filter: 68
+        Buffers: shared hit=93
+Planning:
+  Buffers: shared hit=28
+Planning Time: 0.205 ms
+Execution Time: 0.108 ms

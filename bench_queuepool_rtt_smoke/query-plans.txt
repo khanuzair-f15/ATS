@@ -1,0 +1,14 @@
+S4-D Query Plans (EXPLAIN ANALYZE BUFFERS, restricted search credentials)
+======================================================================
+
+collected=False
+error=ConnectionRefusedError: [WinError 1225] The remote computer refused the network connection
+server_version=None
+
+Table sizes (pg_total_relation_size, bytes):
+
+Index sizes (pg_relation_size, bytes):
+
+PostgreSQL settings:
+
+EXPLAIN plans:

@@ -174,13 +174,10 @@ row; there is no random-key race (review C1).
 | `title` | `text not null` | canonical title |
 | `company` | `text not null` | display form |
 | `company_normalized` | `text not null` | trigram matching + blocking key `B2` |
-| `company_domain` | `text` | blocking keys `B1`/`B4` |
-| `apply_host` | `text` | materialized from the canonical occurrence; blocking key `B4` |
-| `description_html` | `text not null default ''` | sanitized |
-| `description_text` | `text not null default ''` | plain text, FTS input |
 | `content_hash` | `bytea not null` | hash of normalized fields |
-| `city_raw` / `city_key` | `text` | key normalized, raw for display |
-| `region_raw` / `region_key` | `text` | |
+| `description_hash` | `bytea` | SHA-256 of description_html for change detection |
+| `city_raw` | `text` | raw for display |
+| `region_raw` | `text` | raw for display |
 | `country_code` | `text` | `CHECK (country_code ~ '^[A-Z]{2}$')` |
 | `location_raw` | `text` | as posted on the canonical occurrence |
 | `remote_status` | `remote_status not null default 'unknown'` | |
@@ -188,7 +185,6 @@ row; there is no random-key race (review C1).
 | `salary_min` / `salary_max` | `numeric(12,2)` | normalized, nullable |
 | `salary_currency` | `text` | `CHECK (~ '^[A-Z]{3}$')` |
 | `salary_period` | `salary_period not null default 'unknown'` | |
-| `salary_raw` | `text` | **always preserved** when supplied |
 | `salary_is_estimated` | `boolean not null default false` | |
 | `posted_at` | `timestamptz` | nullable, source-provided |
 | `first_seen_at` | `timestamptz not null default now()` | **immutable** |
@@ -202,7 +198,6 @@ row; there is no random-key race (review C1).
 | `is_canonical` | `boolean not null default true` | exactly one per cluster |
 | `merged_into_job_id` | `uuid references job(id)` | set on non-canonical members |
 | `sort_at` | `timestamptz generated always as (coalesce(posted_at, first_seen_at)) stored` | keyset pagination (review C11) |
-| `search_tsv` | `tsvector generated` | ADR 0004 |
 | `search_tsv_approved` | `tsvector generated` | approved fields only; excludes description_text |
 | `live_occurrence_count` | `integer not null default 0` | parent-row live-occurrence counter; maintained by liveness trigger (P12) |
 | `created_at` / `updated_at` | `timestamptz` | |
@@ -337,12 +332,8 @@ CREATE TRIGGER job_first_seen_guard BEFORE UPDATE ON job
 | `external_id` | `text not null` | platform's posting id |
 | `source_url` | `text not null` | listing as seen |
 | `apply_urls` | `text[] not null default '{}'` | **all** apply targets (review m2) |
-| `apply_url` | `text generated always as (apply_urls[1]) stored` | primary convenience column |
 | `title_as_posted` | `text not null` | **verbatim** |
 | `location_as_posted` | `text` | **verbatim** |
-| `salary_raw_as_posted` | `text` | verbatim |
-| `raw_payload_ref` | `text` | fixture path or object-store key |
-| `raw_payload` | `jsonb` | Latest accepted upstream posting and optional listing snapshot |
 | `first_seen_at` | `timestamptz not null default now()` | |
 | `last_seen_at` | `timestamptz not null` | last time a listing contained it |
 | `last_verified_at` | `timestamptz` | last successful detail fetch |
@@ -632,8 +623,8 @@ A `partial`, `abandoned`, `failure`, rate-limited or blocked run cannot satisfy
 
 | Field group | Normalized | Raw | If unparseable |
 |---|---|---|---|
-| Location | `city_key`, `region_key`, `country_code` | `location_raw` | keys null, raw kept |
-| Salary | `salary_min/max/currency/period` | `salary_raw` | normalized null, raw kept |
+| Location | `city_raw`, `region_raw`, `country_code` | `location_raw` | keys null, raw kept |
+| Salary | `salary_min/max/currency/period` | — | normalized null |
 | Title | `job.title` | `occurrence.title_as_posted` | both always present |
 | Description | `description_text` | `description_html` | `''` allowed; never NULL (review m3) |
 

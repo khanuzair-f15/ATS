@@ -1,0 +1,285 @@
+{
+  "database": "jobindex_benchmark_disposable (READ-ONLY audit)",
+  "server_version": "16.16",
+  "session_settings": {
+    "max_parallel_workers_per_gather": "2",
+    "enable_nestloop": "on",
+    "work_mem": "4MB",
+    "max_parallel_workers": "8",
+    "shared_buffers": "128MB"
+  },
+  "zero_workers_configured": true,
+  "approved_source_ids": 7,
+  "workloads": {
+    "newest_jobs_p1": {
+      "zero_workers": [
+        {
+          "wall_ms": 47.0,
+          "db_exec_ms": 0.652,
+          "planning_ms": 9.511,
+          "workers_launched": 0,
+          "shared_hit": 39,
+          "shared_read": 87,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.129,
+          "planning_ms": 0.566,
+          "workers_launched": 0,
+          "shared_hit": 126,
+          "shared_read": 0,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.121,
+          "planning_ms": 0.451,
+          "workers_launched": 0,
+          "shared_hit": 126,
+          "shared_read": 0,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.096,
+          "planning_ms": 0.421,
+          "workers_launched": 0,
+          "shared_hit": 126,
+          "shared_read": 0,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.076,
+          "planning_ms": 0.417,
+          "workers_launched": 0,
+          "shared_hit": 126,
+          "shared_read": 0,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        }
+      ],
+      "default_planner_1sample": [
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.074,
+          "planning_ms": 0.447,
+          "workers_launched": 0,
+          "shared_hit": 126,
+          "shared_read": 0,
+          "temp_written": 0,
+          "settings": {}
+        }
+      ]
+    },
+    "relevance_engineer_p1": {
+      "zero_workers": [
+        {
+          "wall_ms": 2422.0,
+          "db_exec_ms": 2400.016,
+          "planning_ms": 7.945,
+          "workers_launched": 0,
+          "shared_hit": 97369,
+          "shared_read": 229812,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 2390.0,
+          "db_exec_ms": 2396.228,
+          "planning_ms": 1.445,
+          "workers_launched": 0,
+          "shared_hit": 97588,
+          "shared_read": 229584,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 2391.0,
+          "db_exec_ms": 2378.818,
+          "planning_ms": 1.355,
+          "workers_launched": 0,
+          "shared_hit": 97567,
+          "shared_read": 229605,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 2391.0,
+          "db_exec_ms": 2384.737,
+          "planning_ms": 1.403,
+          "workers_launched": 0,
+          "shared_hit": 97591,
+          "shared_read": 229581,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 2359.0,
+          "db_exec_ms": 2363.248,
+          "planning_ms": 1.25,
+          "workers_launched": 0,
+          "shared_hit": 97591,
+          "shared_read": 229581,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        }
+      ],
+      "default_planner_1sample": [
+        {
+          "wall_ms": 2281.0,
+          "db_exec_ms": 2271.455,
+          "planning_ms": 1.227,
+          "workers_launched": 2,
+          "shared_hit": 97613,
+          "shared_read": 229737,
+          "temp_written": 0,
+          "settings": {}
+        }
+      ]
+    },
+    "deep_keyset_after_100k": {
+      "zero_workers": [
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.669,
+          "planning_ms": 0.993,
+          "workers_launched": 0,
+          "shared_hit": 43,
+          "shared_read": 76,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.276,
+          "planning_ms": 0.846,
+          "workers_launched": 0,
+          "shared_hit": 119,
+          "shared_read": 0,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.149,
+          "planning_ms": 0.684,
+          "workers_launched": 0,
+          "shared_hit": 119,
+          "shared_read": 0,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.198,
+          "planning_ms": 0.926,
+          "workers_launched": 0,
+          "shared_hit": 119,
+          "shared_read": 0,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        },
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.113,
+          "planning_ms": 0.526,
+          "workers_launched": 0,
+          "shared_hit": 119,
+          "shared_read": 0,
+          "temp_written": 0,
+          "settings": {
+            "max_parallel_workers_per_gather": "0"
+          }
+        }
+      ],
+      "default_planner_1sample": [
+        {
+          "wall_ms": 0.0,
+          "db_exec_ms": 0.114,
+          "planning_ms": 0.558,
+          "workers_launched": 0,
+          "shared_hit": 119,
+          "shared_read": 0,
+          "temp_written": 0,
+          "settings": {}
+        }
+      ]
+    }
+  },
+  "compiled_sql": {
+    "newest_jobs_p1": "SELECT job.id, job.origin_source_id, job.title, job.company, job.company_normalized, job.city_raw, job.region_raw, job.country_code, job.location_raw, job.remote_status, job.employment_type, job.salary_min, job.salary_max, job.salary_currency, job.salary_period, job.salary_is_estimated, job.posted_at, job.first_seen_at, job.status, job.is_canonical, job.sort_at, NULL AS search_rank \nFROM job \nWHERE job.status = $1 AND job.is_canonical AND job.origin_source_id = ANY ($2) AND ((EXISTS (SELECT job_occurrence.id \nFROM job_occurrence \nWHERE job_occurrence.job_id = job.id AND job_occurrence.is_live AND job_occurrence.apply_urls[$3::INTEGER] IS NOT NULL AND job_occurrence.source_id = ANY ($4))) OR (EXISTS (SELECT job_occurrence.id \nFROM job_occurrence JOIN job AS job_1 ON job_1.cluster_id = job.cluster_id AND job_1.is_canonical = false AND job_1.id = job_occurrence.job_id JOIN source ON job_occurrence.source_id = source.id \nWHERE job_occurrence.is_live AND job_occurrence.apply_urls[$5::INTEGER] IS NOT NULL AND source.id = ANY ($6)))) ORDER BY job.sort_at DESC, job.id DESC \n LIMIT $7::INTEGER",
+    "relevance_engineer_p1": "SELECT job.id, job.origin_source_id, job.title, job.company, job.company_normalized, job.city_raw, job.region_raw, job.country_code, job.location_raw, job.remote_status, job.employment_type, job.salary_min, job.salary_max, job.salary_currency, job.salary_period, job.salary_is_estimated, job.posted_at, job.first_seen_at, job.status, job.is_canonical, job.sort_at, ts_rank_cd(job.search_tsv_approved, plainto_tsquery($1::REGCONFIG, $2::VARCHAR)) AS search_rank \nFROM job \nWHERE job.status = $3 AND job.is_canonical AND job.origin_source_id = ANY ($4) AND ((EXISTS (SELECT job_occurrence.id \nFROM job_occurrence JOIN source ON job_occurrence.source_id = source.id \nWHERE job_occurrence.job_id = job.id AND job_occurrence.is_live AND job_occurrence.apply_urls[$5::INTEGER] IS NOT NULL AND source.id = ANY ($6))) OR (EXISTS (SELECT job_occurrence.id \nFROM job_occurrence JOIN job AS job_1 ON job_1.cluster_id = job.cluster_id AND job_1.is_canonical = false AND job_1.id = job_occurrence.job_id JOIN source ON job_occurrence.source_id = source.id \nWHERE job_occurrence.is_live AND job_occurrence.apply_urls[$7::INTEGER] IS NOT NULL AND source.id = ANY ($8)))) AND ((job.search_tsv_approved @@ plainto_tsquery($9::REGCONFIG, $10::VARCHAR)) OR (job.location_raw % $11::VARCHAR) OR (job.company % $12::VARCHAR)) ORDER BY search_rank DESC, job.sort_at DESC, job.id DESC \n LIMIT $13::INTEGER",
+    "deep_keyset_after_100k": "SELECT job.id, job.origin_source_id, job.title, job.company, job.company_normalized, job.city_raw, job.region_raw, job.country_code, job.location_raw, job.remote_status, job.employment_type, job.salary_min, job.salary_max, job.salary_currency, job.salary_period, job.salary_is_estimated, job.posted_at, job.first_seen_at, job.status, job.is_canonical, job.sort_at, NULL AS search_rank \nFROM job \nWHERE job.status = $1 AND job.is_canonical AND job.origin_source_id = ANY ($2) AND ((EXISTS (SELECT job_occurrence.id \nFROM job_occurrence \nWHERE job_occurrence.job_id = job.id AND job_occurrence.is_live AND job_occurrence.apply_urls[$3::INTEGER] IS NOT NULL AND job_occurrence.source_id = ANY ($4))) OR (EXISTS (SELECT job_occurrence.id \nFROM job_occurrence JOIN job AS job_1 ON job_1.cluster_id = job.cluster_id AND job_1.is_canonical = false AND job_1.id = job_occurrence.job_id JOIN source ON job_occurrence.source_id = source.id \nWHERE job_occurrence.is_live AND job_occurrence.apply_urls[$5::INTEGER] IS NOT NULL AND source.id = ANY ($6)))) AND (job.sort_at, job.id) < ($7::TIMESTAMP WITH TIME ZONE, $8::UUID) ORDER BY job.sort_at DESC, job.id DESC \n LIMIT $9::INTEGER"
+  },
+  "compiled_params": {
+    "newest_jobs_p1": [
+      "open",
+      "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+      "1",
+      "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+      "1",
+      "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+      "21"
+    ],
+    "relevance_engineer_p1": [
+      "english",
+      "engineer",
+      "open",
+      "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+      "1",
+      "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+      "1",
+      "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+      "english",
+      "engineer",
+      "engineer",
+      "engineer",
+      "21"
+    ],
+    "deep_keyset_after_100k": [
+      "open",
+      "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+      "1",
+      "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+      "1",
+      "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+      "2026-07-02 01:43:00+00:00",
+      "0700a757-6453-4c15-a645-2c495c0c7ce6",
+      "21"
+    ]
+  }
+}

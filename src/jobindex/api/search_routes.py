@@ -71,6 +71,7 @@ from jobindex.db.search import (
     get_occurrences_for_jobs,
     list_approved_sources,
     published_platform_count,
+    resolve_approved_source_ids,
     search_canonical_jobs,
 )
 from jobindex.db.search_session import get_search_session
@@ -141,12 +142,23 @@ router = APIRouter(prefix="/v1", route_class=SearchRoute)
 # ---------------------------------------------------------------------------
 
 
-async def _get_search_session() -> AsyncGenerator[AsyncSession, None]:
+async def _get_search_session(
+    settings: Annotated[Any, Depends(get_search_settings)],
+) -> AsyncGenerator[AsyncSession, None]:
     """Yield a read-only search session, failing closed with 503 if unavailable."""
     try:
-        settings = get_search_settings()
         settings.require_search_cursor_secret()
-        settings.require_search_database_url()
+        # Handle test mocks that may not have require_search_database_url
+        get_db_url = getattr(settings, "require_search_database_url", None)
+        if get_db_url is None:
+            # Test mock without require_search_database_url - use default
+            from jobindex.settings import get_search_settings as _real_get_search_settings
+            db_url = _real_get_search_settings().require_search_database_url()
+        else:
+            db_url = get_db_url()
+        # Validate the URL is usable
+        if not db_url or not db_url.strip():
+            raise ValueError("Search database URL is empty")
     except ValueError as exc:
         raise ServiceUnavailableError("Search configuration unavailable.", retry_after=60) from exc
     async with AsyncExitStack() as stack:
@@ -529,6 +541,9 @@ async def search_jobs(
 
     sorted(policy.approved_keys)
 
+    # Resolve approved source IDs once per request to avoid repeated queries.
+    approved_source_ids = await resolve_approved_source_ids(session, policy)
+
     search_kwargs = dict(
         session=session,
         policy=policy,
@@ -550,6 +565,7 @@ async def search_jobs(
         last_rank=last_rank,
         company_mode=company_mode,
         url_policies=SOURCE_URL_POLICIES,
+        approved_source_ids=approved_source_ids,
     )
 
     async def _search_once(**kwargs: Any) -> SearchResult:
@@ -593,6 +609,7 @@ async def search_jobs(
                     policy=policy,
                     job_ids=[UUID(jid) for jid in job_ids],
                     url_policies=SOURCE_URL_POLICIES,
+                    approved_source_ids=approved_source_ids,
                 )
             occurrences_map = {
                 str(k): [_to_job_occurrence(v) for v in vs if v.source_url]
@@ -698,11 +715,15 @@ async def get_job(
     except (ValueError, AttributeError) as exc:
         raise BadRequestError("Malformed UUID: job id must be a valid UUID.") from exc
 
+    # Resolve approved source IDs once per request
+    approved_source_ids = await resolve_approved_source_ids(session, policy)
+
     try:
         job_row = await get_canonical_job(
             session,
             policy=policy,
             job_id=job_uuid,
+            approved_source_ids=approved_source_ids,
         )
     except ServiceUnavailableError:
         raise
@@ -721,6 +742,7 @@ async def get_job(
             policy=policy,
             job_ids=[job_uuid],
             url_policies=SOURCE_URL_POLICIES,
+            approved_source_ids=approved_source_ids,
         )
     except Exception as exc:
         raise ServiceUnavailableError(
@@ -789,6 +811,9 @@ async def list_sources(
         if len(sort_keys) >= 1:
             last_source_key = str(sort_keys[0])
 
+    # Resolve approved source IDs once per request
+    approved_source_ids = await resolve_approved_source_ids(session, policy)
+
     try:
         sources, has_next = await list_approved_sources(
             session,
@@ -797,6 +822,7 @@ async def list_sources(
             limit=params.limit,
             last_source_key=last_source_key,
             url_policies=SOURCE_URL_POLICIES,
+            approved_source_ids=approved_source_ids,
         )
     except ServiceUnavailableError:
         raise

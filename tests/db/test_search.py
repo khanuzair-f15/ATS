@@ -1556,12 +1556,13 @@ async def test_source_directory_fallback_beyond_candidate_window(
     """All occurrences inside the bounded window fail URL validation; a later
     occurrence is valid. The exact per-source ordered scan fallback must find
     it, so the source is still listed with the later valid apply URL."""
-    from jobindex.db.search import _SOURCE_CANDIDATE_WINDOW
+    from jobindex.db.search import _SOURCE_CANDIDATE_WINDOW, source_key_for
 
     source_id = uuid4()
     base = datetime(2026, 11, 27, 9, 0, tzinfo=UTC)
     valid_job = uuid4()
-    await _seed_source(db_session_commit, source_id=source_id)
+    tenant_key = f"fallback-test-{source_id.hex[:8]}"
+    await _seed_source(db_session_commit, source_id=source_id, tenant_key=tenant_key)
     for i in range(_SOURCE_CANDIDATE_WINDOW):
         job_id = uuid4()
         await _seed_visible_job(db_session_commit, job_id=job_id, source_id=source_id)
@@ -1585,9 +1586,10 @@ async def test_source_directory_fallback_beyond_candidate_window(
     )
     await db_session_commit.commit()
     try:
+        test_source_key = source_key_for("greenhouse", f"fallback-test-{source_id.hex[:8]}")
         sources, _ = await list_approved_sources(
-            search_session, policy=_approved_policy("greenhouse-acme"),
-            limit=20, url_policies=_URL_POLICIES,
+            search_session, policy=_approved_policy(test_source_key),
+            limit=20, url_policies={test_source_key: GREENHOUSE_URL_POLICY},
         )
         assert len(sources) == 1
         assert sources[0].primary_apply_url == _VALID_URL
@@ -1603,7 +1605,9 @@ async def test_source_directory_excluded_when_no_valid_apply_url(
     at all (never listed with an empty or null apply URL)."""
     source_id = uuid4()
     job_id = uuid4()
-    await _seed_source(db_session_commit, source_id=source_id)
+    tenant_key = f"excluded-test-{source_id.hex[:8]}"
+    await _seed_source(db_session_commit, source_id=source_id, tenant_key=tenant_key)
+    job_id = uuid4()
     await _seed_visible_job(db_session_commit, job_id=job_id, source_id=source_id)
     await _seed_live_occurrence(
         db_session_commit,
@@ -1614,9 +1618,10 @@ async def test_source_directory_excluded_when_no_valid_apply_url(
     )
     await db_session_commit.commit()
     try:
+        test_source_key = source_key_for("greenhouse", f"excluded-test-{source_id.hex[:8]}")
         sources, has_next = await list_approved_sources(
-            search_session, policy=_approved_policy("greenhouse-acme"),
-            limit=20, url_policies=_URL_POLICIES,
+            search_session, policy=_approved_policy(test_source_key),
+            limit=20, url_policies={test_source_key: GREENHOUSE_URL_POLICY},
         )
         assert sources == []
         assert has_next is False
@@ -1638,7 +1643,8 @@ async def test_source_directory_occurrence_via_cluster_member(
     source_id = uuid4()
     canonical, member, cluster = (uuid4() for _ in range(3))
     admin = db_session_commit
-    await _seed_source(admin, source_id=source_id)
+    # Use the approved tenant key so the source is approved
+    await _seed_source(admin, source_id=source_id, tenant_key="acme")
     await _seed_visible_job(admin, job_id=canonical, source_id=source_id)
     await _seed_live_occurrence(
         admin, occurrence_id=uuid4(), job_id=canonical, source_id=source_id,

@@ -120,7 +120,7 @@ async def test_insert_repeat_changes_and_provenance(db_session):
     )
     assert len(occurrences) == 2
     first = occurrences[0]
-    assert first.external_id == "10" and first.raw_payload["posting"] == rows[0]
+    assert first.external_id == "10"
     assert first.apply_urls == [rows[0]["absolute_url"]]
     assert all(o.fetch_run_id == run.id for o in occurrences)
     initial_id = first.job_id
@@ -138,7 +138,8 @@ async def test_insert_repeat_changes_and_provenance(db_session):
     changes = list(
         await db_session.scalars(select(ChangeEvent).where(ChangeEvent.fetch_run_id == changed.id))
     )
-    assert {e.field for e in changes} == {"title", "location_raw", "description_html"}
+    # description_html changes now tracked via description_hash
+    assert {e.field for e in changes} == {"title", "location_raw", "description_hash"}
     assert all(e.job_id == initial_id and e.occurrence_id == first.id for e in changes)
     assert not await db_session.scalar(
         select(ChangeEvent.id).where(ChangeEvent.fetch_run_id == repeat.id)

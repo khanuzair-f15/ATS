@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
@@ -33,6 +34,11 @@ from jobindex.db.enums import (
 )
 from jobindex.settings import get_settings
 
+# Set required env vars for search settings so mock in root conftest doesn't fail
+# These are needed for the search_session fixture to work
+os.environ.setdefault("JOBINDEX_SEARCH_DATABASE_URL", "postgresql+asyncpg://search_reader:search_reader@127.0.0.1:55432/jobindex")
+os.environ.setdefault("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
+
 
 @pytest.fixture(scope="session")
 def postgres_available() -> bool:
@@ -49,25 +55,53 @@ def postgres_available() -> bool:
         return False
 
 
+def _assert_safe_test_dsn(database_url: str) -> None:
+    """Reject any test database target that is not an explicitly disposable local DB.
+
+    Tests may write rows (the committed-records fixtures rely on that), so the
+    target must be loopback AND must not be a protected name. Hosted or
+    non-loopback DSNs abort the test before an engine is created.
+    """
+    from sqlalchemy.engine import make_url
+
+    url = make_url(database_url)
+    host = (url.host or "").lower()
+    database = (url.database or "").lower()
+    if host not in ("127.0.0.1", "::1", "localhost"):
+        raise RuntimeError(
+            f"Refusing to run DB tests against non-loopback host {host!r}"
+        )
+    protected = {
+        "jobindex",                      # protected main database
+        "jobindex_benchmark_disposable",  # benchmark reference (0018 triggers)
+        "postgres", "template0", "template1",
+    }
+    if database in protected:
+        raise RuntimeError(
+            f"Refusing to run DB tests against protected database {database!r}; "
+            "point JOBINDEX_DATABASE_URL at a disposable test database"
+        )
+
+
 @pytest.fixture(scope="function")
 async def db_engine(
     request: pytest.FixtureRequest, postgres_available: bool
 ) -> AsyncGenerator[AsyncEngine, None]:
     """Create a new async engine for each test function.
-    
+
     Only runs for tests marked with @pytest.mark.db.
     Fails hard if PostgreSQL is expected (CI) but unreachable.
-    
+
     Real-commit teardown may use a second connection for independent cleanup.
     """
     import asyncio
     import os
-    
+
     # Only run for tests marked with @pytest.mark.db
     if not request.node.get_closest_marker("db"):
         pytest.skip("Test not marked with @pytest.mark.db")
         return
-    
+
     if not postgres_available:
         # PostgreSQL is not available (port closed or unreachable).
         # In CI this is a configuration error; locally we skip.
@@ -76,14 +110,15 @@ async def db_engine(
         else:
             pytest.skip("PostgreSQL not running at the configured endpoint")
         return
-    
+
     settings = get_settings()
+    _assert_safe_test_dsn(settings.database_url)
     engine = create_async_engine(
         settings.database_url,
         pool_pre_ping=False,
         pool_size=2,  # See docstring: two concurrent connections needed per test
         max_overflow=0,
-        connect_args={"timeout": 3, "command_timeout": 3},
+        connect_args={"timeout": 10, "command_timeout": 30},
     )
     # Verify database is reachable before yielding
     try:

@@ -1,0 +1,642 @@
+{
+  "db_size_bytes": 1920924695,
+  "db_size_mib": 1831.9,
+  "db_size_mb_dec": 1920.9,
+  "relations_top20": [
+    {
+      "name": "job",
+      "kind": "b'r'",
+      "total_mib": 1174.38,
+      "heap_mib": 692.16,
+      "idx_toast_mib": 482.22
+    },
+    {
+      "name": "job_occurrence",
+      "kind": "b'r'",
+      "total_mib": 638.8,
+      "heap_mib": 350.43,
+      "idx_toast_mib": 288.38
+    },
+    {
+      "name": "occurrence_identity",
+      "kind": "b'i'",
+      "total_mib": 114.55,
+      "heap_mib": 114.55,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "job_origin_identity",
+      "kind": "b'i'",
+      "total_mib": 82.32,
+      "heap_mib": 82.32,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "job_keyword_location_trgm",
+      "kind": "b'i'",
+      "total_mib": 67.31,
+      "heap_mib": 67.27,
+      "idx_toast_mib": 0.04
+    },
+    {
+      "name": "job_location_trgm",
+      "kind": "b'i'",
+      "total_mib": 49.26,
+      "heap_mib": 49.23,
+      "idx_toast_mib": 0.03
+    },
+    {
+      "name": "job_keyword_company_trgm",
+      "kind": "b'i'",
+      "total_mib": 42.26,
+      "heap_mib": 42.23,
+      "idx_toast_mib": 0.03
+    },
+    {
+      "name": "job_company_trgm",
+      "kind": "b'i'",
+      "total_mib": 42.26,
+      "heap_mib": 42.23,
+      "idx_toast_mib": 0.03
+    },
+    {
+      "name": "job_status_sort",
+      "kind": "b'i'",
+      "total_mib": 40.76,
+      "heap_mib": 40.76,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "occurrence_source_live_order",
+      "kind": "b'i'",
+      "total_mib": 38.96,
+      "heap_mib": 38.96,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "occurrence_source_stale",
+      "kind": "b'i'",
+      "total_mib": 33.8,
+      "heap_mib": 33.8,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "job_occurrence_pkey",
+      "kind": "b'i'",
+      "total_mib": 32.77,
+      "heap_mib": 32.77,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "job_pkey",
+      "kind": "b'i'",
+      "total_mib": 31.71,
+      "heap_mib": 31.71,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "job_search_tsv_approved_gin",
+      "kind": "b'i'",
+      "total_mib": 28.88,
+      "heap_mib": 28.86,
+      "idx_toast_mib": 0.02
+    },
+    {
+      "name": "job_sort",
+      "kind": "b'i'",
+      "total_mib": 28.07,
+      "heap_mib": 28.07,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "job_occurrence_job",
+      "kind": "b'i'",
+      "total_mib": 25.48,
+      "heap_mib": 25.48,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "occurrence_next_check",
+      "kind": "b'i'",
+      "total_mib": 25.2,
+      "heap_mib": 25.2,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "occurrence_job_live",
+      "kind": "b'i'",
+      "total_mib": 17.48,
+      "heap_mib": 17.48,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "job_open_liveness",
+      "kind": "b'i'",
+      "total_mib": 16.88,
+      "heap_mib": 16.88,
+      "idx_toast_mib": 0.0
+    },
+    {
+      "name": "job_salary_floor",
+      "kind": "b'i'",
+      "total_mib": 16.22,
+      "heap_mib": 16.22,
+      "idx_toast_mib": 0.0
+    }
+  ],
+  "tables": [
+    {
+      "table": "job",
+      "heap_mib": 692.16,
+      "indexes_mib": "481.82",
+      "est_rows": 500242
+    },
+    {
+      "table": "job_occurrence",
+      "heap_mib": 350.43,
+      "indexes_mib": "288.24",
+      "est_rows": 800290
+    },
+    {
+      "table": "job_cluster",
+      "heap_mib": 4.81,
+      "indexes_mib": "4.48",
+      "est_rows": 59721
+    },
+    {
+      "table": "source",
+      "heap_mib": 0.1,
+      "indexes_mib": "0.07",
+      "est_rows": 165
+    },
+    {
+      "table": "serverless_task_queue",
+      "heap_mib": 0.04,
+      "indexes_mib": "0.12",
+      "est_rows": 100
+    },
+    {
+      "table": "fetch_run",
+      "heap_mib": 0.0,
+      "indexes_mib": "0.08",
+      "est_rows": 0
+    },
+    {
+      "table": "change_event",
+      "heap_mib": 0.01,
+      "indexes_mib": "0.06",
+      "est_rows": 0
+    },
+    {
+      "table": "serverless_execution_log",
+      "heap_mib": 0.0,
+      "indexes_mib": "0.06",
+      "est_rows": 0
+    },
+    {
+      "table": "platform",
+      "heap_mib": 0.02,
+      "indexes_mib": "0.02",
+      "est_rows": 79
+    },
+    {
+      "table": "alembic_version",
+      "heap_mib": 0.01,
+      "indexes_mib": "0.02",
+      "est_rows": 1
+    }
+  ],
+  "count_job": 500242,
+  "count_job_occurrence": 800290,
+  "count_source": 165,
+  "count_platform": 79,
+  "count_job_cluster": 59721,
+  "count_job_live_occ": 539163,
+  "count_job_open_canonical": 280163,
+  "indexes": [
+    {
+      "name": "occurrence_identity",
+      "table": "job_occurrence",
+      "size_mib": 114.55,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX occurrence_identity ON public.job_occurrence USING btree (source_id, external_id)"
+    },
+    {
+      "name": "job_origin_identity",
+      "table": "job",
+      "size_mib": 82.32,
+      "scans": 336,
+      "def": "CREATE UNIQUE INDEX job_origin_identity ON public.job USING btree (origin_source_id, origin_external_id)"
+    },
+    {
+      "name": "job_keyword_location_trgm",
+      "table": "job",
+      "size_mib": 67.27,
+      "scans": 63,
+      "def": "CREATE INDEX job_keyword_location_trgm ON public.job USING gin (location_raw gin_trgm_ops)"
+    },
+    {
+      "name": "job_location_trgm",
+      "table": "job",
+      "size_mib": 49.23,
+      "scans": 0,
+      "def": "CREATE INDEX job_location_trgm ON public.job USING gin ((((COALESCE(city_raw, ''::text) || ' '::text) || COALESCE(region_raw, ''::text))) gin_trgm_ops)"
+    },
+    {
+      "name": "job_company_trgm",
+      "table": "job",
+      "size_mib": 42.23,
+      "scans": 0,
+      "def": "CREATE INDEX job_company_trgm ON public.job USING gin (company_normalized gin_trgm_ops)"
+    },
+    {
+      "name": "job_keyword_company_trgm",
+      "table": "job",
+      "size_mib": 42.23,
+      "scans": 65,
+      "def": "CREATE INDEX job_keyword_company_trgm ON public.job USING gin (company gin_trgm_ops)"
+    },
+    {
+      "name": "job_status_sort",
+      "table": "job",
+      "size_mib": 40.76,
+      "scans": 319,
+      "def": "CREATE INDEX job_status_sort ON public.job USING btree (status, sort_at DESC, id DESC)"
+    },
+    {
+      "name": "occurrence_source_live_order",
+      "table": "job_occurrence",
+      "size_mib": 38.96,
+      "scans": 185,
+      "def": "CREATE INDEX occurrence_source_live_order ON public.job_occurrence USING btree (source_id, first_seen_at, id) WHERE is_live"
+    },
+    {
+      "name": "occurrence_source_stale",
+      "table": "job_occurrence",
+      "size_mib": 33.8,
+      "scans": 7,
+      "def": "CREATE INDEX occurrence_source_stale ON public.job_occurrence USING btree (source_id, is_live, last_seen_at)"
+    },
+    {
+      "name": "job_occurrence_pkey",
+      "table": "job_occurrence",
+      "size_mib": 32.77,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX job_occurrence_pkey ON public.job_occurrence USING btree (id)"
+    },
+    {
+      "name": "job_pkey",
+      "table": "job",
+      "size_mib": 31.71,
+      "scans": 5300228,
+      "def": "CREATE UNIQUE INDEX job_pkey ON public.job USING btree (id)"
+    },
+    {
+      "name": "job_search_tsv_approved_gin",
+      "table": "job",
+      "size_mib": 28.86,
+      "scans": 68,
+      "def": "CREATE INDEX job_search_tsv_approved_gin ON public.job USING gin (search_tsv_approved)"
+    },
+    {
+      "name": "job_sort",
+      "table": "job",
+      "size_mib": 28.07,
+      "scans": 6,
+      "def": "CREATE INDEX job_sort ON public.job USING btree (sort_at DESC, id DESC) WHERE is_canonical"
+    },
+    {
+      "name": "job_occurrence_job",
+      "table": "job_occurrence",
+      "size_mib": 25.48,
+      "scans": 605593,
+      "def": "CREATE INDEX job_occurrence_job ON public.job_occurrence USING btree (job_id)"
+    },
+    {
+      "name": "occurrence_next_check",
+      "table": "job_occurrence",
+      "size_mib": 25.2,
+      "scans": 1275,
+      "def": "CREATE INDEX occurrence_next_check ON public.job_occurrence USING btree (source_id, last_seen_at)"
+    },
+    {
+      "name": "occurrence_job_live",
+      "table": "job_occurrence",
+      "size_mib": 17.48,
+      "scans": 4923650,
+      "def": "CREATE INDEX occurrence_job_live ON public.job_occurrence USING btree (job_id) WHERE is_live"
+    },
+    {
+      "name": "job_open_liveness",
+      "table": "job",
+      "size_mib": 16.88,
+      "scans": 6893927,
+      "def": "CREATE INDEX job_open_liveness ON public.job USING btree (id) WHERE ((status = 'open'::job_status) AND is_canonical)"
+    },
+    {
+      "name": "job_salary_floor",
+      "table": "job",
+      "size_mib": 16.22,
+      "scans": 0,
+      "def": "CREATE INDEX job_salary_floor ON public.job USING btree (salary_min) WHERE (salary_min IS NOT NULL)"
+    },
+    {
+      "name": "job_search_open_canonical_gin",
+      "table": "job",
+      "size_mib": 15.66,
+      "scans": 28,
+      "def": "CREATE INDEX job_search_open_canonical_gin ON public.job USING gin (search_tsv_approved) WHERE ((status = 'open'::job_status) AND is_canonical)"
+    },
+    {
+      "name": "job_eligible_open_canonical",
+      "table": "job",
+      "size_mib": 8.68,
+      "scans": 5,
+      "def": "CREATE INDEX job_eligible_open_canonical ON public.job USING btree (id) WHERE (is_eligible AND (status = 'open'::job_status) AND is_canonical)"
+    },
+    {
+      "name": "job_remote_type",
+      "table": "job",
+      "size_mib": 6.9,
+      "scans": 14,
+      "def": "CREATE INDEX job_remote_type ON public.job USING btree (remote_status, employment_type) WHERE (status = 'open'::job_status)"
+    },
+    {
+      "name": "job_one_canonical_per_cluster",
+      "table": "job",
+      "size_mib": 3.43,
+      "scans": 88732,
+      "def": "CREATE UNIQUE INDEX job_one_canonical_per_cluster ON public.job USING btree (cluster_id) WHERE (is_canonical AND (cluster_id IS NOT NULL))"
+    },
+    {
+      "name": "job_cluster_pkey",
+      "table": "job_cluster",
+      "size_mib": 2.27,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX job_cluster_pkey ON public.job_cluster USING btree (id)"
+    },
+    {
+      "name": "job_cluster_canonical_job_id_key",
+      "table": "job_cluster",
+      "size_mib": 2.21,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX job_cluster_canonical_job_id_key ON public.job_cluster USING btree (canonical_job_id)"
+    },
+    {
+      "name": "job_cluster_members",
+      "table": "job",
+      "size_mib": 1.38,
+      "scans": 603719,
+      "def": "CREATE INDEX job_cluster_members ON public.job USING btree (cluster_id) WHERE ((is_canonical = false) AND (cluster_id IS NOT NULL))"
+    },
+    {
+      "name": "serverless_task_source_run",
+      "table": "serverless_task_queue",
+      "size_mib": 0.04,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX serverless_task_source_run ON public.serverless_task_queue USING btree (source_id, run_id)"
+    },
+    {
+      "name": "source_tenant",
+      "table": "source",
+      "size_mib": 0.04,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX source_tenant ON public.source USING btree (platform_key, tenant_key)"
+    },
+    {
+      "name": "change_event_idempotent",
+      "table": "change_event",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX change_event_idempotent ON public.change_event USING btree (occurrence_id, field, new_value, fetch_run_id)"
+    },
+    {
+      "name": "change_event_job_time",
+      "table": "change_event",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX change_event_job_time ON public.change_event USING btree (job_id, detected_at DESC)"
+    },
+    {
+      "name": "occurrence_fetch_run",
+      "table": "job_occurrence",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX occurrence_fetch_run ON public.job_occurrence USING btree (fetch_run_id) WHERE (fetch_run_id IS NOT NULL)"
+    },
+    {
+      "name": "serverless_task_queue_pkey",
+      "table": "serverless_task_queue",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX serverless_task_queue_pkey ON public.serverless_task_queue USING btree (id)"
+    },
+    {
+      "name": "serverless_task_one_live_per_source",
+      "table": "serverless_task_queue",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX serverless_task_one_live_per_source ON public.serverless_task_queue USING btree (source_id) WHERE (state = ANY (ARRAY['pending'::serverless_"
+    },
+    {
+      "name": "serverless_task_pending",
+      "table": "serverless_task_queue",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX serverless_task_pending ON public.serverless_task_queue USING btree (next_claim_at) WHERE (state = 'pending'::serverless_task_state)"
+    },
+    {
+      "name": "serverless_task_source_state",
+      "table": "serverless_task_queue",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX serverless_task_source_state ON public.serverless_task_queue USING btree (source_id, state)"
+    },
+    {
+      "name": "serverless_task_run",
+      "table": "serverless_task_queue",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX serverless_task_run ON public.serverless_task_queue USING btree (run_id)"
+    },
+    {
+      "name": "serverless_execution_log_pkey",
+      "table": "serverless_execution_log",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX serverless_execution_log_pkey ON public.serverless_execution_log USING btree (id)"
+    },
+    {
+      "name": "serverless_execution_log_task",
+      "table": "serverless_execution_log",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX serverless_execution_log_task ON public.serverless_execution_log USING btree (task_id, created_at DESC)"
+    },
+    {
+      "name": "serverless_execution_log_run",
+      "table": "serverless_execution_log",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX serverless_execution_log_run ON public.serverless_execution_log USING btree (run_id)"
+    },
+    {
+      "name": "serverless_execution_log_event",
+      "table": "serverless_execution_log",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX serverless_execution_log_event ON public.serverless_execution_log USING btree (event, created_at DESC)"
+    },
+    {
+      "name": "uq_fetch_run_queue_attempt",
+      "table": "fetch_run",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX uq_fetch_run_queue_attempt ON public.fetch_run USING btree (queue_id, attempt)"
+    },
+    {
+      "name": "fetch_run_failures",
+      "table": "fetch_run",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX fetch_run_failures ON public.fetch_run USING btree (source_id, started_at DESC) WHERE (outcome = ANY (ARRAY['failure'::fetch_outcome, 'abandoned'::"
+    },
+    {
+      "name": "fetch_run_source_time",
+      "table": "fetch_run",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX fetch_run_source_time ON public.fetch_run USING btree (source_id, started_at DESC)"
+    },
+    {
+      "name": "alembic_version_pkc",
+      "table": "alembic_version",
+      "size_mib": 0.02,
+      "scans": 2,
+      "def": "CREATE UNIQUE INDEX alembic_version_pkc ON public.alembic_version USING btree (version_num)"
+    },
+    {
+      "name": "fetch_run_pkey",
+      "table": "fetch_run",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX fetch_run_pkey ON public.fetch_run USING btree (id)"
+    },
+    {
+      "name": "change_event_run",
+      "table": "change_event",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX change_event_run ON public.change_event USING btree (fetch_run_id)"
+    },
+    {
+      "name": "source_due",
+      "table": "source",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX source_due ON public.source USING btree (next_due_at) WHERE enabled"
+    },
+    {
+      "name": "source_pkey",
+      "table": "source",
+      "size_mib": 0.02,
+      "scans": 17626251,
+      "def": "CREATE UNIQUE INDEX source_pkey ON public.source USING btree (id)"
+    },
+    {
+      "name": "fetch_run_complete_listing",
+      "table": "fetch_run",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE INDEX fetch_run_complete_listing ON public.fetch_run USING btree (source_id, started_at DESC) WHERE listing_complete"
+    },
+    {
+      "name": "platform_pkey",
+      "table": "platform",
+      "size_mib": 0.02,
+      "scans": 2796,
+      "def": "CREATE UNIQUE INDEX platform_pkey ON public.platform USING btree (key)"
+    },
+    {
+      "name": "change_event_pkey",
+      "table": "change_event",
+      "size_mib": 0.02,
+      "scans": 0,
+      "def": "CREATE UNIQUE INDEX change_event_pkey ON public.change_event USING btree (id)"
+    }
+  ],
+  "bytes_per_physical_job": 3840.0,
+  "bytes_per_occurrence": 2400.3,
+  "stats": [
+    {
+      "table": "job_occurrence",
+      "last_analyze": "2026-12-02 13:55:42.922257+00:00",
+      "last_autoanalyze": "None",
+      "n_live": 800290,
+      "n_dead": 476
+    },
+    {
+      "table": "job",
+      "last_analyze": "2026-12-02 13:55:41.369172+00:00",
+      "last_autoanalyze": "2026-12-02 20:54:09.631486+00:00",
+      "n_live": 500242,
+      "n_dead": 0
+    },
+    {
+      "table": "job_cluster",
+      "last_analyze": "2026-12-02 13:54:44.103246+00:00",
+      "last_autoanalyze": "None",
+      "n_live": 59721,
+      "n_dead": 16
+    },
+    {
+      "table": "source",
+      "last_analyze": "2026-12-02 13:55:42.930776+00:00",
+      "last_autoanalyze": "None",
+      "n_live": 165,
+      "n_dead": 70
+    },
+    {
+      "table": "serverless_task_queue",
+      "last_analyze": "2026-12-02 13:54:44.114007+00:00",
+      "last_autoanalyze": "None",
+      "n_live": 100,
+      "n_dead": 0
+    },
+    {
+      "table": "platform",
+      "last_analyze": "2026-12-02 13:54:44.072793+00:00",
+      "last_autoanalyze": "None",
+      "n_live": 79,
+      "n_dead": 48
+    },
+    {
+      "table": "alembic_version",
+      "last_analyze": "2026-12-02 13:54:44.122120+00:00",
+      "last_autoanalyze": "None",
+      "n_live": 1,
+      "n_dead": 17
+    },
+    {
+      "table": "change_event",
+      "last_analyze": "2026-12-02 13:54:44.120496+00:00",
+      "last_autoanalyze": "None",
+      "n_live": 0,
+      "n_dead": 24
+    },
+    {
+      "table": "serverless_execution_log",
+      "last_analyze": "2026-12-02 13:54:44.117683+00:00",
+      "last_autoanalyze": "None",
+      "n_live": 0,
+      "n_dead": 0
+    },
+    {
+      "table": "fetch_run",
+      "last_analyze": "2026-12-02 13:54:44.107108+00:00",
+      "last_autoanalyze": "None",
+      "n_live": 0,
+      "n_dead": 0
+    }
+  ]
+}

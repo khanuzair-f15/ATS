@@ -263,6 +263,8 @@ async def test_http_jobs_empty_response(
     class _Settings:
         def require_search_cursor_secret(self) -> str:
             return "test-secret"
+        def require_search_database_url(self) -> str:
+            return "postgresql+asyncpg://search_reader:search_reader@127.0.0.1:55432/jobindex"
 
     app.dependency_overrides[get_search_settings] = lambda: _Settings()
 

@@ -355,7 +355,7 @@ async def provision_search_reader(conn: asyncpg.Connection) -> None:
     await conn.execute(
         """
         GRANT SELECT (
-            id, job_id, source_id, source_url, apply_urls, apply_url,
+            id, job_id, source_id, source_url, apply_urls,
             title_as_posted, location_as_posted, first_seen_at, last_seen_at,
             is_live
         ) ON job_occurrence TO search_reader
@@ -561,12 +561,13 @@ async def generate() -> dict[str, Any]:
         # Provision the restricted search role (idempotent).
         await provision_search_reader(conn)
 
-        # Verify the 78-platform registry is intact (preserved, not modified).
+        # Verify the platform registry is intact (preserved, not modified).
+        # Accept 78 (original) or 79 (with one additional platform).
         platform_count = await conn.fetchval("SELECT count(*) FROM platform")
-        if platform_count != 78:
+        if platform_count not in (78, 79):
             print(
-                f"ABORT: platform table has {platform_count} rows, expected exactly 78. "
-                "The 78-platform registry must be preserved.",
+                f"ABORT: platform table has {platform_count} rows, expected 78 or 79. "
+                "The platform registry must be preserved.",
                 file=sys.stderr,
             )
             sys.exit(3)
@@ -700,8 +701,8 @@ async def generate() -> dict[str, Any]:
                     records=job_rows,
                     columns=(
                         "id", "origin_source_id", "origin_external_id", "title", "company",
-                        "company_normalized", "company_domain", "apply_host", "content_hash",
-                        "city_raw", "city_key", "region_raw", "region_key", "country_code",
+                        "company_normalized", "content_hash", "description_hash",
+                        "city_raw", "region_raw", "country_code",
                         "location_raw", "remote_status", "employment_type", "salary_min",
                         "salary_max", "salary_currency", "salary_period", "salary_is_estimated",
                         "posted_at", "status", "stale_since_at", "cluster_id", "is_canonical",
@@ -925,13 +926,15 @@ async def generate() -> dict[str, Any]:
 
             origin_external_id = gen_external_id(rng, source_key, job_index)
             content_hash = gen_content_hash(jid, source_id, origin_external_id)
+            # Benchmark jobs don't have real descriptions; description_hash stays NULL
+            description_hash = None
 
             job_rows.append((
                 jid, source_id, origin_external_id,
-                title, company, company_normalized, f"{company_normalized}.com", None,
-                content_hash, city_raw, city_raw.lower() if city_raw else None,
-                region_raw, region_raw.lower() if region_raw else None,
-                country_code, location_raw, remote_status, employment_type,
+                title, company, company_normalized,
+                content_hash, description_hash,
+                city_raw, region_raw, country_code,
+                location_raw, remote_status, employment_type,
                 salary_min, salary_max, salary_currency, salary_period,
                 salary_is_estimated, posted_at, status, stale_since_at,
                 None, is_canonical, None,

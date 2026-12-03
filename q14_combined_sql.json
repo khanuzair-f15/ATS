@@ -1,0 +1,31 @@
+{
+  "sql": "SELECT job.id, job.origin_source_id, job.title, job.company, job.company_normalized, job.city_raw, job.region_raw, job.country_code, job.location_raw, job.remote_status, job.employment_type, job.salary_min, job.salary_max, job.salary_currency, job.salary_period, job.salary_is_estimated, job.posted_at, job.first_seen_at, job.status, job.is_canonical, job.sort_at, NULL AS search_rank \nFROM job \nWHERE job.status = $1 AND job.is_canonical AND job.origin_source_id = ANY ($2) AND ((EXISTS (SELECT job_occurrence.id \nFROM job_occurrence \nWHERE job_occurrence.job_id = job.id AND job_occurrence.is_live AND job_occurrence.apply_urls[$3::INTEGER] IS NOT NULL AND job_occurrence.source_id = ANY ($4))) OR (EXISTS (SELECT job_occurrence.id \nFROM job_occurrence JOIN job AS job_1 ON job_1.cluster_id = job.cluster_id AND job_1.is_canonical = false AND job_1.id = job_occurrence.job_id JOIN source ON job_occurrence.source_id = source.id \nWHERE job_occurrence.is_live AND job_occurrence.apply_urls[$5::INTEGER] IS NOT NULL AND source.id = ANY ($6)))) AND ((job.search_tsv_approved @@ plainto_tsquery($7::REGCONFIG, $8::VARCHAR)) OR (job.location_raw % $9::VARCHAR) OR (job.company % $10::VARCHAR)) AND (similarity(coalesce(job.city_raw, $11::VARCHAR), $12::VARCHAR) >= $13 OR similarity(coalesce(job.region_raw, $14::VARCHAR), $15::VARCHAR) >= $16 OR similarity(coalesce(job.country_code, $17::VARCHAR), $18::VARCHAR) >= $19 OR (job.location_raw % $20::VARCHAR)) AND job.remote_status = $21 AND job.employment_type = $22 AND job.salary_currency = $23::VARCHAR AND job.salary_period = $24 AND job.salary_min IS NOT NULL AND job.salary_is_estimated IS false AND job.salary_min >= $25 ORDER BY job.sort_at DESC, job.id DESC \n LIMIT $26::INTEGER",
+  "params": [
+    "open",
+    "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+    "1",
+    "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+    "1",
+    "['c15945bf-51f6-431f-bb0f-c8eff46feee9', 'b1c8a46e-c310-4140-af15-c9ec288d858d', '8d67b1de-ca1d-4409-b3a7-e676d09208bd', '3a33842e-3c2e-4c52-b181-98b2ea6d017e', '2f29a0a8-2511-42e0-b70e-8b4c26631f77', 'ca9a3a41-2413-41a8-b969-ea24a1b7dd9b', 'cc27c3a2-acea-4ac6-9083-1aa58ebd7efe']",
+    "english",
+    "engineer",
+    "engineer",
+    "engineer",
+    "",
+    "Berlin",
+    "0.6",
+    "",
+    "Berlin",
+    "0.6",
+    "",
+    "Berlin",
+    "0.6",
+    "Berlin",
+    "hybrid",
+    "full_time",
+    "USD",
+    "year",
+    "70000.00",
+    "21"
+  ]
+}

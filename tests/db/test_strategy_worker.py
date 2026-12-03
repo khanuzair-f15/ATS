@@ -122,7 +122,7 @@ async def test_success_restart_and_idempotency(db_session, replies):
         await db_session.scalars(select(JobOccurrence).where(JobOccurrence.source_id == sid))
     ).one()
     assert occurrence.fetch_run_id == runs[1].id and occurrence.external_id == "23"
-    assert occurrence.apply_url == occurrence.raw_payload["posting"]["absolute_url"]
+    assert occurrence.apply_urls[0] == "https://jobs.example.test/apply?post=23"
     row = await db_session.get(Source, sid)
     assert row.enabled is False and row.strategy_status["method"] == "official_api"
     assert row.strategy_checkpoint and row.strategy_status["config_version"] == 1
@@ -213,6 +213,11 @@ async def test_timeouts_keep_failure_streak_and_attempt_ids(
 
 
 async def test_revoked_approval_and_default_dispatch_do_not_fetch(db_session, replies):
+    # Clean any pre-existing tasks from the queue (e.g., from benchmark data generation)
+    from sqlalchemy import text
+    await db_session.execute(text("DELETE FROM serverless_task_queue"))
+    await db_session.commit()
+
     sid = await source(db_session)
     await enqueue(db_session, sid)
     await db_session.commit()

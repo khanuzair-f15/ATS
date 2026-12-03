@@ -1,0 +1,22 @@
+{
+  "direct_ms": 0.07,
+  "proxied_ms": 21.56,
+  "injected_per_exchange_ms": 21.49,
+  "target_injected_ms": 20.0,
+  "calibration_ok": true,
+  "direct_samples_first5": [
+    0.09,
+    0.07,
+    0.07,
+    0.07,
+    0.07
+  ],
+  "proxied_samples_first5": [
+    21.72,
+    21.88,
+    21.31,
+    21.43,
+    21.69
+  ],
+  "n": 30
+}

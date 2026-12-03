@@ -2,10 +2,70 @@
 
 from __future__ import annotations
 
+import os
+
+# Set local rate limiter mode for all tests to avoid "Shared search rate limiter unavailable"
+# This MUST be set before importing jobindex.api.rate_limit
+os.environ["JOBINDEX_SEARCH_LIMITER_MODE"] = "local"
+print(f"conftest.py: Set JOBINDEX_SEARCH_LIMITER_MODE={os.environ.get('JOBINDEX_SEARCH_LIMITER_MODE')}")
+
 import socket
 from collections.abc import Generator
+from dataclasses import dataclass
 
 import pytest
+
+
+@dataclass
+class _TestSearchSettings:
+    """Complete mock SearchSettings for tests.
+
+    Values are derived from the supplied environment, not fixed defaults: a test
+    that overrides JOBINDEX_SEARCH_* variables must observe those values, while
+    missing/empty variables fail closed exactly like the production class.
+    """
+    search_database_url: str
+    search_cursor_secret: str
+
+    def require_search_database_url(self) -> str:
+        return self.search_database_url
+
+    def require_search_cursor_secret(self) -> str:
+        return self.search_cursor_secret
+
+
+@pytest.fixture(autouse=True)
+def clear_settings_cache():
+    """Clear lru_cache on settings functions so test overrides take effect."""
+    from jobindex.settings import get_settings, get_search_settings
+    get_settings.cache_clear()
+    get_search_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+    get_search_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def mock_search_settings(monkeypatch):
+    """Provide an env-faithful mock SearchSettings for tests.
+
+    Reads JOBINDEX_SEARCH_DATABASE_URL and JOBINDEX_SEARCH_CURSOR_SECRET from
+    the environment and returns settings built from those actual values. Missing
+    or empty variables raise ValueError, exercising the production fail-closed
+    contract instead of hiding it behind fixed defaults.
+    """
+    def _mock_search_settings():
+        db_url = os.getenv("JOBINDEX_SEARCH_DATABASE_URL", "").strip()
+        cursor_secret = os.getenv("JOBINDEX_SEARCH_CURSOR_SECRET", "").strip()
+
+        if not db_url or not cursor_secret:
+            raise ValueError("JOBINDEX_SEARCH_DATABASE_URL and JOBINDEX_SEARCH_CURSOR_SECRET are required")
+
+        return _TestSearchSettings(
+            search_database_url=db_url,
+            search_cursor_secret=cursor_secret,
+        )
+    monkeypatch.setattr("jobindex.settings.get_search_settings", _mock_search_settings)
 
 # -----------------------------------------------------------------------------
 # no_network: autouse fixture that blocks all outbound socket connections

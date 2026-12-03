@@ -128,7 +128,7 @@ jobs:
             search_tsv_approved
           ) ON job TO search_reader;
           GRANT SELECT (
-            id, job_id, source_id, source_url, apply_urls, apply_url,
+            id, job_id, source_id, source_url, apply_urls,
             title_as_posted, location_as_posted, first_seen_at, last_seen_at,
             is_live
           ) ON job_occurrence TO search_reader;

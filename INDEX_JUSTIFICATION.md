@@ -1,0 +1,206 @@
+# INDEX_JUSTIFICATION.md — S4 batch (2026-12-03)
+
+Measured on jobindex_benchmark_disposable (500K jobs). Sizes in MiB. Scans are
+cumulative pg_stat counts (no reset this batch) — zero scans alone is not
+deletion evidence per pack. Retention decisions and trade-off notes: see the
+register table in q06_storage_evidence.md.
+
+## occurrence_identity (job_occurrence, 114.55 MiB)
+- Definition: `CREATE UNIQUE INDEX occurrence_identity ON public.job_occurrence USING btree (source_id, external_id)`
+- Cumulative scans: 0
+
+## job_origin_identity (job, 82.32 MiB)
+- Definition: `CREATE UNIQUE INDEX job_origin_identity ON public.job USING btree (origin_source_id, origin_external_id)`
+- Cumulative scans: 336
+
+## job_keyword_location_trgm (job, 67.27 MiB)
+- Definition: `CREATE INDEX job_keyword_location_trgm ON public.job USING gin (location_raw gin_trgm_ops)`
+- Cumulative scans: 63
+
+## job_location_trgm (job, 49.23 MiB)
+- Definition: `CREATE INDEX job_location_trgm ON public.job USING gin ((((COALESCE(city_raw, ''::text) || ' '::text) || COALESCE(region_raw, ''::text))) gin_trgm_ops)`
+- Cumulative scans: 0
+
+## job_company_trgm (job, 42.23 MiB)
+- Definition: `CREATE INDEX job_company_trgm ON public.job USING gin (company_normalized gin_trgm_ops)`
+- Cumulative scans: 0
+
+## job_keyword_company_trgm (job, 42.23 MiB)
+- Definition: `CREATE INDEX job_keyword_company_trgm ON public.job USING gin (company gin_trgm_ops)`
+- Cumulative scans: 65
+
+## job_status_sort (job, 40.76 MiB)
+- Definition: `CREATE INDEX job_status_sort ON public.job USING btree (status, sort_at DESC, id DESC)`
+- Cumulative scans: 319
+
+## occurrence_source_live_order (job_occurrence, 38.96 MiB)
+- Definition: `CREATE INDEX occurrence_source_live_order ON public.job_occurrence USING btree (source_id, first_seen_at, id) WHERE is_live`
+- Cumulative scans: 185
+
+## occurrence_source_stale (job_occurrence, 33.8 MiB)
+- Definition: `CREATE INDEX occurrence_source_stale ON public.job_occurrence USING btree (source_id, is_live, last_seen_at)`
+- Cumulative scans: 7
+
+## job_occurrence_pkey (job_occurrence, 32.77 MiB)
+- Definition: `CREATE UNIQUE INDEX job_occurrence_pkey ON public.job_occurrence USING btree (id)`
+- Cumulative scans: 0
+
+## job_pkey (job, 31.71 MiB)
+- Definition: `CREATE UNIQUE INDEX job_pkey ON public.job USING btree (id)`
+- Cumulative scans: 5300228
+
+## job_search_tsv_approved_gin (job, 28.86 MiB)
+- Definition: `CREATE INDEX job_search_tsv_approved_gin ON public.job USING gin (search_tsv_approved)`
+- Cumulative scans: 68
+
+## job_sort (job, 28.07 MiB)
+- Definition: `CREATE INDEX job_sort ON public.job USING btree (sort_at DESC, id DESC) WHERE is_canonical`
+- Cumulative scans: 6
+
+## job_occurrence_job (job_occurrence, 25.48 MiB)
+- Definition: `CREATE INDEX job_occurrence_job ON public.job_occurrence USING btree (job_id)`
+- Cumulative scans: 605593
+
+## occurrence_next_check (job_occurrence, 25.2 MiB)
+- Definition: `CREATE INDEX occurrence_next_check ON public.job_occurrence USING btree (source_id, last_seen_at)`
+- Cumulative scans: 1275
+
+## occurrence_job_live (job_occurrence, 17.48 MiB)
+- Definition: `CREATE INDEX occurrence_job_live ON public.job_occurrence USING btree (job_id) WHERE is_live`
+- Cumulative scans: 4923650
+
+## job_open_liveness (job, 16.88 MiB)
+- Definition: `CREATE INDEX job_open_liveness ON public.job USING btree (id) WHERE ((status = 'open'::job_status) AND is_canonical)`
+- Cumulative scans: 6893927
+
+## job_salary_floor (job, 16.22 MiB)
+- Definition: `CREATE INDEX job_salary_floor ON public.job USING btree (salary_min) WHERE (salary_min IS NOT NULL)`
+- Cumulative scans: 0
+
+## job_search_open_canonical_gin (job, 15.66 MiB)
+- Definition: `CREATE INDEX job_search_open_canonical_gin ON public.job USING gin (search_tsv_approved) WHERE ((status = 'open'::job_status) AND is_canonical)`
+- Cumulative scans: 28
+
+## job_eligible_open_canonical (job, 8.68 MiB)
+- Definition: `CREATE INDEX job_eligible_open_canonical ON public.job USING btree (id) WHERE (is_eligible AND (status = 'open'::job_status) AND is_canonical)`
+- Cumulative scans: 5
+
+## job_remote_type (job, 6.9 MiB)
+- Definition: `CREATE INDEX job_remote_type ON public.job USING btree (remote_status, employment_type) WHERE (status = 'open'::job_status)`
+- Cumulative scans: 14
+
+## job_one_canonical_per_cluster (job, 3.43 MiB)
+- Definition: `CREATE UNIQUE INDEX job_one_canonical_per_cluster ON public.job USING btree (cluster_id) WHERE (is_canonical AND (cluster_id IS NOT NULL))`
+- Cumulative scans: 88732
+
+## job_cluster_pkey (job_cluster, 2.27 MiB)
+- Definition: `CREATE UNIQUE INDEX job_cluster_pkey ON public.job_cluster USING btree (id)`
+- Cumulative scans: 0
+
+## job_cluster_canonical_job_id_key (job_cluster, 2.21 MiB)
+- Definition: `CREATE UNIQUE INDEX job_cluster_canonical_job_id_key ON public.job_cluster USING btree (canonical_job_id)`
+- Cumulative scans: 0
+
+## job_cluster_members (job, 1.38 MiB)
+- Definition: `CREATE INDEX job_cluster_members ON public.job USING btree (cluster_id) WHERE ((is_canonical = false) AND (cluster_id IS NOT NULL))`
+- Cumulative scans: 603719
+
+## serverless_task_source_run (serverless_task_queue, 0.04 MiB)
+- Definition: `CREATE UNIQUE INDEX serverless_task_source_run ON public.serverless_task_queue USING btree (source_id, run_id)`
+- Cumulative scans: 0
+
+## source_tenant (source, 0.04 MiB)
+- Definition: `CREATE UNIQUE INDEX source_tenant ON public.source USING btree (platform_key, tenant_key)`
+- Cumulative scans: 0
+
+## change_event_idempotent (change_event, 0.02 MiB)
+- Definition: `CREATE UNIQUE INDEX change_event_idempotent ON public.change_event USING btree (occurrence_id, field, new_value, fetch_run_id)`
+- Cumulative scans: 0
+
+## change_event_job_time (change_event, 0.02 MiB)
+- Definition: `CREATE INDEX change_event_job_time ON public.change_event USING btree (job_id, detected_at DESC)`
+- Cumulative scans: 0
+
+## occurrence_fetch_run (job_occurrence, 0.02 MiB)
+- Definition: `CREATE INDEX occurrence_fetch_run ON public.job_occurrence USING btree (fetch_run_id) WHERE (fetch_run_id IS NOT NULL)`
+- Cumulative scans: 0
+
+## serverless_task_queue_pkey (serverless_task_queue, 0.02 MiB)
+- Definition: `CREATE UNIQUE INDEX serverless_task_queue_pkey ON public.serverless_task_queue USING btree (id)`
+- Cumulative scans: 0
+
+## serverless_task_one_live_per_source (serverless_task_queue, 0.02 MiB)
+- Definition: `CREATE UNIQUE INDEX serverless_task_one_live_per_source ON public.serverless_task_queue USING btree (source_id) WHERE (state = ANY (ARRAY['pending'::serverless_`
+- Cumulative scans: 0
+
+## serverless_task_pending (serverless_task_queue, 0.02 MiB)
+- Definition: `CREATE INDEX serverless_task_pending ON public.serverless_task_queue USING btree (next_claim_at) WHERE (state = 'pending'::serverless_task_state)`
+- Cumulative scans: 0
+
+## serverless_task_source_state (serverless_task_queue, 0.02 MiB)
+- Definition: `CREATE INDEX serverless_task_source_state ON public.serverless_task_queue USING btree (source_id, state)`
+- Cumulative scans: 0
+
+## serverless_task_run (serverless_task_queue, 0.02 MiB)
+- Definition: `CREATE INDEX serverless_task_run ON public.serverless_task_queue USING btree (run_id)`
+- Cumulative scans: 0
+
+## serverless_execution_log_pkey (serverless_execution_log, 0.02 MiB)
+- Definition: `CREATE UNIQUE INDEX serverless_execution_log_pkey ON public.serverless_execution_log USING btree (id)`
+- Cumulative scans: 0
+
+## serverless_execution_log_task (serverless_execution_log, 0.02 MiB)
+- Definition: `CREATE INDEX serverless_execution_log_task ON public.serverless_execution_log USING btree (task_id, created_at DESC)`
+- Cumulative scans: 0
+
+## serverless_execution_log_run (serverless_execution_log, 0.02 MiB)
+- Definition: `CREATE INDEX serverless_execution_log_run ON public.serverless_execution_log USING btree (run_id)`
+- Cumulative scans: 0
+
+## serverless_execution_log_event (serverless_execution_log, 0.02 MiB)
+- Definition: `CREATE INDEX serverless_execution_log_event ON public.serverless_execution_log USING btree (event, created_at DESC)`
+- Cumulative scans: 0
+
+## uq_fetch_run_queue_attempt (fetch_run, 0.02 MiB)
+- Definition: `CREATE UNIQUE INDEX uq_fetch_run_queue_attempt ON public.fetch_run USING btree (queue_id, attempt)`
+- Cumulative scans: 0
+
+## fetch_run_failures (fetch_run, 0.02 MiB)
+- Definition: `CREATE INDEX fetch_run_failures ON public.fetch_run USING btree (source_id, started_at DESC) WHERE (outcome = ANY (ARRAY['failure'::fetch_outcome, 'abandoned'::`
+- Cumulative scans: 0
+
+## fetch_run_source_time (fetch_run, 0.02 MiB)
+- Definition: `CREATE INDEX fetch_run_source_time ON public.fetch_run USING btree (source_id, started_at DESC)`
+- Cumulative scans: 0
+
+## alembic_version_pkc (alembic_version, 0.02 MiB)
+- Definition: `CREATE UNIQUE INDEX alembic_version_pkc ON public.alembic_version USING btree (version_num)`
+- Cumulative scans: 2
+
+## fetch_run_pkey (fetch_run, 0.02 MiB)
+- Definition: `CREATE UNIQUE INDEX fetch_run_pkey ON public.fetch_run USING btree (id)`
+- Cumulative scans: 0
+
+## change_event_run (change_event, 0.02 MiB)
+- Definition: `CREATE INDEX change_event_run ON public.change_event USING btree (fetch_run_id)`
+- Cumulative scans: 0
+
+## source_due (source, 0.02 MiB)
+- Definition: `CREATE INDEX source_due ON public.source USING btree (next_due_at) WHERE enabled`
+- Cumulative scans: 0
+
+## source_pkey (source, 0.02 MiB)
+- Definition: `CREATE UNIQUE INDEX source_pkey ON public.source USING btree (id)`
+- Cumulative scans: 17626251
+
+## fetch_run_complete_listing (fetch_run, 0.02 MiB)
+- Definition: `CREATE INDEX fetch_run_complete_listing ON public.fetch_run USING btree (source_id, started_at DESC) WHERE listing_complete`
+- Cumulative scans: 0
+
+## platform_pkey (platform, 0.02 MiB)
+- Definition: `CREATE UNIQUE INDEX platform_pkey ON public.platform USING btree (key)`
+- Cumulative scans: 2796
+
+## change_event_pkey (change_event, 0.02 MiB)
+- Definition: `CREATE UNIQUE INDEX change_event_pkey ON public.change_event USING btree (id)`
+- Cumulative scans: 0

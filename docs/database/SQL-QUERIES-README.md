@@ -433,15 +433,12 @@ CREATE TABLE job (
       title                 text NOT NULL,
       company               text NOT NULL,
       company_normalized    text NOT NULL,
-      company_domain        text,
-      apply_host            text,
+
       description_html      text NOT NULL DEFAULT '',
       description_text      text NOT NULL DEFAULT '',
       content_hash          bytea NOT NULL,
       city_raw              text,
-      city_key              text,
       region_raw            text,
-      region_key            text,
       country_code          text,
       location_raw          text,
       remote_status         remote_status NOT NULL DEFAULT 'unknown',
@@ -450,7 +447,6 @@ CREATE TABLE job (
       salary_max            numeric(12,2),
       salary_currency       text,
       salary_period         salary_period NOT NULL DEFAULT 'unknown',
-      salary_raw            text,
       salary_is_estimated   boolean NOT NULL DEFAULT false,
       posted_at             timestamptz,
       first_seen_at         timestamptz NOT NULL DEFAULT now(),
@@ -471,6 +467,14 @@ CREATE TABLE job (
                                 coalesce(city_raw, '') || ' ' || coalesce(region_raw, '') || ' ' ||
                                 coalesce(description_text, ''))
                             ) STORED,
+      search_tsv_approved   tsvector GENERATED ALWAYS AS (
+                              to_tsvector('english',
+                                coalesce(title, '') || ' ' || coalesce(company, '') || ' ' ||
+                                coalesce(company_normalized, '') || ' ' || coalesce(city_raw, '') || ' ' ||
+                                coalesce(region_raw, '') || ' ' || coalesce(country_code, '') || ' ' ||
+                                coalesce(location_raw, ''))
+                            ) STORED,
+      live_occurrence_count integer NOT NULL DEFAULT 0,
       created_at            timestamptz NOT NULL DEFAULT now(),
       updated_at            timestamptz NOT NULL DEFAULT now(),
       CONSTRAINT job_origin_identity UNIQUE (origin_source_id, origin_external_id),
@@ -603,16 +607,15 @@ CREATE TABLE job_occurrence (
       external_id              text NOT NULL,
       source_url               text NOT NULL,
       apply_urls               text[] NOT NULL DEFAULT '{}'::text[],
-      apply_url                text GENERATED ALWAYS AS (apply_urls[1]) STORED,
       title_as_posted          text NOT NULL,
       location_as_posted       text,
-      salary_raw_as_posted     text,
-      raw_payload_ref          text,
+      raw_payload              jsonb,
       first_seen_at            timestamptz NOT NULL DEFAULT now(),
       last_seen_at             timestamptz NOT NULL,
       last_verified_at         timestamptz,
       last_verification_status verification_status,
       is_live                  boolean NOT NULL DEFAULT true,
+      fetch_run_id             uuid REFERENCES fetch_run(id),
       CONSTRAINT occurrence_identity UNIQUE (source_id, external_id)
     )
 ```

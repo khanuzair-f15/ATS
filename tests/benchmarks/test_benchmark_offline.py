@@ -576,8 +576,20 @@ def test_discovery_requires_multiple_source_keys() -> None:
         "next_cursor": None,
     })
 
+    # Discovery additionally verifies the detail endpoint (>=2 occurrences,
+    # each with an apply_url) before selecting the job.
+    multi_detail = FakeResponse({
+        "id": "multi-source",
+        "occurrences": [
+            {"source_key": PRIMARY_SOURCE_KEY, "apply_url": "https://primary.example/apply"},
+            {"source_key": SECONDARY_PLATFORM_SOURCE_KEY, "apply_url": "https://secondary.example/apply"},
+        ],
+    })
+
     class MultiClient:
-        async def get(self, *_args: object, **_kwargs: object) -> FakeResponse:
+        async def get(self, url: str, **_kwargs: object) -> FakeResponse:
+            if "/jobs/multi-source" in url:
+                return multi_detail
             return multi
 
     single_ctx = BenchmarkContext(
@@ -848,11 +860,13 @@ class _FakeGeneratorConnection:
         self, sql: str, records: list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None]]
     ) -> None:
         assert "UPDATE job SET cluster_id" in sql
+        # Column indexes match the generator's COPY column tuple:
+        # 22=cluster_id, 24=merged_into_job_id (0015/0016 schema).
         jobs = {row[0]: row for row in self.copies["job"]["records"]}
         for job_id, cluster_id, merged_id in records:
             self.assignments.append((job_id, cluster_id, merged_id))
-            jobs[job_id][25] = cluster_id
-            jobs[job_id][27] = merged_id
+            jobs[job_id][22] = cluster_id
+            jobs[job_id][24] = merged_id
 
     def transaction(self) -> _FakeTransaction:
         return self.tx
@@ -873,9 +887,10 @@ class _FakeGeneratorConnection:
         for occ in self.copies["job_occurrence"]["records"]:
             job = jobs[occ[1]]
             apply_url = str(occ[5][0]) if occ[5] else ""
+            # 20=status, 23=is_canonical (0015/0016 schema column order).
             if (
-                job[23] == "open"
-                and job[26] is True
+                job[20] == "open"
+                and job[23] is True
                 and job[1] in source_ids
                 and occ[9] is True
                 and occ[2] in source_ids
@@ -962,6 +977,14 @@ def test_smoke_generation_builds_2000_valid_records_with_mocked_db_io(
         == reconciliation["database_publicly_eligible_jobs"]
     )
 
+    # Column checks per the 0015/0016 schema (27 columns):
+    # 6=content_hash, 7=description_hash (always NULL for benchmark jobs),
+    # 8=city_raw, 9=region_raw, 10=country_code, 11=location_raw,
+    # 12=remote_status, 13=employment_type, 14=salary_min, 15=salary_max,
+    # 16=salary_currency, 17=salary_period, 18=salary_is_estimated,
+    # 19=posted_at, 20=status, 21=stale_since_at, 22=cluster_id,
+    # 23=is_canonical, 24=merged_into_job_id, 25=closure_evidence_kind,
+    # 26=closure_evidence_at.
     assert_columns(job_records, job_columns, {
         0: lambda v: isinstance(v, uuid.UUID),
         1: lambda v: isinstance(v, uuid.UUID),
@@ -969,30 +992,27 @@ def test_smoke_generation_builds_2000_valid_records_with_mocked_db_io(
         3: lambda v: isinstance(v, str),
         4: lambda v: isinstance(v, str),
         5: lambda v: isinstance(v, str),
-        6: lambda v: isinstance(v, str),
-        7: lambda v: v is None or isinstance(v, str),
-        8: lambda v: isinstance(v, bytes),
+        6: lambda v: isinstance(v, bytes),
+        7: lambda v: v is None,
+        8: lambda v: v is None or isinstance(v, str),
         9: lambda v: v is None or isinstance(v, str),
         10: lambda v: v is None or isinstance(v, str),
         11: lambda v: v is None or isinstance(v, str),
-        12: lambda v: v is None or isinstance(v, str),
-        13: lambda v: v is None or isinstance(v, str),
-        14: lambda v: v is None or isinstance(v, str),
-        15: lambda v: v in remote_statuses,
-        16: lambda v: v in employment_types,
-        17: lambda v: v is None or isinstance(v, Decimal),
-        18: lambda v: v is None,
-        19: lambda v: v is None or isinstance(v, str),
-        20: lambda v: v in salary_periods,
-        21: lambda v: isinstance(v, bool),
-        22: timestamp,
-        23: lambda v: v in statuses,
-        24: lambda v: v is None or timestamp(v),
-        25: lambda v: v is None or isinstance(v, uuid.UUID),
-        26: lambda v: isinstance(v, bool),
-        27: lambda v: v is None or isinstance(v, uuid.UUID),
-        28: lambda v: v is None or v in closure_kinds,
-        29: lambda v: v is None or timestamp(v),
+        12: lambda v: v in remote_statuses,
+        13: lambda v: v in employment_types,
+        14: lambda v: v is None or isinstance(v, Decimal),
+        15: lambda v: v is None,
+        16: lambda v: v is None or isinstance(v, str),
+        17: lambda v: v in salary_periods,
+        18: lambda v: isinstance(v, bool),
+        19: timestamp,
+        20: lambda v: v in statuses,
+        21: lambda v: v is None or timestamp(v),
+        22: lambda v: v is None or isinstance(v, uuid.UUID),
+        23: lambda v: isinstance(v, bool),
+        24: lambda v: v is None or isinstance(v, uuid.UUID),
+        25: lambda v: v is None or v in closure_kinds,
+        26: lambda v: v is None or timestamp(v),
     })
     assert_columns(occ_records, occ_columns, {
         0: lambda v: isinstance(v, uuid.UUID),
@@ -1023,34 +1043,37 @@ def test_smoke_generation_builds_2000_valid_records_with_mocked_db_io(
     assert all(job_id in job_by_id for job_id, _, _ in fake.assignments)
     assert all(cluster_id in cluster_canonical for _, cluster_id, _ in fake.assignments)
 
+    # Column indexes per the 0015/0016 schema: 20=status, 21=stale_since_at,
+    # 22=cluster_id, 23=is_canonical, 24=merged_into_job_id,
+    # 25=closure_evidence_kind, 26=closure_evidence_at.
     for job in job_records:
-        if job[23] == "open":
-            assert job[24] is None and job[28] is None and job[29] is None
-        elif job[23] == "stale":
-            assert job[24] is not None and job[28] is None and job[29] is None
+        if job[20] == "open":
+            assert job[21] is None and job[25] is None and job[26] is None
+        elif job[20] == "stale":
+            assert job[21] is not None and job[25] is None and job[26] is None
         else:
-            assert job[28] in closure_kinds and job[29] is not None
+            assert job[25] in closure_kinds and job[26] is not None
+            assert job[21] is None
+        if job[23] is True:
             assert job[24] is None
-        if job[26] is True:
-            assert job[27] is None
-        if job[27] is not None:
-            assert job[25] is not None
-            assert job_by_id[job[27]][26] is True
-        if job[25] is not None:
-            assert assignment_by_job[job[0]] == (job[25], job[27])
-            assert cluster_canonical[job[25]] is not None
+        if job[24] is not None:
+            assert job[22] is not None
+            assert job_by_id[job[24]][23] is True
+        if job[22] is not None:
+            assert assignment_by_job[job[0]] == (job[22], job[24])
+            assert cluster_canonical[job[22]] is not None
 
     for job_id, cluster_id, merged_id in fake.assignments:
         if merged_id is None:
-            assert job_by_id[job_id][26] is True
+            assert job_by_id[job_id][23] is True
             assert cluster_canonical[cluster_id] == job_id
         else:
-            assert job_by_id[job_id][26] is False
-            assert job_by_id[merged_id][26] is True
+            assert job_by_id[job_id][23] is False
+            assert job_by_id[merged_id][23] is True
             assert cluster_canonical[cluster_id] == merged_id
 
     live_jobs = {occ[1] for occ in occ_records if occ[9] is True}
-    assert {row[0] for row in job_records if row[23] == "open"} <= live_jobs
+    assert {row[0] for row in job_records if row[20] == "open"} <= live_jobs
 
     titles = {row[3] for row in job_records}
     assert {
@@ -1072,12 +1095,12 @@ def test_smoke_generation_builds_2000_valid_records_with_mocked_db_io(
     ):
         control_row = next(row for row in job_records if row[3] == title)
         control_occs = [occ for occ in occ_records if occ[1] == control_row[0]]
-        assert control_row[23] == "open" and control_row[26] is True
+        assert control_row[20] == "open" and control_row[23] is True
         assert control_row[1] in approved_source_ids
-        assert control_row[9] == "Berlin"
-        assert control_row[15] == "hybrid" and control_row[16] == "full_time"
-        assert control_row[17] == Decimal("85000.00")
-        assert control_row[19] == "USD" and control_row[20] == "year"
+        assert control_row[8] == "Berlin"
+        assert control_row[12] == "hybrid" and control_row[13] == "full_time"
+        assert control_row[14] == Decimal("85000.00")
+        assert control_row[16] == "USD" and control_row[17] == "year"
         assert any(
             occ[9] is True
             and occ[2] in approved_source_ids

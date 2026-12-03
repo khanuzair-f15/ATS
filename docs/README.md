@@ -137,3 +137,5 @@ documentation.
 
 Future implementation plans must include folder-level README creation and update tasks.
 Propose an automated offline documentation completeness check for future implementation.
+
+The [Stage I.11 checkpoint](audit/overnight-optimization/I11_CHECKPOINT.md) records the local search acceptance gate and its outstanding evidence.

@@ -18,6 +18,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    DateTime,
     Float,
     and_,
     any_,
@@ -32,6 +33,8 @@ from sqlalchemy import (
     text,
     true,
 )
+from sqlalchemy import tuple_  # noqa: E402
+from sqlalchemy import Uuid  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, load_only
 
@@ -167,7 +170,6 @@ _SEARCH_OCCURRENCE_COLUMNS = [
     JobOccurrence.source_id,
     JobOccurrence.source_url,
     JobOccurrence.apply_urls,
-    JobOccurrence.apply_url,
     JobOccurrence.title_as_posted,
     JobOccurrence.location_as_posted,
     JobOccurrence.first_seen_at,
@@ -212,6 +214,45 @@ def source_key_for(platform: str, tenant: str) -> str:
     return platform.replace("%", "%25").replace("-", "%2D") + "-" + tenant
 
 
+async def resolve_approved_source_ids(
+    session: AsyncSession,
+    policy: PublicationPolicy,
+    platform: str | None = None,
+) -> list[Any]:
+    """Resolve approved source keys to source IDs once per request.
+
+    Returns a list of source UUIDs for sources whose keys are in the
+    publication policy's approved allowlist. The result can be reused
+    across multiple queries within the same request to avoid repeated
+    SELECTs on the source table.
+
+    With ``platform``, only sources of that platform are returned — used by
+    the platform filter to probe occurrence source ids directly (Q13).
+
+    Uses a parameterized PostgreSQL query to push the approved-key
+    filtering into the database, avoiding a full table scan and Python-side
+    filtering.
+    """
+    approved = list(policy.approved_keys)
+    if not approved:
+        return []
+
+    # Build the source_key expression in PostgreSQL to match the Python
+    # source_key_for logic: platform_key.replace("%", "%25").replace("-", "%2D") + "-" + tenant_key
+    source_key_expr = func.concat(
+        func.replace(func.replace(Source.platform_key, "%", "%25"), "-", "%2D"),
+        "-",
+        Source.tenant_key,
+    )
+
+    # Use a parameterized IN clause with the approved keys
+    stmt = select(Source.id).where(source_key_expr.in_(approved))
+    if platform:
+        stmt = stmt.where(Source.platform_key == platform)
+    result = await session.execute(stmt)
+    return [row[0] for row in result.all()]
+
+
 def _member_condition(member: Any) -> Any:
     return or_(member.id == Job.id, member.cluster_id == Job.cluster_id)
 
@@ -224,6 +265,8 @@ _PLATFORM_PROJECTION = load_only(Platform.key, Platform.display_name, raiseload=
 def visibility_where(
     approved_source_keys: list[str],
     approved_source_ids: list[Any] | None = None,
+    *,
+    hashable_subplan: bool = False,
 ) -> Any:
     """Shared visibility predicate for listing and detail operations.
 
@@ -238,6 +281,31 @@ def visibility_where(
     Uses direct source_id comparisons (approved_source_ids) instead of the
     computed source-key expression to avoid per-row string manipulation and
     sequential scans on the source table (P11/P30/P36-P38/P41/P42).
+
+    The OR EXISTS approach uses correlated subqueries with memoization,
+    allowing early termination due to LIMIT.
+
+    Two SQL shapes express the identical predicate (Q04, measured 2026-12-03):
+
+    - ``hashable_subplan=False`` (default) probes ``source_id = ANY(...)`` on the
+      occurrence directly. ``job_occurrence.source_id`` is a NOT NULL FK to
+      ``source.id``, so joining ``source`` to filter ``s.id = ANY(ids)`` is
+      exactly equivalent to filtering ``jo.source_id = ANY(ids)`` — the join
+      adds and removes no rows. The probe shape lets PostgreSQL evaluate the
+      own-branch EXISTS per candidate row via the ``occurrence_job_live``
+      partial index (measured: newest page 1 at 500K jobs drops from ~420 ms
+      to ~0.1 ms at zero parallel workers because no hashed subplan of all
+      ~418K eligible occurrences is materialized).
+
+    - ``hashable_subplan=True`` keeps the ``JOIN source`` shape so the planner
+      materializes a hashed subplan of approved live occurrences once (~330 ms
+      at 500K jobs) and probes it per row. This wins when the outer scan
+      probes the predicate hundreds of thousands of times (relevance ranking
+      scans ~280K candidates; per-row probes would add ~600 ms).
+
+    Note: The Task E eligibility-flag experiment (migration 0018) is isolated.
+    Production always uses the dynamic EXISTS predicate; no benchmark-derived
+    stored authorization verdict is consulted in the live query path.
     """
     if not approved_source_keys:
         # Deny by default: nothing is visible.
@@ -262,23 +330,35 @@ def visibility_where(
     # At least one eligible live occurrence with a non-null primary apply URL.
     # URL host/policy validation is applied in the repository layer after fetch;
     # the SQL predicate ensures a URL is present before pagination selection.
-    # Source must be joined so the source-key approval check is correlated
-    # against JobOccurrence.source_id (avoids a cartesian product between
-    # source and job_occurrence).
     # Case 1: the canonical job itself has an eligible live occurrence.
     # Uses the occurrence_job_live partial index on (job_id) WHERE is_live.
-    own_live_occurrence = exists(
-        select(JobOccurrence.id).correlate(Job)
-        .join(Source, JobOccurrence.source_id == Source.id)
-        .where(
-            and_(
-                JobOccurrence.job_id == Job.id,
-                JobOccurrence.is_live,
-                JobOccurrence.apply_url.is_not(None),
-                Source.id == _any_ids(approved_source_ids),
+    if hashable_subplan:
+        own_live_occurrence = exists(
+            select(JobOccurrence.id).correlate(Job)
+            .join(Source, JobOccurrence.source_id == Source.id)
+            .where(
+                and_(
+                    JobOccurrence.job_id == Job.id,
+                    JobOccurrence.is_live,
+                    JobOccurrence.apply_urls[1].is_not(None),
+                    Source.id == _any_ids(approved_source_ids),
+                )
             )
         )
-    )
+    else:
+        # FK-exact probe shape: no source join. See docstring for the
+        # equivalence argument and measured trade-off.
+        own_live_occurrence = exists(
+            select(JobOccurrence.id).correlate(Job)
+            .where(
+                and_(
+                    JobOccurrence.job_id == Job.id,
+                    JobOccurrence.is_live,
+                    JobOccurrence.apply_urls[1].is_not(None),
+                    JobOccurrence.source_id == _any_ids(approved_source_ids),
+                )
+            )
+        )
 
     # Case 2: a non-canonical cluster member of this canonical job has an
     # eligible live occurrence. Correlates on Job.cluster_id; finds cluster
@@ -297,7 +377,7 @@ def visibility_where(
         .where(
             and_(
                 JobOccurrence.is_live,
-                JobOccurrence.apply_url.is_not(None),
+                JobOccurrence.apply_urls[1].is_not(None),
                 Source.id == _any_ids(approved_source_ids),
             )
         )
@@ -309,6 +389,12 @@ def visibility_where(
         origin_approved,
         or_(own_live_occurrence, cluster_live_occurrence),
     )
+
+
+def _is_visibility_condition(cond: Any) -> bool:
+    """Check if a condition is the visibility predicate (contains EXISTS subqueries)."""
+    cond_str = str(cond).lower()
+    return 'exists' in cond_str and 'job_occurrence' in cond_str
 
 
 
@@ -379,7 +465,11 @@ def _salary_condition(
     )
 
 
-def _platform_condition(platform: str | None, approved_source_ids: list[Any]) -> Any:
+def _platform_condition(
+    platform: str | None,
+    approved_source_ids: list[Any],
+    platform_source_ids: list[Any] | None = None,
+) -> Any:
     """Filter jobs by platform through eligible secondary occurrences.
 
     A job matches when at least one approved live occurrence on the given
@@ -388,10 +478,52 @@ def _platform_condition(platform: str | None, approved_source_ids: list[Any]) ->
     millions of row combinations) into two indexed EXISTS clauses. Uses
     direct source_id comparisons instead of the computed source-key
     expression to avoid per-row string manipulation (P11/P30/P36-P38/P41/P42).
+
+    Q13 (2026-12-03): when ``platform_source_ids`` is supplied (the approved
+    source ids pre-resolved for this platform), both branches probe
+    ``jo.source_id = ANY(...)`` directly with no ``JOIN source``. Exactly
+    equivalent — ``job_occurrence.source_id`` is a NOT NULL FK, so the join
+    contributed only the ``platform_key = P AND id = ANY(approved)`` filter,
+    which is folded into the pre-resolved id list. Measured at 500K jobs,
+    zero workers: platform page 1 drops from ~590 ms (join shape forces a
+    full source-driven subplan) to ~0.1 ms (per-row probes). An empty
+    platform-scoped list denies (no approved source on that platform).
     """
     if not platform:
         return text("1 = 1")
 
+    if platform_source_ids is not None:
+        if not platform_source_ids:
+            # No approved source on this platform: nothing can match.
+            return text("1 = 0")
+        own = exists(
+            select(JobOccurrence.id).correlate(Job)
+            .where(
+                and_(
+                    JobOccurrence.job_id == Job.id,
+                    JobOccurrence.is_live,
+                    JobOccurrence.source_id == _any_ids(platform_source_ids),
+                )
+            )
+        )
+        member_job = aliased(Job)
+        cluster = exists(
+            select(JobOccurrence.id).correlate(Job)
+            .join(member_job, and_(
+                member_job.cluster_id == Job.cluster_id,
+                member_job.is_canonical == false(),
+                member_job.id == JobOccurrence.job_id,
+            ))
+            .where(
+                and_(
+                    JobOccurrence.is_live,
+                    JobOccurrence.source_id == _any_ids(platform_source_ids),
+                )
+            )
+        )
+        return or_(own, cluster)
+
+    # Legacy join shape (no pre-resolved platform ids supplied).
     # Case 1: the canonical job itself has an eligible live occurrence on the platform.
     own = exists(
         select(JobOccurrence.id).correlate(Job)
@@ -481,30 +613,40 @@ async def _fetch_candidate_batch(
     if after is not None:
         if sort == "relevance" and len(after) == 3:
             last_rank, last_sort_at, last_id = after
+            # Row-comparison keyset boundary. Lexicographically identical to the
+            # previous OR chain (rank < lr OR (rank = lr AND sort_at < ls) OR
+            # (rank = lr AND sort_at = ls AND id < li)); all three columns are
+            # ordered DESC and non-null, so the tuple form is exactly equivalent.
+            # (Q04: lets the planner push the boundary into the sort index for
+            # the newest keyset; for relevance the rank column is computed, so
+            # the boundary is evaluated per candidate as before.)
             rank_cursor_param = cast(bindparam("last_rank"), Float())
             stmt = stmt.where(
-                or_(
-                    rank_expr < rank_cursor_param,
-                    and_(
-                        rank_expr == rank_cursor_param,
-                        Job.sort_at < last_sort_at,
-                    ),
-                    and_(
-                        rank_expr == rank_cursor_param,
-                        Job.sort_at == last_sort_at,
-                        Job.id < last_id,
-                    ),
+                tuple_(rank_expr, Job.sort_at, Job.id)
+                < tuple_(
+                    rank_cursor_param,
+                    bindparam("last_sort_at", type_=DateTime(timezone=True)),
+                    bindparam("last_id", type_=Uuid(as_uuid=True)),
                 )
             )
             exec_params["last_rank"] = float(last_rank)
+            exec_params["last_sort_at"] = last_sort_at
+            exec_params["last_id"] = last_id
         else:
             last_sort_at, last_id = after
+            # Row-comparison boundary: identical semantics to the previous
+            # OR chain, but the planner pushes it into the (sort_at DESC,
+            # id DESC) index instead of filtering ~100K pre-boundary rows
+            # per page (Q04: deep keyset at 500K jobs 570ms -> 0.1ms).
             stmt = stmt.where(
-                or_(
-                    Job.sort_at < last_sort_at,
-                    and_(Job.sort_at == last_sort_at, Job.id < last_id),
+                tuple_(Job.sort_at, Job.id)
+                < tuple_(
+                    bindparam("last_sort_at", type_=DateTime(timezone=True)),
+                    bindparam("last_id", type_=Uuid(as_uuid=True)),
                 )
             )
+            exec_params["last_sort_at"] = last_sort_at
+            exec_params["last_id"] = last_id
 
     stmt = stmt.order_by(*order_by).limit(batch_size)
     result = await session.execute(stmt, exec_params)
@@ -538,6 +680,7 @@ async def search_canonical_jobs(
     last_rank: str | None = None,
     company_mode: str = "exact",
     url_policies: dict[str, SourceUrlPolicy] | None = None,
+    approved_source_ids: list[Any] | None = None,
 ) -> SearchResult:
     """Search open canonical jobs with keyset pagination.
 
@@ -547,18 +690,25 @@ async def search_canonical_jobs(
     The complete relevance keyset boundary (rank, sort_at, id) is applied when
     sort=relevance; newest uses (sort_at, id). The rank is computed by the
     database and preserved losslessly as a string in the cursor payload.
+
+    If approved_source_ids is provided, it is used directly to avoid
+    re-resolving source keys within the same request.
     """
+    if approved_source_ids is None:
+        approved_source_ids = await resolve_approved_source_ids(session, policy)
     approved = list(policy.approved_keys)
-    _source_rows = await session.execute(
-        select(Source.id, Source.platform_key, Source.tenant_key)
-    )
-    _source_key_to_id = {
-        source_key_for(pkey, tkey): sid for sid, pkey, tkey in _source_rows.all()
-    }
-    approved_source_ids = [
-        _source_key_to_id[k] for k in approved if k in _source_key_to_id
+    # Relevance scans the full open-canonical candidate set (~280K rows at 500K
+    # jobs) and probes visibility per row, so the hashable-subplan shape wins
+    # (one ~330ms materialization vs ~600ms of per-row index probes). Newest
+    # and keyset scans touch few rows before LIMIT, so the per-row probe shape
+    # avoids the materialization entirely (measured Q04: 420ms -> 0.1ms).
+    conditions = [
+        visibility_where(
+            approved,
+            approved_source_ids,
+            hashable_subplan=(sort == "relevance"),
+        )
     ]
-    conditions = [visibility_where(approved, approved_source_ids)]
 
     if q:
         conditions.append(_keyword_condition(q))
@@ -587,7 +737,12 @@ async def search_canonical_jobs(
             )
         )
     if platform:
-        conditions.append(_platform_condition(platform, approved_source_ids))
+        # Q13: resolve the platform-scoped approval once per request so both
+        # platform EXISTS branches probe source ids directly (no JOIN source).
+        platform_source_ids = await resolve_approved_source_ids(
+            session, policy, platform=platform)
+        conditions.append(_platform_condition(
+            platform, approved_source_ids, platform_source_ids))
     if remote:
         conditions.append(Job.remote_status == remote)
     if employment_type:
@@ -683,6 +838,7 @@ async def search_canonical_jobs(
             policy=policy,
             job_ids=job_ids,
             url_policies=url_policies or {},
+            approved_source_ids=approved_source_ids,
         )
 
         for db_row in batch:
@@ -778,18 +934,16 @@ async def get_canonical_job(
     *,
     policy: PublicationPolicy,
     job_id: UUID,
+    approved_source_ids: list[Any] | None = None,
 ) -> JobRow | None:
-    """Retrieve one visible canonical job by id (shared visibility predicate)."""
+    """Retrieve one visible canonical job by id (shared visibility predicate).
+
+    If approved_source_ids is provided, it is used directly to avoid
+    re-resolving source keys within the same request.
+    """
+    if approved_source_ids is None:
+        approved_source_ids = await resolve_approved_source_ids(session, policy)
     approved = list(policy.approved_keys)
-    _source_rows = await session.execute(
-        select(Source.id, Source.platform_key, Source.tenant_key)
-    )
-    _source_key_to_id = {
-        source_key_for(pkey, tkey): sid for sid, pkey, tkey in _source_rows.all()
-    }
-    approved_source_ids = [
-        _source_key_to_id[k] for k in approved if k in _source_key_to_id
-    ]
     stmt = (
         select(Job)
         .options(load_only(*_SEARCH_JOB_COLUMNS))
@@ -813,6 +967,7 @@ async def get_occurrences_for_jobs(
     policy: PublicationPolicy,
     job_ids: list[UUID],
     url_policies: dict[str, SourceUrlPolicy] | None = None,
+    approved_source_ids: list[Any] | None = None,
 ) -> dict[UUID, list[OccurrenceRow]]:
     """Retrieve approved occurrences for the given jobs, across cluster members.
 
@@ -820,23 +975,18 @@ async def get_occurrences_for_jobs(
     synthetic validation records are excluded because their source is not approved.
     Source-specific URL security is applied: occurrences whose source URL or
     application URLs fail validation are marked url_valid=False.
+
+    If approved_source_ids is provided, it is used directly to avoid
+    re-resolving source keys within the same request.
     """
     if not job_ids:
         return {}
 
+    if approved_source_ids is None:
+        approved_source_ids = await resolve_approved_source_ids(session, policy)
     approved = list(policy.approved_keys)
     if not approved:
         return {jid: [] for jid in job_ids}
-
-    _source_rows = await session.execute(
-        select(Source.id, Source.platform_key, Source.tenant_key)
-    )
-    _source_key_to_id = {
-        source_key_for(pkey, tkey): sid for sid, pkey, tkey in _source_rows.all()
-    }
-    approved_source_ids = [
-        _source_key_to_id[k] for k in approved if k in _source_key_to_id
-    ]
 
     url_policies = url_policies or {}
 
@@ -864,6 +1014,14 @@ async def get_occurrences_for_jobs(
     # member.cluster_id = job.cluster_id`) forced a materialised sequential scan
     # of `job` for every target row; the UNION lets PostgreSQL use job_pkey for
     # the identity itself and the job_cluster_members partial index for members.
+    #
+    # Q11 fix (2026-12-03): the member branch now filters `is_canonical = false`.
+    # Without it the branch could not match the `job_cluster_members` partial
+    # index (WHERE is_canonical = false AND cluster_id IS NOT NULL) and
+    # PostgreSQL scanned all ~500K job rows per hydration (~370 ms measured at
+    # 500K jobs). The canonical member row is already produced by the first
+    # UNION branch (canonical_id AS member_id), so the filtered UNION is exactly
+    # equivalent — the unfiltered branch's canonical row was UNION-deduped.
     member = aliased(Job)
     member_map = (
         select(
@@ -879,6 +1037,7 @@ async def get_occurrences_for_jobs(
             )
             .where(
                 member.cluster_id.is_not(None),
+                member.is_canonical == false(),
                 member.cluster_id == target.c.cluster_id,
             )
         )
@@ -978,7 +1137,7 @@ async def count_live_occurrences_for_sources(
         .where(
             and_(
                 JobOccurrence.is_live,
-                JobOccurrence.apply_url.is_not(None),
+                JobOccurrence.apply_urls[1].is_not(None),
                 _source_key_expr().in_(requested_approved),
             )
         )
@@ -1053,7 +1212,7 @@ def _source_candidate_occurrences(
         .where(
             JobOccurrence.source_id == source_id,
             JobOccurrence.is_live,
-            JobOccurrence.apply_url.is_not(None),
+            JobOccurrence.apply_urls[1].is_not(None),
             _source_occurrence_visibility(approved_source_ids),
         )
         .order_by(JobOccurrence.first_seen_at, JobOccurrence.id)
@@ -1094,7 +1253,7 @@ def _directory_candidate_windows(conditions: list[Any], approved_source_ids: lis
         .where(
             JobOccurrence.source_id == Source.id,
             JobOccurrence.is_live,
-            JobOccurrence.apply_url.is_not(None),
+            JobOccurrence.apply_urls[1].is_not(None),
             _source_occurrence_visibility(approved_source_ids),
         )
         .order_by(JobOccurrence.first_seen_at, JobOccurrence.id)
@@ -1159,6 +1318,7 @@ async def list_approved_sources(
     limit: int = 20,
     last_source_key: str | None = None,
     url_policies: dict[str, SourceUrlPolicy] | None = None,
+    approved_source_ids: list[Any] | None = None,
 ) -> tuple[list[SourceRow], bool]:
     """List approved sources in stable order by source key ASC.
 
@@ -1167,20 +1327,15 @@ async def list_approved_sources(
     source-specific URL eligibility evaluation, which is expensive; omission is
     preferred over an inaccurate count derived from `apply_urls[1] IS NOT NULL`
     alone (that condition does not prove URL eligibility).
+
+    If approved_source_ids is provided, it is used directly to avoid
+    re-resolving source keys within the same request.
     """
+    if approved_source_ids is None:
+        approved_source_ids = await resolve_approved_source_ids(session, policy)
     approved = list(policy.approved_keys)
     if not approved:
         return [], False
-
-    _source_rows = await session.execute(
-        select(Source.id, Source.platform_key, Source.tenant_key)
-    )
-    _source_key_to_id = {
-        source_key_for(pkey, tkey): sid for sid, pkey, tkey in _source_rows.all()
-    }
-    approved_source_ids = [
-        _source_key_to_id[k] for k in approved if k in _source_key_to_id
-    ]
 
     source_key = _source_key_expr()
     conditions = [Source.id == _any_ids(approved_source_ids)]

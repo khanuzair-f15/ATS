@@ -180,6 +180,13 @@ async def test_jobs_empty_response(
         "jobindex.api.search_routes.get_occurrences_for_jobs",
         lambda *a, **k: {},
     )
+    async def mock_resolve_source_ids(*args, **kwargs):
+        return []
+    
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_source_ids",
+        mock_resolve_source_ids,
+    )
 
     try:
         resp = await async_client.get("/v1/jobs")
@@ -264,6 +271,13 @@ async def test_jobs_nonempty_response(
 
     monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
     monkeypatch.setattr("jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences)
+    async def mock_resolve_source_ids(*args, **kwargs):
+        return []
+    
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_source_ids",
+        mock_resolve_source_ids,
+    )
 
     try:
         resp = await async_client.get("/v1/jobs")
@@ -449,6 +463,12 @@ async def test_jobs_salary_precision_lossless(
 
     monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
     monkeypatch.setattr("jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences)
+    async def mock_resolve_source_ids(*args, **kwargs):
+        return []
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_source_ids",
+        mock_resolve_source_ids,
+    )
 
     try:
         resp = await async_client.get(
@@ -555,6 +575,12 @@ async def test_job_detail_not_found_404(
         return None
 
     monkeypatch.setattr("jobindex.api.search_routes.get_canonical_job", mock_get_job)
+    async def mock_resolve_source_ids(*args, **kwargs):
+        return []
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_source_ids",
+        mock_resolve_source_ids,
+    )
 
     try:
         resp = await async_client.get(f"/v1/jobs/{UUID('550e8400-e29b-41d4-a716-446655440000')}")
@@ -758,7 +784,8 @@ async def test_search_db_unavailable_503(
     # Don't set JOBINDEX_SEARCH_DATABASE_URL -> search path fails closed
     from jobindex.settings import get_search_settings
     monkeypatch.setenv("JOBINDEX_SEARCH_DATABASE_URL", "")
-    get_search_settings.cache_clear()
+    # Note: get_search_settings is mocked by conftest.py's mock_search_settings fixture
+    # The cache_clear is not needed with the mock approach
     try:
         resp = await async_client.get("/v1/jobs")
         assert resp.status_code == 503
@@ -880,7 +907,8 @@ async def test_operational_routes_without_search_config(app, async_client, monke
     monkeypatch.setenv("JOBINDEX_SEARCH_DATABASE_URL", "")
     monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "")
     monkeypatch.setenv("JOBINDEX_CRON_SECRET", "local-test-only")
-    get_search_settings.cache_clear()
+    # Note: get_search_settings is mocked by conftest.py's mock_search_settings fixture
+    # The cache_clear is not needed with the mock approach
 
     async def probe():
         return None
@@ -906,7 +934,9 @@ async def test_operational_routes_without_search_config(app, async_client, monke
         assert isinstance(invalid.json()["detail"], list)
         assert (await async_client.get("/v1/coverage")).status_code == 503
     finally:
-        get_search_settings.cache_clear()
+        # Note: get_search_settings is mocked by conftest.py's mock_search_settings fixture
+        # The cache_clear is not needed with the mock approach
+        pass
 
 
 async def test_internal_search_error_has_safe_contract(
@@ -1022,6 +1052,12 @@ def _setup_company_route(app, mock_session, monkeypatch: pytest.MonkeyPatch, pol
     _override_policy(app, policy)
     _override_cursor_secret(app)
     monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
+    async def mock_resolve_source_ids(*args, **kwargs):
+        return []
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_source_ids",
+        mock_resolve_source_ids,
+    )
 
 
 @pytest.mark.asyncio
@@ -1383,6 +1419,12 @@ async def test_jobs_company_excludes_invalid_url_and_unapproved_publication(
     )
     monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", mock_search)
     monkeypatch.setattr("jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences)
+    async def mock_resolve_source_ids(*args, **kwargs):
+        return []
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_source_ids",
+        mock_resolve_source_ids,
+    )
 
     try:
         resp = await async_client.get("/v1/jobs?company=acme%20corp")

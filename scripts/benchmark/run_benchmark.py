@@ -776,11 +776,31 @@ def _page_identities(body: dict[str, Any] | None, endpoint: str) -> list[str]:
 async def discover_benchmark_job_id(ctx: BenchmarkContext) -> str | None:
     """Find a publicly visible job with at least two source occurrences.
 
-    The job-detail validator requires multiple source keys, so discovery must not
-    settle for the first returned job. It walks public pages (then the known
-    deterministic control query) and returns only a job whose public source
-    attribution already proves multi-source membership.
+    The job-detail validator requires multiple source keys AND all occurrences
+    to have apply_urls, so discovery must verify the detail endpoint, not just
+    the list endpoint's source_attribution (which only requires one valid
+    occurrence per source).
     """
+    async def _job_has_valid_occurrences(job_id: str) -> bool:
+        """Verify the job detail endpoint has >=2 occurrences with apply_urls."""
+        try:
+            url = build_url(ctx.base_url, f"/jobs/{job_id}", {})
+            resp = await ctx.client.get(url, timeout=REQUEST_TIMEOUT_S)
+            if resp.status_code != 200:
+                return False
+            detail = resp.json()
+            occurrences = detail.get("occurrences", [])
+            if len(occurrences) < 2:
+                return False
+            source_keys = {occ.get("source_key") for occ in occurrences}
+            if len(source_keys) < 2:
+                return False
+            if not all(occ.get("apply_url") for occ in occurrences):
+                return False
+            return True
+        except Exception:
+            return False
+
     query_options: tuple[dict[str, Any], ...] = (
         {"sort": "newest", "limit": "20"},
         {"q": "Benchmark Multi Source Control", "sort": "newest", "limit": "20"},
@@ -808,7 +828,8 @@ async def discover_benchmark_job_id(ctx: BenchmarkContext) -> str | None:
                         if isinstance(attr, dict) and attr.get("source_key")
                     }
                     if len(source_keys) >= 2:
-                        return str(job["id"])
+                        if await _job_has_valid_occurrences(str(job["id"])):
+                            return str(job["id"])
                 cursor = _next_cursor(body)
             except Exception:
                 break
@@ -970,7 +991,7 @@ async def run_all(base_url: str) -> dict[str, Any]:
         ctx.discovered_job_id = await discover_benchmark_job_id(ctx)
         if not ctx.discovered_job_id:
             print("WARNING: no publicly eligible job discovered; job-detail workload "
-                  "will be reported as not run.", file=sys.stderr)
+                  "will be reported as not run.", file=sys.stderr, flush=True)
 
         missing_validators = [spec.name for spec in ALL_WORKLOADS if spec.validate is None]
         if missing_validators:

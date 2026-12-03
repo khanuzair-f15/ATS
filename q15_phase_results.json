@@ -1,0 +1,16 @@
+{
+  "direct": {
+    "connect_ms": 29.79,
+    "sql_newest_avg_ms": 20.84,
+    "repo_newest_avg_ms": 19.49,
+    "http": "measured separately by q15_http",
+    "label": "direct(0ms RTT)"
+  },
+  "injected": {
+    "connect_ms": 123.08,
+    "sql_newest_avg_ms": 136.97,
+    "repo_newest_avg_ms": 138.79,
+    "http": "measured separately by q15_http",
+    "label": "injected(~21.5ms RTT)"
+  }
+}

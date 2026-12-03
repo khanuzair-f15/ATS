@@ -111,17 +111,10 @@ def _parse_schema_doc() -> dict[str, dict[str, DocColumn]]:
             }
         )
 
-    # job table has combined entries in markdown: "city_raw / city_key", etc.
+    # job table has combined entries in markdown: "salary_min / salary_max"
+    # city_raw/city_key and region_raw/region_key are now separate columns (city_key/region_key removed)
     if "job" in tables:
         combined = {
-            "city_raw / city_key": [
-                DocColumn("city_raw", "text", True),
-                DocColumn("city_key", "text", True),
-            ],
-            "region_raw / region_key": [
-                DocColumn("region_raw", "text", True),
-                DocColumn("region_key", "text", True),
-            ],
             "salary_min / salary_max": [
                 DocColumn("salary_min", "numeric(12,2)", True),
                 DocColumn("salary_max", "numeric(12,2)", True),
@@ -170,6 +163,7 @@ ORM_EXTRA_COLUMNS = {
         "search_tsv",
         "search_tsv_approved",
         "live_occurrence_count",
+        "description_hash",
         "created_at",
         "updated_at",
     },
@@ -403,6 +397,11 @@ def test_model_table_names_match() -> None:
 
 
 def test_search_index_names_match_migration_0001_ddl() -> None:
+    """Verify search-related indexes exist in ORM.
+    
+    Note: job_search_tsv_approved_gin was added in migration 0010, not in the baseline 0001.
+    The baseline only has job_search_tsv_gin (for the deprecated search_tsv).
+    """
     migration_text = (
         Path(__file__).parents[1]
         / "migrations"
@@ -410,11 +409,18 @@ def test_search_index_names_match_migration_0001_ddl() -> None:
         / "0001_baseline.py"
     ).read_text(encoding="utf-8")
     orm_names = {idx.name for idx in Job.__table__.indexes}
-    expected = {
-        "job_search_tsv_gin",
+    
+    # Indexes that should exist in baseline 0001
+    baseline_expected = {
         "job_company_trgm",
         "job_location_trgm",
     }
-    assert expected.issubset(orm_names)
-    for name in expected:
+    assert baseline_expected.issubset(orm_names)
+    for name in baseline_expected:
         assert name in migration_text
+    
+    # Indexes added in later migrations (verify they exist in ORM)
+    later_expected = {
+        "job_search_tsv_approved_gin",
+    }
+    assert later_expected.issubset(orm_names)

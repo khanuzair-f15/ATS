@@ -212,15 +212,10 @@ class Job(Base):
     title: Mapped[str] = mapped_column(Text, nullable=False)
     company: Mapped[str] = mapped_column(Text, nullable=False)
     company_normalized: Mapped[str] = mapped_column(Text, nullable=False)
-    company_domain: Mapped[str | None] = mapped_column(Text)
-    apply_host: Mapped[str | None] = mapped_column(Text)
-    description_html: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
-    description_text: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
     content_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    description_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
     city_raw: Mapped[str | None] = mapped_column(Text)
-    city_key: Mapped[str | None] = mapped_column(Text)
     region_raw: Mapped[str | None] = mapped_column(Text)
-    region_key: Mapped[str | None] = mapped_column(Text)
     country_code: Mapped[str | None] = mapped_column(Text)
     location_raw: Mapped[str | None] = mapped_column(Text)
     remote_status: Mapped[RemoteStatus] = mapped_column(
@@ -235,7 +230,6 @@ class Job(Base):
     salary_period: Mapped[SalaryPeriod] = mapped_column(
         _enum(SalaryPeriod, "salary_period"), nullable=False, server_default=text("'unknown'")
     )
-    salary_raw: Mapped[str | None] = mapped_column(Text)
     salary_is_estimated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
@@ -270,7 +264,6 @@ class Job(Base):
         Computed("coalesce(posted_at, first_seen_at)", persisted=True),
         nullable=False,
     )
-    search_tsv: Mapped[str] = mapped_column(TSVECTOR, Computed(SEARCH_TSV_SQL, persisted=True))
     # Approved-field-only full-text vector (excludes description_text). Mirrors
     # migration 0010's stored generated column so public search can use the
     # matching GIN index instead of recomputing to_tsvector per candidate (P08/P22).
@@ -349,7 +342,6 @@ class Job(Base):
             postgresql_where=text("status = 'open'"),
         ),
         Index("job_status_sort", "status", text("sort_at DESC"), "id"),
-        Index("job_search_tsv_gin", "search_tsv", postgresql_using="gin"),
         Index("job_search_tsv_approved_gin", "search_tsv_approved", postgresql_using="gin"),
         Index(
             "job_company_trgm",
@@ -382,6 +374,18 @@ class Job(Base):
             "cluster_id",
             postgresql_where=text("is_canonical = false AND cluster_id IS NOT NULL"),
         ),
+        # Q14 (2026-12-03): combined-filter workload — folds remote_status +
+        # employment_type equality into the sort-order scan (migration 0019,
+        # branch "combined_filter_index" from 0017). Measured: combined-filter
+        # candidate fetch 125 ms -> 0-16 ms at 500K jobs, zero workers.
+        Index(
+            "job_remote_type_sort",
+            "remote_status",
+            "employment_type",
+            text("sort_at DESC"),
+            text("id DESC"),
+            postgresql_where=text("status = 'open' AND is_canonical"),
+        ),
     )
 
 
@@ -413,14 +417,8 @@ class JobOccurrence(Base):
     apply_urls: Mapped[list[str]] = mapped_column(
         ARRAY(Text), nullable=False, server_default=text("'{}'::text[]")
     )
-    apply_url: Mapped[str | None] = mapped_column(
-        Text, Computed("apply_urls[1]", persisted=True)
-    )
     title_as_posted: Mapped[str] = mapped_column(Text, nullable=False)
     location_as_posted: Mapped[str | None] = mapped_column(Text)
-    salary_raw_as_posted: Mapped[str | None] = mapped_column(Text)
-    raw_payload_ref: Mapped[str | None] = mapped_column(Text)
-    raw_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

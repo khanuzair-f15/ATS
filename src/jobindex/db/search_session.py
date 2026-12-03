@@ -4,21 +4,25 @@ The search path uses its own credentials (`JOBINDEX_SEARCH_DATABASE_URL`) and ne
 falls back to the operational extraction database. Required configuration is absent
 by default, so the search path fails closed unless explicitly configured (ADR 0006 §7).
 
-Designed for Supabase serverless (pgbouncer transaction pooling): a short-lived,
-read-only session, per-statement timeout, and no prepared-statement cache so the
-pooler can multiplex safely across short transactions.
+Connection pooling is configurable via ``JOBINDEX_SEARCH_POOL_CLASS``:
+- ``nullpool`` (default): creates a new connection per request; for pgbouncer
+  transaction pooling where the infrastructure pooler manages connection limits.
+- ``queuepool`` (explicit opt-in): uses SQLAlchemy's QueuePool with
+  ``search_pool_size``/``search_max_overflow`` for local development and
+  environments without pgbouncer.
 
 All queries built on top of this session must be parameterized (no string
 interpolation of user input into SQL).
 
 Connection-pool notes:
-- ``NullPool`` is used, which creates a new connection per request and discards it
-  after use. It does NOT enforce a global connection limit; ``pool_size`` and
-  ``max_overflow`` are ignored by NullPool. Connection limiting is the
-  responsibility of the infrastructure connection pooler (pgbouncer/Supavisor).
+- NullPool (default) ignores pool limits; connection limiting is delegated to the
+  infrastructure pooler (pgbouncer/Supavisor).
+- QueuePool (opt-in) enforces ``pool_size`` and ``max_overflow`` limits locally.
 - Each search session executes ``SET TRANSACTION READ ONLY`` so the search path can
   never write, even if credentials are misconfigured.
 - Statement timeouts are applied via ``command_timeout`` in connect_args.
+- Prepared statement cache is disabled (``statement_cache_size=0``) for pgbouncer
+  transaction-mode compatibility.
 """
 
 from __future__ import annotations
@@ -33,7 +37,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import NullPool, AsyncAdaptedQueuePool
 
 from jobindex.settings import get_search_settings
 
@@ -50,10 +54,23 @@ def get_search_engine() -> AsyncEngine:
     if _engine is None:
         settings = get_search_settings()
         database_url = settings.require_search_database_url()
+        pool_class = settings.require_search_pool_class()
+
+        if pool_class == "nullpool":
+            poolclass: type[NullPool] | type[AsyncAdaptedQueuePool] = NullPool
+            pool_kwargs = {}
+        else:
+            poolclass = AsyncAdaptedQueuePool
+            pool_kwargs = {
+                "pool_size": settings.search_pool_size,
+                "max_overflow": settings.search_max_overflow,
+            }
+
         _engine = create_async_engine(
             database_url,
-            poolclass=NullPool,
+            poolclass=poolclass,
             pool_pre_ping=True,
+            **pool_kwargs,
             connect_args={
                 "timeout": settings.search_connect_timeout_s,
                 "command_timeout": settings.search_statement_timeout_s,
@@ -113,10 +130,23 @@ def create_test_search_engine() -> AsyncEngine:
     """Create a new search engine for testing (not stored globally)."""
     settings = get_search_settings()
     database_url = settings.require_search_database_url()
+    pool_class = settings.require_search_pool_class()
+
+    if pool_class == "nullpool":
+        poolclass: type[NullPool] | type[AsyncAdaptedQueuePool] = NullPool
+        pool_kwargs = {}
+    else:
+        poolclass = AsyncAdaptedQueuePool
+        pool_kwargs = {
+            "pool_size": settings.search_pool_size,
+            "max_overflow": settings.search_max_overflow,
+        }
+
     return create_async_engine(
         database_url,
-        poolclass=NullPool,
+        poolclass=poolclass,
         pool_pre_ping=False,
+        **pool_kwargs,
         connect_args={
             "timeout": settings.search_connect_timeout_s,
             "command_timeout": settings.search_statement_timeout_s,

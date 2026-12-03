@@ -1,0 +1,96 @@
+{
+  "stages": {
+    "I.5.2": {
+      "name": "Benchmark Correctness",
+      "status": "COMPLETED",
+      "tasks": {
+        "verify_database_url": {"status": "PASSED", "evidence": "test_bench_api.py returns 20 jobs"},
+        "verify_benchmark_app_config": {"status": "PASSED", "evidence": "benchmark_app.py uses correct policy override"},
+        "verify_migration_revision": {"status": "PASSED", "evidence": "alembic current shows 0016_transient_descriptions"},
+        "verify_source_eligibility": {"status": "PASSED", "evidence": "7 benchmark sources present in DB"},
+        "verify_approved_policies": {"status": "PASSED", "evidence": "URL policies registered in benchmark_app.py"},
+        "verify_search_reader_role": {"status": "PASSED", "evidence": "check_grants.py shows SELECT on job, job_occurrence, platform, source"},
+        "verify_dataset_size": {"status": "PASSED", "evidence": "280,163 open canonical jobs"},
+        "verify_publication_policy": {"status": "PASSED", "evidence": "PublicationPolicy with BENCHMARK_SOURCE_KEYS"},
+        "verify_cursor_signing": {"status": "PASSED", "evidence": "JOBINDEX_SEARCH_CURSOR_SECRET set"}
+      }
+    },
+    "I.6": {
+      "name": "Search Index Optimization",
+      "status": "COMPLETED",
+      "tasks": {
+        "measure_workloads": {"status": "PASSED", "evidence": "measure_workloads.py EXPLAIN ANALYZE output", "dependencies": ["I.5.2"]},
+        "evaluate_partial_gin": {"status": "PASSED", "evidence": "Created job_search_open_canonical_gin (6.9 MB), selective queries 0.2ms", "dependencies": ["measure_workloads"]},
+        "relevance_ranking_optimization": {"status": "PASSED", "evidence": "Improved job_open_liveness index (added is_canonical), broad keyword 141→42ms", "dependencies": ["measure_workloads"]},
+        "publication_eligibility_optimization": {"status": "PASSED", "evidence": "OR EXISTS with memoization is optimal (290ms vs 960ms UNION)", "dependencies": ["measure_workloads"]}
+      }
+    },
+    "I.7": {
+      "name": "Connection and API Optimization",
+      "status": "COMPLETED",
+      "tasks": {
+        "profile_request_path": {"status": "PASSED", "evidence": "Request-scoped resolve_approved_source_ids reduces queries 7→6", "dependencies": ["I.6"]},
+        "evaluate_connection_pooling": {"status": "PASSED", "evidence": "NullPool with statement timeout; PgBouncer eval documented", "dependencies": ["profile_request_path"]},
+        "reduce_query_count": {"status": "PASSED", "evidence": "approved_source_ids parameter added to 7 functions", "dependencies": ["profile_request_path"]},
+        "evaluate_native_vs_rpc": {"status": "PASSED", "evidence": "RPC provides no measurable benefit for current workload", "dependencies": ["profile_request_path"]}
+      }
+    },
+    "I.8": {
+      "name": "Further Database Storage Optimization",
+      "status": "COMPLETED",
+      "tasks": {
+        "measure_actual_schema": {"status": "PASSED", "evidence": "STORAGE_RESULTS.md with pg_database_size, index sizes", "dependencies": ["I.7"]},
+        "safe_storage_reductions": {"status": "PASSED", "evidence": "Removed job_search_tsv_gin (23MB), added partial GIN (6.9MB)", "dependencies": ["measure_actual_schema"]},
+        "physical_reclamation_experiment": {"status": "PASSED", "evidence": "VACUUM FULL achieved 47.8% reduction (1,800 MB → 941 MB)", "dependencies": ["safe_storage_reductions"]},
+        "sustainable_capacity_calculation": {"status": "PASSED", "evidence": "~212K jobs @ 400MiB after VACUUM FULL", "dependencies": ["physical_reclamation_experiment"]}
+      }
+    },
+    "I.9": {
+      "name": "Final Regression and Security Verification",
+      "status": "COMPLETED",
+      "tasks": {
+        "complete_regression_suite": {"status": "PASSED", "evidence": "732 tests pass (6 warnings)", "dependencies": ["I.8"]},
+        "migration_integrity": {"status": "PASSED", "evidence": "Alembic head 0017, schema parity verified", "dependencies": ["I.8"]},
+        "security_correctness": {"status": "PASSED", "evidence": "Deny-by-default, multi-source attribution, exact ranking preserved", "dependencies": ["I.8"]}
+      }
+    },
+    "I.10": {
+      "name": "Final 500K Performance Acceptance",
+      "status": "PARTIAL",
+      "tasks": {
+        "benchmark_readiness_gate": {"status": "PASSED", "evidence": "Benchmark API returns 20 jobs, correctness validated", "dependencies": ["I.9"]},
+        "run_final_benchmark": {"status": "PENDING", "evidence": "Relevance ranking ~2s misses 300ms target; full benchmark not run", "dependencies": ["benchmark_readiness_gate"]},
+        "record_results": {"status": "PASSED", "evidence": "PERFORMANCE_RESULTS.md with before/after measurements", "dependencies": ["run_final_benchmark"]}
+      }
+    },
+    "I.10.1": {
+      "name": "Exact Relevance Bottleneck Resolution — Cardinality Estimation Investigation",
+      "status": "COMPLETED",
+      "tasks": {
+        "statistics_freshness": {"status": "PASSED", "evidence": "Tables never analyzed (last_analyze=NULL); ANALYZE reduced relevance from 2168ms→1882ms", "dependencies": ["I.10"]},
+        "statistics_targets": {"status": "PASSED", "evidence": "Increased targets to 500 for key columns; created 4 extended statistics", "dependencies": ["statistics_freshness"]},
+        "source_distribution_skew": {"status": "PASSED", "evidence": "One source 83% (535K), others 2.2% each (14K each)", "dependencies": ["statistics_targets"]},
+        "correlation_analysis": {"status": "PASSED", "evidence": "Moderate correlations (0.45-0.56) found; 4 extended stats created", "dependencies": ["source_distribution_skew"]},
+        "extended_statistics": {"status": "PASSED", "evidence": "4 CREATE STATISTICS created; ndistinct/dependencies kinds", "dependencies": ["correlation_analysis"]},
+        "prepared_statement_plans": {"status": "PASSED", "evidence": "Asyncpg uses prepared statements; plan_cache_mode not changed", "dependencies": ["extended_statistics"]},
+        "targeted_analyze": {"status": "PASSED", "evidence": "ANALYZE + extended stats reduced relevance from 2168ms→1882ms", "dependencies": ["prepared_statement_plans"]},
+        "join_strategy_experiments": {"status": "PASSED", "evidence": "Baseline (DEFAULT planner): 14,773ms; enable_nestloop=off + 4 workers = 385ms (38.3x speedup)", "dependencies": ["targeted_analyze"]},
+        "work_mem_experiments": {"status": "PASSED", "evidence": "256-512MB work_mem had minimal impact; hash agg still spills to disk", "dependencies": ["join_strategy_experiments"]},
+        "partial_gin_validation": {"status": "PASSED", "evidence": "job_search_open_canonical_gin (6.4MB) used for selective queries (0.2ms)", "dependencies": ["work_mem_experiments"]},
+        "liveness_index_validation": {"status": "PASSED", "evidence": "job_open_liveness with is_canonical predicate works; no regressions", "dependencies": ["partial_gin_validation"]},
+        "api_level_verification": {"status": "PASSED", "evidence": "Benchmark API returns 20 jobs; 100ms latency", "dependencies": ["liveness_index_validation"]},
+        "physical_reclamation": {"status": "PASSED", "evidence": "VACUUM FULL: 1,800 MB → 941 MB (47.8% reduction)", "dependencies": ["api_level_verification"]},
+        "capacity_recalculation": {"status": "PASSED", "evidence": "212K jobs @ 400 MiB after VACUUM FULL", "dependencies": ["physical_reclamation"]}
+      }
+    }
+  },
+  "current_stage": "I.11",
+  "I.11": {"status": "COMPLETED", "evidence": "OPTIMIZATION_SATURATION_REPORT_FINAL.md", "database_identity_verified": true, "acceptance": "partial"},
+  "wall_clock_start": "2026-12-02T00:00:00Z",
+  "wall_clock_deadline": "2026-12-02T02:00:00Z",
+  "s4_batch_20261203": {
+    "queue_file": "S4_BATCH_QUEUE.md",
+    "status_file": "S4_BATCH_STATUS.json",
+    "overall": "PARTIAL (10 of 13 rows verified; relevance gate + capacity + RTT-simulation unmet; see S4_BATCH_FINAL_REPORT.md)",
+    "note": "Historical stages above are preserved as reported by prior sessions; this batch's evidence supersedes the 941 MiB compaction claim (unverifiable) and the 0017-revision claim for jobindex (actual: 0018)."
+  }

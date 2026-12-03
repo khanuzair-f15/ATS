@@ -9,7 +9,6 @@ from datetime import UTC, datetime
 from html import unescape
 from types import SimpleNamespace
 from typing import cast
-from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 import httpx
@@ -173,10 +172,13 @@ async def persist_greenhouse_posts(
             session.add_all([job, occurrence])
         company = post.company_name or source.display_name or source.tenant_key
         published = _published(post)
+        description_html = post.description_html
+        # Compute description hash for change detection (transient processing)
+        incoming_desc_hash = hashlib.sha256(description_html.encode("utf-8")).digest() if description_html else None
         fields = {
             "title": post.title,
             "company": company,
-            "description_html": post.description_html,
+            "description_html": description_html,
             "location_raw": post.location_raw,
             "apply_urls": _json(post.apply_urls),
             "posted_at": published.isoformat() if published else None,
@@ -184,7 +186,7 @@ async def persist_greenhouse_posts(
         previous = {
             "title": job.title,
             "company": job.company,
-            "description_html": job.description_html,
+            "description_hash": job.description_hash.hex() if job.description_hash else None,
             "location_raw": job.location_raw,
             "apply_urls": _json(occurrence.apply_urls or []),
             "posted_at": job.posted_at.astimezone(UTC).isoformat() if job.posted_at else None,
@@ -192,7 +194,12 @@ async def persist_greenhouse_posts(
         changed = False
         if not fresh:
             for name, value in fields.items():
-                if value != previous[name]:
+                if name == "description_html":
+                    # Compare via hash to avoid storing full description in change_event
+                    if incoming_desc_hash != job.description_hash:
+                        events.append((job, occurrence, "description_hash", previous["description_hash"], incoming_desc_hash.hex() if incoming_desc_hash else None))
+                        changed = True
+                elif value != previous[name]:
                     events.append((job, occurrence, name, previous[name], value))
                     changed = True
         if fresh or job.status != JobStatus.OPEN:
@@ -205,10 +212,10 @@ async def persist_greenhouse_posts(
         else:
             run.jobs_unchanged += 1
         job.title, job.company, job.company_normalized = post.title, company, company.casefold()
-        job.description_html = post.description_html
-        job.description_text = unescape(post.description_html.replace("<br>", "\n"))
+        # Transient description processing: persist only hash
+        job.description_hash = incoming_desc_hash
         job.location_raw, job.posted_at = post.location_raw, published
-        job.apply_host = urlsplit(post.apply_urls[0]).hostname if post.apply_urls else None
+        # content_hash still includes description_html for semantic consistency
         job.content_hash = hashlib.sha256(_json(fields).encode()).digest()
         job.last_checked_at = now
         if changed:
@@ -217,7 +224,7 @@ async def persist_greenhouse_posts(
         job.closure_evidence_at, job.closure_evidence_kind = None, None
         occurrence.title_as_posted, occurrence.location_as_posted = post.title, post.location_raw
         occurrence.source_url, occurrence.apply_urls = post.source_url, list(post.apply_urls)
-        occurrence.raw_payload = {"posting": post.raw, "listing": post.listing_raw}
+        # raw_payload no longer persisted (transient processing)
         occurrence.fetch_run_id, occurrence.last_seen_at, occurrence.is_live = run.id, now, True
 
     missing = [
