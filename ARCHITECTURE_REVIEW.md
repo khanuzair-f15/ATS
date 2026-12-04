@@ -44,3 +44,35 @@ Q03/Q04 evidence: with the dynamic predicate after Q04's exact shape fixes, the 
 ## Reviewer verdict
 
 PASS as *containment* (production path cleaned, experiment isolated, reproduction recorded). FAIL as *candidate architecture* (do not adopt). Reviewer had access to all raw artifacts listed above; non-independent (same session) — flagged per VERIFICATION.md.
+
+## Q26 addendum (2026-12-04)
+
+Search reads now run under one shared monotonic deadline across connection acquisition, source resolution, candidate selection, hydration and cleanup; a retry re-resolves approved sources on a fresh session and never resets the deadline. Migration 0020 identifies 0018 machinery by relation/signature/definition rather than name alone and fails closed on wrong-shape markers. No architecture change: Vercel + Supabase, NullPool production default, exact ranking retained.
+
+## Q27 addendum (2026-12-04)
+
+Search reads now run in read-only REPEATABLE READ transactions:
+source resolution, candidate selection and hydration observe one
+snapshot per attempt (retries legitimately see a newer snapshot).
+Relevance uses a candidate-first two-statement fetch (narrow
+candidate statement + member_map hydration) with probe-shape
+visibility for every sort; exact `ts_rank_cd` semantics and
+ordering unchanged (equivalence 14/14 identical). The cluster
+visibility branch is FK-exact (`source_id = ANY(...)` on the NOT
+NULL FK); the hashed-subplan variant was removed. The shared
+deadline now bounds the complete operation in every retry
+configuration, including the company fallback and occurrence
+fall-through, on all four read routes. Migration 0020 identifies
+0018 machinery exactly (trigger type/enabled state, function body
+checksums, exact index definitions, marker base-table shape,
+revision-set guard) and refuses wrong-schema objects. Benchmark
+runner percentiles are inclusive and always within the observed
+sample range, with raw samples and acceptance labelling preserved.
+No architecture change adopted: Vercel + Supabase, NullPool
+production default, exact ranking retained, no materialized
+publication-eligibility machinery, no retention/deletion policy.
+Pending approvals (evidence preserved, adoption not taken):
+pooling/pre-ping defaults, relevance direction (role-level
+jit=off / prepared statements / rank materialization design),
+storage maintenance + index migration, hosted checklist run,
+Session B.
