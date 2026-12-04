@@ -14,12 +14,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
     DateTime,
     Float,
+    Uuid,
     and_,
     any_,
     bindparam,
@@ -32,9 +34,8 @@ from sqlalchemy import (
     select,
     text,
     true,
+    tuple_,
 )
-from sqlalchemy import tuple_  # noqa: E402
-from sqlalchemy import Uuid  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, load_only
 
@@ -253,6 +254,28 @@ async def resolve_approved_source_ids(
     return [row[0] for row in result.all()]
 
 
+async def resolve_approved_sources(
+    session: AsyncSession,
+    policy: PublicationPolicy,
+) -> list[tuple[Any, str]]:
+    """Resolve approved sources once, returning (id, platform_key) pairs.
+
+    One query serves both the general approved-id list and any
+    platform-scoped subset (derived in Python).
+    """
+    approved = list(policy.approved_keys)
+    if not approved:
+        return []
+    source_key_expr = func.concat(
+        func.replace(func.replace(Source.platform_key, "%", "%25"), "-", "%2D"),
+        "-",
+        Source.tenant_key,
+    )
+    stmt = select(Source.id, Source.platform_key).where(source_key_expr.in_(approved))
+    result = await session.execute(stmt)
+    return [(row[0], row[1]) for row in result.all()]
+
+
 def _member_condition(member: Any) -> Any:
     return or_(member.id == Job.id, member.cluster_id == Job.cluster_id)
 
@@ -265,8 +288,6 @@ _PLATFORM_PROJECTION = load_only(Platform.key, Platform.display_name, raiseload=
 def visibility_where(
     approved_source_keys: list[str],
     approved_source_ids: list[Any] | None = None,
-    *,
-    hashable_subplan: bool = False,
 ) -> Any:
     """Shared visibility predicate for listing and detail operations.
 
@@ -285,23 +306,19 @@ def visibility_where(
     The OR EXISTS approach uses correlated subqueries with memoization,
     allowing early termination due to LIMIT.
 
-    Two SQL shapes express the identical predicate (Q04, measured 2026-12-03):
-
-    - ``hashable_subplan=False`` (default) probes ``source_id = ANY(...)`` on the
-      occurrence directly. ``job_occurrence.source_id`` is a NOT NULL FK to
-      ``source.id``, so joining ``source`` to filter ``s.id = ANY(ids)`` is
-      exactly equivalent to filtering ``jo.source_id = ANY(ids)`` — the join
-      adds and removes no rows. The probe shape lets PostgreSQL evaluate the
-      own-branch EXISTS per candidate row via the ``occurrence_job_live``
-      partial index (measured: newest page 1 at 500K jobs drops from ~420 ms
-      to ~0.1 ms at zero parallel workers because no hashed subplan of all
-      ~418K eligible occurrences is materialized).
-
-    - ``hashable_subplan=True`` keeps the ``JOIN source`` shape so the planner
-      materializes a hashed subplan of approved live occurrences once (~330 ms
-      at 500K jobs) and probes it per row. This wins when the outer scan
-      probes the predicate hundreds of thousands of times (relevance ranking
-      scans ~280K candidates; per-row probes would add ~600 ms).
+    FK-exact probe shape: both EXISTS branches filter
+    ``source_id = ANY(...)`` on the occurrence directly.
+    ``job_occurrence.source_id`` is a NOT NULL FK to ``source.id``, so
+    joining ``source`` to filter ``s.id = ANY(ids)`` is exactly
+    equivalent — the join adds and removes no rows. The probe shape
+    lets PostgreSQL evaluate each EXISTS per candidate row via the
+    ``occurrence_job_live`` partial index (measured: newest page 1 at
+    500K jobs drops from ~420 ms to ~0.1 ms at zero parallel workers
+    because no hashed subplan of all ~418K eligible occurrences is
+    materialized). Q27 re-measured the alternative hashed-subplan
+    shape (Q04) against the candidate-first relevance fetch: parity
+    at 500K in the cloud VM, probe marginally faster at 125K, so the
+    hashed shape was removed.
 
     Note: The Task E eligibility-flag experiment (migration 0018) is isolated.
     Production always uses the dynamic EXISTS predicate; no benchmark-derived
@@ -325,6 +342,10 @@ def visibility_where(
     # a NULL origin drops out of `= ANY` just as it drops out of the EXISTS) and
     # lets the planner treat it as a cheap row filter instead of driving a
     # bitmap scan over `job_origin_identity` for every approved source.
+    # The bound-array form is load-bearing (Q25): in-query array forms
+    # (LATERAL array_agg, IN-subplan, unnest) all flipped the planner to
+    # bitmap/hashed-subplan shapes (598-1225 ms vs 28 ms bound-array plan
+    # for combined filters at 500K), so approved ids stay pre-resolved.
     origin_approved = Job.origin_source_id == _any_ids(approved_source_ids)
 
     # At least one eligible live occurrence with a non-null primary apply URL.
@@ -332,39 +353,27 @@ def visibility_where(
     # the SQL predicate ensures a URL is present before pagination selection.
     # Case 1: the canonical job itself has an eligible live occurrence.
     # Uses the occurrence_job_live partial index on (job_id) WHERE is_live.
-    if hashable_subplan:
-        own_live_occurrence = exists(
-            select(JobOccurrence.id).correlate(Job)
-            .join(Source, JobOccurrence.source_id == Source.id)
-            .where(
-                and_(
-                    JobOccurrence.job_id == Job.id,
-                    JobOccurrence.is_live,
-                    JobOccurrence.apply_urls[1].is_not(None),
-                    Source.id == _any_ids(approved_source_ids),
-                )
+    own_live_occurrence = exists(
+        select(JobOccurrence.id).correlate(Job)
+        .where(
+            and_(
+                JobOccurrence.job_id == Job.id,
+                JobOccurrence.is_live,
+                JobOccurrence.apply_urls[1].is_not(None),
+                JobOccurrence.source_id == _any_ids(approved_source_ids),
             )
         )
-    else:
-        # FK-exact probe shape: no source join. See docstring for the
-        # equivalence argument and measured trade-off.
-        own_live_occurrence = exists(
-            select(JobOccurrence.id).correlate(Job)
-            .where(
-                and_(
-                    JobOccurrence.job_id == Job.id,
-                    JobOccurrence.is_live,
-                    JobOccurrence.apply_urls[1].is_not(None),
-                    JobOccurrence.source_id == _any_ids(approved_source_ids),
-                )
-            )
-        )
+    )
 
     # Case 2: a non-canonical cluster member of this canonical job has an
     # eligible live occurrence. Correlates on Job.cluster_id; finds cluster
     # members via the job_cluster_members partial index and their live
     # occurrences via occurrence_job_live. Avoids the OR join filter that
     # previously rejected hundreds of millions of row combinations (P11/P30/P36-P38/P41/P42).
+    # Q27: FK-exact probe shape like Case 1 — `job_occurrence.source_id`
+    # is a NOT NULL FK, so `source_id = ANY(approved_ids)` is exactly
+    # equivalent to joining `source` and filtering `source.id = ANY(...)`;
+    # the join only added a per-probe source lookup (platform workload).
     member_job = aliased(Job)
     cluster_live_occurrence = exists(
         select(JobOccurrence.id).correlate(Job)
@@ -373,12 +382,11 @@ def visibility_where(
             member_job.is_canonical == false(),
             member_job.id == JobOccurrence.job_id,
         ))
-        .join(Source, JobOccurrence.source_id == Source.id)
         .where(
             and_(
                 JobOccurrence.is_live,
                 JobOccurrence.apply_urls[1].is_not(None),
-                Source.id == _any_ids(approved_source_ids),
+                JobOccurrence.source_id == _any_ids(approved_source_ids),
             )
         )
     )
@@ -653,6 +661,410 @@ async def _fetch_candidate_batch(
     return list(result.all())
 
 
+def _keyset_boundary(
+    stmt: Any, *, sort: str, after: tuple[Any, ...], rank_expr: Any,
+    exec_params: dict[str, Any],
+) -> Any:
+    """Apply the keyset resume boundary (shared by both batch fetches)."""
+    if sort == "relevance" and len(after) == 3:
+        last_rank, last_sort_at, last_id = after
+        rank_cursor_param = cast(bindparam("last_rank"), Float())
+        stmt = stmt.where(
+            tuple_(rank_expr, Job.sort_at, Job.id)
+            < tuple_(
+                rank_cursor_param,
+                bindparam("last_sort_at", type_=DateTime(timezone=True)),
+                bindparam("last_id", type_=Uuid(as_uuid=True)),
+            )
+        )
+        exec_params["last_rank"] = float(last_rank)
+        exec_params["last_sort_at"] = last_sort_at
+        exec_params["last_id"] = last_id
+    else:
+        last_sort_at, last_id = after
+        stmt = stmt.where(
+            tuple_(Job.sort_at, Job.id)
+            < tuple_(
+                bindparam("last_sort_at", type_=DateTime(timezone=True)),
+                bindparam("last_id", type_=Uuid(as_uuid=True)),
+            )
+        )
+        exec_params["last_sort_at"] = last_sort_at
+        exec_params["last_id"] = last_id
+    return stmt
+
+
+def _build_occurrence_row(
+    occurrence: Any, source: Any, platform_row: Any,
+    url_policies: dict[str, SourceUrlPolicy],
+) -> OccurrenceRow:
+    """Project one hydrated occurrence row with URL-policy validation."""
+    source_key = source_key_for(source.platform_key, source.tenant_key)
+    policy_for_source = url_policies.get(source_key)
+    source_url_valid = True
+    apply_urls_valid: list[str] = []
+    if policy_for_source is not None:
+        source_url_valid = (
+            validate_source_url(occurrence.source_url, policy=policy_for_source)
+            is not None
+        )
+        apply_urls_valid = validate_application_urls(
+            list(occurrence.apply_urls or []), policy=policy_for_source
+        )
+    else:
+        source_url_valid = False
+    return OccurrenceRow(
+        id=occurrence.id,
+        job_id=occurrence.job_id,
+        source_id=occurrence.source_id,
+        source_key=source_key,
+        platform_key=source.platform_key,
+        platform_display_name=platform_row.display_name,
+        employer_display_name=source.display_name,
+        source_url=occurrence.source_url if source_url_valid else None,
+        apply_url=(apply_urls_valid[0] if apply_urls_valid else None),
+        apply_urls=apply_urls_valid,
+        title_as_posted=occurrence.title_as_posted,
+        location_as_posted=occurrence.location_as_posted,
+        first_seen_at=occurrence.first_seen_at,
+        last_seen_at=occurrence.last_seen_at,
+        is_live=occurrence.is_live,
+        url_valid=source_url_valid and len(apply_urls_valid) > 0,
+    )
+
+
+def _occurrence_columns() -> list[Any]:
+    """Occurrence hydration projection shared by both batch fetchers."""
+    return [
+        JobOccurrence.id.label("o_id"),
+        JobOccurrence.job_id.label("o_job_id"),
+        JobOccurrence.source_id.label("o_source_id"),
+        JobOccurrence.source_url.label("o_source_url"),
+        JobOccurrence.apply_urls.label("o_apply_urls"),
+        JobOccurrence.title_as_posted.label("o_title_as_posted"),
+        JobOccurrence.location_as_posted.label("o_location_as_posted"),
+        JobOccurrence.first_seen_at.label("o_first_seen_at"),
+        JobOccurrence.last_seen_at.label("o_last_seen_at"),
+        JobOccurrence.is_live.label("o_is_live"),
+        Source.platform_key.label("s_platform_key"),
+        Source.tenant_key.label("s_tenant_key"),
+        Source.display_name.label("s_display_name"),
+        Platform.display_name.label("p_display_name"),
+    ]
+
+
+def _assemble_batch(
+    rows: Any,
+    *,
+    candidate_order: list[UUID] | None,
+    rank_by_id: dict[UUID, Any],
+    url_policies: dict[str, SourceUrlPolicy],
+) -> tuple[list[Any], dict[UUID, list[OccurrenceRow]]]:
+    """Assemble (batch, occurrences_map) from hydration rows.
+
+    With ``candidate_order`` the batch follows that order exactly
+    (two-statement relevance fetch); otherwise first-seen row order
+    (single-statement fetch, whose ORDER BY already encodes it).
+    """
+    jobs_by_id: dict[UUID, Any] = {}
+    occurrences_map: dict[UUID, list[OccurrenceRow]] = {}
+    order: list[UUID] = []
+    for row in rows:
+        m = row._mapping
+        job_id = m["c_id"]
+        if job_id not in jobs_by_id:
+            jobs_by_id[job_id] = SimpleNamespace(
+                id=m["c_id"], title=m["c_title"], company=m["c_company"],
+                company_normalized=m["c_company_normalized"],
+                city_raw=m["c_city_raw"], region_raw=m["c_region_raw"],
+                country_code=m["c_country_code"], location_raw=m["c_location_raw"],
+                remote_status=m["c_remote_status"],
+                employment_type=m["c_employment_type"],
+                salary_min=m["c_salary_min"], salary_max=m["c_salary_max"],
+                salary_currency=m["c_salary_currency"],
+                salary_period=m["c_salary_period"],
+                salary_is_estimated=m["c_salary_is_estimated"],
+                posted_at=m["c_posted_at"], first_seen_at=m["c_first_seen_at"],
+                sort_at=m["c_sort_at"], origin_source_id=m["c_origin_source_id"],
+                is_canonical=m["c_is_canonical"], status=m["c_status"],
+                cluster_id=m["c_cluster_id"],
+            )
+            occurrences_map[job_id] = []
+            order.append(job_id)
+        if m["o_id"] is not None:
+            occurrence = SimpleNamespace(
+                id=m["o_id"], job_id=m["o_job_id"], source_id=m["o_source_id"],
+                source_url=m["o_source_url"], apply_urls=m["o_apply_urls"],
+                title_as_posted=m["o_title_as_posted"],
+                location_as_posted=m["o_location_as_posted"],
+                first_seen_at=m["o_first_seen_at"],
+                last_seen_at=m["o_last_seen_at"], is_live=m["o_is_live"],
+            )
+            source = SimpleNamespace(
+                platform_key=m["s_platform_key"], tenant_key=m["s_tenant_key"],
+                display_name=m["s_display_name"],
+            )
+            platform_row = SimpleNamespace(display_name=m["p_display_name"])
+            occurrences_map[job_id].append(
+                _build_occurrence_row(occurrence, source, platform_row, url_policies)
+            )
+    final_order = candidate_order if candidate_order is not None else order
+    batch = [
+        (jobs_by_id[job_id], rank_by_id.get(job_id))
+        for job_id in final_order
+        if job_id in jobs_by_id
+    ]
+    return batch, occurrences_map
+
+
+async def _fetch_batch_with_occurrences(
+    session: AsyncSession,
+    *,
+    conditions: list[Any],
+    order_by: list[Any],
+    rank_expr: Any,
+    sort: str,
+    after: tuple[Any, ...] | None,
+    batch_size: int,
+    exec_params: dict[str, Any],
+    approved_source_ids: list[Any],
+    url_policies: dict[str, SourceUrlPolicy],
+) -> tuple[list[Any], dict[UUID, list[OccurrenceRow]]]:
+    """Fetch one candidate batch AND its occurrence hydration in ONE statement.
+
+    Q25 consolidation: the candidate CTE applies the identical
+    conditions, keyset boundary, ordering and LIMIT as
+    _fetch_candidate_batch; the member_map join replicates
+    get_occurrences_for_jobs exactly (same member expansion, same
+    approved-source filter, same occurrence ordering). Candidates already
+    satisfy the visibility predicate in this snapshot, so hydration's
+    visible-target re-check is redundant here.
+    Returns (batch, occurrences_map) with batch rows (job, rank) in
+    candidate order.
+    """
+    rank_select = (
+        rank_expr.label("search_rank")
+        if rank_expr is not None
+        else null().label("search_rank")
+    )
+    cand_stmt = select(
+        *_SEARCH_JOB_COLUMNS,
+        Job.cluster_id,
+        rank_select,
+    ).where(true() if not conditions else and_(*conditions))
+    if after is not None:
+        cand_stmt = _keyset_boundary(
+            cand_stmt, sort=sort, after=after, rank_expr=rank_expr,
+            exec_params=exec_params,
+        )
+    candidates = (
+        cand_stmt.order_by(*order_by).limit(batch_size).cte("candidates")
+    )
+
+    # Set-based occurrence expansion in the same statement: a member_map
+    # CTE (canonical job plus non-canonical cluster members, identical to
+    # get_occurrences_for_jobs' UNION member map) joined once against
+    # job_occurrence. The approved-source filter sits in the JOIN's ON
+    # clause so candidates with no approved occurrence are preserved.
+    # (Q25 P2: replaces a per-candidate LATERAL form whose subplan
+    # overhead regressed the combined workload at concurrency 8.)
+    member = aliased(Job)
+    member_map = (
+        select(
+            candidates.c.id.label("canonical_id"),
+            candidates.c.id.label("member_id"),
+        )
+        .union(
+            select(candidates.c.id, member.id).where(
+                member.cluster_id.is_not(None),
+                member.is_canonical == false(),
+                member.cluster_id == candidates.c.cluster_id,
+            )
+        )
+        .cte("member_map")
+    )
+    occ_cols = _occurrence_columns()
+
+    stmt = select(
+        candidates.c.id.label("c_id"),
+        candidates.c.title.label("c_title"),
+        candidates.c.company.label("c_company"),
+        candidates.c.company_normalized.label("c_company_normalized"),
+        candidates.c.city_raw.label("c_city_raw"),
+        candidates.c.region_raw.label("c_region_raw"),
+        candidates.c.country_code.label("c_country_code"),
+        candidates.c.location_raw.label("c_location_raw"),
+        candidates.c.remote_status.label("c_remote_status"),
+        candidates.c.employment_type.label("c_employment_type"),
+        candidates.c.salary_min.label("c_salary_min"),
+        candidates.c.salary_max.label("c_salary_max"),
+        candidates.c.salary_currency.label("c_salary_currency"),
+        candidates.c.salary_period.label("c_salary_period"),
+        candidates.c.salary_is_estimated.label("c_salary_is_estimated"),
+        candidates.c.posted_at.label("c_posted_at"),
+        candidates.c.first_seen_at.label("c_first_seen_at"),
+        candidates.c.sort_at.label("c_sort_at"),
+        candidates.c.origin_source_id.label("c_origin_source_id"),
+        candidates.c.is_canonical.label("c_is_canonical"),
+        candidates.c.status.label("c_status"),
+        candidates.c.cluster_id.label("c_cluster_id"),
+        candidates.c.search_rank.label("c_search_rank"),
+        *occ_cols,
+    )
+    stmt = stmt.select_from(candidates)
+    stmt = (
+        stmt.outerjoin(member_map, member_map.c.canonical_id == candidates.c.id)
+        .outerjoin(
+            JobOccurrence,
+            and_(
+                JobOccurrence.job_id == member_map.c.member_id,
+                JobOccurrence.source_id == _any_ids(approved_source_ids),
+            ),
+        )
+        .outerjoin(Source, JobOccurrence.source_id == Source.id)
+        .outerjoin(Platform, Source.platform_key == Platform.key)
+        .order_by(
+            # Candidate sort keys are unique (id tiebreak), so ordering by
+            # them reproduces candidate order exactly without a window fn.
+            candidates.c.search_rank.desc(),
+            candidates.c.sort_at.desc(),
+            candidates.c.id.desc(),
+            (JobOccurrence.source_id == candidates.c.origin_source_id).desc(),
+            JobOccurrence.first_seen_at,
+            JobOccurrence.id,
+        )
+    )
+    result = await session.execute(stmt, exec_params)
+    rows = result.all()
+    rank_by_id = {row._mapping["c_id"]: row._mapping["c_search_rank"] for row in rows}
+    return _assemble_batch(
+        rows,
+        candidate_order=None,
+        rank_by_id=rank_by_id,
+        url_policies=url_policies,
+    )
+
+
+async def _fetch_relevance_batch(
+    session: AsyncSession,
+    *,
+    conditions: list[Any],
+    order_by: list[Any],
+    rank_expr: Any,
+    after: tuple[Any, ...] | None,
+    batch_size: int,
+    exec_params: dict[str, Any],
+    approved_source_ids: list[Any],
+    url_policies: dict[str, SourceUrlPolicy],
+) -> tuple[list[Any], dict[UUID, list[OccurrenceRow]]]:
+    """Fetch one relevance candidate batch in two statements (Q27).
+
+    Statement 1 selects narrow candidate rows (id, sort_at, cluster_id,
+    rank) under the identical conditions, keyset boundary, ordering
+    and LIMIT as the consolidated fetch, with probe-shape visibility
+    evaluated per GIN-reduced candidate. Statement 2 hydrates job
+    columns and occurrences for exactly those ids via the same
+    member_map expansion. Semantics (candidate set, ordering,
+    hydration, URL validation downstream) are unchanged; measured
+    statement time at 125K drops from 440-475 ms (JIT off) / ~2.5 s
+    (JIT on) to ~180 ms, because eligibility is probed per candidate
+    instead of materialized for the whole corpus and the simpler
+    statements incur negligible JIT compilation. The extra statement
+    costs one round trip (~21 ms at 20 ms RTT).
+    """
+    rank_select = rank_expr.label("search_rank")
+    cand_stmt = select(
+        Job.id.label("id"),
+        Job.sort_at.label("sort_at"),
+        Job.cluster_id.label("cluster_id"),
+        rank_select,
+    ).where(true() if not conditions else and_(*conditions))
+    if after is not None:
+        cand_stmt = _keyset_boundary(
+            cand_stmt, sort="relevance", after=after, rank_expr=rank_expr,
+            exec_params=exec_params,
+        )
+    cand_stmt = cand_stmt.order_by(*order_by).limit(batch_size)
+    cand_result = await session.execute(cand_stmt, exec_params)
+    candidates = cand_result.all()
+    if not candidates:
+        return [], {}
+    candidate_order = [row._mapping["id"] for row in candidates]
+    rank_by_id = {row._mapping["id"]: row._mapping["search_rank"] for row in candidates}
+
+    cand_ids = (
+        select(Job.id.label("id"), Job.cluster_id.label("cluster_id"))
+        .where(Job.id == _any_ids(candidate_order))
+        .cte("cand_ids")
+    )
+    member = aliased(Job)
+    member_map = (
+        select(
+            cand_ids.c.id.label("canonical_id"),
+            cand_ids.c.id.label("member_id"),
+        )
+        .union(
+            select(cand_ids.c.id, member.id).where(
+                member.cluster_id.is_not(None),
+                member.is_canonical == false(),
+                member.cluster_id == cand_ids.c.cluster_id,
+            )
+        )
+        .cte("member_map")
+    )
+    stmt = select(
+        Job.id.label("c_id"),
+        Job.title.label("c_title"),
+        Job.company.label("c_company"),
+        Job.company_normalized.label("c_company_normalized"),
+        Job.city_raw.label("c_city_raw"),
+        Job.region_raw.label("c_region_raw"),
+        Job.country_code.label("c_country_code"),
+        Job.location_raw.label("c_location_raw"),
+        Job.remote_status.label("c_remote_status"),
+        Job.employment_type.label("c_employment_type"),
+        Job.salary_min.label("c_salary_min"),
+        Job.salary_max.label("c_salary_max"),
+        Job.salary_currency.label("c_salary_currency"),
+        Job.salary_period.label("c_salary_period"),
+        Job.salary_is_estimated.label("c_salary_is_estimated"),
+        Job.posted_at.label("c_posted_at"),
+        Job.first_seen_at.label("c_first_seen_at"),
+        Job.sort_at.label("c_sort_at"),
+        Job.origin_source_id.label("c_origin_source_id"),
+        Job.is_canonical.label("c_is_canonical"),
+        Job.status.label("c_status"),
+        Job.cluster_id.label("c_cluster_id"),
+        *_occurrence_columns(),
+    )
+    stmt = (
+        stmt.select_from(Job)
+        .join(cand_ids, cand_ids.c.id == Job.id)
+        .outerjoin(member_map, member_map.c.canonical_id == Job.id)
+        .outerjoin(
+            JobOccurrence,
+            and_(
+                JobOccurrence.job_id == member_map.c.member_id,
+                JobOccurrence.source_id == _any_ids(approved_source_ids),
+            ),
+        )
+        .outerjoin(Source, JobOccurrence.source_id == Source.id)
+        .outerjoin(Platform, Source.platform_key == Platform.key)
+        .order_by(
+            (JobOccurrence.source_id == Job.origin_source_id).desc(),
+            JobOccurrence.first_seen_at,
+            JobOccurrence.id,
+        )
+    )
+    result = await session.execute(stmt, {})
+    return _assemble_batch(
+        result.all(),
+        candidate_order=candidate_order,
+        rank_by_id=rank_by_id,
+        url_policies=url_policies,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Repository operations
 # ---------------------------------------------------------------------------
@@ -681,6 +1093,7 @@ async def search_canonical_jobs(
     company_mode: str = "exact",
     url_policies: dict[str, SourceUrlPolicy] | None = None,
     approved_source_ids: list[Any] | None = None,
+    approved_sources: list[tuple[Any, str]] | None = None,
 ) -> SearchResult:
     """Search open canonical jobs with keyset pagination.
 
@@ -694,21 +1107,27 @@ async def search_canonical_jobs(
     If approved_source_ids is provided, it is used directly to avoid
     re-resolving source keys within the same request.
     """
-    if approved_source_ids is None:
-        approved_source_ids = await resolve_approved_source_ids(session, policy)
+    _approved_sources: list[tuple[Any, str]] | None = approved_sources
     approved = list(policy.approved_keys)
-    # Relevance scans the full open-canonical candidate set (~280K rows at 500K
-    # jobs) and probes visibility per row, so the hashable-subplan shape wins
-    # (one ~330ms materialization vs ~600ms of per-row index probes). Newest
-    # and keyset scans touch few rows before LIMIT, so the per-row probe shape
-    # avoids the materialization entirely (measured Q04: 420ms -> 0.1ms).
-    conditions = [
-        visibility_where(
-            approved,
-            approved_source_ids,
-            hashable_subplan=(sort == "relevance"),
-        )
-    ]
+    if approved_source_ids is None:
+        # Resolve to bound ids (one statement). Q25 tested in-query array
+        # forms (LATERAL array_agg / IN-subplan / unnest) to save this
+        # round trip; every form flipped the planner to bitmap or
+        # hashed-subplan shapes costing 570-1200 ms at 500K, so the
+        # bound-array resolution stays (see visibility_where).
+        _approved_sources = await resolve_approved_sources(session, policy)
+        approved_source_ids = [sid for sid, _ in _approved_sources]
+    # Q27 re-measured the visibility shapes (Q04 had favoured the
+    # hashable-subplan shape for relevance): probe and hashable shapes
+    # are at parity at 500K in the cloud VM (70-78 s cache-bound), and
+    # the probe shape is marginally faster at 125K. The measured
+    # relevance win comes from candidate-first selection (narrow
+    # candidate statement + separate hydration, see
+    # _fetch_relevance_batch): 175-192 ms vs 440-475 ms statement time
+    # at 125K with JIT off, and ~60 s vs ~75 s at 500K. The probe
+    # shape is therefore used for every sort; semantics are identical
+    # (equivalence-verified).
+    conditions = [visibility_where(approved, approved_source_ids)]
 
     if q:
         conditions.append(_keyword_condition(q))
@@ -739,10 +1158,16 @@ async def search_canonical_jobs(
     if platform:
         # Q13: resolve the platform-scoped approval once per request so both
         # platform EXISTS branches probe source ids directly (no JOIN source).
-        platform_source_ids = await resolve_approved_source_ids(
-            session, policy, platform=platform)
-        conditions.append(_platform_condition(
-            platform, approved_source_ids, platform_source_ids))
+        # Derive the platform subset from the single resolution when present.
+        if _approved_sources is not None:
+            platform_source_ids = [sid for sid, pk in _approved_sources if pk == platform]
+            conditions.append(_platform_condition(
+                platform, approved_source_ids, platform_source_ids))
+        else:
+            platform_source_ids = await resolve_approved_source_ids(
+                session, policy, platform=platform)
+            conditions.append(_platform_condition(
+                platform, approved_source_ids, platform_source_ids))
     if remote:
         conditions.append(Job.remote_status == remote)
     if employment_type:
@@ -784,8 +1209,14 @@ async def search_canonical_jobs(
     # are exhausted, or the execution budget is spent.
     eligible: list[JobRow] = []
     hydrated: dict[UUID, list[OccurrenceRow]] = {}
-    batches_used = 0
-    batch_size = limit + 1
+    # Relevance scans in 3x batches so URL-validation rejections rarely
+    # force a second full rank scan. The total candidate budget
+    # (MAX_PAGINATION_BATCHES * (limit+1)) is preserved exactly: fetches
+    # are capped at the remaining budget, and the fail-closed boundary is
+    # unchanged.
+    batch_size = (limit + 1) * 3 if sort == "relevance" else limit + 1
+    candidate_budget = MAX_PAGINATION_BATCHES * (limit + 1)
+    candidates_examined = 0
     candidates_exhausted = False
 
     exec_params: dict[str, Any] = {}
@@ -799,19 +1230,35 @@ async def search_canonical_jobs(
         else:
             last_keyset = (last_sort_at, last_id)
 
-    while not candidates_exhausted and batches_used < MAX_PAGINATION_BATCHES:
-        batches_used += 1
+    while not candidates_exhausted and candidates_examined < candidate_budget:
+        fetch_size = min(batch_size, candidate_budget - candidates_examined)
 
-        batch = await _fetch_candidate_batch(
-            session,
-            conditions=conditions,
-            order_by=order_by,
-            rank_expr=rank_expr,
-            sort=sort,
-            after=last_keyset,
-            batch_size=batch_size,
-            exec_params=exec_params,
-        )
+        if sort == "relevance":
+            batch, occurrences_map = await _fetch_relevance_batch(
+                session,
+                conditions=conditions,
+                order_by=order_by,
+                rank_expr=rank_expr,
+                after=last_keyset,
+                batch_size=fetch_size,
+                exec_params=exec_params,
+                approved_source_ids=approved_source_ids,
+                url_policies=url_policies or {},
+            )
+        else:
+            batch, occurrences_map = await _fetch_batch_with_occurrences(
+                session,
+                conditions=conditions,
+                order_by=order_by,
+                rank_expr=rank_expr,
+                sort=sort,
+                after=last_keyset,
+                batch_size=fetch_size,
+                exec_params=exec_params,
+                approved_source_ids=approved_source_ids,
+                url_policies=url_policies or {},
+            )
+        candidates_examined += len(batch)
 
         if not batch:
             candidates_exhausted = True
@@ -827,19 +1274,12 @@ async def search_canonical_jobs(
         last_keyset = _keyset_of(last_job, last_rank_value)
 
         # A short batch means there are no more candidates beyond this one.
-        if len(batch) < batch_size:
+        if len(batch) < fetch_size:
             candidates_exhausted = True
 
-        # Hydrate and validate each candidate in order, collecting eligible
-        # jobs until the page is full.
-        job_ids = [row[0].id for row in batch]
-        occurrences_map = await get_occurrences_for_jobs(
-            session,
-            policy=policy,
-            job_ids=job_ids,
-            url_policies=url_policies or {},
-            approved_source_ids=approved_source_ids,
-        )
+        # Occurrences were hydrated by the same statement (Q25); validate
+        # each candidate in order, collecting eligible jobs until the page
+        # is full.
 
         for db_row in batch:
             job: Job = db_row[0]
@@ -900,7 +1340,7 @@ async def search_canonical_jobs(
     # Budget exhausted without being able to confirm completion: fail closed
     # with a temporary service failure rather than falsely reporting completion.
     if (
-        batches_used >= MAX_PAGINATION_BATCHES
+        candidates_examined >= candidate_budget
         and not candidates_exhausted
         and not has_next
     ):
@@ -1062,45 +1502,8 @@ async def get_occurrences_for_jobs(
     result = await session.execute(stmt)
     grouped: dict[UUID, list[OccurrenceRow]] = {jid: [] for jid in job_ids}
     for canonical_id, occurrence, source, platform_row in result.all():
-        source_key = source_key_for(source.platform_key, source.tenant_key)
-        policy_for_source = url_policies.get(source_key)
-
-        # Validate source URL and application URLs against the source policy.
-        source_url_valid = True
-        apply_urls_valid: list[str] = []
-        if policy_for_source is not None:
-            source_url_valid = (
-                validate_source_url(occurrence.source_url, policy=policy_for_source)
-                is not None
-            )
-            apply_urls_valid = validate_application_urls(
-                list(occurrence.apply_urls or []), policy=policy_for_source
-            )
-        else:
-            # No URL policy registered -> no approved URLs -> occurrence not valid.
-            source_url_valid = False
-
-        url_valid = source_url_valid and len(apply_urls_valid) > 0
-
         grouped[canonical_id].append(
-            OccurrenceRow(
-                id=occurrence.id,
-                job_id=occurrence.job_id,
-                source_id=occurrence.source_id,
-                source_key=source_key,
-                platform_key=source.platform_key,
-                platform_display_name=platform_row.display_name,
-                employer_display_name=source.display_name,
-                source_url=occurrence.source_url if source_url_valid else None,
-                apply_url=(apply_urls_valid[0] if apply_urls_valid else None),
-                apply_urls=apply_urls_valid,
-                title_as_posted=occurrence.title_as_posted,
-                location_as_posted=occurrence.location_as_posted,
-                first_seen_at=occurrence.first_seen_at,
-                last_seen_at=occurrence.last_seen_at,
-                is_live=occurrence.is_live,
-                url_valid=url_valid,
-            )
+            _build_occurrence_row(occurrence, source, platform_row, url_policies)
         )
     return grouped
 
