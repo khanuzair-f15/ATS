@@ -204,3 +204,48 @@ register table in q06_storage_evidence.md.
 ## change_event_pkey (change_event, 0.02 MiB)
 - Definition: `CREATE UNIQUE INDEX change_event_pkey ON public.change_event USING btree (id)`
 - Cumulative scans: 0
+
+## Q27 addendum (2026-12-04) — measured redundancy review
+
+Index inventory re-measured at 125K/500K with application-shaped
+SQL (probe visibility included). Fresh-clone scan counts are all
+0 (template copy resets stats) and were never used alone as drop
+evidence. Measured safe drops (no regression; control drops of
+`job_keyword_company_trgm` and `job_remote_type_sort` slow
+workloads 8–87×, confirming harness sensitivity):
+
+- `job_search_tsv_approved_gin` (full GIN, 10,985,472 B): the
+  partial `job_search_open_canonical_gin` (9,060,352 B) serves
+  every search query; exactly one of the pair is redundant and
+  the partial is smaller.
+- `job_location_trgm` (17,891,328 B): expression
+  `coalesce(city)||' '||coalesce(region)` matches no current
+  query; location filtering uses per-column similarity and
+  `location_raw %`.
+- `job_sort` (7,487,488 B): `job_status_sort` serves always-open
+  search.
+- `job_salary_floor` (3,465,216 B): salary conditions always
+  combine currency/period/visibility/sort.
+- `job_remote_type` (1,613,824 B): superseded by
+  `job_remote_type_sort` (migration 0019).
+- `job_company_trgm` (13,901,824 B): company fuzzy matching uses
+  `similarity()`, which trigram GIN does not accelerate; exact
+  company search uses the status-sort scan. Replacement measured:
+  partial B-tree `(company_normalized, sort_at DESC, id DESC)
+  WHERE status='open' AND is_canonical` (4,358,144 B); company-
+  exact plan switches to it, fuzzy unchanged.
+
+Kept on role evidence: unique identity indexes
+(`occurrence_identity`, `job_origin_identity`),
+`job_open_liveness` (liveness trigger/reconciliation),
+`occurrence_job_live` + `job_occurrence_job`,
+`occurrence_source_live_order` (source directory),
+`occurrence_source_stale` + `occurrence_next_check`
+(ingestion/refresh; prefix-related but distinct shapes on PG16
+without skip scan). Cumulative measured effect: reindexed
+345.64 MiB → drops 322.24 MiB → +company B-tree 326.40 MiB →
+VACUUM FULL floor 238.12 MiB. ORM index definitions in
+`models.py` drift from migrations for several indexes
+(`job_sort` columns/order, `job_open_liveness` predicate, partial
+GIN missing from model args); an adoption migration must sync
+both. No index change adopted in Q27; adoption pending approval.
