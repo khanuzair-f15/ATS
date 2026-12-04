@@ -122,6 +122,30 @@ Last updated: 2026-12-04 (Final Implementation and Integration Master Plan, Phas
    files with their Q27 versions (from `Q27_FINAL_INTEGRATION.patch`), commit
    as one checkpoint, push. Future cloud pushes use single snapshot calls
    (one approval per checkpoint) instead of per-file writes.
+   **Update 2026-12-04 (CI compatibility verification):** the held workflow
+   files were verified against the integrated backend and corrected:
+   S1 DB-test count guard 194 → 201 (measured collect count; exact-count
+   assertion kept); S1 now verifies PostgreSQL 16 and 17 via matrix with
+   parameterized version assertions; S4 grants corrected for the final
+   schema (`apply_url` removed — column dropped by migration 0015;
+   `search_tsv_approved` added; privilege assertion updated; grants
+   verified applying cleanly on a 0020 database with reader relevance
+   executing); all 14 Ruff findings in the CI scope (`src tests`) fixed in
+   code and pushed (commit `15dbbc2d3892`; 815 tests re-verified; 19
+   findings remain in scripts/migrations, outside CI scope). Migration
+   revision verification and benchmark acceptance classification pass
+   as-is; S4 `full` mode will fail closed on serial paginated conc8 rows
+   until Session B defines parallel pagination (intended R11 behavior).
+   Permission investigation outcome: GitHub Apps need a developer-defined
+   Workflows permission; installing users cannot grant what the app does
+   not request; `GITHUB_TOKEN` can never hold it; no Muse-side request
+   mechanism exists. Alternatives: fine-grained PAT (Contents + Workflows
+   write) or classic PAT (`repo` + `workflow`) provided via secure
+   credential flow, or the manual push kit (final files, checksums
+   s1 `67095813…` / s4 `4c2a2eaf…`, expected blobs `90e6d549…` /
+   `ddb65e2e…`, exact PowerShell steps). Cloud-equivalent verification was
+   run locally; GitHub-hosted CI has not run on this branch. Remote
+   candidate equivalence is **not** claimed while these two files differ.
 2. Acceptance gate (500K p95 <300 ms conc1+8) unmet in VM; hosted performance
    and Supavisor compatibility not measured. Cold first relevance request after
    a database restart still times out (recorded failure).
