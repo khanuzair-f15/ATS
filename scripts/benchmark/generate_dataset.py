@@ -72,6 +72,7 @@ SMOKE_TEST_JOB_COUNT = 2_000
 DISPOSABLE_DATABASES = frozenset({
     "jobindex_benchmark_disposable",
     "jobindex_benchmark_disposable_smoke",
+    "q26_deployment_125k",
 })
 
 ADMIN_DATABASE_URL = os.environ.get("JOBINDEX_DATABASE_URL")
@@ -447,8 +448,10 @@ async def generate() -> dict[str, Any]:
 
     diagnostic = os.environ.get("JOBINDEX_BENCHMARK_DIAGNOSTIC_JOBS")
     if diagnostic is not None:
-        if diagnostic not in {"10000", "50000"} or smoke_test:
-            raise ValueError("Diagnostic loads require 10000 or 50000 jobs and smoke mode off")
+        if diagnostic not in {"10000", "50000", "125000"} or smoke_test:
+            raise ValueError(
+                "Diagnostic loads require 10000, 50000 or 125000 jobs and smoke mode off"
+            )
         target_count = int(diagnostic)
 
     started = time.perf_counter()
