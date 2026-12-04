@@ -58,8 +58,9 @@ Creates in order:
 
 **Commands**:
 ```bash
-# Upgrade to head
-alembic upgrade head
+# Upgrade to the accepted head (bare `head` is ambiguous across the
+# 0018/0019 branches; CI requires exactly {0020_retire_0018})
+alembic upgrade 0020_retire_0018
 
 # Downgrade to base
 alembic downgrade base
@@ -168,3 +169,6 @@ alembic history
 - downgrade restores the 0008 trigger functions and drops the counter column;
 - requires live PostgreSQL counter-consistency, rollback, upgrade/downgrade/re-upgrade
   and independent-connection concurrency verification.
+## Q26 note
+
+`0020_retire_0018` identifies 0018 machinery exactly (Q27, Q26-R02): the `is_eligible` column must be boolean NOT NULL with default exactly `false`; triggers must match exact `tgtype` (29 occurrence / 17 source), `tgenabled='O'`, no WHEN clause, and UPDATE OF `enabled` column; functions must match signature, language, volatility, owner and `md5(prosrc)` of the exact 0018 bodies; the 0018 and 0019 indexes must match exact `pg_get_indexdef` definitions; the marker must be a base table (`relkind='r'`) with exactly one `retired_0018 boolean NOT NULL` column. Guards: a populated `alembic_version` must be exactly `{0019_combined_filter_index}` (absent/empty = fresh sequential build, still gated by the exact-0019-index check), and 0018-named objects in a wrong schema refuse the migration. Partial or ambiguous states fail closed with machinery preserved. Restricted-role grants are preserved across both the no-op and retirement paths (verified by effective-privilege hash); the marker table is not reader-readable. Downgrade is irreversible (restore from backup).
