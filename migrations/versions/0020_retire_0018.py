@@ -201,14 +201,19 @@ def _machinery_state(bind) -> dict[str, bool]:
                 },
             ).scalar()
         )
-    # Index: exact deparsed definition, not a substring match.
+    # Index: exact deparsed definition, not a substring match, and the
+    # index must be valid, ready and live — an invalid index left by a
+    # failed concurrent build deparses identically but cannot serve
+    # queries, so it is not the machinery 0018 created (Q27-R18).
     state[f"index:{_INDEX}"] = bool(
         bind.execute(
             sa.text(
                 "SELECT 1 FROM pg_class i "
                 "JOIN pg_namespace n ON n.oid = i.relnamespace "
+                "JOIN pg_index ix ON ix.indexrelid = i.oid "
                 "WHERE n.nspname='public' AND i.relname = :n "
-                "AND pg_get_indexdef(i.oid) = :def"
+                "AND pg_get_indexdef(i.oid) = :def "
+                "AND ix.indisvalid AND ix.indisready AND ix.indislive"
             ),
             {"n": _INDEX, "def": _INDEX_DEF},
         ).scalar()
@@ -245,6 +250,76 @@ def _machinery_state(bind) -> dict[str, bool]:
         ).scalar()
     )
     return state
+
+
+def _named_objects(bind) -> set[str]:
+    """Every public-schema object carrying a 0018 name, identified or not.
+
+    Exact identification (_machinery_state) answers "is this the object
+    0018 created?". This scan answers "does anything with a 0018 name
+    exist at all?". An object that carries the name but fails exact
+    identification is malformed machinery — possibly live (a trigger
+    with a WHEN clause still fires) — and must fail closed, never read
+    as absent (Q27-R18).
+    """
+    named: set[str] = set()
+    rows = bind.execute(
+        sa.text(
+            "SELECT 'column:is_eligible' FROM pg_attribute a "
+            "JOIN pg_class c ON c.oid = a.attrelid "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname='public' AND c.relname='job' "
+            "AND a.attname='is_eligible' AND NOT a.attisdropped "
+            "UNION ALL "
+            "SELECT 'trigger:' || t.tgname FROM pg_trigger t "
+            "JOIN pg_class c ON c.oid = t.tgrelid "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE NOT t.tgisinternal AND n.nspname='public' "
+            "AND t.tgname IN ('trg_job_occurrence_eligibility',"
+            "'trg_source_eligibility') "
+            "UNION ALL "
+            "SELECT 'function:' || p.proname FROM pg_proc p "
+            "JOIN pg_namespace n ON n.oid = p.pronamespace "
+            "WHERE n.nspname='public' "
+            "AND p.proname IN ('maintain_job_eligibility',"
+            "'maintain_job_eligibility_on_source',"
+            "'compute_job_eligibility') "
+            "UNION ALL "
+            "SELECT 'index:job_eligible_open_canonical' FROM pg_class i "
+            "JOIN pg_namespace n ON n.oid = i.relnamespace "
+            "WHERE n.nspname='public' AND i.relname='job_eligible_open_canonical' "
+            "AND i.relkind IN ('i', 'I')"
+        )
+    ).all()
+    named.update(r[0] for r in rows)
+    # Duplicates under one name are also unrecognized: exact
+    # identification finds the genuine object, but a second trigger
+    # with the same name on another relation, or an extra function
+    # overload, would survive the schema-qualified drops below and
+    # stay live. Count by name and flag any surplus (Q27-R18/R20).
+    dup_rows = bind.execute(
+        sa.text(
+            "SELECT 'trigger:' || t.tgname || chr(58) || 'duplicate' "
+            "FROM pg_trigger t "
+            "JOIN pg_class c ON c.oid = t.tgrelid "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE NOT t.tgisinternal AND n.nspname='public' "
+            "AND t.tgname IN ('trg_job_occurrence_eligibility',"
+            "'trg_source_eligibility') "
+            "GROUP BY t.tgname HAVING count(*) > 1 "
+            "UNION ALL "
+            "SELECT 'function:' || p.proname || chr(58) || 'overload' "
+            "FROM pg_proc p "
+            "JOIN pg_namespace n ON n.oid = p.pronamespace "
+            "WHERE n.nspname='public' "
+            "AND p.proname IN ('maintain_job_eligibility',"
+            "'maintain_job_eligibility_on_source',"
+            "'compute_job_eligibility') "
+            "GROUP BY p.proname HAVING count(*) > 1"
+        )
+    ).all()
+    named.update(r[0] for r in dup_rows)
+    return named
 
 
 def _wrong_schema_machinery(bind) -> list[str]:
@@ -325,14 +400,17 @@ def upgrade() -> None:
             "Reconcile the branch state under supervision (see the "
             "hosted migration checklist) instead of upgrading blindly."
         )
-    # The 0019 index must exist with its exact definition; its absence
-    # means the 0019 lineage claim is false.
+    # The 0019 index must exist with its exact definition and be valid,
+    # ready and live; its absence (or an invalid leftover) means the
+    # 0019 lineage claim is false.
     if not bind.execute(
         sa.text(
             "SELECT 1 FROM pg_class i "
             "JOIN pg_namespace n ON n.oid = i.relnamespace "
+            "JOIN pg_index ix ON ix.indexrelid = i.oid "
             "WHERE n.nspname='public' AND i.relname='job_remote_type_sort' "
-            "AND pg_get_indexdef(i.oid) = :def"
+            "AND pg_get_indexdef(i.oid) = :def "
+            "AND ix.indisvalid AND ix.indisready AND ix.indislive"
         ),
         {"def": _INDEX_0019_DEF},
     ).scalar():
@@ -357,6 +435,31 @@ def upgrade() -> None:
     marker = state[f"marker:{_MARKER}"]
     present = sorted(k for k, v in machinery.items() if v)
     missing = sorted(k for k, v in machinery.items() if not v)
+    # Name-presence guard (Q27-R18): an object carrying a 0018 name that
+    # fails exact identification is malformed machinery, not absent
+    # machinery. Without this, a complete-but-altered machinery set
+    # (e.g. triggers with WHEN clauses, replaced function bodies) would
+    # read as "never existed" and this migration would silently no-op
+    # past live defective triggers.
+    named = _named_objects(bind)
+    unrecognized = sorted(named - set(present))
+    if unrecognized:
+        raise RuntimeError(
+            "Objects carrying 0018 names exist but do not match the exact "
+            f"0018 definitions ({unrecognized}); refusing to classify "
+            "malformed machinery as absent. Inspect manually or restore "
+            "the pre-upgrade backup."
+        )
+    # An empty revision set is only legitimate while this same run is
+    # building the lineage sequentially, where 0018 machinery cannot
+    # exist. Machinery with no stamped revision means the version table
+    # was tampered with; refuse.
+    if not revisions and named:
+        raise RuntimeError(
+            "0018 machinery is present but the applied revision set is "
+            "empty; the version table does not describe this schema. "
+            "Reconcile under supervision instead of upgrading blindly."
+        )
 
     if marker and not state[f"marker_shape:{_MARKER}"]:
         raise RuntimeError(
@@ -372,7 +475,9 @@ def upgrade() -> None:
             "Restore the pre-upgrade backup or inspect manually."
         )
     if marker:
-        rows = bind.execute(sa.text("SELECT retired_0018 FROM _migration_0020_state")).all()
+        rows = bind.execute(
+            sa.text("SELECT retired_0018 FROM public._migration_0020_state")
+        ).all()
         if len(rows) != 1 or rows[0][0] is not True:
             raise RuntimeError(
                 f"0020 marker table {_MARKER} has unexpected contents "
@@ -397,9 +502,14 @@ def upgrade() -> None:
     op.execute("DROP FUNCTION public.maintain_job_eligibility()")
     op.execute("DROP FUNCTION public.compute_job_eligibility(uuid)")
     op.execute(f"DROP INDEX public.{_INDEX}")
-    op.drop_column("job", "is_eligible")
-    op.execute("CREATE TABLE _migration_0020_state (retired_0018 boolean NOT NULL)")
-    op.execute("INSERT INTO _migration_0020_state VALUES (true)")
+    # Schema-qualified throughout (Q27-R19): an unqualified marker or
+    # column drop would resolve through the migration session's
+    # search_path and could create/drop objects in the wrong schema.
+    op.drop_column("job", "is_eligible", schema="public")
+    op.execute(
+        "CREATE TABLE public._migration_0020_state (retired_0018 boolean NOT NULL)"
+    )
+    op.execute("INSERT INTO public._migration_0020_state VALUES (true)")
 
 
 def downgrade() -> None:
