@@ -179,9 +179,18 @@ class WorkloadResult:
         """True only for full-protocol runs (never smoke, >=100 measured).
 
         Smoke percentiles are functional evidence only; they must never
-        be read as acceptance measurements (Q27, Q26-R04).
+        be read as acceptance measurements (Q27, Q26-R04). The row must
+        also have actually reached its nominal concurrency: a paginated
+        walk recorded at concurrency 8 but running one request in flight
+        is not a concurrency-8 measurement and must never count toward
+        acceptance (Q27-R11).
         """
-        return not SMOKE_TEST and self.measured >= 100 and len(self.samples) >= 100
+        return (
+            not SMOKE_TEST
+            and self.measured >= 100
+            and len(self.samples) >= 100
+            and self.max_in_flight >= self.concurrency
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -1140,8 +1149,13 @@ def print_summary(report: dict[str, Any]) -> None:
     all_pass = True
     for r in report["results"]:
         performance_ok = SMOKE_TEST or r["p95_below_300ms"] is True
+        # A full-protocol row that never reached its nominal concurrency
+        # (e.g. a serial paginated walk labelled conc=8) is not an
+        # acceptance measurement, however fast it was (Q27-R11).
+        eligible_ok = SMOKE_TEST or r.get("acceptance_eligible") is True
         passed = (
             performance_ok
+            and eligible_ok
             and r["error_count"] == 0
             and r["validation_failures"] == 0
             and r["validator_invoked"] is True
@@ -1463,6 +1477,7 @@ async def _amain() -> int:
     # correctness/functional checks because they use scaled-down traffic.
     any_fail = any(
         (r["p95_below_300ms"] is False and not SMOKE_TEST)
+        or (not SMOKE_TEST and r.get("acceptance_eligible") is not True)
         or r["error_count"] > 0
         or r["validation_failures"] > 0
         or r["validator_invoked"] is False
