@@ -34,3 +34,23 @@ Full column map lives in docs/schema.md (parity-tested against the ORM). This re
 
 - is_eligible (job): **experimental-only column from migration 0018** — unused by accepted code (Q01); drop belongs to the 0018 downgrade (approval pending). Size ~5.4 MiB index + ~0.5 MB column.
 - None of the retained columns qualified for removal: each is read by the public contract, lifecycle semantics, or integrity constraints. Removing an ORM field ≠ physical reclamation (noted per pack).
+
+## Q27 addendum (2026-12-04)
+
+Column inventory re-measured at 125K/500K. Largest heap payloads
+(125K averages): `search_tsv_approved` 139 B (≈17 MB, required —
+the only tsvector column), `apply_urls` 110 B (≈22 MB, required
+original application links), `source_url` 48 B, `external_id`
+44 B, `origin_external_id` 43 B, `content_hash` 33 B — all
+retained on role evidence (extraction identity, deduplication,
+closure detection, source attribution, publication security).
+TOAST is 0 B on both main tables (values inline <2 KB), so
+column compression cannot help. Repeated-text payloads are small
+(location 3.6 MB, company+normalized 3.3 MB, title 2.1 MB at
+125K); dictionary encoding of repeated text was evaluated and
+rejected (synthetic repetition overstates the benefit; measured
+payload does not justify the join/lookup cost). Several columns
+are all-null only in synthetic data (`description_hash`,
+`fetch_run_id`, verification fields); production population adds
+an estimated 7–10 MB at 125K — they are not removal candidates.
+No column removal adopted in Q27.
