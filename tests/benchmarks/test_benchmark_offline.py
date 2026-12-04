@@ -609,8 +609,10 @@ def test_discovery_requires_multiple_source_keys() -> None:
         ({}, 0),
         ({"validation_failures": 1}, 1),
         ({"p95_below_300ms": False}, 1),
+        # Q27-R11: fast and clean, but never actually concurrent.
+        ({"concurrency": 8, "acceptance_eligible": False, "max_in_flight": 1}, 1),
     ],
-    ids=["clean", "correctness_failure", "latency_failure"],
+    ids=["clean", "correctness_failure", "latency_failure", "serial_conc8"],
 )
 def test_benchmark_cli_exit_code_reflects_acceptance(
     tmp_path, monkeypatch, override, expected_exit
@@ -633,6 +635,8 @@ def test_benchmark_cli_exit_code_reflects_acceptance(
             "error_count": 0,
             "timeout_count": 0,
             "p95_below_300ms": True,
+            "acceptance_eligible": True,
+            "max_in_flight": 1,
             "validator_invoked": True,
             "validations_run": 1,
             "validation_failures": 0,
@@ -1531,3 +1535,24 @@ def test_workload_result_records_raw_samples_and_acceptance_label():
     assert d["error_count"] == 1 and d["timeout_count"] == 1
     # 3 measured samples can never be acceptance evidence.
     assert d["acceptance_eligible"] is False
+
+
+def test_acceptance_eligibility_requires_actual_concurrency(monkeypatch):
+    """Q27-R11: a nominal conc-8 row that ran serially is not acceptance."""
+    from scripts.benchmark import run_benchmark as rb
+
+    monkeypatch.setattr(rb, "SMOKE_TEST", False)
+    r = rb.WorkloadResult(name="paginated", concurrency=8, warmup=20, measured=100)
+    r.samples = [rb.LatencySample(ms=50.0, status=200, ok=True) for _ in range(100)]
+    # Serial paginated walk: fast, error-free, but never concurrent.
+    r.max_in_flight = 1
+    assert r.acceptance_eligible is False
+    assert r.to_dict()["acceptance_eligible"] is False
+    # Genuine concurrency-8 measurement qualifies.
+    r.max_in_flight = 8
+    assert r.acceptance_eligible is True
+    # Concurrency-1 rows qualify with a single in-flight request.
+    r1 = rb.WorkloadResult(name="single", concurrency=1, warmup=20, measured=100)
+    r1.samples = [rb.LatencySample(ms=50.0, status=200, ok=True) for _ in range(100)]
+    r1.max_in_flight = 1
+    assert r1.acceptance_eligible is True
