@@ -1458,3 +1458,76 @@ def test_smoke_benchmark_p95_target() -> None:
     assert len(ALL_WORKLOADS) == 17
     # Verify all workloads have validators.
     assert all(spec.validate is not None for spec in ALL_WORKLOADS)
+
+
+# ---------------------------------------------------------------------------
+# Q27 (Q26-R04): percentile and measurement-record correctness
+# ---------------------------------------------------------------------------
+
+
+def test_percentile_stays_within_sample_range():
+    from scripts.benchmark.run_benchmark import _percentile
+
+    # The previous exclusive-quantiles implementation returned 380 for
+    # this p95 (above the 300 maximum) and 15675 for the second case.
+    assert _percentile([100.0, 200.0, 300.0], 95) <= 300.0
+    assert _percentile([100.0, 100.0, 100.0, 9000.0], 95) <= 9000.0
+    assert _percentile([100.0, 200.0], 95) <= 200.0
+    assert _percentile([42.0], 95) == 42.0
+    assert _percentile([], 95) is None
+
+
+def test_percentile_inclusive_values():
+    from scripts.benchmark.run_benchmark import _percentile
+
+    values = [float(v) for v in range(1, 101)]  # 1..100
+    assert _percentile(values, 50) == 50.5
+    assert abs(_percentile(values, 95) - 95.05) < 1e-9
+    assert _percentile(values, 100) == 100.0
+    assert _percentile(values, 0) == 1.0
+
+
+def test_percentile_monotonic_in_p():
+    from scripts.benchmark.run_benchmark import _percentile
+
+    values = [5.0, 1.0, 9.0, 3.0, 7.0]
+    ps = [_percentile(values, p) for p in (0, 25, 50, 75, 95, 99, 100)]
+    assert ps == sorted(ps)
+    assert ps[0] == 1.0 and ps[-1] == 9.0
+
+
+async def test_run_concurrent_records_actual_max_in_flight(monkeypatch):
+    import asyncio as _asyncio
+
+    from scripts.benchmark import run_benchmark as rb
+
+    async def slow_fetch(client, method, url, reset, capture):
+        await _asyncio.sleep(0.05)
+        return rb.LatencySample(ms=50.0, status=200, ok=True)
+
+    monkeypatch.setattr(rb, "fetch_once", slow_fetch)
+    samples, max_in_flight = await rb.run_concurrent(
+        None, lambda i: "http://x", concurrency=4, total=3
+    )
+    assert len(samples) == 3
+    # total (3) < concurrency (4): actual peak is 3, not the configured 4.
+    assert max_in_flight == 3
+
+
+def test_workload_result_records_raw_samples_and_acceptance_label():
+    from scripts.benchmark.run_benchmark import LatencySample, WorkloadResult
+
+    r = WorkloadResult(name="w", concurrency=1, warmup=1, measured=3)
+    r.samples = [
+        LatencySample(ms=100.0, status=200, ok=True),
+        LatencySample(ms=10000.0, status=503, ok=False, error="timeout"),
+        LatencySample(ms=200.0, status=200, ok=True),
+    ]
+    d = r.to_dict()
+    assert d["samples_ms"] == [100.0, 10000.0, 200.0]
+    assert d["sample_errors"] == [None, "timeout", None]
+    # Timeouts stay in the latency set: p95 reflects the 10 s sample.
+    assert d["p95_ms"] > 9000.0
+    assert d["error_count"] == 1 and d["timeout_count"] == 1
+    # 3 measured samples can never be acceptance evidence.
+    assert d["acceptance_eligible"] is False
