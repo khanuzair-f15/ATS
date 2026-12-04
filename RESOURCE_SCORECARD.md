@@ -63,3 +63,33 @@ Results in `bench_s4_q11_final/` (JSON/CSV): per-workload p50/p95/p99/min/max, t
 1. relevance p95 <300 ms at zero workers: **UNMET** (~2,370 ms; exact-ranking bound; menu pending decision).
 2. 500K within 400 MiB: **UNMET** (~105–110K capacity).
 3. 20 ms simulated RTT acceptance: **NOT MEASURED** (no injection harness; analytic estimate documented).
+
+## Q26 addendum (2026-12-04)
+
+125K measured: database 435.56 MiB (job 277.65, job_occurrence 147.09); job indexes (146.00 MiB) exceed job heap (131.58 MiB). Marginal cost ~3,260 B/job (two-point model); ~114K jobs ESTIMATED within 400 MiB. Lifecycle probe: HOT update churn negligible (+49 KB/10K), +377 B/new occurrence; long-term bloat NOT MEASURED. Warm relevance statement 2.08 s in VM, of which JIT 1.64 s (diagnostic jit=off: 0.37 s) — production JIT/prepared-statement choice pending approval.
+
+## Q27 addendum (2026-12-04)
+
+125K storage decomposition (measured): database 456,719,383 B =
+435.56 MiB as-generated (FAIL vs 400 MiB); `job` 291,135,488 B
+(heap 137,969,664, indexes 153,092,096), `job_occurrence`
+154,230,784 B (heap 74,563,584, indexes 79,609,856), TOAST 0 B.
+500K: 1,601.33 MiB. As-generated sizes are bulk-load sizes:
+REINDEX of 16 large indexes → 345.63 MiB (−89.93 MiB); VACUUM
+alone −0.15 MiB; VACUUM FULL job heap 137,969,664 → 61,202,432 B.
+Safe index drops (measured no regression with application-shaped
+SQL; controls detect 8–87× regressions) → 322.24 MiB; + partial
+company B-tree → 326.40 MiB; compacted floor 238.12 MiB. Churn:
+60,000 updates → 291.22 MiB at fillfactor 80; indexed-text
+updates never HOT (0/10,000); non-indexed 69–73% HOT at
+fillfactor 80; WAL 17.1 MB (non-indexed) vs 23.9–27.0 MB
+(indexed-text) per 10,000 updates. Capacity ESTIMATED
+(synthetic-row basis, 15% operational headroom): ~145–165K jobs
+maintained in-tier; 500K compacted ≈885 MiB (larger tier
+regardless). Production rows will exceed synthetic per-row bytes;
+hosted measurement required. Resources during conc8 matrix:
+sampler max 9 active backends, load1 max 4.51 on ~1.5 shared
+cores, waits overwhelmingly CPU, min available memory 203 MB —
+conc8 latency is CPU queueing, not lock/IO waits. Unmet targets
+unchanged: relevance p95 <300 ms UNMET in VM (hosted NOT
+MEASURED); 500K within 400 MiB UNMET.
