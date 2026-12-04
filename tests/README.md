@@ -89,3 +89,7 @@ The benchmark creates a unique database, migrates it, uses only replay HTTP, com
 - 2026-11-28 (S4-C1.1): Added URL security unit tests (`test_url_security.py`) and extended DB integration tests (`db/test_search.py`) with relevance pagination, URL exclusion, occurrence count, and canonical visibility regression tests.
 
 - 2026-11-28 (S4-C2.1) — Run `python -m pytest -q -m "not db"` for the offline suite. `tests/test_search_routes.py` exercises the ASGI responses, explicit local limiter, hosted denial, nullable salary, historical links, source directory and operational authentication with search credentials absent. The accepted contract is docs/openapi.yaml.
+
+## Q26 note
+
+`tests/test_search_retry.py` covers the shared search deadline, retry-count validation, fresh per-attempt source authorization, and cancellation propagation. One route test in `tests/test_search_routes.py` proves a retry re-resolves approved sources on a distinct session.
