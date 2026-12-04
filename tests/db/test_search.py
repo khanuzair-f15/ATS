@@ -7,6 +7,7 @@ the live staging database; use a disposable PostgreSQL 16 only.
 
 from __future__ import annotations
 
+import os
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
@@ -15,7 +16,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import delete, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from jobindex.db.enums import (
     EmploymentType as DBEmploymentType,
@@ -36,6 +37,7 @@ from jobindex.db.models import Job, JobOccurrence, Platform, Source
 from jobindex.db.publication_policy import PublicationPolicy
 from jobindex.db.search import (
     SearchResult,
+    SearchServiceUnavailable,
     _source_key_expr,
     get_occurrences_for_jobs,
     list_approved_sources,
@@ -1299,6 +1301,226 @@ async def test_url_aware_pagination_entire_batch_invalid(
         assert page1.next_cursor_payload is None  # no more candidates after the valid job
     finally:
         await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_relevance_budget_exhaustion_fails_closed(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Q25: relevance 3x batching preserves the original candidate budget.
+
+    With MAX_PAGINATION_BATCHES=2 and limit=2 the budget is 6 candidates.
+    Seven URL-invalid relevance candidates ahead of one valid job must
+    fail closed (SearchServiceUnavailable), never silently return an
+    incomplete page; with the default budget the valid job is found.
+    """
+    import jobindex.db.search as search_module
+
+    source_id = uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    valid_id = uuid4()
+    jobs = [(uuid4(), t - timedelta(hours=i), _INVALID_URL) for i in range(7)]
+    jobs.append((valid_id, t - timedelta(hours=10), _VALID_URL))
+    await _seed_source_and_jobs(db_session_commit, source_id=source_id, jobs=jobs)
+
+    policy = _approved_policy("greenhouse-acme")
+    try:
+        monkeypatch.setattr(search_module, "MAX_PAGINATION_BATCHES", 2)
+        with pytest.raises(SearchServiceUnavailable):
+            await search_canonical_jobs(
+                search_session,
+                policy=policy,
+                q="engineer",
+                sort="relevance",
+                limit=2,
+                url_policies=_URL_POLICIES,
+            )
+        monkeypatch.undo()
+        page = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            q="engineer",
+            sort="relevance",
+            limit=2,
+            url_policies=_URL_POLICIES,
+        )
+        assert [j.id for j in page.jobs] == [valid_id]
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_search_empty_approval_list_denies_all(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Q25 source-resolution security: empty approval list -> no results."""
+    source_id = uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    await _seed_source_and_jobs(
+        db_session_commit,
+        source_id=source_id,
+        jobs=[(uuid4(), t, _VALID_URL)],
+    )
+    try:
+        page = await search_canonical_jobs(
+            search_session,
+            policy=_approved_policy(),
+            sort="newest",
+            limit=20,
+            url_policies=_URL_POLICIES,
+        )
+        assert page.jobs == []
+        # Platform filter for a platform with no approved source also denies.
+        page = await search_canonical_jobs(
+            search_session,
+            policy=_approved_policy("leverco-acme"),
+            platform="greenhouse",
+            sort="newest",
+            limit=20,
+            url_policies=_URL_POLICIES,
+        )
+        assert page.jobs == []
+    finally:
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_consolidated_hydration_matches_occurrence_lookup(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Q25: single-statement hydration matches get_occurrences_for_jobs.
+
+    Canonical job with a cluster-member occurrence from a second approved
+    source: search-carried occurrences must equal the standalone lookup
+    (same ids, origin-source occurrence first).
+    """
+    origin_source = uuid4()
+    member_source = uuid4()
+    canonical_id = uuid4()
+    member_id = uuid4()
+    cluster_id = uuid4()
+    origin_occ = uuid4()
+    member_occ = uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    await _seed_source(db_session_commit, source_id=origin_source, tenant_key="acme")
+    await _seed_source(
+        db_session_commit, source_id=member_source,
+        platform_key="leverco", tenant_key="acme",
+    )
+    await _seed_visible_job(
+        db_session_commit, job_id=canonical_id, source_id=origin_source, posted_at=t,
+    )
+    await _seed_visible_job(
+        db_session_commit, job_id=member_id, source_id=member_source,
+        posted_at=t, is_canonical=False,
+    )
+    await db_session_commit.execute(
+        text(
+            "INSERT INTO job_cluster (id, canonical_job_id, dedup_version) "
+            "VALUES (:c, :a, 'q25-test')"
+        ),
+        {"c": cluster_id, "a": canonical_id},
+    )
+    await db_session_commit.execute(
+        text("UPDATE job SET cluster_id = :c WHERE id IN (:a, :b)"),
+        {"c": cluster_id, "a": canonical_id, "b": member_id},
+    )
+    await _seed_live_occurrence(
+        db_session_commit, occurrence_id=origin_occ, job_id=canonical_id,
+        source_id=origin_source, apply_urls=[_VALID_URL],
+        first_seen_at=t,
+    )
+    await _seed_live_occurrence(
+        db_session_commit, occurrence_id=member_occ, job_id=member_id,
+        source_id=member_source,
+        apply_urls=["https://jobs.lever.co/acme/123"],
+        first_seen_at=t - timedelta(days=1),  # earlier, still ordered second
+    )
+    await db_session_commit.commit()
+
+    policies = {
+        **_URL_POLICIES,
+        "leverco-acme": SourceUrlPolicy(
+            approved_hosts=frozenset({"jobs.lever.co"}),
+            board_hosts=frozenset({"jobs.lever.co"}),
+            application_path_prefixes=frozenset({"/acme/"}),
+            require_https=True,
+            allow_userinfo=False,
+        ),
+    }
+    policy = _approved_policy("greenhouse-acme", "leverco-acme")
+    try:
+        page = await search_canonical_jobs(
+            search_session,
+            policy=policy,
+            sort="newest",
+            limit=20,
+            url_policies=policies,
+        )
+        assert [j.id for j in page.jobs] == [canonical_id]
+        carried = page.occurrences[canonical_id]
+        lookup = await get_occurrences_for_jobs(
+            search_session,
+            policy=policy,
+            job_ids=[canonical_id],
+            url_policies=policies,
+        )
+        assert [o.id for o in carried] == [o.id for o in lookup[canonical_id]]
+        assert carried[0].id == origin_occ  # origin-source occurrence first
+        assert {o.id for o in carried} == {origin_occ, member_occ}
+    finally:
+        await db_session_commit.execute(
+            text("UPDATE job SET cluster_id = NULL WHERE cluster_id = :c"),
+            {"c": cluster_id},
+        )
+        await db_session_commit.execute(
+            text("DELETE FROM job_cluster WHERE id = :c"), {"c": cluster_id}
+        )
+        await db_session_commit.commit()
+        await _cleanup_source(db_session_commit, origin_source)
+        await _cleanup_source(
+            db_session_commit, member_source, platform_key="leverco"
+        )
+
+
+async def test_begin_read_only_enforced_for_permissive_role() -> None:
+    """Q25: BEGIN READ ONLY rejects writes even for a permissive role."""
+    url = os.environ.get("JOBINDEX_DATABASE_URL")
+    if not url:
+        pytest.skip("JOBINDEX_DATABASE_URL not configured")
+    engine = create_async_engine(
+        url, execution_options={"postgresql_readonly": True}
+    )
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with factory() as session:
+            assert (
+                await session.execute(text("SHOW transaction_read_only"))
+            ).scalar() == "on"
+            with pytest.raises(Exception, match="read-only"):
+                await session.execute(text("INSERT INTO platform DEFAULT VALUES"))
+            await session.rollback()
+    finally:
+        await engine.dispose()
+
+
+async def test_search_session_uses_repeatable_read_snapshot(
+    search_session: AsyncSession,
+) -> None:
+    """Q27: one search attempt observes one read-only snapshot.
+
+    The two-statement relevance fetch (candidate selection, then
+    hydration) must not straddle two READ COMMITTED snapshots, and
+    source resolution must share the snapshot with the search it
+    authorizes.
+    """
+    assert (
+        await search_session.execute(text("SHOW transaction_isolation"))
+    ).scalar() == "repeatable read"
+    assert (
+        await search_session.execute(text("SHOW transaction_read_only"))
+    ).scalar() == "on"
 
 
 async def test_company_exact_matching_consistency_across_pages(
