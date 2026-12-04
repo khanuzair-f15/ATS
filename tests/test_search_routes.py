@@ -184,7 +184,7 @@ async def test_jobs_empty_response(
         return []
     
     monkeypatch.setattr(
-        "jobindex.api.search_routes.resolve_approved_source_ids",
+        "jobindex.api.search_routes.resolve_approved_sources",
         mock_resolve_source_ids,
     )
 
@@ -275,7 +275,7 @@ async def test_jobs_nonempty_response(
         return []
     
     monkeypatch.setattr(
-        "jobindex.api.search_routes.resolve_approved_source_ids",
+        "jobindex.api.search_routes.resolve_approved_sources",
         mock_resolve_source_ids,
     )
 
@@ -466,7 +466,7 @@ async def test_jobs_salary_precision_lossless(
     async def mock_resolve_source_ids(*args, **kwargs):
         return []
     monkeypatch.setattr(
-        "jobindex.api.search_routes.resolve_approved_source_ids",
+        "jobindex.api.search_routes.resolve_approved_sources",
         mock_resolve_source_ids,
     )
 
@@ -953,8 +953,11 @@ async def test_internal_search_error_has_safe_contract(
         AsyncMock(side_effect=RuntimeError("private sentinel")),
     )
     response = await async_client.get("/v1/coverage")
-    assert response.status_code == 500
-    assert response.json()["error"] == "server_error"
+    # Q27: coverage database failures are bounded and mapped to 503 like
+    # every other search database failure; the safe contract is that no
+    # internal detail leaks either way.
+    assert response.status_code == 503
+    assert response.json()["error"] == "service_unavailable"
     assert UUID(response.json()["request_id"])
     assert "private sentinel" not in response.text
 
@@ -1055,7 +1058,7 @@ def _setup_company_route(app, mock_session, monkeypatch: pytest.MonkeyPatch, pol
     async def mock_resolve_source_ids(*args, **kwargs):
         return []
     monkeypatch.setattr(
-        "jobindex.api.search_routes.resolve_approved_source_ids",
+        "jobindex.api.search_routes.resolve_approved_sources",
         mock_resolve_source_ids,
     )
 
@@ -1422,7 +1425,7 @@ async def test_jobs_company_excludes_invalid_url_and_unapproved_publication(
     async def mock_resolve_source_ids(*args, **kwargs):
         return []
     monkeypatch.setattr(
-        "jobindex.api.search_routes.resolve_approved_source_ids",
+        "jobindex.api.search_routes.resolve_approved_sources",
         mock_resolve_source_ids,
     )
 
@@ -1436,3 +1439,378 @@ async def test_jobs_company_excludes_invalid_url_and_unapproved_publication(
     finally:
         _clear_overrides(app)
         monkeypatch.delenv("JOBINDEX_SEARCH_CURSOR_SECRET", raising=False)
+
+
+@pytest.mark.asyncio
+async def test_retry_reresolves_approved_sources_on_fresh_session(
+    app: FastAPI,
+    async_client: AsyncClient,
+    mock_session: Any,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Q26: a retried search re-resolves approved sources per attempt.
+
+    The first attempt resolves sources, then the search hits a
+    disconnect; the retry must resolve again on its fresh session
+    rather than reusing the first attempt's source ids.
+    """
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+    from uuid import uuid4 as _uuid4
+
+    _override_search_session(app, mock_session)
+    _override_policy(app, PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"})))
+    _override_cursor_secret(app)
+    monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
+
+    stub = SimpleNamespace(search_read_retries=1, search_deadline_budget_s=30.0)
+    monkeypatch.setattr("jobindex.api.search_routes.get_search_settings", lambda: stub)
+    monkeypatch.setattr("jobindex.db.search_session.get_search_settings", lambda: stub)
+
+    handed_out: list[Any] = []
+
+    @asynccontextmanager
+    async def fake_get_search_session():
+        session = object()
+        handed_out.append(session)
+        yield session
+
+    monkeypatch.setattr(
+        "jobindex.db.search_session.get_search_session", fake_get_search_session
+    )
+
+    resolve_calls: list[Any] = []
+
+    async def mock_resolve(session: Any, policy: Any):
+        resolve_calls.append(session)
+        return [(_uuid4(), "greenhouse")]
+
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_sources", mock_resolve
+    )
+
+    search_calls = 0
+
+    async def flaky_search(*args: Any, **kwargs: Any):
+        nonlocal search_calls
+        search_calls += 1
+        if search_calls == 1:
+            raise ConnectionError("connection lost")
+        return SearchResult(jobs=[], next_cursor_payload=None, total_returned=0)
+
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", flaky_search)
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.get_occurrences_for_jobs", lambda *a, **k: {}
+    )
+
+    try:
+        resp = await async_client.get("/v1/jobs")
+        assert resp.status_code == 200
+        assert search_calls == 2
+        assert len(resolve_calls) == 2
+        assert resolve_calls[0] is not resolve_calls[1]
+        # Q27 contract: attempt 1 uses the injected session; the retry
+        # opens a fresh helper session and re-resolves on it.
+        assert resolve_calls[0] is mock_session
+        assert resolve_calls[1:] == handed_out
+    finally:
+        _clear_overrides(app)
+
+
+# ---------------------------------------------------------------------------
+# Q27: shared-deadline completeness across the public search path
+# ---------------------------------------------------------------------------
+
+
+def _q27_stub_settings(monkeypatch, *, retries: int, budget_s: float) -> None:
+    from types import SimpleNamespace
+
+    stub = SimpleNamespace(
+        search_read_retries=retries, search_deadline_budget_s=budget_s
+    )
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.get_search_settings", lambda: stub
+    )
+    monkeypatch.setattr(
+        "jobindex.db.search_session.get_search_settings", lambda: stub
+    )
+
+
+def _q27_fake_sessions(monkeypatch) -> list:
+    from contextlib import asynccontextmanager
+
+    handed_out: list = []
+
+    @asynccontextmanager
+    async def fake_get_search_session():
+        session = object()
+        handed_out.append(session)
+        yield session
+
+    monkeypatch.setattr(
+        "jobindex.db.search_session.get_search_session", fake_get_search_session
+    )
+    return handed_out
+
+
+async def test_zero_retry_search_bounded_by_deadline(
+    app, async_client, mock_session, monkeypatch
+):
+    """Q26-R01: the production-default zero-retry path is deadline-bounded."""
+    import asyncio
+    import time
+
+    _override_search_session(app, mock_session)
+    _override_policy(
+        app, PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"}))
+    )
+    _override_cursor_secret(app)
+    _q27_stub_settings(monkeypatch, retries=0, budget_s=0.25)
+    _q27_fake_sessions(monkeypatch)
+
+    async def mock_resolve(session, policy):
+        from uuid import uuid4 as _uuid4
+
+        return [(_uuid4(), "greenhouse")]
+
+    async def slow_search(*args, **kwargs):
+        await asyncio.sleep(2.0)
+        return SearchResult(jobs=[], next_cursor_payload=None, total_returned=0)
+
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_sources", mock_resolve
+    )
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", slow_search)
+
+    try:
+        started = time.monotonic()
+        resp = await async_client.get("/v1/jobs")
+        elapsed = time.monotonic() - started
+        assert resp.status_code == 503
+        assert elapsed < 1.0
+    finally:
+        _clear_overrides(app)
+
+
+async def test_company_fallback_shares_deadline(
+    app, async_client, mock_session, monkeypatch
+):
+    """Q26-R01: the trigram fallback cannot reset the shared deadline."""
+    import asyncio
+    import time
+
+    _override_search_session(app, mock_session)
+    _override_policy(
+        app, PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"}))
+    )
+    _override_cursor_secret(app)
+    _q27_stub_settings(monkeypatch, retries=0, budget_s=0.6)
+    _q27_fake_sessions(monkeypatch)
+
+    async def mock_resolve(session, policy):
+        from uuid import uuid4 as _uuid4
+
+        return [(_uuid4(), "greenhouse")]
+
+    modes: list = []
+
+    async def slow_search(*args, **kwargs):
+        modes.append(kwargs.get("company_mode"))
+        await asyncio.sleep(0.45)
+        return SearchResult(jobs=[], next_cursor_payload=None, total_returned=0)
+
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_sources", mock_resolve
+    )
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", slow_search)
+
+    try:
+        started = time.monotonic()
+        resp = await async_client.get("/v1/jobs", params={"company": "acme cor"})
+        elapsed = time.monotonic() - started
+        # Exact (0.45 s) completes empty; fuzzy would need another 0.45 s.
+        # A shared 0.6 s deadline cuts it off; a reset budget would let
+        # it finish with 200 at ~0.9 s.
+        assert resp.status_code == 503
+        assert modes == ["exact", "fuzzy"]
+        assert elapsed < 0.85
+    finally:
+        _clear_overrides(app)
+
+
+async def test_occurrence_fallthrough_uses_fresh_authorization(
+    app, async_client, mock_session, monkeypatch, sample_job_row, sample_occurrence_row
+):
+    """Q26-R01: fall-through runs in the successful attempt, with its ids."""
+    from uuid import uuid4 as _uuid4
+
+    _override_search_session(app, mock_session)
+    _override_policy(
+        app, PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"}))
+    )
+    _override_cursor_secret(app)
+    _q27_stub_settings(monkeypatch, retries=1, budget_s=30.0)
+    handed_out = _q27_fake_sessions(monkeypatch)
+
+    id_first, id_second = _uuid4(), _uuid4()
+    resolve_calls: list = []
+
+    async def mock_resolve(session, policy):
+        resolve_calls.append(session)
+        return [(id_first if len(resolve_calls) == 1 else id_second, "greenhouse")]
+
+    search_calls = 0
+
+    async def flaky_search(*args, **kwargs):
+        nonlocal search_calls
+        search_calls += 1
+        if search_calls == 1:
+            raise ConnectionError("connection lost")
+        job_row = JobRow(
+            id=sample_job_row.id,
+            title=sample_job_row.title,
+            company=sample_job_row.company,
+            company_normalized=sample_job_row.company_normalized,
+            city_raw=sample_job_row.city_raw,
+            region_raw=sample_job_row.region_raw,
+            country_code=sample_job_row.country_code,
+            location_raw=sample_job_row.location_raw,
+            remote_status=sample_job_row.remote_status,
+            employment_type=sample_job_row.employment_type,
+            salary_min=sample_job_row.salary_min,
+            salary_max=sample_job_row.salary_max,
+            salary_currency=sample_job_row.salary_currency,
+            salary_period=sample_job_row.salary_period,
+            salary_is_estimated=sample_job_row.salary_is_estimated,
+            posted_at=sample_job_row.posted_at,
+            first_seen_at=sample_job_row.first_seen_at,
+            sort_at=sample_job_row.sort_at,
+            origin_source_id=sample_job_row.origin_source_id,
+            is_canonical=sample_job_row.is_canonical,
+            status=sample_job_row.status,
+        )
+        # occurrences=None forces the fall-through re-query.
+        return SearchResult(
+            jobs=[job_row], next_cursor_payload=None, total_returned=1,
+            occurrences=None,
+        )
+
+    fallthrough: dict = {}
+
+    async def mock_occurrences(session, **kwargs):
+        fallthrough["session"] = session
+        fallthrough["approved_source_ids"] = kwargs.get("approved_source_ids")
+        occ = OccurrenceRow(
+            id=sample_occurrence_row.id,
+            job_id=sample_job_row.id,
+            source_id=sample_occurrence_row.source_id,
+            source_key=sample_occurrence_row.source_key,
+            platform_key=sample_occurrence_row.platform_key,
+            platform_display_name=sample_occurrence_row.platform_display_name,
+            employer_display_name=sample_occurrence_row.employer_display_name,
+            source_url=sample_occurrence_row.source_url,
+            apply_url=sample_occurrence_row.apply_url,
+            apply_urls=sample_occurrence_row.apply_urls,
+            title_as_posted=sample_occurrence_row.title_as_posted,
+            location_as_posted=sample_occurrence_row.location_as_posted,
+            first_seen_at=sample_occurrence_row.first_seen_at,
+            last_seen_at=sample_occurrence_row.last_seen_at,
+            is_live=sample_occurrence_row.is_live,
+        )
+        return {sample_job_row.id: [occ]}
+
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_sources", mock_resolve
+    )
+    monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", flaky_search)
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences
+    )
+
+    try:
+        resp = await async_client.get("/v1/jobs")
+        assert resp.status_code == 200
+        assert search_calls == 2
+        # Fall-through used the retry attempt's session and its freshly
+        # resolved authorization, not the failed attempt's ids.
+        assert fallthrough["session"] is handed_out[0]
+        assert fallthrough["approved_source_ids"] == [id_second]
+    finally:
+        _clear_overrides(app)
+
+
+async def test_statement_timeout_not_retried_at_route(
+    app, async_client, mock_session, monkeypatch
+):
+    """Q26-R01: statement timeouts fail once, never retry, at route level."""
+    _override_search_session(app, mock_session)
+    _override_policy(
+        app, PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"}))
+    )
+    _override_cursor_secret(app)
+    _q27_stub_settings(monkeypatch, retries=1, budget_s=30.0)
+    _q27_fake_sessions(monkeypatch)
+
+    async def mock_resolve(session, policy):
+        from uuid import uuid4 as _uuid4
+
+        return [(_uuid4(), "greenhouse")]
+
+    calls = 0
+
+    async def timing_out_search(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        raise TimeoutError("statement timeout")
+
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_sources", mock_resolve
+    )
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.search_canonical_jobs", timing_out_search
+    )
+
+    try:
+        resp = await async_client.get("/v1/jobs")
+        assert resp.status_code == 503
+        assert calls == 1
+    finally:
+        _clear_overrides(app)
+
+
+async def test_job_detail_bounded_by_deadline(
+    app, async_client, mock_session, monkeypatch
+):
+    """Q26-R01: /v1/jobs/{id} database work is deadline-bounded too."""
+    import asyncio
+    import time
+    from uuid import uuid4 as _uuid4
+
+    _override_search_session(app, mock_session)
+    _override_policy(
+        app, PublicationPolicy(approved_source_keys=frozenset({"greenhouse-acme"}))
+    )
+    _override_cursor_secret(app)
+    _q27_stub_settings(monkeypatch, retries=0, budget_s=0.25)
+    _q27_fake_sessions(monkeypatch)
+
+    async def mock_resolve_ids(session, policy):
+        return [_uuid4()]
+
+    async def slow_get_job(*args, **kwargs):
+        await asyncio.sleep(2.0)
+        return None
+
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_source_ids", mock_resolve_ids
+    )
+    monkeypatch.setattr("jobindex.api.search_routes.get_canonical_job", slow_get_job)
+
+    try:
+        started = time.monotonic()
+        resp = await async_client.get(f"/v1/jobs/{_uuid4()}")
+        elapsed = time.monotonic() - started
+        assert resp.status_code == 503
+        assert elapsed < 1.0
+    finally:
+        _clear_overrides(app)
