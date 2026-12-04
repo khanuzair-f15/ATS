@@ -34,14 +34,15 @@ Both credential URLs stay driver-qualified (`postgresql+asyncpg://...`) for SQLA
 - PostgreSQL 16 (disposable, e.g. a GitHub Actions `postgres:16` service container)
 - Python 3.12 with the `jobindex` package installed (`pip install -e ".[dev]"`)
 - `asyncpg` (already a project dependency)
-- The migration-applied schema (`alembic upgrade head` must have run; the 78-platform
-  registry from migration `0002_seed_platforms` is preserved)
+- The migration-applied schema (`alembic upgrade 0020_retire_0018` must have run — the
+  accepted head; bare `head` is ambiguous across the 0018/0019 branches; the
+  78-platform registry from migration `0002_seed_platforms` is preserved)
 
 ## Running locally (when PostgreSQL is available)
 
 ```bash
 # 1. Apply migrations (seeds the 78-platform registry)
-alembic upgrade head
+alembic upgrade 0020_retire_0018
 
 # 2. Generate the benchmark dataset (fail-closed, disposable only)
 JOBINDEX_BENCHMARK_DATABASE=disposable \
@@ -107,6 +108,24 @@ workload validators through the runner with scaled counts (1 warm-up, 3 measured
 requests, pagination depth 2). Smoke mode keeps concurrency levels (1, 8) and
 functionality gates but does not assert the full-scale p95 < 300 ms target. The
 full benchmark remains exactly 500,000 records with the documented protocol.
+
+## Measurement correctness (Q27, Q26-R04)
+
+Percentiles use inclusive linear interpolation and always lie within
+the observed sample range `[min, max]` (n=0 → null, n=1 → the sample).
+Each result row records the actual peak in-flight concurrency
+(`max_in_flight`; paginated walks record 1), preserves raw
+`samples_ms` with `sample_statuses`/`sample_errors` (timeouts and
+errors are included in latency sets, never excluded to manufacture
+passing latency), and carries `acceptance_eligible` (not smoke,
+≥100 measured requests, ≥100 samples). The report records
+`measurement_kind`, `run_label` (`JOBINDEX_BENCHMARK_RUN_LABEL`),
+`timing_scope: http_end_to_end` and `percentile_method`. Smoke output
+is functional evidence only and is never acceptance evidence.
+Supersession: Q22–Q26 runner smoke p95s used exclusive-quantiles
+extrapolation on 3 samples and may exceed the observed maximum; no
+acceptance verdict rested on them, and their raw samples were not
+preserved, so they cannot be recomputed.
 
 ## Output
 
