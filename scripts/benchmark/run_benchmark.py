@@ -47,7 +47,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
-from statistics import mean, quantiles
+from statistics import mean
 from typing import Any
 from uuid import uuid4
 
@@ -117,6 +117,8 @@ class WorkloadResult:
     excluded_url_hits: int = 0
     # Wall-clock duration of the measured phase; the denominator for throughput.
     elapsed_ms: float = 0.0
+    # Actual maximum simultaneous in-flight requests observed (Q27).
+    max_in_flight: int = 0
 
     @property
     def errors(self) -> int:
@@ -172,6 +174,15 @@ class WorkloadResult:
             return None
         return self.p95 < P95_TARGET_MS
 
+    @property
+    def acceptance_eligible(self) -> bool:
+        """True only for full-protocol runs (never smoke, >=100 measured).
+
+        Smoke percentiles are functional evidence only; they must never
+        be read as acceptance measurements (Q27, Q26-R04).
+        """
+        return not SMOKE_TEST and self.measured >= 100 and len(self.samples) >= 100
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "workload": self.name,
@@ -188,6 +199,11 @@ class WorkloadResult:
             "error_count": self.errors,
             "timeout_count": self.timeouts,
             "p95_below_300ms": self.p95_meets_target,
+            "acceptance_eligible": self.acceptance_eligible,
+            "max_in_flight": self.max_in_flight,
+            "samples_ms": [round(s.ms, 3) for s in self.samples],
+            "sample_statuses": [s.status for s in self.samples],
+            "sample_errors": [s.error for s in self.samples],
             "validator_invoked": self.validations_run > 0,
             "validations_run": self.validations_run,
             "validation_failures": self.validation_failures,
@@ -202,15 +218,18 @@ class WorkloadResult:
 
 
 def _percentile(values: list[float], p: float) -> float | None:
+    """Inclusive linear-interpolation percentile (Q27, Q26-R04).
+
+    The result always lies within the observed sample range. The
+    previous implementation used ``statistics.quantiles`` with its
+    default exclusive method, which extrapolates beyond the sample
+    maximum for small samples (e.g. p95 of [100, 200, 300] read 380).
+    """
     if not values:
         return None
     ordered = sorted(values)
-    if p == 50:
-        return quantiles(ordered, n=2)[0] if len(ordered) > 1 else ordered[0]
-    if p == 95:
-        return quantiles(ordered, n=20)[18] if len(ordered) > 1 else ordered[0]
-    if p == 99:
-        return quantiles(ordered, n=100)[98] if len(ordered) > 1 else ordered[0]
+    if len(ordered) == 1:
+        return ordered[0]
     k = (len(ordered) - 1) * (p / 100.0)
     f = math.floor(k)
     c = math.ceil(k)
@@ -322,20 +341,33 @@ async def run_concurrent(
     total: int,
     reset_rate_limit: bool = True,
     capture_body: bool = False,
-) -> list[LatencySample]:
-    """Run ``total`` requests with at most ``concurrency`` in flight."""
+) -> tuple[list[LatencySample], int]:
+    """Run ``total`` requests with at most ``concurrency`` in flight.
+
+    Returns (samples, max_in_flight): the actual peak number of
+    simultaneous requests, which can be below the configured
+    concurrency when total < concurrency or requests finish unevenly.
+    """
     semaphore = asyncio.Semaphore(concurrency)
     results: list[LatencySample] = [LatencySample(0, 0, False, "not_run")] * total
+    in_flight = 0
+    max_in_flight = 0
 
     async def bounded(i: int) -> None:
+        nonlocal in_flight, max_in_flight
         async with semaphore:
-            url = make_url(i)
-            results[i] = await fetch_once(
-                client, "GET", url, reset_rate_limit, capture_body
-            )
+            in_flight += 1
+            max_in_flight = max(max_in_flight, in_flight)
+            try:
+                url = make_url(i)
+                results[i] = await fetch_once(
+                    client, "GET", url, reset_rate_limit, capture_body
+                )
+            finally:
+                in_flight -= 1
 
     await asyncio.gather(*(bounded(i) for i in range(total)))
-    return results
+    return results, max_in_flight
 
 
 # ---------------------------------------------------------------------------
@@ -874,7 +906,7 @@ async def run_workload(
     # extra request.
     await reset_server_rate_limiter(ctx.client, ctx.base_url)
     started = time.perf_counter()
-    samples = await run_concurrent(
+    samples, max_in_flight = await run_concurrent(
         ctx.client,
         make_url,
         concurrency,
@@ -884,6 +916,7 @@ async def run_workload(
     )
     result.elapsed_ms = (time.perf_counter() - started) * 1000.0
     result.samples = samples
+    result.max_in_flight = max_in_flight
 
     bodies = [sample.body for sample in samples if sample.ok and sample.body is not None]
     if not bodies:
@@ -971,6 +1004,9 @@ async def run_paginated_workload(
     samples, max_pages = await walk(MEASURED_REQUESTS, measured=True)
     result.elapsed_ms = (time.perf_counter() - started) * 1000.0
     result.samples = samples
+    # Pagination walks fetch pages sequentially (cursor dependency), so
+    # the actual in-flight count is 1 even in concurrency-8 rows.
+    result.max_in_flight = 1
     result.pages_fetched = len(samples)
     result.depth_reached = max_pages
     result.continuation_reached = max_pages >= depth
@@ -1047,6 +1083,12 @@ async def run_all(base_url: str) -> dict[str, Any]:
         "run_at": datetime.now(UTC).isoformat(),
         "base_url": base_url,
         "smoke_test": SMOKE_TEST,
+        "measurement_kind": (
+            "smoke_functional" if SMOKE_TEST else "acceptance_protocol"
+        ),
+        "run_label": os.environ.get("JOBINDEX_BENCHMARK_RUN_LABEL", "unlabeled"),
+        "timing_scope": "http_end_to_end",
+        "percentile_method": "inclusive_linear_interpolation",
         "warmup_requests": WARMUP_REQUESTS,
         "measured_requests": MEASURED_REQUESTS,
         "concurrency_levels": list(CONCURRENCY_LEVELS),
@@ -1072,13 +1114,14 @@ def write_csv(report: dict[str, Any], path: str) -> None:
         "validator_invoked", "validations_run", "validation_failures",
         "pages_fetched", "depth_reached", "continuation_pages",
         "continuation_reached", "duplicate_identity_count", "excluded_url_hits",
-        "elapsed_ms",
+        "elapsed_ms", "acceptance_eligible", "max_in_flight",
     ]
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
         for row in report["results"]:
-            writer.writerow(row)
+            # CSV carries aggregates only; raw samples live in the JSON.
+            writer.writerow({k: row.get(k) for k in fieldnames})
 
 
 def print_summary(report: dict[str, Any]) -> None:
