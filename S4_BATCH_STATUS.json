@@ -258,7 +258,7 @@
     },
     "priority_2_connection_mgmt": {
       "status": "VERIFIED",
-      "result": "Experiment matrix completed on identical 500K dataset (revision 0018):\nA. NullPool + direct: p95 77-275ms (simple), 5,074-8,863ms (relevance), 451-847ms (combined)\nB. QueuePool + direct: p95 6-232ms (simple), 6,840-7,730ms (relevance), 313-718ms (combined) — 2-3x faster locally\nC. NullPool + 20ms RTT: p95 664-925ms (simple), 5,823-7,850ms (relevance), 1,171-1,191ms (combined) — ~540ms RTT overhead\nD. QueuePool + 20ms RTT: INCOMPLETE (TIME_WAIT port conflict on Windows)\n\nKey findings: QueuePool 2-3x faster locally (eliminates ~27 handshake exchanges/request); RTT proxy adds ~540ms (27 exchanges \u00d7 20ms); relevance remains rank-bound regardless of pooling. Supavisor/Vercel compatibility assessed: NullPool required for pgbouncer/Supavisor transaction mode production; QueuePool suitable for local/dev. Supabase Nano: 60 max DB conns, 200 pooler clients; QueuePool pool_size=5+max_overflow=5 = 10/instance; at 20 Vercel instances = 400 pooler conns (exceeds limit). Recommendation: QueuePool for local/dev, NullPool for production."
+      "result": "Experiment matrix completed on identical 500K dataset (revision 0018):\nA. NullPool + direct: p95 77-275ms (simple), 5,074-8,863ms (relevance), 451-847ms (combined)\nB. QueuePool + direct: p95 6-232ms (simple), 6,840-7,730ms (relevance), 313-718ms (combined) \u2014 2-3x faster locally\nC. NullPool + 20ms RTT: p95 664-925ms (simple), 5,823-7,850ms (relevance), 1,171-1,191ms (combined) \u2014 ~540ms RTT overhead\nD. QueuePool + 20ms RTT: INCOMPLETE (TIME_WAIT port conflict on Windows)\n\nKey findings: QueuePool 2-3x faster locally (eliminates ~27 handshake exchanges/request); RTT proxy adds ~540ms (27 exchanges \u00d7 20ms); relevance remains rank-bound regardless of pooling. Supavisor/Vercel compatibility assessed: NullPool required for pgbouncer/Supavisor transaction mode production; QueuePool suitable for local/dev. Supabase Nano: 60 max DB conns, 200 pooler clients; QueuePool pool_size=5+max_overflow=5 = 10/instance; at 20 Vercel instances = 400 pooler conns (exceeds limit). Recommendation: QueuePool for local/dev, NullPool for production."
     },
     "priority_3_relevance_alternatives": {
       "status": "IN_PROGRESS",
@@ -400,5 +400,73 @@
       "status": "VERIFIED (investigation)",
       "result": "ts_rank_cd over ~109,500 matched rows = ~99% of relevance cost; filtering ~free; no redundant rank calc; exact-semantics saturation confirmed"
     }
+  },
+  "continuation_q25": {
+    "session": "Q25 Session A (2026-12-04)",
+    "baseline": "580d0ba2f058974c35a32d7a4855d60f3c4f60cd",
+    "status": "integration candidate frozen locally; no push/PR/deploy; Session B pending separate authorization",
+    "tests": "784 passed (780+4)",
+    "smoke_17": "16/17 PASS (relevance 503 recorded failure)",
+    "acceptance_gate": "NOT MET in cloud VM; hosted NOT MEASURED",
+    "capacity_gate": "ESTIMATED",
+    "migration": "0020_retire_0018 hardened; matrix 44/44; hosted 0018 presence UNKNOWN (checklist pending)",
+    "decisions_pending": [
+      "pre-ping production default",
+      "pooling direction",
+      "relevance decision menu",
+      "hosted migration checklist"
+    ]
+  },
+  "continuation_q26": {
+    "date": "2026-12-04",
+    "status": "Q26 complete; candidate frozen; Session B pending separate authorization",
+    "candidate_patch": "Q26_FINAL_INTEGRATION.patch (21 files vs 580d0ba)",
+    "delta_patch": "Q26_DELTA_VS_Q25.patch (15 files vs Q25 frozen)",
+    "tests": "798 passed",
+    "storage_125k": "435.56 MiB measured, exceeds 400 MiB (FAIL); ~114K ESTIMATED fit",
+    "relevance_125k": "cold broad timeout (recorded failure); warm conc1 ~2s; conc8 timeouts in VM",
+    "gate": "p95 <300ms conc1+8 @20ms RTT NOT MET (VM); hosted NOT MEASURED; 500K NOT MET",
+    "problems": [
+      "Q26-P1 storage overage",
+      "Q26-P2 relevance JIT cost",
+      "Q26-P3 platform cache-bound cost",
+      "Q26-P4 conc8 relevance timeouts (VM)"
+    ],
+    "pending_decisions": [
+      "pooling/pre-ping production approval",
+      "relevance option",
+      "storage option",
+      "hosted checklist run",
+      "Session B authorization"
+    ]
+  },
+  "continuation_q27": {
+    "date": "2026-12-04",
+    "status": "Q27 complete; candidate frozen; Session B pending separate authorization",
+    "baseline": "580d0ba2f058974c35a32d7a4855d60f3c4f60cd",
+    "candidate_patch": "Q27_FINAL_INTEGRATION.patch (vs 580d0ba)",
+    "delta_patch": "Q27_DELTA_VS_Q26.patch (vs Q26 frozen)",
+    "tests": "811 passed (798 + 7 Phase B + 5 Phase D + 1 Phase E); mypy strict clean; ruff 33 inherited errors unchanged",
+    "q26_r01_r04": "resolved with route-level/migration/benchmark regression evidence",
+    "q26_r05_r07": "resolved (superseded Q25 refs marked, patch counts corrected to 21/15, manifest self-reference root-caused and excluded in Q27)",
+    "relevance": "candidate-first exact fetch; warm candidate statement 175-192ms @125K; conc8 errors 37-40/50 -> 0-5/50; cold first-request timeout stands (recorded failure); gate FAIL in VM; hosted NOT MEASURED",
+    "storage_125k": "435.56 MiB as-generated FAIL; maintained clone measured 322-346 MiB (REINDEX + safe drops), compacted floor 238.12 MiB, churned ~291 MiB; estimated maintained capacity ~145-165K jobs in-tier (synthetic basis); adoption pending",
+    "matrix": "A/B/C x direct/rtt5/rtt20 complete, zero errors; C best conc1 rtt20 511/322/718/351ms; gate FAIL VM; hosted NOT MEASURED; 500K NOT MET",
+    "smoke_17": "34/34 rows clean (functional only, Phase D runner labelling verified)",
+    "problems": [
+      "Q26-P1 storage overage: mitigated by measured maintenance, adoption pending",
+      "Q26-P2 relevance JIT cost: largely resolved by candidate-first fetch, gate still FAIL",
+      "Q26-P3 platform cache-bound cost: partially improved (FK-exact probe), still slowest non-relevance workload",
+      "Q26-P4 conc8 relevance timeouts: errors 0-5/50, p95 ~10s VM CPU-bound",
+      "Q22-P7 synthetic rank degeneracy: stands (data property, not code defect)",
+      "Q22-P8 retire 0018: completed via hardened 0020"
+    ],
+    "pending_decisions": [
+      "pooling/pre-ping production approval (resize pool per instance count)",
+      "relevance direction (jit=off role config / prepared statements / rank materialization design)",
+      "storage adoption (maintenance cadence + index migration + fillfactor)",
+      "hosted checklist run (Q27 revision)",
+      "Session B authorization"
+    ]
   }
 }
