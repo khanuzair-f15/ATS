@@ -119,6 +119,7 @@ uvicorn jobindex.api.app:app --reload --port 8000
 - `/healthz` never fails due to DB issues (by design)
 - `/readyz` fails fast with 503 on any DB connection error
 - Search path fails closed with 503 when `JOBINDEX_SEARCH_DATABASE_URL` or `JOBINDEX_SEARCH_CURSOR_SECRET` is unset
+- All four read routes (`/v1/jobs`, `/v1/jobs/{id}`, `/v1/sources`, `/v1/coverage`) run inside one shared monotonic deadline (`run_readonly_with_retry`); deadline expiry, statement timeouts and DB failures map to 503 with no internal detail. Coverage DB failures map to 503 (Q27; previously unhandled 500)
 - No stack traces, SQL, credentials, or private configuration in error responses
 
 **Change History**:
@@ -126,6 +127,7 @@ uvicorn jobindex.api.app:app --reload --port 8000
 - 2026-11-28 (S4-C1.2): `Source.live_occurrence_count` is omitted (`None`) from serialization when not computed — accurate per-source counts require source-specific URL eligibility evaluation (omission preferred over an inaccurate count; null is never serialized per the OpenAPI contract). Added a `model_serializer` that drops `live_occurrence_count` when `None` while preserving other nullable fields.
 - 2026-11-28 (S4-C2): Implemented public search HTTP routes: `search_routes.py` (four endpoints), `errors.py` (contract-compatible error responses), `rate_limit.py` (rate-limiter interface). Routes registered under `/v1` prefix in `app.py`. Error handlers installed on app. All responses use strict `additionalProperties: false` projections. Rate limiting applied to all endpoints; production shared-serverless limiter reported as dependency.
 - 2026-12-01 (S4-D repair): `search_jobs()` reuses the occurrence rows the repository already hydrated while validating pagination candidates (`SearchResult.occurrences`) instead of issuing a second identical hydration query for the same job ids — one `/v1/jobs` page drops from 9 to 7 statements and 3 to 2 hydration queries (~28ms saved). Route falls back to a re-query only when hydrated rows are missing.
+- 2026-12-04 (Q26/Q27): Search routes run under a shared monotonic deadline with bounded whole-operation retry (disconnects only; fresh authorization per attempt). Q27: the deadline bounds the complete operation in every configuration — resolution, exact search, company trigram fallback and occurrence fall-through execute as one operation on one session per attempt; job detail, source list and coverage are bounded the same way; coverage DB failures now return 503. Route-level regression tests cover zero-retry deadline, shared fallback budget, fall-through session/authorization freshness, and no-retry-on-timeout.
 
 ## S4-C2.1 verification and deployment gate — 2026-11-28
 
