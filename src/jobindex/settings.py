@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_USER_AGENT = (
@@ -69,10 +70,37 @@ class SearchSettings(BaseSettings):
     search_max_overflow: int = 5
     # Pool class: "nullpool" (default, pgbouncer transaction mode) or "queuepool" (explicit opt-in for local/dev without pgbouncer).
     search_pool_class: str = "nullpool"
+    # Pool pre-ping (default on): validates pooled connections on checkout.
+    # Disabling trades one round trip per checkout for stale-connection
+    # risk; pair with pool recycling and/or the bounded read retry below.
+    search_pool_pre_ping: bool = True
+    # Pool recycle age in seconds (-1 = never). Bounds connection age; does
+    # not detect sudden disconnects.
+    search_pool_recycle_s: int = -1
+    # Bounded whole-operation retry for read-only search requests after a
+    # disconnect-class failure. Only 0 (disabled, default) or 1 (one
+    # retry) are supported; anything else fails settings validation.
+    # Each retry restarts the complete operation on a fresh
+    # session/connection, inside the shared deadline below.
+    search_read_retries: int = Field(default=0, ge=0, le=1)
     # Connection timeout in seconds.
-    search_connect_timeout_s: int = 3
+    search_connect_timeout_s: int = Field(default=3, gt=0)
     # Per-statement timeout in seconds (bounds any public query).
-    search_statement_timeout_s: int = 10
+    search_statement_timeout_s: int = Field(default=10, gt=0)
+    # Shared whole-operation deadline in seconds covering pool
+    # acquisition, connection establishment, source resolution, candidate
+    # selection, hydration, retry handling and transaction cleanup.
+    # 0 (default) derives the budget as statement timeout + connect
+    # timeout, so one worst-case statement plus connection setup fits
+    # while retries cannot extend the request indefinitely.
+    search_deadline_s: int = Field(default=0, ge=0)
+
+    @property
+    def search_deadline_budget_s(self) -> float:
+        """Effective whole-operation deadline budget in seconds."""
+        if self.search_deadline_s > 0:
+            return float(self.search_deadline_s)
+        return float(self.search_statement_timeout_s + self.search_connect_timeout_s)
 
     def require_search_database_url(self) -> str:
         """Return the search database URL, raising if not configured (fail closed)."""
