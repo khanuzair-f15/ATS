@@ -175,16 +175,32 @@ async def run_readonly_with_retry(
     ``search_read_retries`` (0 or 1; settings validation rejects other
     values) and by one shared monotonic deadline
     (``search_deadline_budget_s``) covering pool acquisition, connection
-    establishment, the operation itself, retry handling and session
-    cleanup: a retry never resets the request budget. The deadline also
-    bounds the zero-retry configuration: callers must route every search
-    database operation through this helper, not only retried ones.
-    Statement timeouts, deadline exhaustion, permission/validation
-    failures and caller cancellation are never retried.
+    establishment, the operation itself and retry handling: a retry
+    never resets the request budget. The deadline also bounds the
+    zero-retry configuration: callers must route every search database
+    operation through this helper, not only retried ones. Statement
+    timeouts, deadline exhaustion, permission/validation failures and
+    caller cancellation are never retried.
+
+    Deadline semantics, stated precisely (Q27-R01/R02): the deadline
+    bounds when cancellation is *initiated*, not a strict wall-clock
+    guarantee. Cancelling an in-flight statement requires a backend
+    cancel round-trip, so the observed exit can exceed the budget by
+    the cancel-propagation time (measured ~0.7 s beyond a 1 s budget
+    during a JIT-heavy 500K relevance statement; typically far less).
+    No retry, fallback or cleanup path resets or extends the budget,
+    and the per-statement ``command_timeout`` remains the hard bound
+    on any single statement.
 
     ``first_session`` (the route's injected session) is used for the
     first attempt only and is not closed here; its owner closes it.
-    Retry attempts always open fresh sessions via ``get_search_session``.
+    That close (rollback + pool checkin) runs in the route dependency
+    after the response is built, so it cannot delay the response; it
+    is bounded by ``command_timeout`` and, after a cancellation, by
+    the same cancel propagation. A cancelled connection is invalidated
+    by the pool rather than reused. Retry attempts always open fresh
+    sessions via ``get_search_session``, whose close runs inside this
+    helper's deadline scope.
     """
     settings = get_search_settings()
     retries = settings.search_read_retries
