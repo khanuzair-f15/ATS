@@ -315,3 +315,14 @@ retries 0); no Supabase contact; Session B still unauthorized.
 4. Authorize Session B separately for the full acceptance
    protocol (500K, 17 workloads, conc1+8, ≥100 measured requests,
    p95 <300 ms) and hosted measurements.
+
+## Final Integration (2026-12-04)
+
+Phases A–E complete on branch `final-backend-integration`; Phase F plan prepared
+(`HOSTED_DEPLOYMENT_PLAN.md`), hosted execution not authorized. Phase B closed
+Q27-R01/R02/R03 (verified + documented), R11 and R18/R19/R20 (fixed, P2 54/54,
+matrix 44/44). Phase C PG17.12 rehearsal 0007 → 0020 passed 32/32. Phase D:
+815 tests passed, Mypy clean, Ruff 33 inherited. Open items: 2 workflow files
+blocked by GitHub App permission; Q27-R04–R10/R12–R17/R21/R22 content pending;
+Session B acceptance unmet/unmeasured; hosted migration awaiting Phase G
+approval. Resume from `IMPLEMENTATION_CHECKPOINT.md`.
