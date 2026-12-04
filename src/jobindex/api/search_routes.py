@@ -16,7 +16,7 @@ from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Any, Literal, cast
+from typing import Annotated, Any, Literal, TypedDict, cast
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header, Path, Request, Response
@@ -72,11 +72,36 @@ from jobindex.db.search import (
     list_approved_sources,
     published_platform_count,
     resolve_approved_source_ids,
+    resolve_approved_sources,
     search_canonical_jobs,
 )
-from jobindex.db.search_session import get_search_session
-from jobindex.db.url_security import SOURCE_URL_POLICIES
+from jobindex.db.search_session import get_search_session, run_readonly_with_retry
+from jobindex.db.url_security import SOURCE_URL_POLICIES, SourceUrlPolicy
 from jobindex.settings import get_search_settings
+
+
+class _SearchKwargs(TypedDict):
+    """Typed keyword bundle forwarded to ``search_canonical_jobs``."""
+
+    policy: PublicationPolicy
+    q: str | None
+    company: str | None
+    location: str | None
+    platform: str | None
+    remote: str | None
+    employment_type: str | None
+    salary_min: Decimal | None
+    salary_currency: str | None
+    salary_period: DBSalaryPeriod | None
+    posted_after: datetime | None
+    status: str | None
+    sort: str
+    limit: int
+    last_sort_at: datetime | None
+    last_id: UUID | None
+    last_rank: str | None
+    url_policies: dict[str, SourceUrlPolicy]
+
 
 _JOBS_QUERY_PARAMS = frozenset(
     {
@@ -541,11 +566,22 @@ async def search_jobs(
 
     sorted(policy.approved_keys)
 
-    # Resolve approved source IDs once per request to avoid repeated queries.
-    approved_source_ids = await resolve_approved_source_ids(session, policy)
-
-    search_kwargs = dict(
-        session=session,
+    # Approved sources are resolved inside the bounded operation (id +
+    # platform_key pairs) so the platform-scoped subset is derived in
+    # Python without a second query. (Q25 kept this bound-array
+    # resolution: in-query array forms flipped the planner to
+    # bitmap/hashed-subplan shapes at 500K.) Every attempt re-resolves
+    # on its own session: approved-source state (approvals, revocations,
+    # source-key changes) is re-read instead of reusing ids resolved
+    # before a failure. The policy object itself is request-scoped
+    # configuration.
+    #
+    # The whole database operation — resolution, exact search, company
+    # trigram fallback and occurrence fall-through — runs inside
+    # run_readonly_with_retry so one shared monotonic deadline bounds
+    # zero-retry and one-retry configurations alike, and neither the
+    # fallback nor the fall-through can reset or escape the budget.
+    search_kwargs: _SearchKwargs = dict(
         policy=policy,
         q=params.q,
         company=params.company,
@@ -563,63 +599,82 @@ async def search_jobs(
         last_sort_at=last_sort_at,
         last_id=last_id,
         last_rank=last_rank,
-        company_mode=company_mode,
         url_policies=SOURCE_URL_POLICIES,
-        approved_source_ids=approved_source_ids,
     )
 
-    async def _search_once(**kwargs: Any) -> SearchResult:
-        """Run one company-mode search, mapping unexpected failures to 503."""
-        try:
-            return await search_canonical_jobs(**kwargs)
-        except ServiceUnavailableError:
-            raise
-        except Exception as exc:
-            raise ServiceUnavailableError(
-                f"search query failed: {type(exc).__name__}",
-                retry_after=60,
-            ) from exc
-
-    # Contract (OpenAPI / ADR 0004): exact match on the normalized company name
-    # first; trigram similarity fallback only when exact matching yields no
-    # eligible matches. The resolved mode is encoded in the next cursor so it is
-    # preserved across pages. Exact and fuzzy results are never mixed: fallback
-    # runs only on the first page and only when the exact page is empty.
-    try:
-        result: SearchResult = await _search_once(**search_kwargs)
-    except ServiceUnavailableError:
-        raise
-    if params.cursor is None and params.company and not result.jobs:
-        company_mode = "fuzzy"
-        try:
-            result = await _search_once(**{**search_kwargs, "company_mode": company_mode})
-        except ServiceUnavailableError:
-            raise
-
-    job_ids = [str(j.id) for j in result.jobs]
-    occurrences_map: dict[str, list[JobOccurrence]] = {}
-    if job_ids:
-        try:
-            # Reuse the rows hydrated while validating pagination candidates;
-            # only the rare fall-through (no rows carried back) re-queries.
-            occ_map = result.occurrences
-            if occ_map is None or not all(UUID(jid) in occ_map for jid in job_ids):
+    async def _op(s: Any) -> tuple[SearchResult, dict[Any, Any], str]:
+        sources = await resolve_approved_sources(s, policy)
+        approved_source_ids = [sid for sid, _ in sources]
+        mode = company_mode
+        result = await search_canonical_jobs(
+            session=s,
+            approved_source_ids=approved_source_ids,
+            approved_sources=sources,
+            company_mode=mode,
+            **search_kwargs,
+        )
+        # Contract (OpenAPI / ADR 0004): exact match on the normalized
+        # company name first; trigram similarity fallback only when exact
+        # matching yields no eligible matches, only on the first page.
+        # Exact and fuzzy results are never mixed. The fallback shares
+        # this attempt's session, authorization and deadline.
+        if params.cursor is None and params.company and not result.jobs:
+            mode = "fuzzy"
+            result = await search_canonical_jobs(
+                session=s,
+                approved_source_ids=approved_source_ids,
+                approved_sources=sources,
+                company_mode=mode,
+                **search_kwargs,
+            )
+        # Reuse the rows hydrated while validating pagination
+        # candidates; only the rare fall-through (no rows carried back)
+        # re-queries, on the same session with the same attempt's
+        # authorization, inside the same deadline.
+        occ_map = result.occurrences
+        job_ids = [j.id for j in result.jobs]
+        if job_ids and (
+            occ_map is None or not all(jid in occ_map for jid in job_ids)
+        ):
+            try:
                 occ_map = await get_occurrences_for_jobs(
-                    session,
+                    s,
                     policy=policy,
-                    job_ids=[UUID(jid) for jid in job_ids],
+                    job_ids=job_ids,
                     url_policies=SOURCE_URL_POLICIES,
                     approved_source_ids=approved_source_ids,
                 )
-            occurrences_map = {
-                str(k): [_to_job_occurrence(v) for v in vs if v.source_url]
-                for k, vs in occ_map.items()
-            }
-        except Exception as exc:
-            raise ServiceUnavailableError(
-                f"occurrence retrieval failed: {type(exc).__name__}",
-                retry_after=60,
-            ) from exc
+            except ServiceUnavailableError:
+                raise
+            except TimeoutError:
+                raise
+            except Exception as exc:
+                raise ServiceUnavailableError(
+                    f"occurrence retrieval failed: {type(exc).__name__}",
+                    retry_after=60,
+                ) from exc
+        return result, occ_map or {}, mode
+
+    try:
+        result, occ_map, company_mode = await run_readonly_with_retry(
+            _op, first_session=session
+        )
+    except ServiceUnavailableError:
+        raise
+    except TimeoutError as exc:
+        raise ServiceUnavailableError(
+            "search deadline exceeded", retry_after=60
+        ) from exc
+    except Exception as exc:
+        raise ServiceUnavailableError(
+            f"search query failed: {type(exc).__name__}",
+            retry_after=60,
+        ) from exc
+
+    occurrences_map: dict[str, list[JobOccurrence]] = {
+        str(k): [_to_job_occurrence(v) for v in vs if v.source_url]
+        for k, vs in occ_map.items()
+    }
 
     jobs = [_build_job(j, occurrences_map) for j in result.jobs]
     if any(job.apply_url is None for job in jobs):
@@ -715,40 +770,59 @@ async def get_job(
     except (ValueError, AttributeError) as exc:
         raise BadRequestError("Malformed UUID: job id must be a valid UUID.") from exc
 
-    # Resolve approved source IDs once per request
-    approved_source_ids = await resolve_approved_source_ids(session, policy)
+    async def _op(s: Any) -> tuple[Any, dict[Any, Any]]:
+        # Resolve approved source IDs fresh on every attempt.
+        approved_source_ids = await resolve_approved_source_ids(s, policy)
+        try:
+            job_row = await get_canonical_job(
+                s,
+                policy=policy,
+                job_id=job_uuid,
+                approved_source_ids=approved_source_ids,
+            )
+        except ServiceUnavailableError:
+            raise
+        except TimeoutError:
+            raise
+        except Exception as exc:
+            raise ServiceUnavailableError(
+                f"job retrieval failed: {type(exc).__name__}",
+                retry_after=60,
+            ) from exc
+        if job_row is None:
+            return None, {}
+        try:
+            occ_map = await get_occurrences_for_jobs(
+                s,
+                policy=policy,
+                job_ids=[job_uuid],
+                url_policies=SOURCE_URL_POLICIES,
+                approved_source_ids=approved_source_ids,
+            )
+        except ServiceUnavailableError:
+            raise
+        except TimeoutError:
+            raise
+        except Exception as exc:
+            raise ServiceUnavailableError(
+                f"occurrence retrieval failed: {type(exc).__name__}",
+                retry_after=60,
+            ) from exc
+        return job_row, occ_map
 
     try:
-        job_row = await get_canonical_job(
-            session,
-            policy=policy,
-            job_id=job_uuid,
-            approved_source_ids=approved_source_ids,
+        job_row, occ_map = await run_readonly_with_retry(
+            _op, first_session=session
         )
     except ServiceUnavailableError:
         raise
-    except Exception as exc:
+    except TimeoutError as exc:
         raise ServiceUnavailableError(
-            f"job retrieval failed: {type(exc).__name__}",
-            retry_after=60,
+            "search deadline exceeded", retry_after=60
         ) from exc
 
     if job_row is None:
         raise NotFoundError("Job not found or not publicly eligible.")
-
-    try:
-        occ_map = await get_occurrences_for_jobs(
-            session,
-            policy=policy,
-            job_ids=[job_uuid],
-            url_policies=SOURCE_URL_POLICIES,
-            approved_source_ids=approved_source_ids,
-        )
-    except Exception as exc:
-        raise ServiceUnavailableError(
-            f"occurrence retrieval failed: {type(exc).__name__}",
-            retry_after=60,
-        ) from exc
 
     occurrences = [_to_job_occurrence(o) for o in occ_map.get(job_uuid, []) if o.source_url]
     if not any(o.is_active and o.apply_url for o in occurrences):
@@ -811,25 +885,38 @@ async def list_sources(
         if len(sort_keys) >= 1:
             last_source_key = str(sort_keys[0])
 
-    # Resolve approved source IDs once per request
-    approved_source_ids = await resolve_approved_source_ids(session, policy)
+    async def _op(s: Any) -> tuple[Any, bool]:
+        # Resolve approved source IDs fresh on every attempt.
+        approved_source_ids = await resolve_approved_source_ids(s, policy)
+        try:
+            return await list_approved_sources(
+                s,
+                policy=policy,
+                platform=params.platform,
+                limit=params.limit,
+                last_source_key=last_source_key,
+                url_policies=SOURCE_URL_POLICIES,
+                approved_source_ids=approved_source_ids,
+            )
+        except ServiceUnavailableError:
+            raise
+        except TimeoutError:
+            raise
+        except Exception as exc:
+            raise ServiceUnavailableError(
+                f"source listing failed: {type(exc).__name__}",
+                retry_after=60,
+            ) from exc
 
     try:
-        sources, has_next = await list_approved_sources(
-            session,
-            policy=policy,
-            platform=params.platform,
-            limit=params.limit,
-            last_source_key=last_source_key,
-            url_policies=SOURCE_URL_POLICIES,
-            approved_source_ids=approved_source_ids,
+        sources, has_next = await run_readonly_with_retry(
+            _op, first_session=session
         )
     except ServiceUnavailableError:
         raise
-    except Exception as exc:
+    except TimeoutError as exc:
         raise ServiceUnavailableError(
-            f"source listing failed: {type(exc).__name__}",
-            retry_after=60,
+            "search deadline exceeded", retry_after=60
         ) from exc
 
     next_cursor: str | None = None
@@ -908,9 +995,28 @@ async def get_coverage(
     job_boards = sum(1 for p in PLATFORMS if p.family == "board")
     total_platforms = len(PLATFORMS)
 
+    async def _op(s: Any) -> int:
+        return await published_platform_count(s, policy)
+
+    try:
+        platforms_covered = await run_readonly_with_retry(
+            _op, first_session=session
+        )
+    except ServiceUnavailableError:
+        raise
+    except TimeoutError as exc:
+        raise ServiceUnavailableError(
+            "search deadline exceeded", retry_after=60
+        ) from exc
+    except Exception as exc:
+        raise ServiceUnavailableError(
+            f"coverage query failed: {type(exc).__name__}",
+            retry_after=60,
+        ) from exc
+
     now = datetime.now(UTC)
     report = CoverageReport(
-        platforms_covered=await published_platform_count(session, policy),
+        platforms_covered=platforms_covered,
         allowlist_state="deny_by_default",
         generated_at=now,
         required_ats_platforms=ats_platforms,
