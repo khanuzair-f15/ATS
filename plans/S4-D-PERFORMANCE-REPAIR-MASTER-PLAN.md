@@ -173,6 +173,33 @@ continued implementation; the superseding instruction requires one consolidated 
 > **Note**: P36–P39 originate from a simplified query against a 152-job database, not a full-scale production workload. They are not independently proven production bottlenecks.
 > **Categories**: Confirmed defect = directly observed in code or logs; Measured symptom = observed in metrics/query plans; Potential risk = architectural concern not yet measured; Measurement gap = no data collected yet.
 
+### Q27 register update (2026-12-04)
+
+Historical rows above are preserved; this block records measured
+Q22–Q27 dispositions. Evidence: Q27 phase evidence files and
+`EVIDENCE_INVENTORY.md`.
+
+| ID | Disposition | Evidence |
+|----|-------------|----------|
+| P10 (connection overhead) | Measured; adoption pending | A/B/C × RTT matrix: NullPool connect cost ~20 ms first-statement delay locally; C saves ~90–190 ms conc1 p95 vs B at 20 ms RTT. Production default unchanged pending approval. |
+| P13 (large-scale performance) | Measured; gate FAIL | 500K acceptance target executed in VM across Q22–Q27: p95 <300 ms NOT MET; hosted NOT MEASURED; Session B unauthorized. |
+| P14/P15/P17/P19 (CPU/RAM/connection/throughput) | Measured in VM | Sampler: conc8 CPU-bound (load1 max 4.51 on ~1.5 cores, waits overwhelmingly CPU, min available memory 203 MB); sustainable throughput 2.4–15.6 rps by workload (VM). Hosted capacity NOT MEASURED. |
+| P24/P26 (index usage/storage) | Measured | Full index inventory at 125K/500K; redundancy review with control drops (8–87× sensitivity); safe-drop set identified, adoption pending (`INDEX_JUSTIFICATION.md` Q27 addendum). |
+| P25 (table bloat) | Measured | REINDEX −89.93 MiB at 125K; churn: indexed-text updates 0 HOT, non-indexed 69–73% HOT at fillfactor 80; vacuum reclaims for reuse without shrinking files. |
+| P56 (pooling/timeout policy) | Measured; adoption pending | Pooling A/B/C measured incl. PgBouncer transaction mode (REPEATABLE READ + read-only enforcement survive pooling); Supavisor unverified; connection budget estimated. |
+| P41/P43 (cluster joins, repeated visibility) | Locally repaired; measured | Probe-shape visibility for all sorts; FK-exact cluster branch; candidate-first relevance fetch; equivalence 14/14 identical. |
+| Q22-P7 (synthetic rank degeneracy) | Open (data property) | All exact `ts_rank_cd` scores = 0.1 on synthetic data; ordering degenerates to newest-first; deterministic via sort_at/id. Not a code defect; relevance quality on real text NOT MEASURED. |
+| Q22-P8 (retire 0018) | Completed | Migration 0020 hardened (exact machinery identification, fail-closed partial states, irreversible downgrade); matrix 44/44, P2 42/42. Hosted 0018 presence UNKNOWN until checklist run. |
+| Q26-P1 (storage overage) | Mitigated; adoption pending | 435.56 MiB as-generated FAIL; maintained clone 322–346 MiB measured; compacted floor 238.12 MiB; capacity ~145–165K ESTIMATED. |
+| Q26-P2 (relevance JIT cost) | Largely resolved; gate FAIL | Candidate-first fetch: warm candidate statement 175–192 ms @125K (JIT no longer dominant); HTTP gate still FAIL in VM; cold first-request timeout stands. |
+| Q26-P3 (platform cache-bound cost) | Partially improved | FK-exact probe: platform relevance warm 1,995 → 1,505 ms @125K; platform remains slowest non-relevance workload (per-row EXISTS probes). |
+| Q26-P4 (conc8 relevance timeouts) | Partially resolved | Errors 37–41/50 → 0–5/50; conc8 p95 ~9.6–10.9 s remains (VM CPU queueing, sampler-verified). |
+| Q26-R01 (complete-route deadline) | Resolved | Shared deadline bounds zero-retry and one-retry paths incl. fallback/fall-through; route-level tests; fault injection on final code. |
+| Q26-R02 (migration classification) | Resolved | Exact trigger/function/index/marker identification; PE–PO refusal cases; grants preserved. |
+| Q26-R03 (checklist equivalence) | Resolved | SQL count relabelled visibility upper bound; gap measured (4,721 @125K); generator gap reconciled (cluster-member branch). |
+| Q26-R04 (benchmark percentiles) | Resolved | Inclusive percentiles; max_in_flight; raw samples; acceptance labelling; 0 out-of-range in live output. |
+| Q26-R05..R07 (documentation) | Resolved | Superseded Q25 refs marked; patch counts corrected (21/15); manifest self-reference root-caused; Q27 manifests self-excluding and verified. |
+
 ---
 
 ## 4. Historical Phase 1 Evidence
