@@ -519,3 +519,13 @@ The benchmark recheck also reported one 10K fake-generator `MemoryError`; no per
 or search conclusions are drawn from that failure.
 
 **Stop for consolidated review; no commit, push, tag, deployment or live database activation.**
+## Final Integration register update (2026-12-04, Phases A–F)
+
+- Q27-R01/R02 (deadline/session ownership): **resolved by verification + documentation.** No leak/reuse/unbounded path found; deadline bounds cancellation initiation (cancel-propagation tail measured ~0.7 s beyond a 1 s budget on a JIT-heavy statement); injected-session close is post-response and bounded by `command_timeout`. Regression tests added (backend release after deadline cancel).
+- Q27-R03 (authorization consistency): **resolved by verification.** REPEATABLE READ snapshot semantics proven by test: revocation applies at the snapshot boundary; retries re-resolve. Fail-closed preserved; no eligibility architecture introduced.
+- Q27-R11 (benchmark classification): **fixed.** `acceptance_eligible` requires actual `max_in_flight >= concurrency`; verdict + exit code require eligibility in full-protocol runs.
+- Q27-R18/R19/R20 (migration identification): **fixed.** 0020 fails closed on 0018-named objects failing exact identification, duplicate trigger names, function overloads, and invalid/not-ready/not-live indexes; marker DDL/DML and column drop schema-qualified; empty revision set with machinery refused. P2 54/54, matrix 44/44.
+- Q27-R04–R10, R12–R17, R21, R22: findings content not present in workspace; IDs preserved, disposition **pending review document**.
+- Phase C: PostgreSQL 17.12 populated rehearsal 0007 → 0020 **PASS 32/32** (preservation checksums, backup restore, reader search).
+- Phase D: full suite **815 passed**, Mypy strict clean, Ruff 33 inherited (0 new). Session B acceptance remains **not met** (VM) / **not measured** (hosted).
+- Integration branch `final-backend-integration` carries the Q27 checkpoint (30/32 files; 2 workflow files blocked by GitHub App Workflows permission) and the Phase B safety commit. See `IMPLEMENTATION_CHECKPOINT.md` and `HOSTED_DEPLOYMENT_PLAN.md`.
