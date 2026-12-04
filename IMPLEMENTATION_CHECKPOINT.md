@@ -156,6 +156,33 @@ git log --oneline -5
 Do not run `git add -A`. Excluded local files (databases, backups, credentials)
 must stay untouched.
 
+## Skill Application and Engineering Decisions
+
+Skills invoked and followed throughout: **@ponytail** (least-code, surgical
+diffs, deletion over addition), **@karpathy-guidelines** (think before coding,
+simplicity, verifiable goals), **@supabase** v0.1.2 and
+**@supabase_postgres_best_practices** v1.1.1 (supabase/agent-skills). The
+Supabase changelog (supabase.com/changelog.md) was checked 2026-12-04 before
+finalizing hosted recommendations.
+
+| Decision | Skill / reference | Recommendation applied | Verification | Deviation |
+|---|---|---|---|---|
+| Production pooling stays NullPool + Supavisor transaction mode | @supabase_postgres_best_practices `conn-pooling`, `conn-prepared-statements`; @supabase "Connect, pool, and scale" | Stateless serverless traffic via transaction-mode pooler; prepared statements disabled on both asyncpg (`statement_cache_size=0`) and SQLAlchemy layers | PgBouncer transaction-mode rehearsal passed (Q27); Supavisor itself **not measured** — Preview checks specified in the deployment plan | Generic guidance favors pooling adoption; JobIndex measured evidence (config C latency win vs 60-connection tier exhaustion at ~4–6 instances) keeps adoption a separate decision |
+| Search transactions: READ ONLY + REPEATABLE READ, short-lived | `lock-short-transactions`; @supabase verify-after-fix | Short transactions, no locks across network calls; one snapshot per attempt | Snapshot-boundary revocation test; deadline backend-release test; 815-test suite | None |
+| Restricted `search_reader` role, column-level grants, no writes | `security-privileges`, `security-rls-basics`; @supabase security checklist | Least-privilege grants; secrets server-side only; no service-role key in clients | Grant-preservation hashes equal across 0020 (both paths); reader write/restricted-column denial probes pass | RLS not adopted: JobIndex does not expose tables via the Supabase Data API; access is direct PostgreSQL through the restricted role plus application-level publication authorization. Revisit if a Data API surface is ever introduced |
+| Migration 0020 exact object identification + fail-closed guards | `schema-constraints`, `monitor-explain-analyze` (verify, don't assume); @supabase migration discipline | Identify objects by exact catalog state; ambiguous states refuse | P2 54/54 incl. malformed-machinery, invalid-index, duplicate/overload cases; PG17 rehearsal 32/32 | Alembic (not Supabase CLI migrations) remains the migration tool: the schema predates any Supabase CLI adoption and the rehearsal proved the Alembic lineage end-to-end. Supabase CLI v3 is local-first; nothing in the plan depends on it |
+| Index validity required in lineage checks | `query-partial-indexes`, `query-composite-indexes` | An index that cannot serve queries is not evidence of lineage | Invalid-index cases refused on PG16 harness and PG17 rehearsal | Changelog 2026-09-25 (PG 17.11: ltree/btree_gist reindex, pgcrypto legacy ciphers) checked: JobIndex uses btree/GIN/pg_trgm only, hosted 17.12 is past 17.11; no action required |
+| Backup before migration; restore is the rollback path | @supabase backup/recovery guidance | Verified restore point before any hosted schema change | Rehearsal: pg_dump → restore → identity checksums match | None |
+| No Supabase Auth/Realtime/Storage/Edge Functions introduced | @supabase "invoke wisely" | Only components satisfying an actual requirement | Architecture unchanged (Vercel + Supabase Postgres only) | None — skill coverage alone is not a requirement |
+
+Skill-driven findings classification: the Phase B migration-identification and
+benchmark-classification fixes were **critical correctness defects** (fixed
+within authorization); deadline/session and authorization items were
+**verified-safe with documentation**; pooling/storage adoptions remain
+**optional improvements** pending measured hosted evidence and separate
+approval. No generic best practice was allowed to override JobIndex's measured
+evidence, exact search semantics, or production defaults.
+
 ## 13. Current authorization boundaries
 
 Authorized and done: integration-branch commits/pushes, disposable database
