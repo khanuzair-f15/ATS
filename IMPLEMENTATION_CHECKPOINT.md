@@ -117,7 +117,11 @@ Last updated: 2026-12-04 (Final Implementation and Integration Master Plan, Phas
    the baseline versions; neither workflow triggers on this branch, so nothing
    runs incorrectly. Unblock: grant the Muse GitHub App **Workflows: Read and
    write** (GitHub → Settings → Applications → Muse → Repository permissions),
-   or apply the two files locally from the Q27 patch and push.
+   or apply the two files locally from the Q27 patch and push. Exact manual
+   step if done locally: on branch `final-backend-integration`, replace both
+   files with their Q27 versions (from `Q27_FINAL_INTEGRATION.patch`), commit
+   as one checkpoint, push. Future cloud pushes use single snapshot calls
+   (one approval per checkpoint) instead of per-file writes.
 2. Acceptance gate (500K p95 <300 ms conc1+8) unmet in VM; hosted performance
    and Supavisor compatibility not measured. Cold first relevance request after
    a database restart still times out (recorded failure).
