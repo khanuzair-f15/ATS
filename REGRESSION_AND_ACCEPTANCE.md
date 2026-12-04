@@ -69,3 +69,65 @@ Per-workload p95 and pass/fail vs the 300 ms gate: see `bench_s4_q11_final/bench
 | 15 source directory | 248 | 82 | |
 | 16 coverage | 41 | 69 | |
 | 17 zero results | 86 | 122 | correctness case |
+
+## Q25 scoreboard (2026-12-04)
+- Full suite: 784 passed (780 baseline + 4 new), 0 failures.
+- 17-workload smoke (validators enforced): 16/17 PASS; relevance FAIL (503, 10 s statement timeout, cold-cache; recorded failure stands).
+- Targeted perf rtt20 (+20.8 ms calibrated): Q25 conc1 p95 413-451 ms (Q24 475-517); NOPING+RETRY candidate conc1 317-355 ms, conc8 567-754 ms. Gate p95 <300 ms conc1+8: NOT MET in cloud VM. Hosted: NOT MEASURED.
+- Statements/request: 9.0 (Q24) -> 7.0 (Q25) -> 5.0 (NOPING configs).
+- Migration matrix (populated, partial fail-closed, backup/restore): 44 PASS / 0 FAIL.
+- Capacity: ESTIMATED (~124,900 @ 400 MiB), not PASS.
+- Full acceptance protocol: pending Session B (separate authorization).
+
+## Q26 scoreboard (2026-12-04, 125K deployment viability + safety corrections)
+
+- Tests: 798 passed (784 + 14 new), 0 failed/skipped.
+- Retry safety: shared deadline bounds whole operation (2 s deadline probe:
+  TimeoutError 2,031 ms); statement timeouts not retried; fresh authorization
+  per attempt proven by tests + fault injection.
+- Migration: matrix 44/44; restricted-role grants identical before/after
+  (28/28 checks); detection precision scenarios PASS.
+- 125K storage: 435.56 MiB measured vs 400 MiB budget: FAIL. ~114K ESTIMATED fit.
+- Relevance 125K: cold broad FAIL (timeout, recorded); warm conc1 ~2 s;
+  conc8 FAIL in VM (timeouts); gate NOT MET.
+- Matrix rtt20 conc1 p95: A 703–1142, B 411–791, C 337–741 ms. Gate NOT MET.
+  Hosted: NOT MEASURED. 500K acceptance: NOT MET (unchanged from Q25).
+- Smoke: 17/17 PASS warm (functional only).
+
+## Q27 scoreboard (2026-12-04, consolidated repair + optimization)
+
+- Tests: 811 passed (798 + 7 Phase B + 5 Phase D + 1 Phase E), real
+  PostgreSQL, 0 failed/skipped. Mypy strict: clean (44 files; Q27's
+  initial 18-error regression fixed). Ruff: 33 errors, byte-identical
+  to Q26 (inherited, none in Q27-changed files).
+- Equivalence: 14/14 identical vs Q25 reference at 500K (final tree).
+- Retry/deadline safety (Q26-R01): shared deadline now bounds the
+  complete operation in zero-retry and one-retry configs, including
+  company fallback and occurrence fall-through; all four read routes
+  bounded. Fault injection on final code: backend-kill recovery,
+  statement timeout single TimeoutError 1,164 ms, 2 s deadline
+  2,033 ms, cancellation clean, pool checkedout 0.
+- Migration (Q26-R02): exact machinery identification; matrix 44/44,
+  P2 42/42 on final code; grants preserved. Checklist (Q26-R03):
+  SQL count is a visibility upper bound, not application-equivalent
+  (125K 52,518 corrected SQL vs 47,797 application-eligible).
+- Benchmark correctness (Q26-R04): inclusive percentiles (0
+  out-of-range in live smoke output), actual max_in_flight, raw
+  samples preserved, acceptance_eligible labelling. Q22–Q26 runner
+  smoke p95s superseded (exclusive method, n=3, raw samples lost).
+- Relevance: candidate-first exact fetch; warm candidate statement
+  175–192 ms @125K; HTTP C rtt20 broad conc1 1,403 ms, conc8
+  9,962 ms with 1/50 errors (Q26: 37–40/50). Cold first request
+  after PG restart: TimeoutError (recorded failure stands).
+  Gate p95 <300 ms: FAIL in VM. Hosted: NOT MEASURED. 500K: NOT MET.
+- Matrix A/B/C × direct/rtt5/rtt20: zero errors in 36 cells; C best
+  conc1 rtt20 (511/322/718/351 ms). Gate FAIL in VM (conc8
+  CPU-bound on ~1.5 cores; sampler evidence).
+- Storage 125K: 435.56 MiB as-generated FAIL; maintained clone
+  322–346 MiB measured (REINDEX + safe drops), compacted floor
+  238.12 MiB, churned ~291 MiB; capacity ~145–165K jobs ESTIMATED
+  (synthetic basis, 15% headroom). Adoption pending.
+- Smoke: 34/34 rows zero errors/timeouts/validation failures
+  (functional only; acceptance_eligible=false, n=3).
+- Full acceptance protocol: still pending Session B (separate
+  authorization). Hosted performance and Supavisor: NOT MEASURED.
