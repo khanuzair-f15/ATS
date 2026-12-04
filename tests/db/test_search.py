@@ -7,6 +7,7 @@ the live staging database; use a disposable PostgreSQL 16 only.
 
 from __future__ import annotations
 
+import asyncio
 import os
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -1521,6 +1522,103 @@ async def test_search_session_uses_repeatable_read_snapshot(
     assert (
         await search_session.execute(text("SHOW transaction_read_only"))
     ).scalar() == "on"
+
+
+async def test_revocation_applies_at_snapshot_boundary(
+    search_session: AsyncSession,
+    db_session_commit: AsyncSession,
+) -> None:
+    """Q27-R03: authorization is snapshot-consistent within one attempt.
+
+    A source revoked (key rotated away from the approved allowlist)
+    while a search transaction is open remains authorized for that
+    in-flight attempt — resolution, candidate selection, company
+    fallback and hydration all observe the same snapshot — and is
+    excluded from the next transaction. Fail-closed is preserved:
+    staleness is bounded by one in-flight attempt (itself bounded by
+    the shared request deadline), and retries re-resolve.
+    """
+    from jobindex.db.search import resolve_approved_source_ids
+
+    source_id = uuid4()
+    t = datetime(2026, 11, 27, 9, 30, tzinfo=UTC)
+    await _seed_source_and_jobs(
+        db_session_commit,
+        source_id=source_id,
+        jobs=[(uuid4(), t, _VALID_URL)],
+    )
+    try:
+        policy = _approved_policy("greenhouse-acme")
+
+        # Open the search transaction (first statement fixes the snapshot).
+        before = await resolve_approved_source_ids(search_session, policy)
+        assert source_id in before
+
+        # Revoke concurrently: rotate the source key off the allowlist.
+        await db_session_commit.execute(
+            text("UPDATE source SET tenant_key = 'revoked' WHERE id = :id"),
+            {"id": source_id},
+        )
+        await db_session_commit.commit()
+
+        # The in-flight snapshot still authorizes the source...
+        during = await resolve_approved_source_ids(search_session, policy)
+        assert source_id in during
+        await search_session.rollback()
+
+        # ...and the next transaction no longer does.
+        after = await resolve_approved_source_ids(search_session, policy)
+        assert source_id not in after
+    finally:
+        await search_session.rollback()
+        await _cleanup_source(db_session_commit, source_id)
+
+
+async def test_deadline_timeout_releases_backend(
+    search_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Q27-R01/R02: a deadline-cancelled statement leaves no lingering
+    backend transaction, and the next operation on a fresh session
+    succeeds. Cancellation propagation may exceed the budget (driver
+    cancel round-trip); the connection must not leak or be reused in
+    a broken state.
+    """
+    from jobindex.db import search_session as ss
+
+    settings = ss.get_search_settings()
+    monkeypatch.setattr(settings, "search_deadline_s", 1)
+    monkeypatch.setattr(settings, "search_read_retries", 0)
+
+    async def slow(session: AsyncSession) -> None:
+        await session.execute(text("SELECT pg_sleep(30)"))
+
+    started = asyncio.get_running_loop().time()
+    with pytest.raises(TimeoutError):
+        await ss.run_readonly_with_retry(slow, first_session=search_session)
+    elapsed = asyncio.get_running_loop().time() - started
+    # Deadline initiates cancellation at 1 s; cancel propagation adds a
+    # bounded tail, never the full 30 s statement.
+    assert elapsed < 10.0
+
+    # The owner closes the injected session (dependency teardown);
+    # afterwards no backend may remain idle-in-transaction for it and
+    # a fresh operation must succeed.
+    await search_session.close()
+    async with ss.get_search_session() as fresh:
+        assert (await fresh.execute(text("SELECT 1"))).scalar() == 1
+        lingering = (
+            await fresh.execute(
+                text(
+                    "SELECT count(*) FROM pg_stat_activity "
+                    "WHERE datname = current_database() "
+                    "AND state = 'idle in transaction' "
+                    "AND pid <> pg_backend_pid() "
+                    "AND query LIKE '%pg_sleep%'"
+                )
+            )
+        ).scalar()
+        assert lingering == 0
 
 
 async def test_company_exact_matching_consistency_across_pages(
