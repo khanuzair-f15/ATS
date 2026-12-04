@@ -149,3 +149,169 @@
 - 500K-in-400 MiB: NOT ACHIEVED (measured ~105–110K at current representation).
 - Historical 941 MiB compaction and 212K@400MiB claims: unverifiable (source databases no longer exist).
 - Full 17-workload benchmark protocol: NOT COMPLETED (smoke only; full run requires ~291 min and seeded test data).
+## Q25 Session A — Consolidated Backend Engineering and Integration (2026-12-04)
+
+Baseline: transferred snapshot 580d0ba2f058974c35a32d7a4855d60f3c4f60cd (parent 74356ef3d516df5a570ce6bfd742a90306545896). Integration candidate built locally only; nothing pushed, no PR, no deployment, no live-database contact.
+
+### Changes
+- Search statement consolidation: candidate batch + occurrence hydration in ONE statement (set-based member_map CTE join). Statements/request 9.0 -> 7.0 (pre-ping on) -> 5.0 (pre-ping off). Output equivalence vs Q24: 14/14 identical.
+- In-query source resolution rejected with evidence (planner flips to bitmap/hashed-subplan plans); bound-array resolution retained.
+- Pre-ping candidates as settings (defaults unchanged): pool_pre_ping, pool_recycle_s, read_retries with whole-operation retry on disconnect only. Fault injection: NOPING+retry recovers from backend kills and DB restarts transparently; timeouts not retried; refusal bounded; no pool leaks. Production default change requires approval.
+- Migration 0020_retire_0018 hardened: complete-machinery inspection, partial states fail closed, downgrade irreversible (restore backup). Populated-data matrix 44/44 PASS. CI revision check requires exactly {0020_retire_0018}.
+- 4 permanent tests added (relevance budget fail-closed, empty approval denies, consolidated hydration equivalence, BEGIN READ ONLY enforcement). Full suite 784 passed.
+
+### Verification state
+- 17-workload smoke: 16/17 PASS (relevance 503 at 10 s timeout — recorded cold failure stands).
+- rtt20 targeted perf: conc1 p95 improves on all measured workloads vs Q24; conc8 platform parity, combined within VM noise after set-based hydration. Acceptance gate (p95 <300 ms conc1+8 rtt20, all 17) NOT met in the cloud VM; hosted performance NOT MEASURED.
+- Exact relevance: rank computed once; bottleneck is candidate heap reads + eligibility materialization + cache starvation. 50K diagnostic relevance 0.25 s warm; ~125K projection ~0.6 s. Decision menu pending user approval (no ranking change adopted).
+- Capacity gate: ESTIMATED (~124,900 jobs at 400 MiB), not PASS. Historical 941 MiB / 212K claims unverifiable.
+- Whether 0018 reached live Supabase: UNKNOWN. Manual inspection checklist prepared; no production migration step before it is completed.
+- PgBouncer (local): transaction mode compatible with current settings; BEGIN READ ONLY preserved. Hosted Supavisor compatibility NOT verified. NullPool remains production pooling default.
+
+### Resume instructions (Session B)
+
+(Superseded by the Q27 section below: review the Q27 candidate, not
+the Q25 patch.)
+
+1. Review Q25_FINAL_INTEGRATION.patch against 580d0ba; verify manifest hashes.
+2. Decide: pre-ping default (recommend OFF + read_retries=1 + recycle), pooling direction, relevance decision menu.
+3. Complete the hosted migration-state checklist before any production migration.
+4. Run the full 17-workload acceptance protocol per the Session B plan (separate authorization).
+
+## Q26 (2026-12-04) — safety corrections + 125K deployment viability
+
+- Retry/authorization safety: shared monotonic deadline across attempts
+  (pool acquisition, connect, resolution, search, cleanup; retries never
+  reset it; default budget = statement 10 s + connect 3 s = 13 s);
+  `search_read_retries` validated to 0–1; approved sources re-resolved on
+  every attempt (revocations honored). Defaults unchanged (NullPool,
+  pre-ping ON, retries 0). Fault injection re-verified.
+- Migration 0020 precision: triggers/functions/index identified by relation,
+  signature and definition, not name alone; wrong-shape marker fails closed.
+  Restricted-role (`search_reader`) grants proven identical before/after
+  no-op and retirement paths; marker table not reader-readable. Populated
+  matrix 44/44, P2 suite 28/28. Hosted checklist revised (decision table
+  A–G). Hosted state UNKNOWN. (Correction, Q27 Phase C / Q26-R03: the
+  checklist's SQL eligibility count is a visibility upper bound, NOT
+  application-equivalent; Q26 4a measured 55,844 vs application-eligible
+  47,797 at 125K. Q27 checklist renames it accordingly.)
+- 125K dataset (seed 20261128): 125,000 jobs, 199,991 occurrences, 47,584
+  publicly eligible. Storage **435.56 MiB — exceeds 400 MiB by 35.56 MiB**
+  (fresh capacity ~114K ESTIMATED). Lifecycle probe: HOT churn +49 KB/10K
+  updates; +377 B/new occurrence; long-term NOT MEASURED.
+- Relevance at 125K: cold broad times out (cache-bound); warm conc1 ~2 s
+  (JIT 1.64 s of the statement in VM; non-JIT ~440 ms); conc8 broad/filtered
+  74–82% timeouts in VM; selective healthy. No ranking change adopted.
+- Matrix A/B/C × 0/5.62/20.76 ms: hardened C best at rtt20 conc1
+  (543/337/741/360 ms); gate <300 ms NOT MET by any config; hosted NOT
+  MEASURED. Smoke 17/17 PASS warm.
+- Tests: 798 passed. Candidate frozen as Q26_FINAL_INTEGRATION.patch
+  (21 files vs 580d0ba) + Q26_DELTA_VS_Q25.patch (15 files). Nothing pushed.
+  (File counts corrected in Q27: earlier text said 16/7 — Q26-R06.)
+- Open problems: Q26-P1 storage overage at 125K; Q26-P2 warm relevance JIT
+  cost; Q26-P3 platform workload cache-bound cost; Q26-P4 conc8 relevance
+  timeouts (VM). Decisions pending: pooling/pre-ping approval, relevance
+  option, storage option, hosted checklist, Session B authorization.
+
+## Q27 (2026-12-04) — consolidated repair, optimization, integration readiness
+
+Baseline: 580d0ba2f058974c35a32d7a4855d60f3c4f60cd (complete tree
+verified; Q26 patch SHA-256 176a1107… verified; 286-file candidate
+manifest verified). Q27 work in isolated cloud copies only; nothing
+pushed; production defaults unchanged (NullPool, pre-ping ON,
+retries 0); no Supabase contact; Session B still unauthorized.
+
+- Q26-R01 (retry/deadline safety): verified defects — zero-retry
+  default path unbounded, company fallback reset the budget,
+  occurrence fall-through ran outside the bounded operation, three
+  routes had no deadline. Fixed: one shared monotonic deadline
+  across the complete operation in every configuration (first
+  attempt may use the injected session; retries use fresh sessions
+  and fresh authorization). Route-level regression tests added;
+  fault injection re-verified on final code (backend-kill recovery,
+  statement timeout not retried, 2 s deadline → TimeoutError
+  2,033 ms, cancellation clean, no pool leaks).
+- Q26-R02 (migration classification): 0020 now identifies 0018
+  machinery exactly — trigger tgtype/enabled/WHEN/UPDATE-OF columns,
+  function language/volatility/body-md5/owner, exact index
+  definitions for 0018 and 0019 indexes, marker as base table with
+  exactly one NOT NULL boolean column, revision set exactly
+  {0019} when populated, wrong-schema objects refuse. Matrix
+  44/44, P2 42/42 (PE–PO refusal cases + positive control);
+  restricted-role grants preserved.
+- Q26-R03 (checklist equivalence): Q26 4a is not
+  application-equivalent (125K: 55,844 vs application-eligible
+  47,797; corrected SQL visibility 52,518; gap = Python URL
+  validation). Checklist rewritten: 4a renamed "SQL visibility
+  count (upper bound)"; exact machinery inventory with body
+  checksums; A–G table retained. Generator-vs-application count
+  gap (+213 @125K, +855 @500K) reconciled: 100% cluster-member
+  branch; generator count is a strict subset.
+- Q26-R04 (benchmark percentiles): exclusive-quantiles
+  extrapolation verified (p95 380 on sample max 300). Runner now
+  uses inclusive linear interpolation (always within [min,max]),
+  records actual max in-flight concurrency, preserves raw samples,
+  and labels acceptance eligibility per row. Q22–Q26 runner smoke
+  p95s used the old method on 3 samples (functional evidence only;
+  no acceptance verdict rested on them; raw samples not preserved,
+  so those p95s cannot be recomputed).
+- Exact relevance: candidate-first two-statement fetch (narrow
+  candidate statement with probe-shape visibility + member_map
+  hydration), exact semantics preserved, equivalence 14/14
+  identical at 500K. Warm raw candidate statement 175–192 ms at
+  125K (was ~2 s consolidated, JIT-dominated). HTTP relevance
+  conc8 errors fell from 37–40/50 (Q26) to 0–5/50; conc8 p95
+  remains ~9.6–10.9 s in this VM (CPU queueing on ~1.5 cores).
+  Cold first request still times out after PG restart (recorded
+  failure stands). Gate <300 ms: FAIL in VM; hosted NOT MEASURED.
+  Search transactions now run read-only at REPEATABLE READ so
+  resolution, candidate selection and hydration share one snapshot
+  per attempt.
+- Storage: 125K as-generated 435.56 MiB (FAIL vs 400 MiB).
+  Measured maintenance path: REINDEX → 345.63 MiB; safe index
+  drops (full GIN, job_location_trgm, job_sort, job_salary_floor,
+  job_remote_type, job_company_trgm → partial company B-tree) →
+  322.24–326.40 MiB; VACUUM FULL floor 238.12 MiB; churned
+  (60k updates, fillfactor 80) ~291 MiB. Estimated maintained
+  capacity ~145–165K jobs in-tier with 15% headroom
+  (synthetic-row basis; hosted measurement required). No storage
+  change adopted; adoption (migration + models.py sync) pending
+  approval.
+- Connection/platform: A/B/C × direct/rtt5/rtt20 matrix complete,
+  zero errors; C best at conc1 rtt20 (511/322/718/351 ms); gate
+  FAIL in VM. Platform visibility cluster branch converted to
+  FK-exact probe (platform relevance warm 1,995 → 1,505 ms
+  @125K). PgBouncer transaction mode compatible incl. REPEATABLE
+  READ + read-only enforcement; Supavisor unverified. Connection
+  budget estimated: 10-connection pool exhausts a 60-connection
+  tier at ~4–6 instances direct; transaction-mode pooler with
+  NullPool/small pool is the scalable shape.
+- Regression: 811 tests passed with real PostgreSQL (798 + 7 + 5
+  + 1); mypy strict clean; ruff 33 inherited errors unchanged;
+  17-workload smoke 34/34 rows clean (functional only).
+- Q26-R05..R07 (documentation): superseded Q25 references marked;
+  patch file counts corrected (21/15); checkpoint updated;
+  checksum-manifest self-reference root-caused (Q26 final archive
+  internal manifest listed itself; Q27 manifests exclude
+  themselves and verify clean).
+- Problems: Q26-P1 storage — mitigated by measured maintenance,
+  adoption pending. Q26-P2 relevance JIT — largely resolved by
+  candidate-first fetch; gate still FAIL. Q26-P3 platform —
+  partially improved, still slowest non-relevance workload.
+  Q26-P4 conc8 relevance timeouts — errors 37–41 → 0–5; p95
+  still ~10 s VM CPU-bound. Q22-P7 (synthetic rank degeneracy)
+  stands. Q22-P8 (retire 0018) completed via hardened 0020.
+- Candidate frozen as Q27_FINAL_INTEGRATION.patch (vs 580d0ba) +
+  Q27_DELTA_VS_Q26.patch. Nothing pushed.
+
+### Resume instructions (Session B, supersedes Q25's)
+
+1. Review Q27_FINAL_INTEGRATION.patch against 580d0ba; verify the
+   complete candidate manifest and payload checksums.
+2. Decide: pooling/pre-ping adoption (resize pool per instance
+   count), relevance direction, storage adoption.
+3. Run the Q27 hosted migration checklist before any production
+   migration (0018 presence on live Supabase still UNKNOWN).
+4. Authorize Session B separately for the full acceptance
+   protocol (500K, 17 workloads, conc1+8, ≥100 measured requests,
+   p95 <300 ms) and hosted measurements.
