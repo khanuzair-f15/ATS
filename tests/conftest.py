@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import os
-
-# Set local rate limiter mode for all tests to avoid "Shared search rate limiter unavailable"
-# This MUST be set before importing jobindex.api.rate_limit
-os.environ["JOBINDEX_SEARCH_LIMITER_MODE"] = "local"
-print(f"conftest.py: Set JOBINDEX_SEARCH_LIMITER_MODE={os.environ.get('JOBINDEX_SEARCH_LIMITER_MODE')}")
-
 import socket
 from collections.abc import Generator
 from dataclasses import dataclass
 
 import pytest
+
+# Set local rate limiter mode for all tests to avoid "Shared search rate
+# limiter unavailable". This MUST be set before any jobindex import that
+# reads it (jobindex.api.rate_limit is only imported inside test modules).
+os.environ["JOBINDEX_SEARCH_LIMITER_MODE"] = "local"
+print(
+    "conftest.py: Set JOBINDEX_SEARCH_LIMITER_MODE="
+    f"{os.environ.get('JOBINDEX_SEARCH_LIMITER_MODE')}"
+)
 
 
 @dataclass
@@ -37,7 +40,7 @@ class _TestSearchSettings:
 @pytest.fixture(autouse=True)
 def clear_settings_cache():
     """Clear lru_cache on settings functions so test overrides take effect."""
-    from jobindex.settings import get_settings, get_search_settings
+    from jobindex.settings import get_search_settings, get_settings
     get_settings.cache_clear()
     get_search_settings.cache_clear()
     yield
@@ -59,7 +62,10 @@ def mock_search_settings(monkeypatch):
         cursor_secret = os.getenv("JOBINDEX_SEARCH_CURSOR_SECRET", "").strip()
 
         if not db_url or not cursor_secret:
-            raise ValueError("JOBINDEX_SEARCH_DATABASE_URL and JOBINDEX_SEARCH_CURSOR_SECRET are required")
+            raise ValueError(
+                "JOBINDEX_SEARCH_DATABASE_URL and "
+                "JOBINDEX_SEARCH_CURSOR_SECRET are required"
+            )
 
         return _TestSearchSettings(
             search_database_url=db_url,

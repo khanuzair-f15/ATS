@@ -112,7 +112,8 @@ def _parse_schema_doc() -> dict[str, dict[str, DocColumn]]:
         )
 
     # job table has combined entries in markdown: "salary_min / salary_max"
-    # city_raw/city_key and region_raw/region_key are now separate columns (city_key/region_key removed)
+    # city_raw/city_key and region_raw/region_key are now separate columns
+    # (city_key/region_key removed)
     if "job" in tables:
         combined = {
             "salary_min / salary_max": [

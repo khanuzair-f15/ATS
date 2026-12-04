@@ -6,7 +6,6 @@ import hashlib
 import json
 import re
 from datetime import UTC, datetime
-from html import unescape
 from types import SimpleNamespace
 from typing import cast
 from uuid import UUID, uuid4
@@ -174,7 +173,11 @@ async def persist_greenhouse_posts(
         published = _published(post)
         description_html = post.description_html
         # Compute description hash for change detection (transient processing)
-        incoming_desc_hash = hashlib.sha256(description_html.encode("utf-8")).digest() if description_html else None
+        incoming_desc_hash = (
+            hashlib.sha256(description_html.encode("utf-8")).digest()
+            if description_html
+            else None
+        )
         fields = {
             "title": post.title,
             "company": company,
@@ -197,7 +200,13 @@ async def persist_greenhouse_posts(
                 if name == "description_html":
                     # Compare via hash to avoid storing full description in change_event
                     if incoming_desc_hash != job.description_hash:
-                        events.append((job, occurrence, "description_hash", previous["description_hash"], incoming_desc_hash.hex() if incoming_desc_hash else None))
+                        events.append((
+                            job,
+                            occurrence,
+                            "description_hash",
+                            previous["description_hash"],
+                            incoming_desc_hash.hex() if incoming_desc_hash else None,
+                        ))
                         changed = True
                 elif value != previous[name]:
                     events.append((job, occurrence, name, previous[name], value))

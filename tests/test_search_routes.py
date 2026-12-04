@@ -782,7 +782,6 @@ async def test_search_db_unavailable_503(
 ):
     """Missing search DB config returns 503 Service Unavailable."""
     # Don't set JOBINDEX_SEARCH_DATABASE_URL -> search path fails closed
-    from jobindex.settings import get_search_settings
     monkeypatch.setenv("JOBINDEX_SEARCH_DATABASE_URL", "")
     # Note: get_search_settings is mocked by conftest.py's mock_search_settings fixture
     # The cache_clear is not needed with the mock approach
@@ -902,7 +901,6 @@ async def test_directory_published_source(app, async_client, mock_session, monke
 
 async def test_operational_routes_without_search_config(app, async_client, monkeypatch):
     from jobindex.api.app import get_db_probe
-    from jobindex.settings import get_search_settings
 
     monkeypatch.setenv("JOBINDEX_SEARCH_DATABASE_URL", "")
     monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "")

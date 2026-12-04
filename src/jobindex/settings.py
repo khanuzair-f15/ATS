@@ -68,7 +68,8 @@ class SearchSettings(BaseSettings):
     # Bounded connection pool for the read-only search path.
     search_pool_size: int = 5
     search_max_overflow: int = 5
-    # Pool class: "nullpool" (default, pgbouncer transaction mode) or "queuepool" (explicit opt-in for local/dev without pgbouncer).
+    # Pool class: "nullpool" (default, pgbouncer transaction mode) or
+    # "queuepool" (explicit opt-in for local/dev without pgbouncer).
     search_pool_class: str = "nullpool"
     # Pool pre-ping (default on): validates pooled connections on checkout.
     # Disabling trades one round trip per checkout for stale-connection
