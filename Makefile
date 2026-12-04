@@ -7,7 +7,7 @@ up:
 	docker compose up -d
 
 migrate:
-	. .venv/bin/activate && alembic upgrade head
+	. .venv/bin/activate && alembic upgrade 0020_retire_0018
 
 test:
 	. .venv/bin/activate && python -m pytest -q
