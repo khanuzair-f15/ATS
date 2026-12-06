@@ -174,9 +174,11 @@ and reserve additional time for cancellation and rollback. Both must fit inside 
 heartbeat lease and below the effective function duration including pre-dispatch overhead.
 Consider reducing sequential SQL or separately reviewing region alignment if latency dominates.
 Keep the fence, per-statement limits and independent recovery. A 60 s project default is reported;
-verify the deployed function details and revision. This checkout has no maxDuration override,
-uses the root app.py FastAPI entrypoint, excludes the old handler and declares HTTPX HTTP/2,
-asyncpg and SQLAlchemy in pyproject.toml.
+verify the deployed function details and revision. Phase G G6 sets the root `app.py`
+FastAPI function `maxDuration` to 30 seconds in `vercel.json`; this is a deployment
+ceiling for Preview verification, not a change to the diagnostic execution, recorder,
+or lease budgets above. The checkout uses the root app.py FastAPI entrypoint, excludes
+the old handler and declares HTTPX HTTP/2, asyncpg and SQLAlchemy in pyproject.toml.
 
 ### Task 4 staging procedure (separate approval required)
 

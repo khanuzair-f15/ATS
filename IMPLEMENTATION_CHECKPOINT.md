@@ -380,3 +380,133 @@ review → G4 authorization. **G4 remains BLOCKED.**
   credential path PASS, no password in logs. Pre-existing limitation
   (not a credential defect): offline `--sql` over 0020 fails on its
   live `.scalar()` query, password-independent; G4 path is online.
+
+## 18. G4 complete; G5b hardening + G5 acceptance contract v2 (2026-12-06)
+
+- **G4 MIGRATION COMPLETE 2026-12-06** (operator Windows execution,
+  run `20261205023246-d18a101d`, pinned candidate
+  `6ea14e126043fc59386db4d03edc0ddee169f1bb`): both runtime roles
+  (`search_reader`, `search_limiter`) created, all 13 migration steps
+  0007 → `0021_search_rate_limit_bucket` completed in one Alembic
+  transaction, transactional grants applied, all five identity
+  checksums preserved (job `efd8b1d9…`, occurrence `aea2828e…` +
+  `92bedbaa…`, source `876b52a2…`, platform `b3a39f2b…`), privilege
+  matrix verified, negative INSERT denied SQLSTATE 42501, sequence
+  states and extension versions preserved. Supersedes §17's "G4
+  execution requires separate explicit authorization" (authorization
+  given and executed; G3 revalidated 11/11 twice at the window, zero
+  drift). Two earlier G4 attempts stopped safely at password
+  validation before any mutation (verified: roles absent, revision
+  0007, zero drift).
+- **G5 pre-hardening verification (read-only): FAIL 43/50 — expected.**
+  The 7 FAILs are exactly the pre-hardening Data-API/RLS exposure set
+  (`data_api_catalog` 136, `default_privileges` 48 unrestricted,
+  `effective_anon_job_truncate`, `effective_svc_job_truncate`,
+  `rls_all_tables` 10, `bucket_policy` 0, `reader_policies` 0). All
+  43 non-exposure checks PASS (revision, counts, five MD5s, privilege
+  matrix, negatives). Independently reconciled with zero
+  discrepancies. Evidence preserved byte-identical:
+  `integration/evidence/g5_pre_hardening_result.json` (SHA-256
+  `a8f59c6e…`).
+- **G5 runner reconciliation: STRENGTHENED.** Packaged runner
+  `a1c5a116…` → hardened `c6afb7c4…`: fifth identity MD5 added
+  (49 → 50 checks), per-query failures become structured FAILs
+  (strictly more FAILs on error, never fewer); every pre-existing
+  threshold byte-identical; no acceptance check weakened or removed.
+  The v2-scope runner (`ac8b13a3…`) further scopes
+  `default_privileges` per the contract below and adds the
+  unrestricted diagnostic.
+- **Measured blocker + Option-2 scope correction.** The v1
+  `default_privileges` criterion counted all owners (48). Breakdown:
+  postgres-owned 12 (removed by approved G5b) + supabase_admin-owned
+  36 (tables 24, sequences 9, functions 3). `postgres` cannot alter
+  supabase_admin defaults (not superuser, not a member — measured);
+  modifying `supabase_admin` is not authorized. Acceptance contract
+  **G5-AC-2026-12-06-v2** (approved 2026-12-06 22:27 IST): the
+  criterion requires zero unwanted default grants for every JobIndex
+  object-creation role (`postgres` — owner of all 15 public
+  relations, migration/grant executor, Management API identity;
+  runtime roles hold no CREATE/memberships; workstream-A
+  re-verification confirmed no other application creation role),
+  global + `public` defaults, tables/sequences/functions. The 36
+  supabase_admin defaults are a **documented platform limitation**:
+  they bind only objects created by supabase_admin (no JobIndex
+  object is), and the unrestricted count stays in G5 output as a
+  diagnostic (post-G5b 36). Existing-object exposure checks
+  (`data_api_*`, `effective_*`) and all other 49 checks are NOT
+  rescoped. Contract recorded in
+  `integration/phase_g/verification_contract.json`
+  (`acceptance_contract`); baselines and pin unchanged.
+- **Regression proof:** `integration/evidence/g5_scope_regression.json`
+  SHA-256 `04394aedaaef923f908c36d1d45024c5ddb23a1c9ea23106f8905eec8f70c0c9`
+  — PASS: unwanted JobIndex-scope default privileges (schema tables,
+  global tables, schema sequences) each still FAIL G5 under v2
+  (49/1 on `default_privileges`); baseline and restored runs PASS
+  50/50; platform-scope defaults reported diagnostically without
+  failing acceptance.
+- **G5b execution:** approved SQL `g5b_security_hardening.sql`
+  SHA-256 `544cc32a…`, executed atomically in one transaction
+  (BEGIN…COMMIT, single submission) as `postgres` at
+  2026-12-06T17:01:15Z–17:01:18Z; transaction committed, exit 0, no
+  errors, no partial hardening. Operational roles retained (owner
+  privileges implicit, `rolbypassrls` retained, no FORCE RLS;
+  revokes targeted PUBLIC/anon/authenticated/service_role only).
+- **Final G5 acceptance: PASS 50/50 under G5-AC v2.**
+  `integration/evidence/g5_post_hardening_result.json` SHA-256
+  `ad616f038c9979e3f93cb46a03a2850cb0a04c8cd1798070e437fd5b19efa029`;
+  in-scope `default_privileges` observed 0; unrestricted diagnostic
+  36 (supabase_admin/public r=24, S=9, f=3); `data_api_catalog` 0,
+  `data_api_columns` 0; RLS on all tables (`rls_all_tables` 0),
+  `bucket_policy` 1, `reader_policies` 4; runtime privilege matrix +
+  negatives PASS; five identity MD5s preserved; revision
+  `0021_search_rate_limit_bucket`; extraction disabled
+  (enabled_sources=0).
+- **Next gate:** G6 Preview configuration (B1 CA bundle + B2
+  `maxDuration: 30`, secret envs, explicit Preview deployment —
+  previews are disabled, so deployment creation must be explicit)
+  requires Uzair's separate consolidated authorization. Production
+  promotion remains unauthorized. Blocker B3 (pooler-to-database
+  TLS plaintext) unchanged, still not PASS, still non-blocking for
+  Phase G completion.
+
+## 19. G6 Preview configuration in progress (2026-12-06)
+
+- **Authorization:** Uzair authorized G6 for Vercel Preview only on
+  2026-12-06. Production deployment/promotion, main merge, extraction or
+  publication activation, frontend implementation, paid infrastructure, and
+  additional hosted database migrations remain unauthorized.
+- **Local candidate reconciliation:** local commit `94118bf3` was compared
+  with pinned candidate `6ea14e126043fc59386db4d03edc0ddee169f1bb`
+  (remote equivalent of local `66d774e`). The cumulative diff contains only
+  checkpoint §18 in this file and the G4/G5b register bullet in
+  `plans/S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md`; no G5 evidence file is in
+  the repository diff. G5 evidence hashes were rechecked and remain
+  `a8f59c6e…` (pre-hardening) and `ad616f03…` (post-hardening).
+- **B2 applied locally:** `vercel.json` now sets
+  `functions.app.py.maxDuration = 30` for the root FastAPI entrypoint.
+  The 30-second limit covers the application's 13-second search deadline
+  budget plus cold-start overhead; it does not change application timeouts
+  or production defaults.
+- **B1 applied locally:** `certs/prod-ca-2021.crt` inserted from Supabase's
+  official distribution and verified before commit: SHA-256
+  `700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7`,
+  X.509 fingerprint
+  `80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA`
+  (`CN = Supabase Root 2021 CA`, valid to 2031-04-26). `vercel.json`
+  bundles it into the `app.py` function via
+  `"includeFiles": "certs/prod-ca-2021.crt"` alongside `maxDuration: 30`;
+  Preview env `PGSSLROOTCERT=/var/task/certs/prod-ca-2021.crt` plus
+  `ssl=verify-full` URLs retain full chain + hostname verification. No
+  placeholder certificate was created.
+- **Deployment identity:** deployment SHA `[TO RECORD AT G6 DEPLOYMENT]`,
+  recorded separately from migration SHA `6ea14e12…`. Preview deployment
+  creation must be explicit because project preview deployments are
+  disabled; no production promotion is authorized.
+- **Preserved limitations:** B3 pooler-to-database TLS plaintext remains a
+  documented limitation, not PASS. The 36 supabase_admin-owned platform
+  default privileges remain documented under G5-AC v2 and are not modified.
+- **Next steps within G6:** insert and verify the CA certificate, run
+  targeted configuration validation, push the verified candidate to
+  `final-backend-integration`, configure Preview-only environment variables,
+  explicitly create the Preview deployment, and verify its identity and
+  readiness. G7 verification follows only after the G6 readiness verdict.

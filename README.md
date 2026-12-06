@@ -26,6 +26,8 @@ Run `python -m pytest -m "not db"` for offline verification. The native FastAPI 
 | `docs/brief-platforms.txt` | Frozen verbatim manifest: 58 ATS + 20 board platforms = 78 |
 | `docs/openapi.yaml` | Versioned public API contract: `GET /v1/jobs`, `/v1/jobs/{id}`, `/v1/sources`, `/v1/coverage` |
 | `scripts/verify_phase0.py` | The inventory gate: manifest ↔ inventory, counts, waves, schema refs |
+| `vercel.json` | Vercel FastAPI deployment configuration; `app.py` function duration is capped at 30 seconds for Preview verification |
+| `certs/` | Public Supabase CA certificate material and TLS verification documentation; no secrets |
 | `apps/web/` | (planned) Next.js frontend, independently replaceable; see ADR 0006 |
 
 ## Platform, tenant, connector, job

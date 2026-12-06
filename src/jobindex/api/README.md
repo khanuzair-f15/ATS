@@ -104,6 +104,7 @@ uvicorn jobindex.api.app:app --reload --port 8000
 
 # Production (Vercel)
 # Deployed as Python Function with vercel.json
+# app.py maxDuration=30; Supabase TLS uses PGSSLROOTCERT + ssl=verify-full
 ```
 
 **Testing**:
@@ -128,6 +129,7 @@ uvicorn jobindex.api.app:app --reload --port 8000
 - 2026-11-28 (S4-C2): Implemented public search HTTP routes: `search_routes.py` (four endpoints), `errors.py` (contract-compatible error responses), `rate_limit.py` (rate-limiter interface). Routes registered under `/v1` prefix in `app.py`. Error handlers installed on app. All responses use strict `additionalProperties: false` projections. Rate limiting applied to all endpoints; production shared-serverless limiter reported as dependency.
 - 2026-12-01 (S4-D repair): `search_jobs()` reuses the occurrence rows the repository already hydrated while validating pagination candidates (`SearchResult.occurrences`) instead of issuing a second identical hydration query for the same job ids — one `/v1/jobs` page drops from 9 to 7 statements and 3 to 2 hydration queries (~28ms saved). Route falls back to a re-query only when hydrated rows are missing.
 - 2026-12-04 (Q26/Q27): Search routes run under a shared monotonic deadline with bounded whole-operation retry (disconnects only; fresh authorization per attempt). Q27: the deadline bounds the complete operation in every configuration — resolution, exact search, company trigram fallback and occurrence fall-through execute as one operation on one session per attempt; job detail, source list and coverage are bounded the same way; coverage DB failures now return 503. Route-level regression tests cover zero-retry deadline, shared fallback budget, fall-through session/authorization freshness, and no-retry-on-timeout.
+- 2026-12-06 (Phase G G6): Vercel function configuration sets `app.py` `maxDuration` to 30 seconds for Preview verification. Supabase connections retain full TLS verification through the bundled CA certificate (`PGSSLROOTCERT`) and `ssl=verify-full`; no API behavior or timeout contract changed.
 
 ## S4-C2.1 verification and deployment gate — 2026-11-28
 

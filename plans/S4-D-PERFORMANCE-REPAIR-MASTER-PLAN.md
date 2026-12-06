@@ -684,3 +684,30 @@ or search conclusions are drawn from that failure.
 - Phase C: PostgreSQL 17.12 populated rehearsal 0007 → 0020 **PASS 32/32** (preservation checksums, backup restore, reader search).
 - Phase D: full suite **815 passed**, Mypy strict clean, Ruff 33 inherited (0 new). Session B acceptance remains **not met** (VM) / **not measured** (hosted).
 - Integration branch `final-backend-integration` carries the Q27 checkpoint (30/32 files; 2 workflow files blocked by GitHub App Workflows permission) and the Phase B safety commit. See `IMPLEMENTATION_CHECKPOINT.md` and `HOSTED_DEPLOYMENT_PLAN.md`.
+
+  **G4 COMPLETE + G5b / G5-AC v2 2026-12-06:** hosted migration
+  0007 → `0021_search_rate_limit_bucket` executed by the operator
+  (run `20261205023246-d18a101d`, pin `6ea14e12…`); roles created,
+  transactional grants, five identity checksums preserved, 42501
+  negatives PASS — **R22 resolved** (hosted revision is 0021; the
+  "addressed by Phase G migration (in progress)" wording is
+  superseded). G5 pre-hardening 43/50 with exactly the 7 expected
+  exposure FAILs (evidence preserved `a8f59c6e…`, reconciled, zero
+  discrepancies); G5 runner reconciled STRENGTHENED (49 → 50, fifth
+  MD5, no weakening). Measured: unrestricted default privileges 48 =
+  12 postgres-owned + 36 supabase_admin-owned platform defaults;
+  `postgres` cannot alter the platform scope. **Option 2 approved:**
+  acceptance contract G5-AC-2026-12-06-v2 scopes
+  `default_privileges` to JobIndex creation roles (`postgres`,
+  global + `public`); the 36 platform defaults are a documented
+  platform limitation retained as a diagnostic (they bind only
+  supabase_admin-created objects; no JobIndex object is one);
+  existing-object exposure checks unrescoped. Regression proof:
+  `integration/evidence/g5_scope_regression.json` SHA-256
+  `04394aed…` — PASS (schema/global/sequence negatives each FAIL
+  49/1). G5b (`544cc32a…`) executed atomically
+  2026-12-06T17:01:15Z–17:01:18Z, committed, exit 0; final G5
+  **PASS 50/50 under v2**, evidence
+  `g5_post_hardening_result.json` SHA-256 `ad616f03…`. G6 (B1/B2 +
+  secret envs + explicit Preview deployment) still requires separate
+  authorization; B3 backend-TLS limitation unchanged.

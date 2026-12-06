@@ -1,14 +1,14 @@
 # Hosted Deployment Plan (Phase F — prepared; Phase G execution in progress)
 
-Status: **Phase G authorized 2026-12-04; hosted execution in progress.**
-Muse has no Supabase connector and no secure channel for a raw database
-password, so hosted database steps execute through the exact
-user-executable pack (`integration/phase_g/` in the workspace:
-G1 inspection SQL, G2 backup procedure, G4 runbook, G5 verification
-SQL, G5b security hardening, G6/G7 Preview spec), with gate evaluation
-from returned outputs. Vercel steps run through the Muse Vercel
-connector once connected. Nothing below has executed against hosted
-infrastructure yet.
+Status: **Phase G authorized 2026-12-04; G4 migration and G5b hardening
+complete 2026-12-06; G6 Preview configuration in progress.** The hosted
+database is at `0021_search_rate_limit_bucket`, final G5 passed 50/50 under
+acceptance contract G5-AC-2026-12-06-v2, and extraction remains disabled.
+G6 applies the approved B1/B2 configuration, configures Preview-only
+environment variables, and explicitly creates one Preview deployment from the
+verified deployment candidate. Production promotion remains unauthorized.
+The deployment SHA is recorded separately from migration SHA
+`6ea14e126043fc59386db4d03edc0ddee169f1bb` when the deployment is created.
 
 Phase G amendment (2026-12-04): the hosted migration target is
 `0021_search_rate_limit_bucket` (0007 → … → 0020 → 0021). Migration
@@ -89,16 +89,32 @@ failure rolls back to 0007 unchanged.
    Vercel **Preview** environment pointed at the migrated database with
    preview-only credentials; run the §4 checks.
 3. Promote to production only after Preview verification passes and approval
-   is given. Production environment variables are set before promotion:
-   `JOBINDEX_DATABASE_URL`, `JOBINDEX_SEARCH_DATABASE_URL` (search_reader via
-   Supavisor transaction mode, port 6543),
-   `JOBINDEX_SEARCH_LIMITER_DATABASE_URL` (search_limiter via transaction
-   mode), `JOBINDEX_SEARCH_CURSOR_SECRET`, `JOBINDEX_USER_AGENT`.
+   is given. Preview environment variables for branch
+   `final-backend-integration` are `JOBINDEX_DATABASE_URL`,
+   `JOBINDEX_SEARCH_DATABASE_URL` (search_reader via Supavisor transaction
+   mode, port 6543, `prepared_statement_cache_size=0`),
+   `JOBINDEX_SEARCH_LIMITER_DATABASE_URL` (search_limiter via session mode,
+   port 5432), `JOBINDEX_SEARCH_CURSOR_SECRET`, `PGSSLROOTCERT`, and
+   `JOBINDEX_REAL_EXTRACTION=0`. Database URLs use `ssl=verify-full`.
    `JOBINDEX_CRON_SECRET` stays unset in Preview so extraction and
    monitoring endpoints fail closed.
 4. Extraction stays disabled until Phase H activation batches are approved.
 
 ## 4. Vercel Preview verification plan
+
+G6 status: **IN PROGRESS (local configuration candidate; deployment not yet
+created).** B2 is applied in `vercel.json` as
+`functions.app.py.maxDuration = 30` (covers the 13 s search deadline budget
+plus cold start). B1 uses the Supabase CA certificate at
+`certs/prod-ca-2021.crt`, consumed via
+`PGSSLROOTCERT=/var/task/certs/prod-ca-2021.crt` with `?ssl=verify-full`
+URLs, preserving full certificate and hostname verification; the verified
+certificate file and its SHA-256 are supplied by the parallel G6 certificate
+workstream before the deployment candidate is finalized. The deployment SHA
+is recorded separately from migration SHA
+`6ea14e126043fc59386db4d03edc0ddee169f1bb`. Preview deployment creation is
+explicit (preview deployments are disabled on the project; a push alone
+creates none). Deployment SHA: `[TO RECORD AT G6 DEPLOYMENT]`.
 
 - Health and readiness endpoints return OK.
 - Search: newest, relevance, company, platform, combined filters, pagination
