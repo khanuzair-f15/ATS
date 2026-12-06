@@ -9,18 +9,25 @@ on:
 
 env:
   PYTHON_VERSION: "3.12"
-  POSTGRES_VERSION: "16"
   PGPASSWORD: "jobindex"
 
 jobs:
   s1-verification:
-    name: S1 PostgreSQL Verification
+    name: S1 PostgreSQL Verification (PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # 16 = local/development baseline; 17 = hosted Supabase major version
+        # (hosted observed at 17.12). Both must verify the accepted lineage.
+        postgres: ["16", "17"]
+    env:
+      POSTGRES_VERSION: ${{ matrix.postgres }}
 
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_USER: jobindex
           POSTGRES_PASSWORD: jobindex
@@ -43,20 +50,20 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
 
-      - name: Verify PostgreSQL 16 client and server
+      - name: Verify PostgreSQL client and server major version
         run: |
-          bin=/usr/lib/postgresql/16/bin
+          bin=/usr/lib/postgresql/${POSTGRES_VERSION}/bin
           if [[ ! -x "$bin/psql" || ! -x "$bin/pg_isready" ]]; then
             sudo apt-get update -qq
-            sudo apt-get install -y -qq postgresql-client-16
+            sudo apt-get install -y -qq postgresql-client-${POSTGRES_VERSION}
           fi
           for tool in psql pg_isready; do
-            "$bin/$tool" --version | grep -E ' \(PostgreSQL\) 16\.'
+            "$bin/$tool" --version | grep -E " \(PostgreSQL\) ${POSTGRES_VERSION}\."
           done
           echo "$bin" >> "$GITHUB_PATH"
           server_version=$("$bin/psql" -XAt -h localhost -U jobindex -d jobindex -c 'SHOW server_version_num')
           echo "PostgreSQL server_version_num=$server_version"
-          test "$((server_version / 10000))" -eq 16
+          test "$((server_version / 10000))" -eq "${POSTGRES_VERSION}"
 
       - name: Install dependencies
         run: |
@@ -75,12 +82,12 @@ jobs:
           done
           exit 1
 
-      - name: Run alembic upgrade head
+      - name: Run alembic upgrade 0021_search_rate_limit_bucket
         env:
           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
         run: |
-          alembic upgrade head
+          alembic upgrade 0021_search_rate_limit_bucket
 
       - name: Verify required extensions
         run: |
@@ -106,6 +113,7 @@ jobs:
           BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
               CREATE ROLE search_reader LOGIN PASSWORD 'search_reader';
+              CREATE ROLE search_limiter LOGIN PASSWORD 'search_limiter';
             END IF;
           END
           $$;
@@ -114,6 +122,19 @@ jobs:
           REVOKE ALL ON ALL TABLES IN SCHEMA public FROM search_reader;
           GRANT SELECT (key, display_name) ON platform TO search_reader;
           GRANT SELECT (id, platform_key, tenant_key, display_name, entry_url) ON source TO search_reader;
+          -- Migration 0021 limiter privileges: search_limiter gets DML on
+          -- the bucket table only; search_reader must have none (42501).
+          GRANT USAGE ON SCHEMA public TO search_limiter;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON search_rate_limit_bucket TO search_limiter;
+          DO $$ BEGIN
+            IF has_table_privilege('search_reader', 'search_rate_limit_bucket', 'SELECT') THEN
+              RAISE EXCEPTION 'search_reader can read rate-limit bucket';
+            END IF;
+            IF NOT has_table_privilege('search_limiter', 'search_rate_limit_bucket', 'INSERT') THEN
+              RAISE EXCEPTION 'search_limiter lacks bucket INSERT';
+            END IF;
+          END $$;
+
           DO $$ BEGIN
             IF has_column_privilege('search_reader', 'source', 'config', 'SELECT') THEN
               RAISE EXCEPTION 'search_reader can read private source config';
@@ -237,7 +258,7 @@ jobs:
           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
         run: |
           set -euo pipefail
-          test "$(psql -XAtc "SELECT current_setting('server_version_num')::int / 10000")" = 16
+          test "$(psql -XAtc "SELECT current_setting('server_version_num')::int / 10000")" = "${POSTGRES_VERSION}"
           snapshot() {
             # Full-row snapshots include the 0007 checkpoint, lease and cooldown columns.
             # Seven original Phase 4 tables plus the two Phase 5A tables:
@@ -253,7 +274,9 @@ jobs:
           # DB test is unexpectedly skipped.
           python -m pytest tests/db --collect-only -q > "$RUNNER_TEMP/db-collect.out"
           expected_count=$(grep -cE "tests/db/test.*::" "$RUNNER_TEMP/db-collect.out")
-          test "$expected_count" -eq 194
+          # Exact DB-test count guard: fails if DB tests are silently dropped
+          # or collection breaks. Update only with a measured collect count.
+          test "$expected_count" -eq 205
           echo "Expected DB test count: $expected_count"
           printf '%s' "$expected_count" > "$RUNNER_TEMP/db-expected-count.txt"
           for pass in 1 2; do
@@ -539,12 +562,12 @@ jobs:
             SELECT COUNT(*) as function_count FROM information_schema.routines WHERE routine_schema = 'public' AND routine_type = 'FUNCTION';
           "
 
-      - name: Run alembic upgrade head again
+      - name: Run alembic upgrade 0021_search_rate_limit_bucket again
         env:
           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
         run: |
-          alembic upgrade head
+          alembic upgrade 0021_search_rate_limit_bucket
 
       - name: Verify re-upgrade
         env:

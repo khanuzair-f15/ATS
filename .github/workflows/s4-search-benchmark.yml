@@ -27,7 +27,6 @@ on:
 env:
   PYTHONUNBUFFERED: "1"
   PYTHON_VERSION: "3.12"
-  POSTGRES_VERSION: "16"
   PGPASSWORD: "jobindex"
   # Explicit disposable benchmark database name (separate from the S1 "jobindex"
   # database). The benchmark only ever targets this explicitly-named disposable
@@ -37,17 +36,26 @@ env:
   JOBINDEX_BENCHMARK_DATABASE: "disposable"
   JOBINDEX_BENCHMARK_SEED: ${{ github.event.inputs.seed || '20261128' }}
   JOBINDEX_SEARCH_CURSOR_SECRET: "s4-d-benchmark-cursor-secret-do-not-use-in-production"
+  # Limiter decision (2026-12-06, evidence-based): S4 measures the search
+  # path via scripts.benchmark.benchmark_app (local factory + in-memory
+  # limiter with benchmark capacity + reset endpoint). The shared
+  # PostgreSQL limiter (0021) adds a write round-trip per request and a
+  # 60/min ceiling, which would distort benchmark acceptance
+  # classification; shared-limiter correctness is covered by S1 DB tests
+  # (test_rate_limiter_db) and G7 hosted checks instead.
   JOBINDEX_SEARCH_LIMITER_MODE: "local"
   JOBINDEX_USER_AGENT: "JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)"
   CURRENT_STAGE: startup
 
 jobs:
   s4-d-benchmark:
-    name: S4-D / ${{ matrix.mode }}
+    name: S4-D / ${{ matrix.mode }} / PostgreSQL ${{ matrix.postgres_version }}
     if: github.event_name != 'push' || (!github.event.deleted && (github.ref_type != 'tag' || github.event.created))
     strategy:
       fail-fast: false
       matrix:
+        # Hosted Supabase runs PostgreSQL 17.12; 16 retained for compatibility.
+        postgres_version: ["16", "17"]
         mode: >-
           ${{ github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 's4-d') && contains(github.ref_name, '-diagnostics-') && !contains(github.ref_name, '-full-acceptance-')
               && fromJSON('["diagnostic-10000","diagnostic-50000"]')
@@ -61,7 +69,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres_version }}
         env:
           POSTGRES_USER: jobindex
           POSTGRES_PASSWORD: jobindex
@@ -84,20 +92,20 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
 
-      - name: Verify PostgreSQL 16 client and server
+      - name: Verify PostgreSQL client and server major version
         run: |
-          bin=/usr/lib/postgresql/16/bin
+          bin=/usr/lib/postgresql/${{ matrix.postgres_version }}/bin
           if [[ ! -x "$bin/psql" || ! -x "$bin/pg_isready" ]]; then
             sudo apt-get update -qq
-            sudo apt-get install -y -qq postgresql-client-16
+            sudo apt-get install -y -qq postgresql-client-${{ matrix.postgres_version }}
           fi
           for tool in psql pg_isready; do
-            "$bin/$tool" --version | grep -E ' \(PostgreSQL\) 16\.'
+            "$bin/$tool" --version | grep -E ' \(PostgreSQL\) ${{ matrix.postgres_version }}\.'
           done
           echo "$bin" >> "$GITHUB_PATH"
           server_version=$("$bin/psql" -XAt -h localhost -U jobindex -d jobindex -c 'SHOW server_version_num')
           echo "PostgreSQL server_version_num=$server_version"
-          test "$((server_version / 10000))" -eq 16
+          test "$((server_version / 10000))" -eq ${{ matrix.postgres_version }}
 
       - name: Install dependencies
         run: |
@@ -160,7 +168,7 @@ jobs:
           echo "CURRENT_STAGE=apply_migrations" >> "$GITHUB_ENV"
           for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
             echo "Applying migrations to ${db}"
-            JOBINDEX_DATABASE_URL="postgresql+asyncpg://jobindex:jobindex@localhost:5432/${db}" alembic upgrade head
+            JOBINDEX_DATABASE_URL="postgresql+asyncpg://jobindex:jobindex@localhost:5432/${db}" alembic upgrade 0021_search_rate_limit_bucket
           done
 
       - name: Verify migration head and required tables
@@ -173,13 +181,19 @@ jobs:
             echo "=== ${db} migration state ==="
             alembic current
             alembic heads
-            current=$(alembic current 2>/dev/null | tail -n 1 | awk '{print $1}')
+            # Verify the COMPLETE applied revision set: exactly one applied
+            # revision, and it must be the deployment lineage head. (The
+            # previous tail -n 1 check could pass while experimental 0018
+            # was also stamped in alembic_version.)
+            applied=$(alembic current 2>/dev/null | awk '{print $1}')
+            applied_count=$(printf '%s\n' "$applied" | grep -c . || true)
             heads=$(alembic heads 2>/dev/null | grep -c . || true)
-            head=$(alembic heads 2>/dev/null | tail -n 1 | awk '{print $1}')
-            echo "current=${current} head=${head} head_count=${heads}"
-            test "$heads" = 1
-            test -n "$current"
-            test "$current" = "$head"
+            echo "applied_revisions=${applied} applied_count=${applied_count} head_count=${heads}"
+            # Deployment lineage is the 0019 -> 0020 -> 0021 chain. 0018 is a retired
+            # experimental branch that remains a dangling head by design;
+            # assert the deployed revision instead of a single-head count.
+            test "$applied_count" = "1"
+            test "$applied" = "0021_search_rate_limit_bucket"
             missing=$(psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT table_name FROM (VALUES ('alembic_version'), ('platform'), ('source'), ('job'), ('job_cluster'), ('job_occurrence'), ('fetch_run'), ('change_event'), ('serverless_task_queue'), ('serverless_execution_log')) AS t(table_name) WHERE to_regclass('public.' || table_name) IS NULL")
             echo "missing_required_tables=${missing:-none}"
             test -z "$missing"
@@ -219,6 +233,7 @@ jobs:
           BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
               CREATE ROLE search_reader LOGIN PASSWORD 'search_reader';
+              CREATE ROLE search_limiter LOGIN PASSWORD 'search_limiter';
             END IF;
           END
           $$;
@@ -226,6 +241,19 @@ jobs:
           GRANT USAGE ON SCHEMA public TO search_reader;
           GRANT SELECT (key, display_name) ON platform TO search_reader;
           GRANT SELECT (id, platform_key, tenant_key, display_name, entry_url) ON source TO search_reader;
+          -- Migration 0021 limiter privileges: search_limiter gets DML on
+          -- the bucket table only; search_reader must have none (42501).
+          GRANT USAGE ON SCHEMA public TO search_limiter;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON search_rate_limit_bucket TO search_limiter;
+          DO $$ BEGIN
+            IF has_table_privilege('search_reader', 'search_rate_limit_bucket', 'SELECT') THEN
+              RAISE EXCEPTION 'search_reader can read rate-limit bucket';
+            END IF;
+            IF NOT has_table_privilege('search_limiter', 'search_rate_limit_bucket', 'INSERT') THEN
+              RAISE EXCEPTION 'search_limiter lacks bucket INSERT';
+            END IF;
+          END $$;
+
           DO $$ BEGIN
             IF has_column_privilege('search_reader', 'source', 'config', 'SELECT') THEN
               RAISE EXCEPTION 'search_reader can read private source config';
@@ -239,10 +267,11 @@ jobs:
             country_code, location_raw, remote_status, employment_type,
             salary_min, salary_max, salary_currency, salary_period,
             salary_is_estimated, posted_at, first_seen_at, sort_at,
-            origin_source_id, cluster_id, is_canonical, status
+            origin_source_id, cluster_id, is_canonical, status,
+            search_tsv_approved
           ) ON job TO search_reader;
           GRANT SELECT (
-            id, job_id, source_id, source_url, apply_urls, apply_url,
+            id, job_id, source_id, source_url, apply_urls,
             title_as_posted, location_as_posted, first_seen_at, last_seen_at,
             is_live
           ) ON job_occurrence TO search_reader;
@@ -256,7 +285,7 @@ jobs:
           PGPASSWORD: search_reader
         run: |
           for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
-            allowed=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_column_privilege('job', 'id', 'SELECT') AND has_column_privilege('job', 'title', 'SELECT') AND has_column_privilege('job_occurrence', 'apply_url', 'SELECT')")
+            allowed=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_column_privilege('job', 'id', 'SELECT') AND has_column_privilege('job', 'title', 'SELECT') AND has_column_privilege('job', 'search_tsv_approved', 'SELECT') AND has_column_privilege('job_occurrence', 'apply_urls', 'SELECT')")
             private=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_column_privilege('source', 'config', 'SELECT') OR has_column_privilege('job', 'description_text', 'SELECT') OR has_table_privilege('fetch_run', 'SELECT')")
             insert=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_table_privilege('job', 'INSERT')")
             echo "${db}: allowed=${allowed} private=${private} insert=${insert}"
@@ -411,7 +440,7 @@ jobs:
       - name: Preserve smoke evidence before extended runs
         uses: actions/upload-artifact@v4
         with:
-          name: s4-d-smoke-evidence-${{ matrix.mode }}
+          name: s4-d-smoke-evidence-${{ matrix.mode }}-pg${{ matrix.postgres_version }}
           path: ${{ runner.temp }}/benchmark_out_smoke/
           if-no-files-found: error
 
@@ -516,7 +545,7 @@ jobs:
         if: always() && startsWith(matrix.mode, 'diagnostic-')
         uses: actions/upload-artifact@v4
         with:
-          name: s4-d-${{ matrix.mode }}-non-acceptance
+          name: s4-d-${{ matrix.mode }}-non-acceptance-pg${{ matrix.postgres_version }}
           path: ${{ runner.temp }}/diagnostic/
           if-no-files-found: error
 
@@ -652,7 +681,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.mode == 'full' && 's4-d-benchmark-results' || format('s4-d-smoke-results-{0}', matrix.mode) }}
+          name: ${{ matrix.mode == 'full' && format('s4-d-benchmark-results-pg{0}', matrix.postgres_version) || format('s4-d-smoke-results-{0}-pg{1}', matrix.mode, matrix.postgres_version) }}
           path: |
             ${{ runner.temp }}/benchmark_out/setup-diagnostics.txt
             ${{ runner.temp }}/benchmark_out/smoke-generation.redacted.log
