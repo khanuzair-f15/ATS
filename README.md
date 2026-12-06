@@ -28,6 +28,9 @@ Run `python -m pytest -m "not db"` for offline verification. The native FastAPI 
 | `scripts/verify_phase0.py` | The inventory gate: manifest ↔ inventory, counts, waves, schema refs |
 | `vercel.json` | Vercel FastAPI deployment configuration; `app.py` function duration is capped at 30 seconds for Preview verification |
 | `certs/` | Public Supabase CA certificate material and TLS verification documentation; no secrets |
+| `IMPLEMENTATION_CHECKPOINT.md` | Authoritative implementation checkpoint (Phases A–G; §21 G8 closeout) |
+| `HOSTED_DEPLOYMENT_PLAN.md` | Phase G hosted migration/deployment plan and final statuses |
+| `PHASE_G_FINAL_REPORT.md` | Phase G final report (G1–G8 verdicts, evidence, promotion prerequisites) |
 | `apps/web/` | (planned) Next.js frontend, independently replaceable; see ADR 0006 |
 
 ## Platform, tenant, connector, job

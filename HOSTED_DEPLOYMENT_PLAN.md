@@ -1,14 +1,18 @@
 # Hosted Deployment Plan (Phase F — prepared; Phase G execution in progress)
 
-Status: **Phase G authorized 2026-12-04; G4 migration and G5b hardening
-complete 2026-12-06; G6 Preview configuration in progress.** The hosted
+Status: **Phase G authorized 2026-12-04; G4 migration, G5b hardening,
+G6 Preview deployment, G7 verification (PASS reconciled) and G8 closeout complete 2026-12-07. Phase G complete; production promotion remains unauthorized.** The hosted
 database is at `0021_search_rate_limit_bucket`, final G5 passed 50/50 under
 acceptance contract G5-AC-2026-12-06-v2, and extraction remains disabled.
-G6 applies the approved B1/B2 configuration, configures Preview-only
-environment variables, and explicitly creates one Preview deployment from the
-verified deployment candidate. Production promotion remains unauthorized.
-The deployment SHA is recorded separately from migration SHA
-`6ea14e126043fc59386db4d03edc0ddee169f1bb` when the deployment is created.
+G6 applied the approved B1/B2 configuration, configured Preview-only
+environment variables, and explicitly created one Preview deployment
+(`dpl_5diF58S8RrzRy8rcmmMuMDM8FLLP`, READY) from the verified deployment
+candidate. G7 (Route B) verified the deployment: 22 PASS / 1 FAIL /
+4 BLOCKED, the FAIL being a checker-environment key-spread artifact with
+limiter enforcement independently proven (checkpoint §20). Production
+promotion remains unauthorized. The deployment SHA
+`becb9657e0053d026062664c0a4db20c21cf195c` is recorded separately from
+migration SHA `6ea14e126043fc59386db4d03edc0ddee169f1bb`.
 
 Phase G amendment (2026-12-04): the hosted migration target is
 `0021_search_rate_limit_bucket` (0007 → … → 0020 → 0021). Migration
@@ -102,19 +106,31 @@ failure rolls back to 0007 unchanged.
 
 ## 4. Vercel Preview verification plan
 
-G6 status: **IN PROGRESS (local configuration candidate; deployment not yet
-created).** B2 is applied in `vercel.json` as
+G6 status: **COMPLETE.** B2 is applied in `vercel.json` as
 `functions.app.py.maxDuration = 30` (covers the 13 s search deadline budget
 plus cold start). B1 uses the Supabase CA certificate at
-`certs/prod-ca-2021.crt`, consumed via
+`certs/prod-ca-2021.crt` (SHA-256 `70072358…`, verified against the
+official distribution), bundled via `includeFiles` and consumed via
 `PGSSLROOTCERT=/var/task/certs/prod-ca-2021.crt` with `?ssl=verify-full`
-URLs, preserving full certificate and hostname verification; the verified
-certificate file and its SHA-256 are supplied by the parallel G6 certificate
-workstream before the deployment candidate is finalized. The deployment SHA
-is recorded separately from migration SHA
-`6ea14e126043fc59386db4d03edc0ddee169f1bb`. Preview deployment creation is
+URLs, preserving full certificate and hostname verification. The deployment
+SHA is recorded separately from migration SHA
+`6ea14e126043fc59386db4d03edc0ddee169f1bb`. Preview deployment creation was
 explicit (preview deployments are disabled on the project; a push alone
-creates none). Deployment SHA: `[TO RECORD AT G6 DEPLOYMENT]`.
+creates none). Deployment SHA:
+`becb9657e0053d026062664c0a4db20c21cf195c`; deployment
+`dpl_5diF58S8RrzRy8rcmmMuMDM8FLLP` READY (Preview, syd1). Evidence:
+`integration/evidence/g6_deployment.json`.
+
+G7 status: **PASS (reconciled).** Original run 22 PASS / 1 FAIL / 4 BLOCKED preserved; the FAIL
+(`rate_limit_burst`) is a checker-environment key-spread artifact: the VM
+egress proxy rotates source IPs, spreading 161 counted requests over 151
+limiter keys (max key count 2); a single-connection probe proved exact
+enforcement (60 allowed, 429 at request 61 with `Retry-After`). Connection
+counts closed by companion evidence (peak 23/60 backends; limiter
+session-pooler peak 2/15, drained after — B4 measured adequate at G7 load).
+Three publication BLOCKEDs preserved for Phase H. B3 (pooler-to-database
+TLS plaintext) unchanged. Temporary bypass token revoked and verified
+rejected (HTTP 302). Full record: checkpoint §20.
 
 - Health and readiness endpoints return OK.
 - Search: newest, relevance, company, platform, combined filters, pagination

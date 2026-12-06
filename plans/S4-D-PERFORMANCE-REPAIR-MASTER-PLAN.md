@@ -534,7 +534,7 @@ or search conclusions are drawn from that failure.
   - R06 storage maintenance sustainability/locking — **adoption deferred**.
   - R07 ORM/migration index-definition drift — **resolve if storage adoption
     is approved** (drift inventoried in Q27 Phase F).
-  - R08 estimated maintained capacity — **requires real hosted evidence**.
+  - R08 estimated maintained capacity — **hosted evidence now bounded**: Phase G hosted corpus is 152 jobs (G1–G7); the 125K/500K capacity estimates remain synthetic-basis and NOT MEASURED hosted (Session B pending).
   - R09 matrix count 88 vs 44 — **reconciled from evidence**: both preserved
     matrix logs (`q27_migration_matrix.log`, `..._final.log`) record
     PASS=44 FAIL=0 per run; the Phase C "88 PASS" summed two 44-check runs.
@@ -542,9 +542,13 @@ or search conclusions are drawn from that failure.
   - R10 Ruff — **14 CI-scope findings fixed** (commit `15dbbc2d3892`); 19
     remain outside CI scope (scripts/migrations).
   - R12 VM measurements are not guaranteed upper bounds for hosted
-    performance — **open** (hosted diagnostics in Phase G7).
-  - R13 connection-pool capacity — **requires actual hosted connection-limit
-    evidence** (Phase G7).
+    performance — **open**; G7 hosted diagnostics (cold 825.3 ms, warm
+    median 412.2 ms via VM proxy) are diagnostic only and do not bound
+    hosted acceptance, which remains NOT MEASURED.
+  - R13 connection-pool capacity — **measured at G7 load (B4)**: limiter
+    session-pooler peak 2/15, total backends peak 23/60, drained after;
+    >15-concurrent exhaustion not induced hosted; pooling adoption still
+    requires its own measured decision.
   - R14 rank materialization benefit unproven — **deferred**.
   - R15 patch application preflight — **previously reported verified**
     (clean-apply + full-tree checks, Q27 Phase I).
@@ -711,3 +715,28 @@ or search conclusions are drawn from that failure.
   `g5_post_hardening_result.json` SHA-256 `ad616f03…`. G6 (B1/B2 +
   secret envs + explicit Preview deployment) still requires separate
   authorization; B3 backend-TLS limitation unchanged.
+
+  **G6 COMPLETE + G7 EXECUTED 2026-12-06:** deployment candidate
+  `becb9657…` pushed (9/9 blobs verified; B1 CA bundle
+  `70072358…` + `includeFiles`, B2 `maxDuration 30`); Preview
+  deployment `dpl_5diF58S8RrzRy8rcmmMuMDM8FLLP` READY (explicit API
+  creation; guard left enabled); secret envs operator-entered,
+  extraction disabled — **G6 PASS**. G7 Route B (token header-only,
+  revoked + verified 302 after): checker **22 PASS / 1 FAIL /
+  4 BLOCKED** (`g7_hosted_result.json` SHA-256 `cfb3b0ea…`). The FAIL
+  is a measured checker-environment artifact: VM egress-proxy IP
+  rotation spread 161 counted requests over 151 limiter keys (max
+  key count 2), so no key reached 60/min; single-connection probe
+  proved exact enforcement (429 at request 61, `Retry-After`,
+  bucket count 65, `g7_limiter_probe.json` `10ba35f3…`). Checker
+  JSON preserved unmodified; FAIL disposition rests with Uzair.
+  `supabase_connection_count` BLOCKED closed by companion evidence
+  (backends 14→23→18 of 60; limiter session-pooler peak 2/15,
+  drained to 0 — **B4 measured adequate at G7 load**, exhaustion
+  not induced hosted, fail-closed on backend loss remains
+  disposable-verified). Three publication BLOCKEDs preserved for
+  Phase H. **B3 unchanged** (client-to-pooler verify-full proven;
+  pooler-to-database leg plaintext, SSL Enforcement unauthorized).
+  Diagnostic timings: cold 825.3 ms, warm median 412.2 ms (via VM
+  proxy; diagnostic only). Next: G8 closeout; production promotion
+  remains unauthorized.
