@@ -40,6 +40,23 @@ os.environ.setdefault("JOBINDEX_SEARCH_DATABASE_URL", "postgresql+asyncpg://sear
 os.environ.setdefault("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
 
 
+@pytest.fixture(autouse=True)
+async def _dispose_global_search_engine() -> AsyncGenerator[None, None]:
+    """Dispose the module-global search engine after every test.
+
+    ``search_session.get_search_engine()`` caches one engine per process.
+    With function-scoped event loops (asyncio_default_fixture_loop_scope),
+    an engine created under one test's loop fails with "Event loop is
+    closed" when reused by the next test, making results depend on file
+    execution order. Disposing in teardown (same loop) forces a fresh
+    engine per test.
+    """
+    yield
+    from jobindex.db.search_session import dispose_search_engine
+
+    await dispose_search_engine()
+
+
 @pytest.fixture(scope="session")
 def postgres_available() -> bool:
     """Check if PostgreSQL is available at the configured endpoint (session-scoped, runs once)."""

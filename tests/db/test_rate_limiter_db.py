@@ -1,1 +1,69 @@
-IiIiUG9zdGdyZXNSYXRlTGltaXRlciBiZWhhdmlvciBhZ2FpbnN0IGEgZGlzcG9zYWJsZSBkYXRhYmFzZSAoUGhhc2UgRykuIiIiCgpmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCgppbXBvcnQgcHl0ZXN0CmZyb20gc3FsYWxjaGVteSBpbXBvcnQgdGV4dApmcm9tIHNxbGFsY2hlbXkuZXh0LmFzeW5jaW8gaW1wb3J0IEFzeW5jRW5naW5lCgpmcm9tIGpvYmluZGV4LmFwaS5lcnJvcnMgaW1wb3J0IFNlcnZpY2VVbmF2YWlsYWJsZUVycm9yCmZyb20gam9iaW5kZXguYXBpLnJhdGVfbGltaXQgaW1wb3J0IFBvc3RncmVzUmF0ZUxpbWl0ZXIsIGdldF9yYXRlX2xpbWl0ZXIKCnB5dGVzdG1hcmsgPSBweXRlc3QubWFyay5kYgoKRERMID0gIiIiCkNSRUFURSBUQUJMRSBJRiBOT1QgRVhJU1RTIHB1YmxpYy5zZWFyY2hfcmF0ZV9saW1pdF9idWNrZXQgKAogICAga2V5IHRleHQgUFJJTUFSWSBLRVksCiAgICB3aW5kb3dfc3RhcnQgdGltZXN0YW1wdHogTk9UIE5VTEwsCiAgICBjb3VudCBpbnRlZ2VyIE5PVCBOVUxMIENIRUNLIChjb3VudCA+PSAwKQopCiIiIgoKCkBweXRlc3QuZml4dHVyZQphc3luYyBkZWYgbGltaXRlcihkYl9lbmdpbmU6IEFzeW5jRW5naW5lKToKICAgIGFzeW5jIHdpdGggZGJfZW5naW5lLmJlZ2luKCkgYXMgY29ubmVjdGlvbjoKICAgICAgICBhd2FpdCBjb25uZWN0aW9uLmV4ZWN1dGUodGV4dChEREwpKQogICAgICAgIGF3YWl0IGNvbm5lY3Rpb24uZXhlY3V0ZSh0ZXh0KCJERUxFVEUgRlJPTSBzZWFyY2hfcmF0ZV9saW1pdF9idWNrZXQiKSkKICAgIHVybCA9IGRiX2VuZ2luZS51cmwucmVuZGVyX2FzX3N0cmluZyhoaWRlX3Bhc3N3b3JkPUZhbHNlKQogICAgaW5zdGFuY2UgPSBQb3N0Z3Jlc1JhdGVMaW1pdGVyKHVybCwgbGltaXQ9Mywgd2luZG93X3NlY29uZHM9NjApCiAgICB5aWVsZCBpbnN0YW5jZQogICAgYXdhaXQgaW5zdGFuY2UuZGlzcG9zZSgpCiAgICBhc3luYyB3aXRoIGRiX2VuZ2luZS5iZWdpbigpIGFzIGNvbm5lY3Rpb246CiAgICAgICAgYXdhaXQgY29ubmVjdGlvbi5leGVjdXRlKHRleHQoIkRFTEVURSBGUk9NIHNlYXJjaF9yYXRlX2xpbWl0X2J1Y2tldCIpKQoKCmFzeW5jIGRlZiB0ZXN0X2FjcXVpcmVfYWxsb3dzX3VwX3RvX2xpbWl0X3RoZW5fZGVuaWVzKGxpbWl0ZXI6IFBvc3RncmVzUmF0ZUxpbWl0ZXIpIC0+IE5vbmU6CiAgICByZXN1bHRzID0gW2F3YWl0IGxpbWl0ZXIuYWNxdWlyZSgic2VhcmNoOnRlc3QiKSBmb3IgXyBpbiByYW5nZSg1KV0KICAgIGFzc2VydCBbci5hbGxvd2VkIGZvciByIGluIHJlc3VsdHNdID09IFtUcnVlLCBUcnVlLCBUcnVlLCBGYWxzZSwgRmFsc2VdCiAgICBhc3NlcnQgcmVzdWx0c1swXS5yZW1haW5pbmcgPT0gMgogICAgYXNzZXJ0IHJlc3VsdHNbM10ucmV0cnlfYWZ0ZXIgaXMgbm90IE5vbmUgYW5kIHJlc3VsdHNbM10ucmV0cnlfYWZ0ZXIgPj0gMQogICAgYXNzZXJ0IHJlc3VsdHNbM10ubGltaXQgPT0gMwoKCmFzeW5jIGRlZiB0ZXN0X2FjcXVpcmVfaXNfcGVyX2tleShsaW1pdGVyOiBQb3N0Z3Jlc1JhdGVMaW1pdGVyKSAtPiBOb25lOgogICAgZm9yIF8gaW4gcmFuZ2UoMyk6CiAgICAgICAgYXdhaXQgbGltaXRlci5hY3F1aXJlKCJzZWFyY2g6YSIpCiAgICBkZW5pZWQgPSBhd2FpdCBsaW1pdGVyLmFjcXVpcmUoInNlYXJjaDphIikKICAgIGFsbG93ZWQgPSBhd2FpdCBsaW1pdGVyLmFjcXVpcmUoInNlYXJjaDpiIikKICAgIGFzc2VydCBkZW5pZWQuYWxsb3dlZCBpcyBGYWxzZQogICAgYXNzZXJ0IGFsbG93ZWQuYWxsb3dlZCBpcyBUcnVlCgoKYXN5bmMgZGVmIHRlc3RfYWNxdWlyZV9mYWlsc19jbG9zZWRfb25fYmFja2VuZF9lcnJvcihkYl9lbmdpbmU6IEFzeW5jRW5naW5lKSAtPiBOb25lOgogICAgYnJva2VuX3VybCA9IGRiX2VuZ2luZS51cmwuc2V0KHBvcnQ9NTk5OTkpLnJlbmRlcl9hc19zdHJpbmcoaGlkZV9wYXNzd29yZD1GYWxzZSkKICAgIGJyb2tlbiA9IFBvc3RncmVzUmF0ZUxpbWl0ZXIoYnJva2VuX3VybCkKICAgIHdpdGggcHl0ZXN0LnJhaXNlcyhTZXJ2aWNlVW5hdmFpbGFibGVFcnJvcik6CiAgICAgICAgYXdhaXQgYnJva2VuLmFjcXVpcmUoInNlYXJjaDp0ZXN0IikKICAgIGF3YWl0IGJyb2tlbi5kaXNwb3NlKCkKCgpkZWYgdGVzdF9nZXRfcmF0ZV9saW1pdGVyX2ZhaWxzX2Nsb3NlZF93aXRob3V0X3VybChtb25rZXlwYXRjaDogcHl0ZXN0Lk1vbmtleVBhdGNoKSAtPiBOb25lOgogICAgZnJvbSB0eXBlcyBpbXBvcnQgU2ltcGxlTmFtZXNwYWNlCgogICAgbW9ua2V5cGF0Y2guc2V0YXR0cigKICAgICAgICAiam9iaW5kZXguc2V0dGluZ3MuZ2V0X3NlYXJjaF9zZXR0aW5ncyIsCiAgICAgICAgbGFtYmRhOiBTaW1wbGVOYW1lc3BhY2Uoc2VhcmNoX2xpbWl0ZXJfZGF0YWJhc2VfdXJsPU5vbmUpLAogICAgKQogICAgd2l0aCBweXRlc3QucmFpc2VzKFNlcnZpY2VVbmF2YWlsYWJsZUVycm9yKToKICAgICAgICBnZXRfcmF0ZV9saW1pdGVyKCkK
+"""PostgresRateLimiter behavior against a disposable database (Phase G)."""
+
+from __future__ import annotations
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from jobindex.api.errors import ServiceUnavailableError
+from jobindex.api.rate_limit import PostgresRateLimiter, get_rate_limiter
+
+pytestmark = pytest.mark.db
+
+DDL = """
+CREATE TABLE IF NOT EXISTS public.search_rate_limit_bucket (
+    key text PRIMARY KEY,
+    window_start timestamptz NOT NULL,
+    count integer NOT NULL CHECK (count >= 0)
+)
+"""
+
+
+@pytest.fixture
+async def limiter(db_engine: AsyncEngine):
+    async with db_engine.begin() as connection:
+        await connection.execute(text(DDL))
+        await connection.execute(text("DELETE FROM search_rate_limit_bucket"))
+    url = db_engine.url.render_as_string(hide_password=False)
+    instance = PostgresRateLimiter(url, limit=3, window_seconds=60)
+    yield instance
+    await instance.dispose()
+    async with db_engine.begin() as connection:
+        await connection.execute(text("DELETE FROM search_rate_limit_bucket"))
+
+
+async def test_acquire_allows_up_to_limit_then_denies(limiter: PostgresRateLimiter) -> None:
+    results = [await limiter.acquire("search:test") for _ in range(5)]
+    assert [r.allowed for r in results] == [True, True, True, False, False]
+    assert results[0].remaining == 2
+    assert results[3].retry_after is not None and results[3].retry_after >= 1
+    assert results[3].limit == 3
+
+
+async def test_acquire_is_per_key(limiter: PostgresRateLimiter) -> None:
+    for _ in range(3):
+        await limiter.acquire("search:a")
+    denied = await limiter.acquire("search:a")
+    allowed = await limiter.acquire("search:b")
+    assert denied.allowed is False
+    assert allowed.allowed is True
+
+
+async def test_acquire_fails_closed_on_backend_error(db_engine: AsyncEngine) -> None:
+    broken_url = db_engine.url.set(port=59999).render_as_string(hide_password=False)
+    broken = PostgresRateLimiter(broken_url)
+    with pytest.raises(ServiceUnavailableError):
+        await broken.acquire("search:test")
+    await broken.dispose()
+
+
+def test_get_rate_limiter_fails_closed_without_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        "jobindex.settings.get_search_settings",
+        lambda: SimpleNamespace(search_limiter_database_url=None),
+    )
+    with pytest.raises(ServiceUnavailableError):
+        get_rate_limiter()

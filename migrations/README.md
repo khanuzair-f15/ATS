@@ -1,1 +1,187 @@
-IyBNaWdyYXRpb25zIOKAlCBBbGVtYmljIERhdGFiYXNlIE1pZ3JhdGlvbnMKCioqUHVycG9zZSoqOiBNYW5hZ2VzIFBvc3RncmVTUUwgc2NoZW1hIGV2b2x1dGlvbiBmb3IgSm9iSW5kZXguCgoqKlJlc3BvbnNpYmlsaXRpZXMqKjoKLSBCYXNlbGluZSBzY2hlbWEgY3JlYXRpb24gKFMxKQotIFBsYXRmb3JtIHNlZWQgZGF0YSAoUzEpCi0gRnV0dXJlIHNjaGVtYSBjaGFuZ2VzIChTNSwgUzksIGV0Yy4pCgoqKkFyY2hpdGVjdHVyZSoqOgpgYGAKbWlncmF0aW9ucy8K4pSc4pSA4pSAIGVudi5weSAgICAgICAgICAgICAgIyBBbGVtYmljIGVudmlyb25tZW50IChhc3luYywgcmVhZHMgSk9CSU5ERVhfREFUQUJBU0VfVVJMKQrilJzilIDilIAgc2NyaXB0LnB5Lm1ha28gICAgICAjIE1pZ3JhdGlvbiB0ZW1wbGF0ZQrilJTilIDilIAgdmVyc2lvbnMvCiAgICDilJzilIDilIAgMDAwMV9iYXNlbGluZS5weQogICAg4pSc4pSA4pSAIDAwMDJfc2VlZF9wbGF0Zm9ybXMucHkKICAgIOKUnOKUgOKUgCAwMDAzX29jY3VycmVuY2VfZmV0Y2hfcnVuLnB5CiAgICDilJzilIDilIAgMDAwNF9zZXJ2ZXJsZXNzX2V4ZWN1dGlvbi5weQogICAg4pSc4pSA4pSAIDAwMDVfZmV0Y2hfcnVuX2F0dGVtcHQucHkKICAgIOKUnOKUgOKUgCAwMDA2X2dyZWVuaG91c2VfaW5nZXN0aW9uLnB5CiAgICDilJzilIDilIAgMDAwN19zdHJhdGVneV9jb29yZGluYXRpb24ucHkKICAgIOKUnOKUgOKUgCAwMDA4X29wdGltaXplX2xpdmVuZXNzX3RyaWdnZXJzLnB5CiAgICDilJzilIDilIAgMDAwOV9kaXNwYXRjaGVyX2luc2VydF9jb25mbGljdC5weQogICAg4pSc4pSA4pSAIDAwMTBfc2VhcmNoX2FwcHJvdmVkX3ZlY3Rvci5weQogICAg4pSc4pSA4pSAIDAwMTFfcGFyZW50X2xpdmVfb2NjdXJyZW5jZV9jb3VudGVyLnB5CiAgICDilJzilIDilIAgMDAxMl9oeWRyYXRpb25faW5kZXhlcy5weQogICAg4pSc4pSA4pSAIDAwMTNfc291cmNlX2RpcmVjdG9yeV9pbmRleGVzLnB5CiAgICDilJTilIDilIAgMDAxNF9rZXl3b3JkX3RyZ21faW5kZXhlcy5weQpgYGAKCioqTWlncmF0aW9uIENvbnZlbnRpb25zKio6Ci0gKipIYW5kLXdyaXR0ZW4gRERMKiog4oCUIE5vdCBhdXRvZ2VuZXJhdGVkOyByZWFkYWJsZSBhZ2FpbnN0IGBkb2NzL3NjaGVtYS5tZGAKLSAqKk9uZSBzdGF0ZW1lbnQgcGVyIGBvcC5leGVjdXRlKClgKiog4oCUIGFzeW5jcGcgY2Fubm90IHJ1biBtdWx0aXBsZSBjb21tYW5kcyBpbiBvbmUgcHJlcGFyZWQgc3RhdGVtZW50Ci0gKipFeHBsaWNpdCBuYW1pbmcqKiDigJQgQWxsIGNvbnN0cmFpbnRzLCBpbmRleGVzLCB0cmlnZ2VycyBuYW1lZCBwZXIgYE5BTUlOR19DT05WRU5USU9OYAotICoqRG93bmdyYWRlIHNhZmV0eSoqIOKAlCBEcm9wcyBpbiBkZXBlbmRlbmN5IG9yZGVyICh2aWV3IOKGkiB0cmlnZ2VycyDihpIgZnVuY3Rpb25zIOKGkiB0YWJsZXMg4oaSIGVudW1zKQoKKipTMSBCYXNlbGluZSAoYDAwMDFfYmFzZWxpbmUucHlgKSoqOgpDcmVhdGVzIGluIG9yZGVyOgoxLiBFeHRlbnNpb25zOiBgcGdjcnlwdG9gLCBgcGdfdHJnbWAsIGB1bmFjY2VudGAKMi4gMTQgRW51bSB0eXBlcwozLiBgcGxhdGZvcm1gIHRhYmxlICsgY29uc3RyYWludHMKNC4gYHNvdXJjZWAgdGFibGUgKyBjb25zdHJhaW50cyArIHBhcnRpYWwgaW5kZXgKNS4gYGpvYmAgdGFibGUgKyBjb25zdHJhaW50cyArIGluZGV4ZXMgKGluY2x1ZGluZyBnZW5lcmF0ZWQgY29sdW1ucykKNi4gYGpvYl9jbHVzdGVyYCB0YWJsZSArIEZLIHRvIGBqb2JgCjcuIGBBTFRFUiBUQUJMRSBqb2IgQUREIENPTlNUUkFJTlQgam9iX2NsdXN0ZXJfaWRfZmtleWAgKHJlc29sdmVzIGNpcmN1bGFyIEZLKQo4LiBgam9iX29jY3VycmVuY2VgIHRhYmxlICsgY29uc3RyYWludHMgKyBpbmRleGVzCjkuIGBmZXRjaF9ydW5gIHRhYmxlICsgaW5kZXhlcwoxMC4gYGNoYW5nZV9ldmVudGAgdGFibGUgKyBjb25zdHJhaW50cyArIGluZGV4ZXMKMTEuIERlZmVycmVkIHRyaWdnZXJzOiBgZmlyc3Rfc2Vlbl9hdGAgaW1tdXRhYmlsaXR5LCBsaXZlbmVzcyBndWFyZHMsIGNsdXN0ZXIgY2Fub25pY2FsCjEyLiBgam9iX2Nsb3N1cmVfY2FuZGlkYXRlc2AgdmlldwoKKipTZWVkIE1pZ3JhdGlvbiAoYDAwMDJfc2VlZF9wbGF0Zm9ybXMucHlgKSoqOgotIFBhcnNlcyBgZG9jcy9wbGF0Zm9ybXMubWRgIHZpYSBgam9iaW5kZXgucGxhdGZvcm1zLmxvYWRfcGxhdGZvcm1fcm93cygpYAotIEluc2VydHMgNzggcm93cyB3aXRoIGB0cmFuc3BvcnQ9TlVMTGAgKG5vIHByb2JlIHJ1biB5ZXQpCi0gYE9OIENPTkZMSUNUIChrZXkpIERPIE5PVEhJTkdgIGZvciBpZGVtcG90ZW5jeQotIFZhbGlkYXRlcyBleGFjdGx5IDc4IHJvd3MKCioqQ29tbWFuZHMqKjoKYGBgYmFzaAojIFVwZ3JhZGUgdG8gdGhlIGFjY2VwdGVkIGhlYWQgKGJhcmUgYGhlYWRgIGlzIGFtYmlndW91cyBhY3Jvc3MgdGhlCiMgMDAxOC8wMDE5IGJyYW5jaGVzOyB0aGUgaG9zdGVkIHRhcmdldCBpcyAwMDIxLCB3aGljaCBidWlsZHMgb24gdGhlCiMgMDAyMCByZXRpcmVtZW50IGhlYWQpCmFsZW1iaWMgdXBncmFkZSAwMDIxX3NlYXJjaF9yYXRlX2xpbWl0X2J1Y2tldAoKIyBEb3duZ3JhZGUgdG8gYmFzZQphbGVtYmljIGRvd25ncmFkZSBiYXNlCgojIEdlbmVyYXRlIG5ldyBtaWdyYXRpb24gKGF1dG9nZW5lcmF0ZSBub3QgdXNlZCBmb3IgUzEgYmFzZWxpbmUpCmFsZW1iaWMgcmV2aXNpb24gLW0gImRlc2NyaXB0aW9uIgoKIyBDaGVjayBjdXJyZW50IHJldmlzaW9uCmFsZW1iaWMgY3VycmVudAoKIyBTaG93IGhpc3RvcnkKYWxlbWJpYyBoaXN0b3J5CmBgYAoKKipDb25maWd1cmF0aW9uKio6Ci0gYGFsZW1iaWMuaW5pYCDigJQgU2NyaXB0IGxvY2F0aW9uLCBsb2dnaW5nCi0gYGVudi5weWAgcmVhZHMgYEpPQklOREVYX0RBVEFCQVNFX1VSTGAgZnJvbSBgam9iaW5kZXguc2V0dGluZ3NgCi0gTm8gY29tbWl0dGVkIGRhdGFiYXNlIFVSTAoKKipUZXN0aW5nKio6Ci0gTWlncmF0aW9uIHVwZ3JhZGUvZG93bmdyYWRlIGN5Y2xlIHRlc3RlZCBpbiBDSSAocmVxdWlyZXMgUG9zdGdyZVNRTCkKLSBgdGVzdHMvZGIvdGVzdF9wbGF0Zm9ybV9zZWVkLnB5YCB2ZXJpZmllcyBzZWVkIGRhdGEgcm93LWZvci1yb3cKCioqRmFpbHVyZSBIYW5kbGluZyoqOgotIE1pZ3JhdGlvbiBmYWlscyBpZiBgZG9jcy9wbGF0Zm9ybXMubWRgIGRvZXNuJ3QgaGF2ZSA3OCByb3dzCi0gRG93bmdyYWRlIGRyb3BzIG9iamVjdHMgaW4gY29ycmVjdCBkZXBlbmRlbmN5IG9yZGVyCi0gYElGIEVYSVNUU2AgLyBgSUYgTk9UIEVYSVNUU2AgZ3VhcmRzIGZvciBpZGVtcG90ZW5jeQoKKipDdXJyZW50IEltcGxlbWVudGF0aW9uIFN0YXR1cyoqOgotIHJldmlzaW9ucyAwMDAx4oCTMDAwNyBhcmUgcHJlc2VudCBpbiB0aGUgbWlncmF0aW9uIGhpc3Rvcnk7Ci0gcmV2aXNpb25zIDAwMDjigJMwMDExIGFyZSBwcmVzZW50LCB1bmNvbW1pdHRlZDsKLSByZXZpc2lvbnMgMDAxMuKAkzAwMTQgKFM0LUQgcmVwYWlyIFN0YWdlcyBEL0UvRikgYXJlIHByZXNlbnQsIHVuY29tbWl0dGVkOwotIDAwMDHigJMwMDE0IHZlcmlmaWVkIGxpdmUgb24gUG9zdGdyZVNRTCAxNiBkaXNwb3NhYmxlIGluc3RhbmNlczogdXBncmFkZSBhcHBsaWVkLAogIDAwMTQgZG93bmdyYWRlL3JlLXVwZ3JhZGUgY3ljbGUgZXhlcmNpc2VkLCBPUk0gaW5kZXggbWV0YWRhdGEgcGFyaXR5IGNoZWNrZWQKICAoZXZlcnkgT1JNLWRlY2xhcmVkIGluZGV4IHByZXNlbnQgaW4gdGhlIGNhdGFsb2c7IG9ubHkgUEsvdW5pcXVlLWNvbnN0cmFpbnQKICBpbmRleGVzIGFyZSBpbnRlbnRpb25hbGx5IHVuZGVjbGFyZWQpOwotIG5vIGxpdmUgU3VwYWJhc2Ugb3IgcHJvZHVjdGlvbiBkYXRhYmFzZSBtaWdyYXRpb24gd2FzIGV4ZWN1dGVkLgoKKipSZXBhaXIgTWlncmF0aW9uIDAwMTIgKFN0YWdlIEQg4oCUIGh5ZHJhdGlvbiBpbmRleGVzKSoqOgotIGBqb2Jfb2NjdXJyZW5jZV9qb2JgIG9uIGBqb2Jfb2NjdXJyZW5jZSAoam9iX2lkKWAg4oCUIHVuY29uZGl0aW9uYWwsIHNlcnZlcyB0aGUKICBvY2N1cnJlbmNlLWh5ZHJhdGlvbiBqb2luIHdoaWNoIG11c3QgaW5jbHVkZSBoaXN0b3JpY2FsIChub24tbGl2ZSkgcm93czsKICBkZWxpYmVyYXRlbHkgbm90IGEgZHVwbGljYXRlIG9mIHRoZSBwYXJ0aWFsIGBvY2N1cnJlbmNlX2pvYl9saXZlYAogIChgKGpvYl9pZCkgV0hFUkUgaXNfbGl2ZWApLCB3aGljaCBzZXJ2ZXMgdGhlIGxpdmVuZXNzLXZpc2liaWxpdHkgcHJvYmVzOwotIGBqb2JfY2x1c3Rlcl9tZW1iZXJzYCBvbiBgam9iIChjbHVzdGVyX2lkKSBXSEVSRSBpc19jYW5vbmljYWwgPSBmYWxzZSBBTkQKICBjbHVzdGVyX2lkIElTIE5PVCBOVUxMYCDigJQgbm9uLWNhbm9uaWNhbCBjbHVzdGVyLW1lbWJlciBsb29rdXBzOwotIG1lYXN1cmVkIGF0IDUwSzogb2NjdXJyZW5jZSBoeWRyYXRpb24gfjIzMOKAkzM1M21zIChmcm9tIH4wLjjigJMycyk7Ci0gc3RvcmFnZTogMi42TUIgKyAxNjhLQiBhdCA1MEsgam9icy4KCioqUmVwYWlyIE1pZ3JhdGlvbiAwMDEzIChTdGFnZSBGIOKAlCBzb3VyY2UtZGlyZWN0b3J5IGFjY2VzcyBwYXRoKSoqOgotIGBvY2N1cnJlbmNlX3NvdXJjZV9saXZlX29yZGVyYCBvbgogIGBqb2Jfb2NjdXJyZW5jZSAoc291cmNlX2lkLCBmaXJzdF9zZWVuX2F0LCBpZCkgV0hFUkUgaXNfbGl2ZWAg4oCUIGxldHMgdGhlCiAgZGlyZWN0b3J5IExBVEVSQUwgd2luZG93IHJlYWQgb25lIHNvdXJjZSdzIGxpdmUgb2NjdXJyZW5jZXMgaW4gY2Fub25pY2FsIG9yZGVyCiAgd2l0aG91dCBhIGJsb2NraW5nIHNvcnQ7Ci0gbWVhc3VyZWQgYXQgNTBLOiBgL3YxL3NvdXJjZXNgIHA5NSAxMC4xcyAoZXJyb3JzIGF0IGNvbmN1cnJlbmN5IDgpIOKGkiA4NW1zLCAwIGVycm9yczsKLSBzdG9yYWdlOiAzLjlNQiBhdCA1MEsgam9icy4KCioqUmVwYWlyIE1pZ3JhdGlvbiAwMDE0IChTdGFnZSBFIOKAlCBrZXl3b3JkIHRyaWdyYW0gaW5kZXhlcykqKjoKLSBgam9iX2tleXdvcmRfbG9jYXRpb25fdHJnbWAgb24gYGpvYiBVU0lORyBnaW4gKGxvY2F0aW9uX3JhdyBnaW5fdHJnbV9vcHMpYCBhbmQKICBgam9iX2tleXdvcmRfY29tcGFueV90cmdtYCBvbiBgam9iIFVTSU5HIGdpbiAoY29tcGFueSBnaW5fdHJnbV9vcHMpYDsKLSB0aGUga2V5d29yZCBwcmVkaWNhdGUgaXMgYHNlYXJjaF90c3ZfYXBwcm92ZWQgQEAgcSBPUiBsb2NhdGlvbl9yYXcgJSBxIE9SCiAgY29tcGFueSAlIHFgOyBQb3N0Z3JlU1FMIG9ubHkgZXh0cmFjdHMgaW5kZXggY29uZGl0aW9ucyBmb3IgYSB0b3AtbGV2ZWwgQU5ECiAgd2hlbiAqZXZlcnkqIE9SIGJyYW5jaCBpcyBpbmRleGFibGUuIGBqb2JfbG9jYXRpb25fdHJnbWAgaW5kZXhlcwogIGBjb2FsZXNjZShjaXR5X3JhdywnJykgfHwgJyAnIHx8IGNvYWxlc2NlKHJlZ2lvbl9yYXcsJycpYCBhbmQKICBgam9iX2NvbXBhbnlfdHJnbWAgaW5kZXhlcyBgY29tcGFueV9ub3JtYWxpemVkYCDigJQgbmVpdGhlciBjb3ZlcnMgdGhlIHJhdwogIGNvbHVtbnMgdGhlIHByZWRpY2F0ZSBhY3R1YWxseSB1c2VzLCBzbyB0aGUgd2hvbGUgZGlzanVuY3Rpb24gd2FzIGEgcG9zdC1zY2FuCiAgZmlsdGVyICgyMUstcm93IGhlYXAgc2NhbiwgIlJvd3MgUmVtb3ZlZCBieSBGaWx0ZXI6IDIwOTY5IiwgMTA4bXMgYXQgNTBLKTsKLSB3aXRoIGJvdGggcmF3IGNvbHVtbnMgaW5kZXhlZCB0aGUgcGxhbm5lciBidWlsZHMgYSBCaXRtYXBPciBvZiB0aGUgdGhyZWUgR0lOCiAgaW5kZXggY29uZGl0aW9uczogMTA4bXMg4oaSIDQuN21zICgyM3gpLCBidWZmZXJzIDYsNDQ0IOKGkiA2MzI7IGJyb2FkIHJlbGV2YW5jZQogIDExNm1zIOKGkiA3OW1zOwotIHNlbWFudGljcyB1bmNoYW5nZWQgKGB4ICUgeWAga2VlcHMgdXNpbmcgdGhlIHNlc3Npb24KICBgcGdfdHJnbS5zaW1pbGFyaXR5X3RocmVzaG9sZGA7IHRoZSAwLjYgY29tcGFueS1mdXp6eSBhbmQgbG9jYXRpb24gZmlsdGVycyBhcmUKICBzZXBhcmF0ZSBleHByZXNzaW9ucyBhbmQgdW50b3VjaGVkKTsKLSB3cml0ZSBvdmVyaGVhZDogdHdvIG1vcmUgR0lOIGluZGV4ZXMgbWFpbnRhaW5lZCBvbiBqb2Igd3JpdGVzOyBjb21iaW5lZCBidWlsZAogIGNvc3QgfjAuNDJzIGF0IDUwSyByb3dzOyBzdG9yYWdlIDIuM01CICsgNC40TUIgYXQgNTBLIGpvYnMuCgoqKlBlbmRpbmcgTWlncmF0aW9uIDAwMDgqKjoKLSByZXBsYWNlcyBnbG9iYWwgb3Blbi1qb2IgbGl2ZW5lc3MgdmFsaWRhdGlvbiB3aXRoIGFmZmVjdGVkLWpvYiB2YWxpZGF0aW9uOwotIGFkZHMgREVMRVRFIGNvdmVyYWdlIGFuZCBwYXJlbnQtcm93IGxvY2tpbmcgZm9yIG9sZC9uZXcgcmVhc3NpZ25tZW50IElEczsKLSByZXF1aXJlcyBsaXZlIFBvc3RncmVTUUwgdXBncmFkZS9kb3duZ3JhZGUvcmUtdXBncmFkZSBhbmQgaW5kZXBlbmRlbnQtY29ubmVjdGlvbiBjb25jdXJyZW5jeSB2YWxpZGF0aW9uLgoKKipQZW5kaW5nIE1pZ3JhdGlvbiAwMDA5Kio6Ci0gcmVwbGFjZXMgdGhlIG1pZ3JhdGlvbiAwMDA0IGRpc3BhdGNoZXIgc2NhbGFyIGNvdW50IHdpdGggYEdFVCBESUFHTk9TVElDUyBST1dfQ09VTlRgOwotIHVzZXMgbGl2ZS10YXNrIHBhcnRpYWwtdW5pcXVlIGNvbmZsaWN0IGhhbmRsaW5nIHRvIGF2b2lkIGxvc2luZyB1bnJlbGF0ZWQgZHVlIHdvcms7Ci0gcmVxdWlyZXMgbGl2ZSBQb3N0Z3JlU1FMIHplcm8vb25lL211bHRpcGxlLXNvdXJjZSBhbmQgb3ZlcmxhcHBpbmctZGlzcGF0Y2ggdmVyaWZpY2F0aW9uLgoKKipQZW5kaW5nIE1pZ3JhdGlvbiAwMDEwKio6Ci0gYWRkcyBgam9iLnNlYXJjaF90c3ZfYXBwcm92ZWRgIFNUT1JFRCBnZW5lcmF0ZWQgdHN2ZWN0b3IgY29sdW1uIG92ZXIgdGhlIGFwcHJvdmVkIGZpZWxkcyBvbmx5CiAgKGB0aXRsZSwgY29tcGFueSwgY29tcGFueV9ub3JtYWxpemVkLCBjaXR5X3JhdywgcmVnaW9uX3JhdywgY291bnRyeV9jb2RlLCBsb2NhdGlvbl9yYXdgKTsKICBkZWxpYmVyYXRlbHkgZXhjbHVkZXMgYGRlc2NyaXB0aW9uX3RleHRgOwotIGFkZHMgR0lOIGluZGV4IGBqb2Jfc2VhcmNoX3Rzdl9hcHByb3ZlZF9naW5gIGZvciBwdWJsaWMga2V5d29yZC9yZWxldmFuY2Ugc2VhcmNoOwotIHB1YmxpYyBzZWFyY2ggbm93IHRhcmdldHMgYHNlYXJjaF90c3ZfYXBwcm92ZWRgIGluc3RlYWQgb2YgcmVjb21wdXRpbmcgYHRvX3RzdmVjdG9yYCBwZXIKICBjYW5kaWRhdGUgKFAwOC9QMjIpOyByZXF1aXJlcyBgc2VhcmNoX3JlYWRlcmAgY29sdW1uLWxldmVsIFNFTEVDVCBncmFudCBvbgogIGBzZWFyY2hfdHN2X2FwcHJvdmVkYCB3aXRob3V0IGdyYW50aW5nIGBzZWFyY2hfdHN2YCwgYGRlc2NyaXB0aW9uX3RleHRgLCBvciBgZGVzY3JpcHRpb25faHRtbGA7Ci0gcmVxdWlyZXMgbGl2ZSBQb3N0Z3JlU1FMIGdlbmVyYXRlZC12ZWN0b3IgZXF1aXZhbGVuY2UsIHVwZGF0ZS1iZWhhdmlvciwgYW5kCiAgdXBncmFkZS9kb3duZ3JhZGUvcmUtdXBncmFkZSB2ZXJpZmljYXRpb24uCgoqKlBlbmRpbmcgTWlncmF0aW9uIDAwMTEqKjoKLSBhZGRzIGBqb2IubGl2ZV9vY2N1cnJlbmNlX2NvdW50YCBpbnRlZ2VyIGNvbHVtbiAoZGVmYXVsdCAwKSwgYmFja2ZpbGxlZCBmcm9tIGxpdmUKICBvY2N1cnJlbmNlcyBvbiB1cGdyYWRlOwotIHJlcGxhY2VzIHRoZSAwMDA4IGxpdmVuZXNzIHRyaWdnZXIgZnVuY3Rpb25zIHdpdGggY291bnRlci1tYWludGFpbmluZyB2ZXJzaW9ucyB0aGF0CiAgbG9jayBwYXJlbnQgam9iIHJvd3MgKGBGT1IgVVBEQVRFYCkgYmVmb3JlIHZhbGlkYXRpbmc7IGNvdW50ZXIgbWFpbnRlbmFuY2Ugb2NjdXJzCiAgYmVmb3JlIGRlZmVycmVkIHZhbGlkYXRpb24gaW4gdGhlIHNhbWUgdHJpZ2dlcjsKLSBwcmV2ZW50cyBzdGFsZS1zbmFwc2hvdCB3cml0ZSBza2V3IHdoZXJlIGFuIG9wZW4gam9iIGxvc2VzIGl0cyBmaW5hbCBsaXZlIG9jY3VycmVuY2UKICB1bmRlciBSRVBFQVRBQkxFIFJFQUQgKFAxMik7IFJFQUQgQ09NTUlUVEVELCBSRVBFQVRBQkxFIFJFQUQgYW5kIFNFUklBTElaQUJMRQogIHByZXNlcnZlZDsgZGVmZXJyZWQgZmluYWwtc3RhdGUgdmFsaWRhdGlvbiBhbmQgaW5kZXBlbmRlbnQtam9iIGNvbmN1cnJlbmN5IHByZXNlcnZlZDsKLSBkb3duZ3JhZGUgcmVzdG9yZXMgdGhlIDAwMDggdHJpZ2dlciBmdW5jdGlvbnMgYW5kIGRyb3BzIHRoZSBjb3VudGVyIGNvbHVtbjsKLSByZXF1aXJlcyBsaXZlIFBvc3RncmVTUUwgY291bnRlci1jb25zaXN0ZW5jeSwgcm9sbGJhY2ssIHVwZ3JhZGUvZG93bmdyYWRlL3JlLXVwZ3JhZGUKICBhbmQgaW5kZXBlbmRlbnQtY29ubmVjdGlvbiBjb25jdXJyZW5jeSB2ZXJpZmljYXRpb24uCiMjIFEyNiBub3RlCgpgMDAyMF9yZXRpcmVfMDAxOGAgaWRlbnRpZmllcyAwMDE4IG1hY2hpbmVyeSBleGFjdGx5IChRMjcsIFEyNi1SMDIpOiB0aGUgYGlzX2VsaWdpYmxlYCBjb2x1bW4gbXVzdCBiZSBib29sZWFuIE5PVCBOVUxMIHdpdGggZGVmYXVsdCBleGFjdGx5IGBmYWxzZWA7IHRyaWdnZXJzIG11c3QgbWF0Y2ggZXhhY3QgYHRndHlwZWAgKDI5IG9jY3VycmVuY2UgLyAxNyBzb3VyY2UpLCBgdGdlbmFibGVkPSdPJ2AsIG5vIFdIRU4gY2xhdXNlLCBhbmQgVVBEQVRFIE9GIGBlbmFibGVkYCBjb2x1bW47IGZ1bmN0aW9ucyBtdXN0IG1hdGNoIHNpZ25hdHVyZSwgbGFuZ3VhZ2UsIHZvbGF0aWxpdHksIG93bmVyIGFuZCBgbWQ1KHByb3NyYylgIG9mIHRoZSBleGFjdCAwMDE4IGJvZGllczsgdGhlIDAwMTggYW5kIDAwMTkgaW5kZXhlcyBtdXN0IG1hdGNoIGV4YWN0IGBwZ19nZXRfaW5kZXhkZWZgIGRlZmluaXRpb25zOyB0aGUgbWFya2VyIG11c3QgYmUgYSBiYXNlIHRhYmxlIChgcmVsa2luZD0ncidgKSB3aXRoIGV4YWN0bHkgb25lIGByZXRpcmVkXzAwMTggYm9vbGVhbiBOT1QgTlVMTGAgY29sdW1uLiBHdWFyZHM6IGEgcG9wdWxhdGVkIGBhbGVtYmljX3ZlcnNpb25gIG11c3QgYmUgZXhhY3RseSBgezAwMTlfY29tYmluZWRfZmlsdGVyX2luZGV4fWAgKGFic2VudC9lbXB0eSA9IGZyZXNoIHNlcXVlbnRpYWwgYnVpbGQsIHN0aWxsIGdhdGVkIGJ5IHRoZSBleGFjdC0wMDE5LWluZGV4IGNoZWNrKSwgYW5kIDAwMTgtbmFtZWQgb2JqZWN0cyBpbiBhIHdyb25nIHNjaGVtYSByZWZ1c2UgdGhlIG1pZ3JhdGlvbi4gUGFydGlhbCBvciBhbWJpZ3VvdXMgc3RhdGVzIGZhaWwgY2xvc2VkIHdpdGggbWFjaGluZXJ5IHByZXNlcnZlZC4gUmVzdHJpY3RlZC1yb2xlIGdyYW50cyBhcmUgcHJlc2VydmVkIGFjcm9zcyBib3RoIHRoZSBuby1vcCBhbmQgcmV0aXJlbWVudCBwYXRocyAodmVyaWZpZWQgYnkgZWZmZWN0aXZlLXByaXZpbGVnZSBoYXNoKTsgdGhlIG1hcmtlciB0YWJsZSBpcyBub3QgcmVhZGVyLXJlYWRhYmxlLiBEb3duZ3JhZGUgaXMgaXJyZXZlcnNpYmxlIChyZXN0b3JlIGZyb20gYmFja3VwKS4KCiMjIFBoYXNlIEcgbm90ZQoKYDAwMjFfc2VhcmNoX3JhdGVfbGltaXRfYnVja2V0YCAoMjAyNi0xMi0wNCkgY3JlYXRlcyB0aGUgc2hhcmVkCmZpeGVkLXdpbmRvdyBjb3VudGVyIHRhYmxlIGZvciBgUG9zdGdyZXNSYXRlTGltaXRlcmA6IFJMUyBlbmFibGVkIHdpdGgKbm8gcG9saWNpZXMsIHByaXZpbGVnZXMgcmV2b2tlZCBmcm9tIFBVQkxJQy9hbm9uL2F1dGhlbnRpY2F0ZWQvCnNlYXJjaF9yZWFkZXIsIERNTCBncmFudGVkIHRvIHRoZSBvcGVyYXRvci1jcmVhdGVkIGBzZWFyY2hfbGltaXRlcmAKcm9sZSB3aGVuIHByZXNlbnQuIEhvc3RlZCB0YXJnZXQgcmV2aXNpb24gaXMgdGhlcmVmb3JlCmB7MDAyMV9zZWFyY2hfcmF0ZV9saW1pdF9idWNrZXR9YDsgdGhlIDAwMDcg4oaSIDAwMjAgbGluZWFnZSBpcyB1bmNoYW5nZWQKYW5kIDAwMTggc3RpbGwgbmV2ZXIgZXhlY3V0ZXMuIERvd25ncmFkZSBkcm9wcyB0aGUgdGFibGUuIFRoZSBob3N0ZWQKcnVuYm9vayBhZGRpdGlvbmFsbHkgZW5hYmxlcyBSTFMgd2l0aCBuYXJyb3cgYHNlYXJjaF9yZWFkZXJgIFNFTEVDVApwb2xpY2llcyBvbiB0aGUgZm91ciByZWFkIHRhYmxlcyAoc2VlIHRoZSBQaGFzZSBHIGV4ZWN1dGlvbiBwYWNrKS4K
+# Migrations — Alembic Database Migrations
+
+**Purpose**: Manages PostgreSQL schema evolution for JobIndex.
+
+**Responsibilities**:
+- Baseline schema creation (S1)
+- Platform seed data (S1)
+- Future schema changes (S5, S9, etc.)
+
+**Architecture**:
+```
+migrations/
+├── env.py              # Alembic environment (async, reads JOBINDEX_DATABASE_URL)
+├── script.py.mako      # Migration template
+└── versions/
+    ├── 0001_baseline.py
+    ├── 0002_seed_platforms.py
+    ├── 0003_occurrence_fetch_run.py
+    ├── 0004_serverless_execution.py
+    ├── 0005_fetch_run_attempt.py
+    ├── 0006_greenhouse_ingestion.py
+    ├── 0007_strategy_coordination.py
+    ├── 0008_optimize_liveness_triggers.py
+    ├── 0009_dispatcher_insert_conflict.py
+    ├── 0010_search_approved_vector.py
+    ├── 0011_parent_live_occurrence_counter.py
+    ├── 0012_hydration_indexes.py
+    ├── 0013_source_directory_indexes.py
+    └── 0014_keyword_trgm_indexes.py
+```
+
+**Migration Conventions**:
+- **Hand-written DDL** — Not autogenerated; readable against `docs/schema.md`
+- **One statement per `op.execute()`** — asyncpg cannot run multiple commands in one prepared statement
+- **Explicit naming** — All constraints, indexes, triggers named per `NAMING_CONVENTION`
+- **Downgrade safety** — Drops in dependency order (view → triggers → functions → tables → enums)
+
+**S1 Baseline (`0001_baseline.py`)**:
+Creates in order:
+1. Extensions: `pgcrypto`, `pg_trgm`, `unaccent`
+2. 14 Enum types
+3. `platform` table + constraints
+4. `source` table + constraints + partial index
+5. `job` table + constraints + indexes (including generated columns)
+6. `job_cluster` table + FK to `job`
+7. `ALTER TABLE job ADD CONSTRAINT job_cluster_id_fkey` (resolves circular FK)
+8. `job_occurrence` table + constraints + indexes
+9. `fetch_run` table + indexes
+10. `change_event` table + constraints + indexes
+11. Deferred triggers: `first_seen_at` immutability, liveness guards, cluster canonical
+12. `job_closure_candidates` view
+
+**Seed Migration (`0002_seed_platforms.py`)**:
+- Parses `docs/platforms.md` via `jobindex.platforms.load_platform_rows()`
+- Inserts 78 rows with `transport=NULL` (no probe run yet)
+- `ON CONFLICT (key) DO NOTHING` for idempotency
+- Validates exactly 78 rows
+
+**Commands**:
+```bash
+# Upgrade to the accepted head (bare `head` is ambiguous across the
+# 0018/0019 branches; the hosted target is 0021, which builds on the
+# 0020 retirement head)
+alembic upgrade 0021_search_rate_limit_bucket
+
+# Downgrade to base
+alembic downgrade base
+
+# Generate new migration (autogenerate not used for S1 baseline)
+alembic revision -m "description"
+
+# Check current revision
+alembic current
+
+# Show history
+alembic history
+```
+
+**Configuration**:
+- `alembic.ini` — Script location, logging
+- `env.py` reads `JOBINDEX_DATABASE_URL` from `jobindex.settings`
+- No committed database URL
+
+**Testing**:
+- Migration upgrade/downgrade cycle tested in CI (requires PostgreSQL)
+- `tests/db/test_platform_seed.py` verifies seed data row-for-row
+
+**Failure Handling**:
+- Migration fails if `docs/platforms.md` doesn't have 78 rows
+- Downgrade drops objects in correct dependency order
+- `IF EXISTS` / `IF NOT EXISTS` guards for idempotency
+
+**Current Implementation Status**:
+- revisions 0001–0007 are present in the migration history;
+- revisions 0008–0011 are present, uncommitted;
+- revisions 0012–0014 (S4-D repair Stages D/E/F) are present, uncommitted;
+- 0001–0014 verified live on PostgreSQL 16 disposable instances: upgrade applied,
+  0014 downgrade/re-upgrade cycle exercised, ORM index metadata parity checked
+  (every ORM-declared index present in the catalog; only PK/unique-constraint
+  indexes are intentionally undeclared);
+- no live Supabase or production database migration was executed.
+
+**Repair Migration 0012 (Stage D — hydration indexes)**:
+- `job_occurrence_job` on `job_occurrence (job_id)` — unconditional, serves the
+  occurrence-hydration join which must include historical (non-live) rows;
+  deliberately not a duplicate of the partial `occurrence_job_live`
+  (`(job_id) WHERE is_live`), which serves the liveness-visibility probes;
+- `job_cluster_members` on `job (cluster_id) WHERE is_canonical = false AND
+  cluster_id IS NOT NULL` — non-canonical cluster-member lookups;
+- measured at 50K: occurrence hydration ~230–353ms (from ~0.8–2s);
+- storage: 2.6MB + 168KB at 50K jobs.
+
+**Repair Migration 0013 (Stage F — source-directory access path)**:
+- `occurrence_source_live_order` on
+  `job_occurrence (source_id, first_seen_at, id) WHERE is_live` — lets the
+  directory LATERAL window read one source's live occurrences in canonical order
+  without a blocking sort;
+- measured at 50K: `/v1/sources` p95 10.1s (errors at concurrency 8) → 85ms, 0 errors;
+- storage: 3.9MB at 50K jobs.
+
+**Repair Migration 0014 (Stage E — keyword trigram indexes)**:
+- `job_keyword_location_trgm` on `job USING gin (location_raw gin_trgm_ops)` and
+  `job_keyword_company_trgm` on `job USING gin (company gin_trgm_ops)`;
+- the keyword predicate is `search_tsv_approved @@ q OR location_raw % q OR
+  company % q`; PostgreSQL only extracts index conditions for a top-level AND
+  when *every* OR branch is indexable. `job_location_trgm` indexes
+  `coalesce(city_raw,'') || ' ' || coalesce(region_raw,'')` and
+  `job_company_trgm` indexes `company_normalized` — neither covers the raw
+  columns the predicate actually uses, so the whole disjunction was a post-scan
+  filter (21K-row heap scan, "Rows Removed by Filter: 20969", 108ms at 50K);
+- with both raw columns indexed the planner builds a BitmapOr of the three GIN
+  index conditions: 108ms → 4.7ms (23x), buffers 6,444 → 632; broad relevance
+  116ms → 79ms;
+- semantics unchanged (`x % y` keeps using the session
+  `pg_trgm.similarity_threshold`; the 0.6 company-fuzzy and location filters are
+  separate expressions and untouched);
+- write overhead: two more GIN indexes maintained on job writes; combined build
+  cost ~0.42s at 50K rows; storage 2.3MB + 4.4MB at 50K jobs.
+
+**Pending Migration 0008**:
+- replaces global open-job liveness validation with affected-job validation;
+- adds DELETE coverage and parent-row locking for old/new reassignment IDs;
+- requires live PostgreSQL upgrade/downgrade/re-upgrade and independent-connection concurrency validation.
+
+**Pending Migration 0009**:
+- replaces the migration 0004 dispatcher scalar count with `GET DIAGNOSTICS ROW_COUNT`;
+- uses live-task partial-unique conflict handling to avoid losing unrelated due work;
+- requires live PostgreSQL zero/one/multiple-source and overlapping-dispatch verification.
+
+**Pending Migration 0010**:
+- adds `job.search_tsv_approved` STORED generated tsvector column over the approved fields only
+  (`title, company, company_normalized, city_raw, region_raw, country_code, location_raw`);
+  deliberately excludes `description_text`;
+- adds GIN index `job_search_tsv_approved_gin` for public keyword/relevance search;
+- public search now targets `search_tsv_approved` instead of recomputing `to_tsvector` per
+  candidate (P08/P22); requires `search_reader` column-level SELECT grant on
+  `search_tsv_approved` without granting `search_tsv`, `description_text`, or `description_html`;
+- requires live PostgreSQL generated-vector equivalence, update-behavior, and
+  upgrade/downgrade/re-upgrade verification.
+
+**Pending Migration 0011**:
+- adds `job.live_occurrence_count` integer column (default 0), backfilled from live
+  occurrences on upgrade;
+- replaces the 0008 liveness trigger functions with counter-maintaining versions that
+  lock parent job rows (`FOR UPDATE`) before validating; counter maintenance occurs
+  before deferred validation in the same trigger;
+- prevents stale-snapshot write skew where an open job loses its final live occurrence
+  under REPEATABLE READ (P12); READ COMMITTED, REPEATABLE READ and SERIALIZABLE
+  preserved; deferred final-state validation and independent-job concurrency preserved;
+- downgrade restores the 0008 trigger functions and drops the counter column;
+- requires live PostgreSQL counter-consistency, rollback, upgrade/downgrade/re-upgrade
+  and independent-connection concurrency verification.
+## Q26 note
+
+`0020_retire_0018` identifies 0018 machinery exactly (Q27, Q26-R02): the `is_eligible` column must be boolean NOT NULL with default exactly `false`; triggers must match exact `tgtype` (29 occurrence / 17 source), `tgenabled='O'`, no WHEN clause, and UPDATE OF `enabled` column; functions must match signature, language, volatility, owner and `md5(prosrc)` of the exact 0018 bodies; the 0018 and 0019 indexes must match exact `pg_get_indexdef` definitions; the marker must be a base table (`relkind='r'`) with exactly one `retired_0018 boolean NOT NULL` column. Guards: a populated `alembic_version` must be exactly `{0019_combined_filter_index}` (absent/empty = fresh sequential build, still gated by the exact-0019-index check), and 0018-named objects in a wrong schema refuse the migration. Partial or ambiguous states fail closed with machinery preserved. Restricted-role grants are preserved across both the no-op and retirement paths (verified by effective-privilege hash); the marker table is not reader-readable. Downgrade is irreversible (restore from backup).
+
+## Phase G note
+
+`0021_search_rate_limit_bucket` (2026-12-04) creates the shared
+fixed-window counter table for `PostgresRateLimiter`: RLS enabled with
+no policies, privileges revoked from PUBLIC/anon/authenticated/
+search_reader, DML granted to the operator-created `search_limiter`
+role when present. Hosted target revision is therefore
+`{0021_search_rate_limit_bucket}`; the 0007 → 0020 lineage is unchanged
+and 0018 still never executes. Downgrade drops the table. The hosted
+runbook additionally enables RLS with narrow `search_reader` SELECT
+policies on the four read tables (see the Phase G execution pack).

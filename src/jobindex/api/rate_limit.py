@@ -1,1 +1,277 @@
-IiIiUmF0ZS1saW1pdGluZyBpbnRlcmZhY2UgZm9yIHRoZSBwdWJsaWMgc2VhcmNoIEFQSS4KClRoZSBPcGVuQVBJIGNvbnRyYWN0IHJlcXVpcmVzIHJhdGUgbGltaXRpbmcgb24gYGBHRVQgL3YxL2pvYnNgYCwKYGBHRVQgL3YxL2pvYnMve2lkfWBgLCBgYEdFVCAvdjEvc291cmNlc2BgIGFuZCBgYEdFVCAvdjEvY292ZXJhZ2VgYCwKd2l0aCBgYDQyOSBUb28gTWFueSBSZXF1ZXN0c2BgIGFuZCBgYFJldHJ5LUFmdGVyYGAuIFRoZSBjb250cmFjdCBhbHNvCnJlcXVpcmVzIHByb2R1Y3Rpb24gZW5mb3JjZW1lbnQgdG8gd29yayBhY3Jvc3Mgc2VydmVybGVzcyBpbnN0YW5jZXM7CmFuIGluLW1lbW9yeSBjb3VudGVyIGFsb25lIGlzIGluc3VmZmljaWVudC4KCkxvY2FsIGRldmVsb3BtZW50IHJlcXVpcmVzIEpPQklOREVYX1NFQVJDSF9MSU1JVEVSX01PREU9bG9jYWwuIEhvc3RlZApkZXBsb3ltZW50cyBmYWlsIGNsb3NlZCB1bnRpbCBhbiBhdG9taWMgU3VwYWJhc2UtYmFja2VkIGxpbWl0ZXIgaXMgYXBwcm92ZWQuCgpSYXRlLWxpbWl0IHRocmVzaG9sZHMgKGxpbWl0LCB3aW5kb3csIFJldHJ5LUFmdGVyKSBhcmUgb3BlcmF0aW9uYWwKY29uY2VybnMgdG8gYmUgc2V0IGF0IGRlcGxveW1lbnQgdGltZTsgQURSIDAwMDYgwqc3IMKnOCBsZWF2ZXMgdGhlbQp1bnNldC4KIiIiCgpmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCgppbXBvcnQgb3MKaW1wb3J0IHRpbWUKZnJvbSBhYmMgaW1wb3J0IEFCQywgYWJzdHJhY3RtZXRob2QKZnJvbSBkYXRhY2xhc3NlcyBpbXBvcnQgZGF0YWNsYXNzCgoKQGRhdGFjbGFzcwpjbGFzcyBSYXRlTGltaXRSZXN1bHQ6CiAgICAiIiJSZXN1bHQgb2YgYSByYXRlLWxpbWl0IGNoZWNrLiIiIgoKICAgIGFsbG93ZWQ6IGJvb2wKICAgIGxpbWl0OiBpbnQKICAgIHJlbWFpbmluZzogaW50CiAgICByZXNldF9zZWNvbmRzOiBpbnQgICMgVW5peCBzZWNvbmRzIHVudGlsIHRoZSB3aW5kb3cgcmVzZXRzCiAgICByZXRyeV9hZnRlcjogaW50IHwgTm9uZSA9IE5vbmUgICMgU2Vjb25kcyB0byB3YWl0IHdoZW4gbm90IGFsbG93ZWQKCgpjbGFzcyBSYXRlTGltaXRlcihBQkMpOgogICAgIiIiQWJzdHJhY3QgcmF0ZSBsaW1pdGVyLgoKICAgIGBgY2hlY2soa2V5KWBgIHJldHVybnMgd2hldGhlciBhIHJlcXVlc3QgaXMgYWxsb3dlZCBhbmQgdGhlIGN1cnJlbnQKICAgIHF1b3RhIHN0YXRlLCB3aXRob3V0IHJlY29yZGluZyB0aGUgcmVxdWVzdC4gYGByZWNvcmQoa2V5KWBgIHJlY29yZHMKICAgIGEgcGVybWl0dGVkIHJlcXVlc3QuIFRoZSB0d28tcGhhc2UgY2hlY2svcmVjb3JkIGF2b2lkcyByZWNvcmRpbmcKICAgIHJlamVjdGVkIHJlcXVlc3RzLiBgYGFjcXVpcmUoa2V5KWBgIGlzIHRoZSByb3V0ZS1mYWNpbmcgb3BlcmF0aW9uOgogICAgY2hlY2sgYW5kIHJlY29yZCBhcyBvbmUgc3RlcCAoYXRvbWljIGZvciBzaGFyZWQgYmFja2VuZHMpLgogICAgIiIiCgogICAgQGFic3RyYWN0bWV0aG9kCiAgICBkZWYgY2hlY2soc2VsZiwga2V5OiBzdHIpIC0+IFJhdGVMaW1pdFJlc3VsdDoKICAgICAgICAiIiJDaGVjayB3aGV0aGVyIGBga2V5YGAgbWF5IG1ha2UgYSByZXF1ZXN0IHJpZ2h0IG5vdy4iIiIKCiAgICBAYWJzdHJhY3RtZXRob2QKICAgIGRlZiByZWNvcmQoc2VsZiwga2V5OiBzdHIpIC0+IE5vbmU6CiAgICAgICAgIiIiUmVjb3JkIGEgcGVybWl0dGVkIHJlcXVlc3QgZm9yIGBga2V5YGAuIiIiCgogICAgQGFic3RyYWN0bWV0aG9kCiAgICBkZWYgcmVzZXQoc2VsZiwga2V5OiBzdHIpIC0+IE5vbmU6CiAgICAgICAgIiIiUmVzZXQgdGhlIHF1b3RhIGZvciBgYGtleWBgICh0ZXN0aW5nIG9ubHkpLiIiIgoKICAgIGFzeW5jIGRlZiBhY3F1aXJlKHNlbGYsIGtleTogc3RyKSAtPiBSYXRlTGltaXRSZXN1bHQ6CiAgICAgICAgIiIiQ2hlY2sgYW5kIHJlY29yZCBvbmUgcmVxdWVzdDsgcmV0dXJucyB0aGUgcXVvdGEgZGVjaXNpb24uIiIiCiAgICAgICAgcmVzdWx0ID0gc2VsZi5jaGVjayhrZXkpCiAgICAgICAgaWYgcmVzdWx0LmFsbG93ZWQ6CiAgICAgICAgICAgIHNlbGYucmVjb3JkKGtleSkKICAgICAgICByZXR1cm4gcmVzdWx0CgoKY2xhc3MgSW5NZW1vcnlSYXRlTGltaXRlcihSYXRlTGltaXRlcik6CiAgICAiIiJUb2tlbi1idWNrZXQgcmF0ZSBsaW1pdGVyIGJhY2tlZCBieSBhIHBlci1wcm9jZXNzIGRpY3Rpb25hcnkuCgogICAgTk9UIHByb2R1Y3Rpb24tcmVhZHkgYWNyb3NzIHNlcnZlcmxlc3MgaW5zdGFuY2VzOiBlYWNoIHByb2Nlc3MgaGFzCiAgICBpdHMgb3duIGNvdW50ZXIsIHNvIGEgY2xpZW50IGNhbiBtdWx0aXBseSBpdHMgYWxsb3dhbmNlIGJ5IHRoZQogICAgbnVtYmVyIG9mIGluc3RhbmNlcy4gU3VpdGFibGUgZm9yIGxvY2FsIGRldmVsb3BtZW50IGFuZCBvZmZsaW5lCiAgICB0ZXN0cyBvbmx5LiBVc2UgYSBzaGFyZWQgYmFja2VuZCAoU3VwYWJhc2UpIGluIHByb2R1Y3Rpb24uCiAgICAiIiIKCiAgICBkZWYgX19pbml0X18oc2VsZiwgbGltaXQ6IGludCA9IDYwLCB3aW5kb3dfc2Vjb25kczogaW50ID0gNjApIC0+IE5vbmU6CiAgICAgICAgc2VsZi5saW1pdCA9IGxpbWl0CiAgICAgICAgc2VsZi53aW5kb3dfc2Vjb25kcyA9IHdpbmRvd19zZWNvbmRzCiAgICAgICAgIyBrZXkgLT4gW3dpbmRvd19zdGFydCwgY291bnRdCiAgICAgICAgc2VsZi5fYnVja2V0czogZGljdFtzdHIsIGxpc3RbZmxvYXQgfCBpbnRdXSA9IHt9CgogICAgZGVmIGNoZWNrKHNlbGYsIGtleTogc3RyKSAtPiBSYXRlTGltaXRSZXN1bHQ6CiAgICAgICAgbm93ID0gdGltZS50aW1lKCkKICAgICAgICBidWNrZXQgPSBzZWxmLl9idWNrZXRzLmdldChrZXkpCiAgICAgICAgaWYgYnVja2V0IGlzIE5vbmUgb3Igbm93IC0gYnVja2V0WzBdID49IHNlbGYud2luZG93X3NlY29uZHM6CiAgICAgICAgICAgICMgTmV3IHdpbmRvdwogICAgICAgICAgICByZXNldCA9IGludChub3cpICsgc2VsZi53aW5kb3dfc2Vjb25kcwogICAgICAgICAgICBzZWxmLl9idWNrZXRzW2tleV0gPSBbbm93LCAwXQogICAgICAgICAgICByZXR1cm4gUmF0ZUxpbWl0UmVzdWx0KAogICAgICAgICAgICAgICAgYWxsb3dlZD1UcnVlLAogICAgICAgICAgICAgICAgbGltaXQ9c2VsZi5saW1pdCwKICAgICAgICAgICAgICAgIHJlbWFpbmluZz1zZWxmLmxpbWl0IC0gMSwKICAgICAgICAgICAgICAgIHJlc2V0X3NlY29uZHM9cmVzZXQsCiAgICAgICAgICAgICkKICAgICAgICB3aW5kb3dfc3RhcnQsIGNvdW50ID0gYnVja2V0CiAgICAgICAgcmVzZXQgPSBpbnQod2luZG93X3N0YXJ0KSArIHNlbGYud2luZG93X3NlY29uZHMKICAgICAgICByZW1haW5pbmcgPSBtYXgoMCwgc2VsZi5saW1pdCAtIGNvdW50KQogICAgICAgIGlmIHJlbWFpbmluZyA8PSAwOgogICAgICAgICAgICByZXR1cm4gUmF0ZUxpbWl0UmVzdWx0KAogICAgICAgICAgICAgICAgYWxsb3dlZD1GYWxzZSwKICAgICAgICAgICAgICAgIGxpbWl0PXNlbGYubGltaXQsCiAgICAgICAgICAgICAgICByZW1haW5pbmc9MCwKICAgICAgICAgICAgICAgIHJlc2V0X3NlY29uZHM9cmVzZXQsCiAgICAgICAgICAgICAgICByZXRyeV9hZnRlcj1tYXgoMSwgcmVzZXQgLSBpbnQobm93KSksCiAgICAgICAgICAgICkKICAgICAgICByZXR1cm4gUmF0ZUxpbWl0UmVzdWx0KAogICAgICAgICAgICBhbGxvd2VkPVRydWUsCiAgICAgICAgICAgIGxpbWl0PXNlbGYubGltaXQsCiAgICAgICAgICAgIHJlbWFpbmluZz1pbnQocmVtYWluaW5nKSAtIDEsCiAgICAgICAgICAgIHJlc2V0X3NlY29uZHM9cmVzZXQsCiAgICAgICAgKQoKICAgIGRlZiByZWNvcmQoc2VsZiwga2V5OiBzdHIpIC0+IE5vbmU6CiAgICAgICAgYnVja2V0ID0gc2VsZi5fYnVja2V0cy5nZXQoa2V5KQogICAgICAgIGlmIGJ1Y2tldCBpcyBOb25lOgogICAgICAgICAgICBzZWxmLl9idWNrZXRzW2tleV0gPSBbdGltZS50aW1lKCksIDFdCiAgICAgICAgICAgIHJldHVybgogICAgICAgIGJ1Y2tldFsxXSA9IGludChidWNrZXRbMV0pICsgMQoKICAgIGRlZiByZXNldChzZWxmLCBrZXk6IHN0cikgLT4gTm9uZToKICAgICAgICBzZWxmLl9idWNrZXRzLnBvcChrZXksIE5vbmUpCgoKY2xhc3MgUG9zdGdyZXNSYXRlTGltaXRlcihSYXRlTGltaXRlcik6CiAgICAiIiJTaGFyZWQgZml4ZWQtd2luZG93IHJhdGUgbGltaXRlciBiYWNrZWQgYnkgUG9zdGdyZVNRTC4KCiAgICBPbmUgYXRvbWljIHVwc2VydCBwZXIgcmVxdWVzdCBhZ2FpbnN0IGBgc2VhcmNoX3JhdGVfbGltaXRfYnVja2V0YGAKICAgIChtaWdyYXRpb24gMDAyMSksIHNvIHRoZSBsaW1pdCBob2xkcyBhY3Jvc3Mgc2VydmVybGVzcyBpbnN0YW5jZXMuCiAgICBVc2VzIGl0cyBvd24gbGVhc3QtcHJpdmlsZWdlIGNvbm5lY3Rpb24KICAgIChgYEpPQklOREVYX1NFQVJDSF9MSU1JVEVSX0RBVEFCQVNFX1VSTGBgKTsgdGhlIHJlYWQtb25seSBzZWFyY2gKICAgIGNyZWRlbnRpYWxzIGFyZSBuZXZlciB1c2VkIGZvciB3cml0ZXMuIFJlamVjdGVkIHJlcXVlc3RzIGFsc28KICAgIGluY3JlbWVudCB0aGUgd2luZG93IGNvdW50ZXIgKHN0YW5kYXJkIGF0b21pYy1saW1pdGVyIHNlbWFudGljcykuCiAgICBBbnkgYmFja2VuZCBmYWlsdXJlIHJhaXNlcyBgYFNlcnZpY2VVbmF2YWlsYWJsZUVycm9yYGA6IHRoZSBob3N0ZWQKICAgIHNlYXJjaCBwYXRoIGZhaWxzIGNsb3NlZCByYXRoZXIgdGhhbiBydW5uaW5nIHVubGltaXRlZC4KICAgICIiIgoKICAgIGRlZiBfX2luaXRfXygKICAgICAgICBzZWxmLAogICAgICAgIGRhdGFiYXNlX3VybDogc3RyLAogICAgICAgIGxpbWl0OiBpbnQgPSA2MCwKICAgICAgICB3aW5kb3dfc2Vjb25kczogaW50ID0gNjAsCiAgICApIC0+IE5vbmU6CiAgICAgICAgZnJvbSBzcWxhbGNoZW15LmV4dC5hc3luY2lvIGltcG9ydCBjcmVhdGVfYXN5bmNfZW5naW5lCiAgICAgICAgZnJvbSBzcWxhbGNoZW15LnBvb2wgaW1wb3J0IE51bGxQb29sCgogICAgICAgIHNlbGYubGltaXQgPSBsaW1pdAogICAgICAgIHNlbGYud2luZG93X3NlY29uZHMgPSB3aW5kb3dfc2Vjb25kcwogICAgICAgIHNlbGYuX2VuZ2luZSA9IGNyZWF0ZV9hc3luY19lbmdpbmUoCiAgICAgICAgICAgIGRhdGFiYXNlX3VybCwKICAgICAgICAgICAgcG9vbGNsYXNzPU51bGxQb29sLAogICAgICAgICAgICBjb25uZWN0X2FyZ3M9eyJ0aW1lb3V0IjogMywgImNvbW1hbmRfdGltZW91dCI6IDV9LAogICAgICAgICkKCiAgICBhc3luYyBkZWYgYWNxdWlyZShzZWxmLCBrZXk6IHN0cikgLT4gUmF0ZUxpbWl0UmVzdWx0OgogICAgICAgIGZyb20gc3FsYWxjaGVteSBpbXBvcnQgdGV4dAogICAgICAgIGZyb20gc3FsYWxjaGVteS5leGMgaW1wb3J0IFNRTEFsY2hlbXlFcnJvcgoKICAgICAgICBmcm9tIGpvYmluZGV4LmFwaS5lcnJvcnMgaW1wb3J0IFNlcnZpY2VVbmF2YWlsYWJsZUVycm9yCgogICAgICAgIHdpbmRvdyA9IHNlbGYud2luZG93X3NlY29uZHMKICAgICAgICBzdGF0ZW1lbnQgPSB0ZXh0KAogICAgICAgICAgICAiIiIKICAgICAgICAgICAgSU5TRVJUIElOVE8gc2VhcmNoX3JhdGVfbGltaXRfYnVja2V0IEFTIGIgKGtleSwgd2luZG93X3N0YXJ0LCBjb3VudCkKICAgICAgICAgICAgVkFMVUVTICgKICAgICAgICAgICAgICAgIDprZXksCiAgICAgICAgICAgICAgICB0b190aW1lc3RhbXAoZmxvb3IoZXh0cmFjdChlcG9jaCBmcm9tIG5vdygpKSAvIDp3aW5kb3cpICogOndpbmRvdyksCiAgICAgICAgICAgICAgICAxCiAgICAgICAgICAgICkKICAgICAgICAgICAgT04gQ09ORkxJQ1QgKGtleSkgRE8gVVBEQVRFIFNFVAogICAgICAgICAgICAgICAgd2luZG93X3N0YXJ0ID0gQ0FTRQogICAgICAgICAgICAgICAgICAgIFdIRU4gYi53aW5kb3dfc3RhcnQKICAgICAgICAgICAgICAgICAgICAgICAgPCB0b190aW1lc3RhbXAoZmxvb3IoZXh0cmFjdChlcG9jaCBmcm9tIG5vdygpKSAvIDp3aW5kb3cpICogOndpbmRvdykKICAgICAgICAgICAgICAgICAgICBUSEVOIHRvX3RpbWVzdGFtcChmbG9vcihleHRyYWN0KGVwb2NoIGZyb20gbm93KCkpIC8gOndpbmRvdykgKiA6d2luZG93KQogICAgICAgICAgICAgICAgICAgIEVMU0UgYi53aW5kb3dfc3RhcnQKICAgICAgICAgICAgICAgIEVORCwKICAgICAgICAgICAgICAgIGNvdW50ID0gQ0FTRQogICAgICAgICAgICAgICAgICAgIFdIRU4gYi53aW5kb3dfc3RhcnQKICAgICAgICAgICAgICAgICAgICAgICAgPCB0b190aW1lc3RhbXAoZmxvb3IoZXh0cmFjdChlcG9jaCBmcm9tIG5vdygpKSAvIDp3aW5kb3cpICogOndpbmRvdykKICAgICAgICAgICAgICAgICAgICBUSEVOIDEKICAgICAgICAgICAgICAgICAgICBFTFNFIGIuY291bnQgKyAxCiAgICAgICAgICAgICAgICBFTkQKICAgICAgICAgICAgUkVUVVJOSU5HIGNvdW50LCBleHRyYWN0KGVwb2NoIGZyb20gd2luZG93X3N0YXJ0KTo6YmlnaW50IEFTIHdpbmRvd19lcG9jaAogICAgICAgICAgICAiIiIKICAgICAgICApCiAgICAgICAgdHJ5OgogICAgICAgICAgICBhc3luYyB3aXRoIHNlbGYuX2VuZ2luZS5iZWdpbigpIGFzIGNvbm5lY3Rpb246CiAgICAgICAgICAgICAgICByb3cgPSAoCiAgICAgICAgICAgICAgICAgICAgYXdhaXQgY29ubmVjdGlvbi5leGVjdXRlKHN0YXRlbWVudCwgeyJrZXkiOiBrZXksICJ3aW5kb3ciOiB3aW5kb3d9KQogICAgICAgICAgICAgICAgKS5tYXBwaW5ncygpLm9uZSgpCiAgICAgICAgICAgICAgICBpZiBpbnQocm93WyJjb3VudCJdKSA9PSAxOgogICAgICAgICAgICAgICAgICAgICMgT3Bwb3J0dW5pc3RpYyBjbGVhbnVwIG9mIGV4cGlyZWQgd2luZG93cyAoYm91bmRlZDoKICAgICAgICAgICAgICAgICAgICAjIHJ1bnMgb25jZSBwZXIga2V5IHBlciB3aW5kb3cpLgogICAgICAgICAgICAgICAgICAgIGF3YWl0IGNvbm5lY3Rpb24uZXhlY3V0ZSgKICAgICAgICAgICAgICAgICAgICAgICAgdGV4dCgKICAgICAgICAgICAgICAgICAgICAgICAgICAgICJERUxFVEUgRlJPTSBzZWFyY2hfcmF0ZV9saW1pdF9idWNrZXQgIgogICAgICAgICAgICAgICAgICAgICAgICAgICAgIldIRVJFIHdpbmRvd19zdGFydCA8IG5vdygpIC0gbWFrZV9pbnRlcnZhbChzZWNzID0+IDprZWVwKSIKICAgICAgICAgICAgICAgICAgICAgICAgKSwKICAgICAgICAgICAgICAgICAgICAgICAgeyJrZWVwIjogd2luZG93ICogMn0sCiAgICAgICAgICAgICAgICAgICAgKQogICAgICAgIGV4Y2VwdCAoU1FMQWxjaGVteUVycm9yLCBPU0Vycm9yLCBUaW1lb3V0RXJyb3IpIGFzIGV4YzoKICAgICAgICAgICAgcmFpc2UgU2VydmljZVVuYXZhaWxhYmxlRXJyb3IoCiAgICAgICAgICAgICAgICAiU2hhcmVkIHNlYXJjaCByYXRlIGxpbWl0ZXIgdW5hdmFpbGFibGUuIiwgcmV0cnlfYWZ0ZXI9NjAKICAgICAgICAgICAgKSBmcm9tIGV4YwogICAgICAgIGNvdW50ID0gaW50KHJvd1siY291bnQiXSkKICAgICAgICByZXNldCA9IGludChyb3dbIndpbmRvd19lcG9jaCJdKSArIHdpbmRvdwogICAgICAgIGFsbG93ZWQgPSBjb3VudCA8PSBzZWxmLmxpbWl0CiAgICAgICAgcmV0dXJuIFJhdGVMaW1pdFJlc3VsdCgKICAgICAgICAgICAgYWxsb3dlZD1hbGxvd2VkLAogICAgICAgICAgICBsaW1pdD1zZWxmLmxpbWl0LAogICAgICAgICAgICByZW1haW5pbmc9bWF4KDAsIHNlbGYubGltaXQgLSBjb3VudCksCiAgICAgICAgICAgIHJlc2V0X3NlY29uZHM9cmVzZXQsCiAgICAgICAgICAgIHJldHJ5X2FmdGVyPU5vbmUgaWYgYWxsb3dlZCBlbHNlIG1heCgxLCByZXNldCAtIGludCh0aW1lLnRpbWUoKSkpLAogICAgICAgICkKCiAgICBkZWYgY2hlY2soc2VsZiwga2V5OiBzdHIpIC0+IFJhdGVMaW1pdFJlc3VsdDogICMgcHJhZ21hOiBubyBjb3ZlciAtIGFzeW5jLW9ubHkgYmFja2VuZAogICAgICAgIHJhaXNlIE5vdEltcGxlbWVudGVkRXJyb3IoIlBvc3RncmVzUmF0ZUxpbWl0ZXIgaXMgYXN5bmMtb25seTsgdXNlIGFjcXVpcmUoKSIpCgogICAgZGVmIHJlY29yZChzZWxmLCBrZXk6IHN0cikgLT4gTm9uZTogICMgcHJhZ21hOiBubyBjb3ZlciAtIGFzeW5jLW9ubHkgYmFja2VuZAogICAgICAgIHJhaXNlIE5vdEltcGxlbWVudGVkRXJyb3IoIlBvc3RncmVzUmF0ZUxpbWl0ZXIgaXMgYXN5bmMtb25seTsgdXNlIGFjcXVpcmUoKSIpCgogICAgZGVmIHJlc2V0KHNlbGYsIGtleTogc3RyKSAtPiBOb25lOiAgIyBwcmFnbWE6IG5vIGNvdmVyIC0gYXN5bmMtb25seSBiYWNrZW5kCiAgICAgICAgcmFpc2UgTm90SW1wbGVtZW50ZWRFcnJvcigiUG9zdGdyZXNSYXRlTGltaXRlciBpcyBhc3luYy1vbmx5OyB1c2UgYWNxdWlyZSgpIikKCiAgICBhc3luYyBkZWYgZGlzcG9zZShzZWxmKSAtPiBOb25lOgogICAgICAgIGF3YWl0IHNlbGYuX2VuZ2luZS5kaXNwb3NlKCkKCgojIERlZmF1bHQgbGltaXRlciB1c2VkIHdoZW4gbm8gZXhwbGljaXQgbGltaXRlciBpcyBjb25maWd1cmVkLgojIEluLW1lbW9yeTogZmluZSBmb3IgZGV2L29mZmxpbmUgdGVzdHMsIE5PVCBwcm9kdWN0aW9uLXNhZmUgYWNyb3NzIHNlcnZlcmxlc3MuCkRFRkFVTFRfTElNSVRFUiA9IEluTWVtb3J5UmF0ZUxpbWl0ZXIoKQoKCl9zaGFyZWRfbGltaXRlcjogUG9zdGdyZXNSYXRlTGltaXRlciB8IE5vbmUgPSBOb25lCgoKZGVmIGdldF9yYXRlX2xpbWl0ZXIoKSAtPiBSYXRlTGltaXRlcjoKICAgICIiIkhvc3RlZCBlbnRyeXBvaW50OiBzaGFyZWQgUG9zdGdyZXMgbGltaXRlciB3aGVuIGNvbmZpZ3VyZWQuCgogICAgRmFpbHMgY2xvc2VkIHdoZW4gYGBKT0JJTkRFWF9TRUFSQ0hfTElNSVRFUl9EQVRBQkFTRV9VUkxgYCBpcyBub3QKICAgIGNvbmZpZ3VyZWQ7IGhvc3RlZCBzZWFyY2ggbmV2ZXIgcnVucyB3aXRoIHBlci1wcm9jZXNzIGxpbWl0cy4KICAgICIiIgogICAgZ2xvYmFsIF9zaGFyZWRfbGltaXRlcgogICAgZnJvbSBqb2JpbmRleC5hcGkuZXJyb3JzIGltcG9ydCBTZXJ2aWNlVW5hdmFpbGFibGVFcnJvcgogICAgZnJvbSBqb2JpbmRleC5zZXR0aW5ncyBpbXBvcnQgZ2V0X3NlYXJjaF9zZXR0aW5ncwoKICAgIHNldHRpbmdzID0gZ2V0X3NlYXJjaF9zZXR0aW5ncygpCiAgICB1cmwgPSAoZ2V0YXR0cihzZXR0aW5ncywgInNlYXJjaF9saW1pdGVyX2RhdGFiYXNlX3VybCIsIE5vbmUpIG9yICIiKS5zdHJpcCgpCiAgICBpZiBub3QgdXJsOgogICAgICAgIHJhaXNlIFNlcnZpY2VVbmF2YWlsYWJsZUVycm9yKCJTaGFyZWQgc2VhcmNoIHJhdGUgbGltaXRlciB1bmF2YWlsYWJsZS4iLCByZXRyeV9hZnRlcj02MCkKICAgIGlmIF9zaGFyZWRfbGltaXRlciBpcyBOb25lOgogICAgICAgIF9zaGFyZWRfbGltaXRlciA9IFBvc3RncmVzUmF0ZUxpbWl0ZXIoCiAgICAgICAgICAgIHVybCwKICAgICAgICAgICAgbGltaXQ9aW50KGdldGF0dHIoc2V0dGluZ3MsICJzZWFyY2hfcmF0ZV9saW1pdCIsIDYwKSksCiAgICAgICAgICAgIHdpbmRvd19zZWNvbmRzPWludChnZXRhdHRyKHNldHRpbmdzLCAic2VhcmNoX3JhdGVfd2luZG93X3MiLCA2MCkpLAogICAgICAgICkKICAgIHJldHVybiBfc2hhcmVkX2xpbWl0ZXIKCgpkZWYgZ2V0X2xvY2FsX3JhdGVfbGltaXRlcigpIC0+IFJhdGVMaW1pdGVyOgogICAgIiIiVXNlIHByb2Nlc3MtbG9jYWwgbGltaXRzIG9ubHkgb24gYW4gZXhwbGljaXRseSBvcHRlZC1pbiBkZXZlbG9wbWVudCBob3N0LiIiIgogICAgZnJvbSBqb2JpbmRleC5hcGkuZXJyb3JzIGltcG9ydCBTZXJ2aWNlVW5hdmFpbGFibGVFcnJvcgoKICAgIGRlcGxveW1lbnRfa2V5cyA9ICgiVkVSQ0VMIiwgIlZFUkNFTF9FTlYiLCAiVkVSQ0VMX1VSTCIsICJWRVJDRUxfVEFSR0VUX0VOViIpCiAgICBpZiAob3MuZ2V0ZW52KCJKT0JJTkRFWF9TRUFSQ0hfTElNSVRFUl9NT0RFIikgIT0gImxvY2FsIgogICAgICAgICAgICBvciBhbnkob3MuZ2V0ZW52KGtleSkgZm9yIGtleSBpbiBkZXBsb3ltZW50X2tleXMpCiAgICAgICAgICAgIG9yIG9zLmdldGVudigiTk9ERV9FTlYiKSA9PSAicHJvZHVjdGlvbiIpOgogICAgICAgIHJhaXNlIFNlcnZpY2VVbmF2YWlsYWJsZUVycm9yKCJTaGFyZWQgc2VhcmNoIHJhdGUgbGltaXRlciB1bmF2YWlsYWJsZS4iLCByZXRyeV9hZnRlcj02MCkKICAgIHJldHVybiBERUZBVUxUX0xJTUlURVIKCgpfX2FsbF9fID0gWwogICAgIkRFRkFVTFRfTElNSVRFUiIsCiAgICAiSW5NZW1vcnlSYXRlTGltaXRlciIsCiAgICAiUG9zdGdyZXNSYXRlTGltaXRlciIsCiAgICAiUmF0ZUxpbWl0UmVzdWx0IiwKICAgICJSYXRlTGltaXRlciIsCiAgICAiZ2V0X3JhdGVfbGltaXRlciIsCl0K
+"""Rate-limiting interface for the public search API.
+
+The OpenAPI contract requires rate limiting on ``GET /v1/jobs``,
+``GET /v1/jobs/{id}``, ``GET /v1/sources`` and ``GET /v1/coverage``,
+with ``429 Too Many Requests`` and ``Retry-After``. The contract also
+requires production enforcement to work across serverless instances;
+an in-memory counter alone is insufficient.
+
+Local development requires JOBINDEX_SEARCH_LIMITER_MODE=local. Hosted
+deployments fail closed until an atomic Supabase-backed limiter is approved.
+
+Rate-limit thresholds (limit, window, Retry-After) are operational
+concerns to be set at deployment time; ADR 0006 §7 §8 leaves them
+unset.
+"""
+
+from __future__ import annotations
+
+import os
+import time
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+
+
+@dataclass
+class RateLimitResult:
+    """Result of a rate-limit check."""
+
+    allowed: bool
+    limit: int
+    remaining: int
+    reset_seconds: int  # Unix seconds until the window resets
+    retry_after: int | None = None  # Seconds to wait when not allowed
+
+
+class RateLimiter(ABC):
+    """Abstract rate limiter.
+
+    ``check(key)`` returns whether a request is allowed and the current
+    quota state, without recording the request. ``record(key)`` records
+    a permitted request. The two-phase check/record avoids recording
+    rejected requests. ``acquire(key)`` is the route-facing operation:
+    check and record as one step (atomic for shared backends).
+    """
+
+    @abstractmethod
+    def check(self, key: str) -> RateLimitResult:
+        """Check whether ``key`` may make a request right now."""
+
+    @abstractmethod
+    def record(self, key: str) -> None:
+        """Record a permitted request for ``key``."""
+
+    @abstractmethod
+    def reset(self, key: str) -> None:
+        """Reset the quota for ``key`` (testing only)."""
+
+    async def acquire(self, key: str) -> RateLimitResult:
+        """Check and record one request; returns the quota decision."""
+        result = self.check(key)
+        if result.allowed:
+            self.record(key)
+        return result
+
+
+class InMemoryRateLimiter(RateLimiter):
+    """Token-bucket rate limiter backed by a per-process dictionary.
+
+    NOT production-ready across serverless instances: each process has
+    its own counter, so a client can multiply its allowance by the
+    number of instances. Suitable for local development and offline
+    tests only. Use a shared backend (Supabase) in production.
+    """
+
+    def __init__(self, limit: int = 60, window_seconds: int = 60) -> None:
+        self.limit = limit
+        self.window_seconds = window_seconds
+        # key -> [window_start, count]
+        self._buckets: dict[str, list[float | int]] = {}
+
+    def check(self, key: str) -> RateLimitResult:
+        now = time.time()
+        bucket = self._buckets.get(key)
+        if bucket is None or now - bucket[0] >= self.window_seconds:
+            # New window
+            reset = int(now) + self.window_seconds
+            self._buckets[key] = [now, 0]
+            return RateLimitResult(
+                allowed=True,
+                limit=self.limit,
+                remaining=self.limit - 1,
+                reset_seconds=reset,
+            )
+        window_start, count = bucket
+        reset = int(window_start) + self.window_seconds
+        remaining = max(0, self.limit - count)
+        if remaining <= 0:
+            return RateLimitResult(
+                allowed=False,
+                limit=self.limit,
+                remaining=0,
+                reset_seconds=reset,
+                retry_after=max(1, reset - int(now)),
+            )
+        return RateLimitResult(
+            allowed=True,
+            limit=self.limit,
+            remaining=int(remaining) - 1,
+            reset_seconds=reset,
+        )
+
+    def record(self, key: str) -> None:
+        bucket = self._buckets.get(key)
+        if bucket is None:
+            self._buckets[key] = [time.time(), 1]
+            return
+        bucket[1] = int(bucket[1]) + 1
+
+    def reset(self, key: str) -> None:
+        self._buckets.pop(key, None)
+
+
+class PostgresRateLimiter(RateLimiter):
+    """Shared fixed-window rate limiter backed by PostgreSQL.
+
+    One atomic upsert per request against ``search_rate_limit_bucket``
+    (migration 0021), so the limit holds across serverless instances.
+    Uses its own least-privilege connection
+    (``JOBINDEX_SEARCH_LIMITER_DATABASE_URL``); the read-only search
+    credentials are never used for writes. Rejected requests also
+    increment the window counter (standard atomic-limiter semantics).
+    Any backend failure raises ``ServiceUnavailableError``: the hosted
+    search path fails closed rather than running unlimited.
+    """
+
+    def __init__(
+        self,
+        database_url: str,
+        limit: int = 60,
+        window_seconds: int = 60,
+    ) -> None:
+        from sqlalchemy.ext.asyncio import create_async_engine
+        from sqlalchemy.pool import NullPool
+
+        self.limit = limit
+        self.window_seconds = window_seconds
+        self._engine = create_async_engine(
+            database_url,
+            poolclass=NullPool,
+            connect_args={"timeout": 3, "command_timeout": 5},
+        )
+
+    async def acquire(self, key: str) -> RateLimitResult:
+        from sqlalchemy import text
+        from sqlalchemy.exc import SQLAlchemyError
+
+        from jobindex.api.errors import ServiceUnavailableError
+
+        window = self.window_seconds
+        statement = text(
+            """
+            INSERT INTO search_rate_limit_bucket AS b (key, window_start, count)
+            VALUES (
+                :key,
+                to_timestamp(floor(extract(epoch from now()) / :window) * :window),
+                1
+            )
+            ON CONFLICT (key) DO UPDATE SET
+                window_start = CASE
+                    WHEN b.window_start
+                        < to_timestamp(floor(extract(epoch from now()) / :window) * :window)
+                    THEN to_timestamp(floor(extract(epoch from now()) / :window) * :window)
+                    ELSE b.window_start
+                END,
+                count = CASE
+                    WHEN b.window_start
+                        < to_timestamp(floor(extract(epoch from now()) / :window) * :window)
+                    THEN 1
+                    ELSE b.count + 1
+                END
+            RETURNING count, extract(epoch from window_start)::bigint AS window_epoch
+            """
+        )
+        try:
+            async with self._engine.begin() as connection:
+                row = (
+                    await connection.execute(statement, {"key": key, "window": window})
+                ).mappings().one()
+                if int(row["count"]) == 1:
+                    # Opportunistic cleanup of expired windows (bounded:
+                    # runs once per key per window).
+                    await connection.execute(
+                        text(
+                            "DELETE FROM search_rate_limit_bucket "
+                            "WHERE window_start < now() - make_interval(secs => :keep)"
+                        ),
+                        {"keep": window * 2},
+                    )
+        except (SQLAlchemyError, OSError, TimeoutError) as exc:
+            raise ServiceUnavailableError(
+                "Shared search rate limiter unavailable.", retry_after=60
+            ) from exc
+        count = int(row["count"])
+        reset = int(row["window_epoch"]) + window
+        allowed = count <= self.limit
+        return RateLimitResult(
+            allowed=allowed,
+            limit=self.limit,
+            remaining=max(0, self.limit - count),
+            reset_seconds=reset,
+            retry_after=None if allowed else max(1, reset - int(time.time())),
+        )
+
+    def check(self, key: str) -> RateLimitResult:  # pragma: no cover - async-only backend
+        raise NotImplementedError("PostgresRateLimiter is async-only; use acquire()")
+
+    def record(self, key: str) -> None:  # pragma: no cover - async-only backend
+        raise NotImplementedError("PostgresRateLimiter is async-only; use acquire()")
+
+    def reset(self, key: str) -> None:  # pragma: no cover - async-only backend
+        raise NotImplementedError("PostgresRateLimiter is async-only; use acquire()")
+
+    async def dispose(self) -> None:
+        await self._engine.dispose()
+
+
+# Default limiter used when no explicit limiter is configured.
+# In-memory: fine for dev/offline tests, NOT production-safe across serverless.
+DEFAULT_LIMITER = InMemoryRateLimiter()
+
+
+_shared_limiter: PostgresRateLimiter | None = None
+
+
+def get_rate_limiter() -> RateLimiter:
+    """Hosted entrypoint: shared Postgres limiter when configured.
+
+    Fails closed when ``JOBINDEX_SEARCH_LIMITER_DATABASE_URL`` is not
+    configured; hosted search never runs with per-process limits.
+    """
+    global _shared_limiter
+    from jobindex.api.errors import ServiceUnavailableError
+    from jobindex.settings import get_search_settings
+
+    settings = get_search_settings()
+    url = (getattr(settings, "search_limiter_database_url", None) or "").strip()
+    if not url:
+        raise ServiceUnavailableError("Shared search rate limiter unavailable.", retry_after=60)
+    if _shared_limiter is None:
+        _shared_limiter = PostgresRateLimiter(
+            url,
+            limit=int(getattr(settings, "search_rate_limit", 60)),
+            window_seconds=int(getattr(settings, "search_rate_window_s", 60)),
+        )
+    return _shared_limiter
+
+
+def get_local_rate_limiter() -> RateLimiter:
+    """Use process-local limits only on an explicitly opted-in development host."""
+    from jobindex.api.errors import ServiceUnavailableError
+
+    deployment_keys = ("VERCEL", "VERCEL_ENV", "VERCEL_URL", "VERCEL_TARGET_ENV")
+    if (os.getenv("JOBINDEX_SEARCH_LIMITER_MODE") != "local"
+            or any(os.getenv(key) for key in deployment_keys)
+            or os.getenv("NODE_ENV") == "production"):
+        raise ServiceUnavailableError("Shared search rate limiter unavailable.", retry_after=60)
+    return DEFAULT_LIMITER
+
+
+__all__ = [
+    "DEFAULT_LIMITER",
+    "InMemoryRateLimiter",
+    "PostgresRateLimiter",
+    "RateLimitResult",
+    "RateLimiter",
+    "get_rate_limiter",
+]

@@ -1,1 +1,74 @@
-IiIiU2hhcmVkIHNlYXJjaCByYXRlLWxpbWl0IGJ1Y2tldCB0YWJsZSAoUGhhc2UgRyBob3N0ZWQgYWN0aXZhdGlvbikuCgpUaGUgcHVibGljIHNlYXJjaCBBUEkgY29udHJhY3QgcmVxdWlyZXMgcmF0ZSBsaW1pdGluZyB0aGF0IGhvbGRzIGFjcm9zcwpzZXJ2ZXJsZXNzIGluc3RhbmNlczsgdGhlIGluLW1lbW9yeSBsaW1pdGVyIGNhbm5vdCBwcm92aWRlIGl0LiBUaGlzCm1pZ3JhdGlvbiBjcmVhdGVzIHRoZSBzaW5nbGUgZml4ZWQtd2luZG93IGNvdW50ZXIgdGFibGUgdXNlZCBieQpgYFBvc3RncmVzUmF0ZUxpbWl0ZXJgYCAob25lIGF0b21pYyB1cHNlcnQgcGVyIHJlcXVlc3QpLgoKU2VjdXJpdHkgcG9zdHVyZSAoU3VwYWJhc2UgRGF0YSBBUEkgZGVmZW5zZSBpbiBkZXB0aCk6Ci0gUm93IExldmVsIFNlY3VyaXR5IGlzIGVuYWJsZWQgd2l0aCBubyBwb2xpY2llcywgc28gdGhlIERhdGEgQVBJIHJvbGVzCiAgKGBgYW5vbmBgL2BgYXV0aGVudGljYXRlZGBgKSBjYW4gbmVpdGhlciByZWFkIG5vciB3cml0ZSB0aGUgdGFibGUgZXZlbgogIGlmIHRoZSBgYHB1YmxpY2BgIHNjaGVtYSBpcyBleHBvc2VkLgotIEFsbCBwcml2aWxlZ2VzIGFyZSByZXZva2VkIGZyb20gUFVCTElDIGFuZCBmcm9tIHRoZSBEYXRhIEFQSSByb2xlcwogIGFuZCBgYHNlYXJjaF9yZWFkZXJgYCB3aGVyZSB0aG9zZSByb2xlcyBleGlzdC4KLSBETUwgaXMgZ3JhbnRlZCBvbmx5IHRvIHRoZSBkZWRpY2F0ZWQgYGBzZWFyY2hfbGltaXRlcmBgIHJvbGUgd2hlbiB0aGUKICBvcGVyYXRvciBoYXMgY3JlYXRlZCBpdCAocm9sZSBjcmVhdGlvbiBhbmQgaXRzIHBhc3N3b3JkIHN0YXkgb3V0c2lkZQogIG1pZ3JhdGlvbnM7IHNlZSBIT1NURURfREVQTE9ZTUVOVF9QTEFOLm1kIFBoYXNlIEcpLgoKUmV2ZXJzaWJsZTogZG93bmdyYWRlIGRyb3BzIHRoZSB0YWJsZS4KIiIiCmZyb20gX19mdXR1cmVfXyBpbXBvcnQgYW5ub3RhdGlvbnMKCmZyb20gYWxlbWJpYyBpbXBvcnQgb3AKCnJldmlzaW9uID0gIjAwMjFfc2VhcmNoX3JhdGVfbGltaXRfYnVja2V0Igpkb3duX3JldmlzaW9uID0gIjAwMjBfcmV0aXJlXzAwMTgiCmJyYW5jaF9sYWJlbHMgPSBOb25lCmRlcGVuZHNfb24gPSBOb25lCgpVUEdSQURFX1NUQVRFTUVOVFMgPSAoCiAgICAiIiIKICAgIENSRUFURSBUQUJMRSBwdWJsaWMuc2VhcmNoX3JhdGVfbGltaXRfYnVja2V0ICgKICAgICAgICBrZXkgdGV4dCBQUklNQVJZIEtFWSwKICAgICAgICB3aW5kb3dfc3RhcnQgdGltZXN0YW1wdHogTk9UIE5VTEwsCiAgICAgICAgY291bnQgaW50ZWdlciBOT1QgTlVMTCBDSEVDSyAoY291bnQgPj0gMCkKICAgICkKICAgICIiIiwKICAgICIiIgogICAgQ1JFQVRFIElOREVYIHNlYXJjaF9yYXRlX2xpbWl0X2J1Y2tldF93aW5kb3dfaWR4CiAgICAgICAgT04gcHVibGljLnNlYXJjaF9yYXRlX2xpbWl0X2J1Y2tldCAod2luZG93X3N0YXJ0KQogICAgIiIiLAogICAgIkFMVEVSIFRBQkxFIHB1YmxpYy5zZWFyY2hfcmF0ZV9saW1pdF9idWNrZXQgRU5BQkxFIFJPVyBMRVZFTCBTRUNVUklUWSIsCiAgICAiUkVWT0tFIEFMTCBPTiBUQUJMRSBwdWJsaWMuc2VhcmNoX3JhdGVfbGltaXRfYnVja2V0IEZST00gUFVCTElDIiwKICAgICIiIgogICAgRE8gJCQKICAgIEJFR0lOCiAgICAgICAgSUYgRVhJU1RTIChTRUxFQ1QgMSBGUk9NIHBnX3JvbGVzIFdIRVJFIHJvbG5hbWUgPSAnYW5vbicpIFRIRU4KICAgICAgICAgICAgUkVWT0tFIEFMTCBPTiBUQUJMRSBwdWJsaWMuc2VhcmNoX3JhdGVfbGltaXRfYnVja2V0IEZST00gYW5vbjsKICAgICAgICBFTkQgSUY7CiAgICAgICAgSUYgRVhJU1RTIChTRUxFQ1QgMSBGUk9NIHBnX3JvbGVzIFdIRVJFIHJvbG5hbWUgPSAnYXV0aGVudGljYXRlZCcpIFRIRU4KICAgICAgICAgICAgUkVWT0tFIEFMTCBPTiBUQUJMRSBwdWJsaWMuc2VhcmNoX3JhdGVfbGltaXRfYnVja2V0IEZST00gYXV0aGVudGljYXRlZDsKICAgICAgICBFTkQgSUY7CiAgICAgICAgSUYgRVhJU1RTIChTRUxFQ1QgMSBGUk9NIHBnX3JvbGVzIFdIRVJFIHJvbG5hbWUgPSAnc2VhcmNoX3JlYWRlcicpIFRIRU4KICAgICAgICAgICAgUkVWT0tFIEFMTCBPTiBUQUJMRSBwdWJsaWMuc2VhcmNoX3JhdGVfbGltaXRfYnVja2V0IEZST00gc2VhcmNoX3JlYWRlcjsKICAgICAgICBFTkQgSUY7CiAgICAgICAgSUYgRVhJU1RTIChTRUxFQ1QgMSBGUk9NIHBnX3JvbGVzIFdIRVJFIHJvbG5hbWUgPSAnc2VhcmNoX2xpbWl0ZXInKSBUSEVOCiAgICAgICAgICAgIEdSQU5UIFNFTEVDVCwgSU5TRVJULCBVUERBVEUsIERFTEVURQogICAgICAgICAgICAgICAgT04gVEFCTEUgcHVibGljLnNlYXJjaF9yYXRlX2xpbWl0X2J1Y2tldCBUTyBzZWFyY2hfbGltaXRlcjsKICAgICAgICBFTkQgSUY7CiAgICBFTkQgJCQKICAgICIiIiwKKQoKRE9XTkdSQURFX1NRTCA9ICJEUk9QIFRBQkxFIElGIEVYSVNUUyBwdWJsaWMuc2VhcmNoX3JhdGVfbGltaXRfYnVja2V0IgoKCmRlZiB1cGdyYWRlKCkgLT4gTm9uZToKICAgICMgT25lIHN0YXRlbWVudCBwZXIgZXhlY3V0ZTogYXN5bmNwZyBwcmVwYXJlZCBzdGF0ZW1lbnRzIHJlamVjdAogICAgIyBtdWx0aS1jb21tYW5kIHN0cmluZ3MuCiAgICBmb3Igc3RhdGVtZW50IGluIFVQR1JBREVfU1RBVEVNRU5UUzoKICAgICAgICBvcC5leGVjdXRlKHN0YXRlbWVudCkKCgpkZWYgZG93bmdyYWRlKCkgLT4gTm9uZToKICAgIG9wLmV4ZWN1dGUoRE9XTkdSQURFX1NRTCkK
+"""Shared search rate-limit bucket table (Phase G hosted activation).
+
+The public search API contract requires rate limiting that holds across
+serverless instances; the in-memory limiter cannot provide it. This
+migration creates the single fixed-window counter table used by
+``PostgresRateLimiter`` (one atomic upsert per request).
+
+Security posture (Supabase Data API defense in depth):
+- Row Level Security is enabled with no policies, so the Data API roles
+  (``anon``/``authenticated``) can neither read nor write the table even
+  if the ``public`` schema is exposed.
+- All privileges are revoked from PUBLIC and from the Data API roles
+  and ``search_reader`` where those roles exist.
+- DML is granted only to the dedicated ``search_limiter`` role when the
+  operator has created it (role creation and its password stay outside
+  migrations; see HOSTED_DEPLOYMENT_PLAN.md Phase G).
+
+Reversible: downgrade drops the table.
+"""
+from __future__ import annotations
+
+from alembic import op
+
+revision = "0021_search_rate_limit_bucket"
+down_revision = "0020_retire_0018"
+branch_labels = None
+depends_on = None
+
+UPGRADE_STATEMENTS = (
+    """
+    CREATE TABLE public.search_rate_limit_bucket (
+        key text PRIMARY KEY,
+        window_start timestamptz NOT NULL,
+        count integer NOT NULL CHECK (count >= 0)
+    )
+    """,
+    """
+    CREATE INDEX search_rate_limit_bucket_window_idx
+        ON public.search_rate_limit_bucket (window_start)
+    """,
+    "ALTER TABLE public.search_rate_limit_bucket ENABLE ROW LEVEL SECURITY",
+    "REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM PUBLIC",
+    """
+    DO $$
+    BEGIN
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+            REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM anon;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+            REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM authenticated;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
+            REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM search_reader;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_limiter') THEN
+            GRANT SELECT, INSERT, UPDATE, DELETE
+                ON TABLE public.search_rate_limit_bucket TO search_limiter;
+        END IF;
+    END $$
+    """,
+)
+
+DOWNGRADE_SQL = "DROP TABLE IF EXISTS public.search_rate_limit_bucket"
+
+
+def upgrade() -> None:
+    # One statement per execute: asyncpg prepared statements reject
+    # multi-command strings.
+    for statement in UPGRADE_STATEMENTS:
+        op.execute(statement)
+
+
+def downgrade() -> None:
+    op.execute(DOWNGRADE_SQL)
