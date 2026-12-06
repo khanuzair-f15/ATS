@@ -185,3 +185,9 @@ role when present. Hosted target revision is therefore
 and 0018 still never executes. Downgrade drops the table. The hosted
 runbook additionally enables RLS with narrow `search_reader` SELECT
 policies on the four read tables (see the Phase G execution pack).
+
+`env.py` escapes `%` as `%%` when storing `JOBINDEX_DATABASE_URL` via
+`set_main_option` (2026-12-06): ConfigParser interpolation otherwise
+rejects URL-encoded passwords containing `%XX` sequences before Alembic
+connects. Migration files and behavior are unchanged; verified online
+and offline with ordinary and percent-encoded passwords.

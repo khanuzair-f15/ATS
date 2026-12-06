@@ -329,3 +329,54 @@ Remaining approvals, in order: (1) corrective push approval;
 (2) Gate A → intermediate SHA record; (3) manual workflow push;
 (4) Gate B → final pin; (5) G2-05 resume on Windows; (6) evidence
 review → G4 authorization. **G4 remains BLOCKED.**
+
+## 16. Corrective push executed — Gate A PASS (2026-12-06)
+
+- Deployment guard established BEFORE the push: Vercel project
+  jobindex-staging `previewDeploymentsDisabled=true` (API update,
+  approved). Result: the corrective push created NO deployment record
+  (newest deployment remains the CANCELED 955c54f2 preview). Guard
+  stays on until G6 re-enables Preview with Uzair's authorization.
+- Corrective push (single `github push-files` CLI call, raw bytes,
+  11 files): remote commit
+  `b03c7a5650c36d4eed8a4f3336bef69a396649a4` = intermediate_remote_sha
+  (recorded in verification_contract.json, NOT pinned).
+- Gate A PASS: 11/11 corrective blobs exact; held workflows at
+  8c9a86b8/586fca0b; intermediate tree 290/290 byte-exact via GitHub
+  API blob comparison + verify_checkout --gate A; modes 100644;
+  zero Base64 suspects; AST clean; imports OK; collection 205/819.
+- Next: manual workflow push (kit, existing D:\ATS-phase-g-clean),
+  then Gate B, then pin. G4 remains BLOCKED.
+
+## 17. Workflow defect corrections + execution discipline (2026-12-06)
+
+- S1 line 261: hardcoded PG major `= 16` replaced with
+  `= "${POSTGRES_VERSION}"` (PG17 matrix job would have failed).
+- S4 line 171: `alembic upgrade 0020_retire_0018` corrected to
+  `0021_search_rate_limit_bucket`, matching the revision assertion.
+- New workflow blobs: S1 f8b7c55bcca6 (SHA-256 47be5f3a…), S4
+  972b7084ba3d (SHA-256 6dc98aea…). Local commit a0579e48.
+- Gate B expected tree = intermediate b03c7a56 + corrected workflows
+  (checkpoint at pushed blob f2f33904; section 16 above joins the
+  remote at the G8 consolidated push). Gate B rehearsal PASS;
+  verifier self-tests 9/9.
+- Standing discipline (Uzair, 2026-12-06): completed verified tasks
+  stay closed; reopen only on new evidence of a specific defect;
+  one cumulative checkpoint + register; batch related corrections;
+  verify changed components + direct dependencies only; no full
+  regression reruns unless technically necessary; no ZIP
+  regeneration until Gate B PASS + final SHA pinned; no scope
+  expansion; execute authorized tasks instead of reporting readiness.
+- Gate B PASS 2026-12-06: candidate a39a513e pinned (290/290
+  byte-exact). G2 PASS 2026-12-06: operator G2-01…06 PASS, cloud
+  evidence review 127/127 PASS (evidence ca14ed2d…), G3 gate PASS
+  11/11 twice. Alembic credential defect (env.py ConfigParser
+  percent-interpolation) fixed under JI-PROMPT-2026-12-06-02
+  Option A: escape `%` as `%%` at set_main_option; migration files
+  and behavior unchanged; G2 evidence preserved against a39a513e.
+  G4 execution requires separate explicit authorization + G3
+  revalidation at the migration window. Credential verification:
+  ordinary + percent-encoded passwords PASS online to 0021, offline
+  credential path PASS, no password in logs. Pre-existing limitation
+  (not a credential defect): offline `--sql` over 0020 fails on its
+  live `.scalar()` query, password-independent; G4 path is online.

@@ -617,7 +617,17 @@ or search conclusions are drawn from that failure.
   `pg_stat_ssl=true` is NOT required as evidence of client-side
   certificate verification. Deferred limiter patch and all
   authorization boundaries preserved. Hold at the G2 checkpoint until
-  operator Windows evidence returns. **CORRUPTION INCIDENT 2026-12-06:**
+  operator Windows evidence returns. **G2 PASS 2026-12-06** (operator
+  G2-01…06; cloud evidence review 127/127 PASS; G3 gate PASS 11/11
+  twice). **Alembic credential defect resolved under
+  JI-PROMPT-2026-12-06-02 Option A:** `migrations/env.py` ConfigParser
+  interpolation rejected percent-encoded passwords; fix escapes `%` as
+  `%%` at `set_main_option` (tested online + offline, ordinary and
+  percent-encoded passwords; migration files/behavior unchanged; G2
+  evidence unaffected and preserved against `a39a513e…`). Corrected
+  candidate pinned after byte-exact verification; G4 execution still
+  requires separate explicit authorization and G3 revalidation at the
+  migration window. **CORRUPTION INCIDENT 2026-12-06:**
   operator G2-04 PASS; G2-05 FAIL — the pinned candidate
   `955c54f2…` is REJECTED: all 10 Phase G push files are stored on
   GitHub as Base64 text (root cause: `call-tool push_files` with a
