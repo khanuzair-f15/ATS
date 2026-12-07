@@ -1130,3 +1130,209 @@ distributed-limiter disposition (activation blocker); hosted
 0022–0024; publication approvals; extraction activation; robots
 policy; SSL Enforcement; benchmark; Comeet token; resume-matching
 D-1…D-8 (D-7 moot); storage triggers T-S1/T-S2.
+
+
+## §36 — -06 preservation push landed + verified; operator S1 patch pending (2026-12-08, JI-PROMPT-2026-12-07-06)
+
+Uzair approved the -06 preservation push on 2026-12-08 00:02 IST
+(exactly the 32 manifest files from local `15754f5…`, expected
+remote base `c9fe125…`, manifest SHA-256 `e2d7500a…`).
+Pre-push re-verification PASS: remote HEAD `c9fe125…`, main
+`58ba693e…`, local HEAD `15754f5…` clean, manifest/paths-file
+scope exact (32, no workflow files), local HEAD + working-tree
+blobs 32/32 equal to manifest, base compatibility PASS (figma
+sync base is the reconciled operator blob `488ac830…` at
+`7da2faf`/`e498dee`; all other paths against `9e82f44`), content
+secret scan PASS with one reviewed fixture placeholder, Vercel
+guard PASS (project `live=false`, SSO enabled, no deployment for
+`c9fe125…`, latest READY Preview remains `becb9657…`, target
+null).
+
+One consolidated `push-files` snapshot landed:
+**`e715be2cf74bd828061a1073a35eb505b3441fe6`**. Post-push
+verification PASS: branch history `e715be2 → c9fe125 → fb0bc62 →
+9889359e`; recursive tree comparison base→new shows exactly the
+32 manifest paths changed (384→386 files; two added test files),
+all 32 remote blobs exact, workflow blobs unchanged, main
+untouched, zero Vercel deployments for `e715be2…`. Fresh-checkout
+targeted verification (export of preserved HEAD): imports OK;
+connector/deadline/retry/Greenhouse/platform suites **730
+passed** after unsetting proxy environment variables that broke
+httpx URLPattern parsing in this shell; DB collection re-measured
+**247**. A direct new-vs-local full-tree traversal is NOT
+MEASURED (GitHub MCP HTTP 429 after the complete base→new tree
+compare); equality is derived from the complete changed-set
+readback + local blob equality + base compatibility. Snapshot
+mechanism honesty: file bytes are preserved at `e715be2…`; the
+11 local -06 commits are not remotely preserved as Git ancestry.
+Evidence: `integration/evidence/perf-repair-2026-12-07/track-g/preservation_result.json`
+(SHA-256 `fcc6e52b…`); sync record advanced to `e715be2…` (32 paths).
+
+Operator S1 guard patch verified against the preserved tree:
+patch SHA-256 `6ee91ca2…`, `git apply --check` PASS, S1 blob
+`bfff8468… → 3351624a7dd94eb98603381e59da7aa613d6896f`, DB
+collection 247. Next gate: Uzair applies the single workflow
+patch on top of `e715be2…` and pushes; coordinator then verifies
+ancestry/single-file/blob + Vercel guard, and S1 is dispatched on
+`final-backend-integration` (both PG16 and PG17 legs green =
+-06 CI verification; dispatch alone is not acceptance). S4
+remains deferred/not dispatched.
+
+Unresolved items explicitly preserved (not resolved by the Figma
+benchmark): (1) PERF-2026-12-07-06 distributed rate-limiter
+activation blocker; (2) mandatory persistence potentially
+exceeding the task deadline on large boards; (3) deferred
+enrichment convergence and starvation prevention. Hosted remains
+at 0021, extraction disabled, zero publication approvals; hosted
+p95/500K NOT MEASURED. No hosted migrations, extraction
+activation, publication approval, frontend, S4 dispatch,
+infrastructure migration or production deployment authorized.
+
+
+## §37 — Track A final acceptance: S1 run 47900828363 green at `e17b5633…`; Track A COMPLETE — PASS (2026-12-08, JI-PROMPT-2026-12-07-06)
+
+Operator S1 guard push landed as
+`e17b5633cc5d720f7e91a4737274c40c62271520` (direct child of
+`e715be2…`) and verified PASS: exactly one file changed
+(`.github/workflows/s1-postgresql-verification.yml`, +1/−1), S1
+blob `3351624a7dd94eb98603381e59da7aa613d6896f`, guard
+`EXPECTED_DB_TEST_COUNT: "247"`, main untouched, zero Vercel
+deployments for `e17b5633…` proven from Vercel's own records
+(exact-SHA filter count 0, re-measured). Evidence:
+`integration/evidence/perf-repair-2026-12-07/preservation-verification-2026-12-08/operator-verification/OPERATOR_VERIFICATION_2026-12-08.md`.
+
+Fresh S1 dispatch completed successfully: **run 47900828363**
+(workflow #65) at tested commit `e17b5633…`
+(https://github.com/khanuzair-f15/ATS/actions/runs/47900828363).
+Provenance: final acceptance approved by Uzair 2026-12-08
+(~01:21 IST); workflow conclusions, both matrix jobs and raw CI
+logs independently verified by ChatGPT as reported by Uzair;
+this checkpoint records those results under that provenance
+(Muse read-back verification of the run and both job logs is
+recorded in the closure evidence addendum).
+Verified results: PostgreSQL 16.16 — 247/247 DB tests passed
+twice; PostgreSQL 17.12 — 247/247 twice (988 DB executions
+total, zero skipped, failures or errors); offline tests 1412
+passed per matrix leg; Ruff PASS; Mypy PASS (59 source files);
+Figma persistence benchmark PASS on PG16; durable isolation,
+migration upgrade/downgrade/re-upgrade, permissions, API
+readiness and Phase 0 PASS. CI warnings itemized in the closure evidence
+(Muse read-back 2026-12-08): 2 Node.js 20 deprecation annotations
+(actions/checkout@v4, actions/setup-python@v5 forced onto Node 24);
+SADeprecationWarning at tests/db/test_search.py:871 (both legs/
+passes); offline-suite StarletteDeprecationWarning and
+context.py:678 'initial' parameter DeprecationWarning; runner
+DEP0040/DEP0169 and PG17 apt rehash notices — recorded as warnings,
+neither failures nor assumed harmless (deprecations carry future
+breakage consequences; see closure report). Both legs green = -06
+CI verification complete and
+**Gate 0 PASS** for Tracks B/C/E: shared baseline pin
+`e17b5633cc5d720f7e91a4737274c40c62271520` (S1 run 47900828363;
+PG16 job 146914029370, PG17 job 146914029174; corroborated by
+sibling-track browser read-backs 2026-12-08). CI warnings on this
+run: 2 Node.js 20 deprecation annotations (actions/checkout@v4,
+actions/setup-python@v5 forced onto Node 24; one per job) —
+infrastructure notices, dispositioned non-blocking by Track E;
+recorded as warnings, neither failures nor assumed harmless
+(longer term they will force an actions-version update).
+
+**Track A COMPLETE — PASS.** Accepted baseline:
+`e17b5633cc5d720f7e91a4737274c40c62271520` on
+`final-backend-integration` (preservation `e715be2…` 32/32 blobs
+exact + operator guard commit). Register dispositions:
+PERF-2026-12-07-01…05 CLOSED 2026-12-08 at code/CI level
+(S1 run 47900828363); hosted behavior remains NOT verified.
+
+Unresolved architectural items preserved OPEN under Track B
+ownership (not resolved by the Figma benchmark or by this CI
+acceptance): (1) PERF-2026-12-07-06 distributed rate-limiter
+activation blocker — extraction activation remains blocked
+pending disposition; (2) PERF-2026-12-07-07 large-board
+mandatory persistence potentially exceeding the task deadline;
+(3) PERF-2026-12-07-08 deferred enrichment convergence and
+starvation prevention. Hosted remains at 0021, extraction
+disabled, zero publication approvals; hosted p95/500K NOT
+MEASURED; no hosted acceptance claimed. No hosted migrations,
+extraction activation, publication approval, frontend, S4
+dispatch, infrastructure migration or production deployment
+authorized. This checkpoint/register update is preserved as the
+attributed local Track A closure documentation commit (Uzair
+approval 2026-12-08); it is not pushed — the CI-verified remote
+baseline remains `e17b5633…`.
+
+## 39. Track B (JI-PROMPT-2026-12-08-01) — Gate 0 PASS, Gate 1A complete, Gate 1B selection presented (2026-12-08)
+
+Prompt approved 2026-12-08 01:02 IST with amendments M22–M29 (review:
+`workspace/goals/jobindex-q22-q23-cloud-experiments/files/jobindex-distributed-limiter-review-2026-12-08.md`).
+Scope: PERF-2026-12-07-06/07/08 dispositions. Evidence root:
+`integration/evidence/distributed-limiter-2026-12-08/`.
+
+**Gate 0 PASS.** Pin `final-backend-integration` @
+`e17b5633cc5d720f7e91a4737274c40c62271520` (S1 run 47900828363, PG16+PG17
+247/247 DB tests twice per leg, collection 1659, migration
+`0024_s7_coverage`); pin record `gate0/GATE0_PIN_2026-12-08.md`. Local
+lineage: `4032085` (§37) over `42d1d16` over `15754f5`; pin is a remote
+snapshot SHA, reconciled at preservation.
+
+**Gate 1A complete (pass, local disposable PG16.15/PG17.12).** Per-request
+reservations vs bounded slot leasing with M24 multi-domain mathematics:
+11/11 correctness cases pass both majors; zero slot violations/early
+dispatches; no fresh burst across pool restart; WAL ~180 B/slot (1 domain)
+/ ~460 B (3 domains) per-request; hot-domain ceiling 77–142 admissions/s.
+Hosted behaviour NOT MEASURED. Report `gate1a/REPORT.md` (`f4002386…`).
+
+**Gate 1B inputs complete.** Quota-domain table corrected per Uzair's
+2026-12-08 direction (four independent evidence fields; numeric quota NOT
+MEASURED 61/78; 17 routes NOT ACTIVATABLE): `gate1b/quota_domain_evidence.md`
+(`21280589…`). Throughput model (all outputs estimated; deterministic,
+rerun-verified): upstream detection latency is tier-bound (hot median
+3.0 h estimated) and cannot meet seconds-scale; website refresh and DB
+visibility can; enrichment demand binds at 0.5 rps, listing never binds;
+round-robin/aging fairness recommended: `gate1b/model/THROUGHPUT_MODEL_REPORT.md`
+(`d4ca9455…`).
+
+**Gate 1B selection presented, awaiting Uzair's approval** (not yet
+approved): PostgreSQL-backed per-request reservations default (leasing
+fallback >50 admissions/s), source+host+platform domains (+shared where
+evidenced), documented caps govern / 0.5 rps initial default pending U-03
+(not permanent policy), round-robin fairness, Gate 2B bounds (zero
+violations; admission p95 ≤250 ms local; WAL ≤600 B/slot; state ≤1 MiB +
+jobs displaced). D6 recommendation: accept tier-bound detection, retain
+seconds objective for website-refresh/DB-visibility quantities. Selection:
+`gate1b/GATE1B_SELECTION_2026-12-08.md` (`f15dd387…`). Draft enrichment
+follow-up contract published for Tracks C/E/D:
+`gate1b/ENRICHMENT_FOLLOWUP_CONTRACT_DRAFT.md` (`2b19f9aa…`).
+
+**Gate 3 Step 1 in progress.** Persistence measurements (synthetic
+140/1,500/5,000/10,000-posting boards, disposable PG16) running; disposable-CI
+Figma calibration recorded (140 postings: persist 156.866 ms initial /
+77.080 ms refresh, commit 9.677/0.684 ms — CI evidence, not hosted).
+Operating point requires Uzair's Gate 3 Step 2 approval before staged
+implementation (M27 durable staged persistence).
+
+**Coordination recorded:** Track E (ingestion order -02→-01→-05→-03; Gate C
+joint claim set after B Gate 1B + Gate 2 fencing; DEP-E-I6 contract;
+DEP-E-S5 state cost), Track C (reserve + freshness-horizon interfaces),
+Track D (U-D7: D owns POST-path review, B reviews limiter surface; M9
+renumbering), Track F (SEC-11 disposition via Gate 2/2B; SEC-18 timeout
+value from Gate 3). Records: `gate1b/COORDINATION_TRACK_{C,D,E,F}_2026-12-08.md`.
+
+**Continuation handoff (unfinished, in dependency order):**
+1. Gate 1B approval (Uzair) → Gate 2 implementation: limiter migration
+   (landing-order numbering, -02 schema first), admission module, claim
+   fencing (M19), dispatch revalidation (M16); then Gate 2B validation vs
+   bounds incl. state MiB + jobs displaced (DEP-E-S5). Files: new
+   `src/jobindex/cloud/` limiter modules + migration + `tests/db/` cases
+   (collection guard re-measured at integration).
+2. Gate 3 Step 1 measurements → Step 2 operating-point approval (Uzair) →
+   Step 3 durable staged persistence (M27) sequenced after -02 tombstone
+   lookup; SEC-18 statement-timeout value published to Track F.
+3. Gate 4 enrichment follow-ups (M26 freshness freeze published to Track C
+   before its Gate 3 bands finalize); contract finalized.
+4. Gate 5 integrated verification, versioned limiter/deadline contract for
+   -03, preservation push approval (separate, per incremental-push
+   amendment: milestone pushes as each gate completes).
+Blockers: Gate 1B + Gate 3 Step 2 approvals (Uzair); -02 schema landing
+order; hosted quantities remain NOT MEASURED throughout. PERF-06/07/08
+remain OPEN. No hosted mutation, extraction activation, publication,
+deployment, frontend or main change authorized.

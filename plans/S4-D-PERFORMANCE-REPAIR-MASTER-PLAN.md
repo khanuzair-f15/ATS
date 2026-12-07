@@ -1244,6 +1244,25 @@ and an empty publication allowlist.
   cluster canonical inserted in the same transaction) is fixed by
   choosing the canonical before inserting the cluster. Evidence:
   `integration/evidence/perf-repair-2026-12-07/`.
+  **CLOSED 2026-12-08 (Track A final acceptance,
+  JI-PROMPT-2026-12-07-06):** CI verification completed — S1 run
+  47900828363 (workflow #65) at accepted baseline
+  `e17b5633cc5d720f7e91a4737274c40c62271520` completed successfully:
+  PG16.16 and PG17.12 each 247/247 DB tests twice (988 DB
+  executions total, 0 skipped/failed/errors), offline 1412 passed
+  per leg, Ruff PASS, Mypy PASS (59 files), Figma persistence
+  benchmark PASS on PG16, durable isolation, migration
+  upgrade/downgrade/re-upgrade, permissions, API readiness and
+  Phase 0 PASS (user-approved final acceptance 2026-12-08;
+  workflow conclusions, both matrix jobs and raw CI logs
+  independently verified by ChatGPT as reported by Uzair).
+  PERF-2026-12-07-01…05 are closed at code/CI level; hosted
+  behavior remains NOT verified (hosted revision 0021, extraction
+  disabled, zero publication approvals; hosted p95/500K NOT
+  MEASURED). PERF-02's residual large-board persistence-deadline
+  risk is carried open as PERF-2026-12-07-07; deferred-enrichment
+  convergence/starvation as PERF-2026-12-07-08; the distributed
+  limiter blocker PERF-2026-12-07-06 remains open. Checkpoint §37.
 - **PERF-2026-12-07-06 (distributed rate-limit exceedance,
   ACTIVATION BLOCKER, open):** the connector `TokenBucket`/
   `HostRateLimiter` state is process-local. Multiple workers or
@@ -1260,7 +1279,56 @@ and an empty publication allowlist.
   concurrency so the aggregate stays within source terms, or accept
   the aggregate posture explicitly per source in the publication
   approval review. The PERF-04 fix makes the per-process rate
-  certifiable; it does not close this item.
+  certifiable; it does not close this item. **Status 2026-12-08:
+  OPEN, ownership Track B.** Track A final acceptance at
+  `e17b5633…` (S1 run 47900828363) verifies the per-process
+  limiter only; it does not close this blocker. Extraction
+  activation remains blocked pending a Track B disposition
+  (shared limiter, bounded concurrency, or explicit per-source
+  acceptance in publication approval). Checkpoint §37. **Track B
+  status 2026-12-08 (§39):** disposition selected at Gate 1B
+  (PostgreSQL-backed per-request reservations, source+host+platform
+  domains, documented caps / 0.5 rps initial default pending U-03),
+  presented for Uzair's Gate 1B approval; Gate 1A prototypes pass
+  11/11 on disposable PG16/17. Still OPEN; activation remains
+  blocked until Gate 2 implementation + Gate 2B bounds pass.
+- **PERF-2026-12-07-07 (large-board mandatory persistence
+  deadline risk, OPEN; ID assigned 2026-12-08 at Track A
+  closure):** -06 threads a monotonic task deadline with a
+  persistence reserve (`1.5 + 0.008n` s, from measured persist
+  cost) and a resumable budget stop that never falsely completes
+  mandatory extraction. Residual risk preserved from the -06
+  acceptance review: on sufficiently large boards, mandatory
+  persistence itself may still exceed the remaining task
+  deadline, so single-task completeness on large boards is not
+  guaranteed by the reserve estimate. Not measured at hosted
+  scale. **Ownership: Track B.** Disposition options for Track B
+  include validating the reserve against large-board persistence
+  measurements, chunked/resumable persistence, or an explicit
+  large-board policy. Checkpoint §37. **Track B status 2026-12-08
+  (§39):** Gate 3 Step 1 measurements in progress (synthetic
+  140/1,500/5,000/10,000-posting boards, disposable PG16;
+  disposable-CI Figma calibration recorded: 140 postings persist
+  156.866 ms initial / 77.080 ms refresh). Operating point requires
+  Uzair's Gate 3 Step 2 approval before staged implementation.
+  Still OPEN.
+- **PERF-2026-12-07-08 (deferred enrichment convergence and
+  starvation prevention, OPEN; ID assigned 2026-12-08 at Track A
+  closure):** -06 defers optional detail enrichment past the task
+  deadline with explicit counters (Figma benchmark: 136 of 140
+  deadline-deferred). Whether deferred enrichment reliably
+  converges (deferred postings eventually enriched) and whether
+  repeated deferral can starve individual postings indefinitely
+  is not established by -06. **Ownership: Track B.** Needs a
+  convergence/fairness disposition (requeue policy, aging, or a
+  bounded-deferral guarantee) before enrichment-dependent
+  completeness claims. Checkpoint §37. **Track B status 2026-12-08
+  (§39):** disposition designed — immediate bounded idempotent
+  follow-up tasks, round-robin/aging fairness, M26 freshness/
+  invalidation states; draft contract published at Gate 1B for
+  Tracks C/E/D; throughput model (estimated) shows enrichment
+  demand is the binding constraint at 0.5 rps. Implementation at
+  Gate 4. Still OPEN.
 - **RM-19 (resume-matching investigation defect) CLOSED
   2026-12-07:** verification under -06 Track E established RM-19 was
   the same `_event(session, …)` defect as CI-2026-12-07-09, fixed
