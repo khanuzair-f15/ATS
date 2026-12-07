@@ -879,6 +879,254 @@ Track B register defects CI-2026-12-07-09 (Ruff 4 / Mypy 8) and CI-2026-12-07-12
 
 Local verification gate (§9) on disposable PG16 (fresh `jobindex_test_disposable`, 127.0.0.1:55432, DSN guard PASS on operational + search DSNs; S1 grant block applied): migration lineage to explicit `0024_s7_coverage`; upgrade→`downgrade base` (clean, only `alembic_version`)→re-upgrade cycle verified, 78 platforms; S4 fresh-DB head verification (`applied=0024_s7_coverage`, `missing_required_tables=none`, registry 78) PASS; DB suite 239 passed / 0 failed; non-DB suite 1396 passed; parity offline 16 passed + DB parity 3 (inside the 239); collection reconciled 1635 total = 1630 (Phase H) + 3 (Track A DB parity) + 2 (Track A schema-parity additions), DB 239; `ruff check src tests` and `mypy src` clean. Track E runbook guard references updated 236→239. Hosted 0021 untouched; no push yet — preservation push + operator patch + CI dispatch remain the next gates. Evidence `integration/evidence/phase-h-preservation-2026-12-07/track-b/companion-fixes/`.
 
-## §29 — Preservation gates PASS; push approval pending (2026-12-07, JI-PROMPT-2026-12-07-05)
+## §29 — Preservation push landed + blob-verified (2026-12-07, JI-PROMPT-2026-12-07-05)
 
-Recovery coordinator re-established state at `76bba69` (clean): Track A parity PASS (DB collection 239), Track B CI register CI-2026-12-07-01…12 with operator patch (SHA-256 `d3e0338c…`, guard 239, Alembic 0024, `jobindex_test_disposable`, PG17 Figma gate), Track D investigations complete (resume-matching feasible ~161 B/job ≈4,850 jobs displaced, defect RM-19; storage-retention report with triggers T-S1/T-S2), Track E dispatch runbook (operator-required). Local gate §28 PASS (1635 tests). Delta secret re-scan `eebbafd..76bba69` PASS; push set rebuilt: 142 files (91 A / 51 M / 0 D), no workflow YAMLs. Preservation gates re-verified read-only: remote `0621b9a5…`, main `58ba693e…` untouched, Vercel READY at `becb9657…` with no deployment for `0621b9a5`, hosted 0021 / sources disabled / 152 jobs. Operator patch validated byte-correct on the post-preservation base (blobs eb74f2e/925677d/c6746ac/f30e924); corrected `figma_persistence.py` shipped in the operator package. Preservation push attempted via push-files CLI 2026-12-07 — GitHub fresh-consent approval timed out; **push NOT performed**. Next: Uzair approves the push tap → blob verification → operator workflow patch → CI dispatch (S1 PG16/17; S4 route decision pending — workflow_dispatch unavailable without main change, tag route would run unauthorized diagnostic-50000). Evidence `integration/evidence/phase-h-preservation-2026-12-07/`.
+Recovery coordinator re-established state at `76bba69` (clean): Track A parity PASS (DB collection 239), Track B CI register CI-2026-12-07-01…12 with operator patch (SHA-256 `d3e0338c…`, guard 239, Alembic 0024, `jobindex_test_disposable`, PG17 Figma gate), Track D investigations complete (resume-matching feasible ~161 B/job ≈4,850 jobs displaced, defect RM-19; storage-retention report with triggers T-S1/T-S2), Track E dispatch runbook (operator-required). Local gate §28 PASS (1635 tests). Delta secret re-scan `eebbafd..76bba69` PASS; push set rebuilt: 142 files (91 A / 51 M / 0 D), no workflow YAMLs. Preservation gates re-verified read-only: remote `0621b9a5…`, main `58ba693e…` untouched, Vercel READY at `becb9657…` with no deployment for `0621b9a5`, hosted 0021 / sources disabled / 152 jobs. Operator patch validated byte-correct on the post-preservation base (blobs eb74f2e/925677d/c6746ac/f30e924); corrected `figma_persistence.py` shipped in the operator package. Preservation push first attempted via push-files CLI 2026-12-07 — GitHub fresh-consent approval timed out; push NOT performed at that attempt. **Re-run landed 2026-12-07:** 141-file manifest (142-file set minus `.github/workflows/README.md` — the App cannot write under `.github/workflows/`; that file rides the operator patch instead) pushed via push-files CLI (raw bytes, approval granted) → remote `final-backend-integration` HEAD **`9889359eebabfa774df3c7a8ab963aadd59e8034`** (snapshot commit on `0621b9a5…`; local commit history is NOT preserved as remote commits — file snapshot only). Pre-push sync-base check 141/141 (50 modified blobs equal base, 91 additions absent remotely); post-push blob equality **141/141 PASS**, excluded workflow paths verified unchanged (README `dab0366…`, S1 `f8b7c55b…`, S4 `972b7084…`), main untouched `58ba693e…`, no deployment for the push SHA (READY Preview `dpl_5diF58S8…` at `becb9657…` unaffected), fresh remote-equivalent-tree import + targeted tests PASS (92). Operator patch rebased to the post-preservation base (README hunk `dab0366… → c6746ac…`, final blob unchanged; new patch SHA-256 `09f710d3…`, apply-check PASS; superseded `d3e0338c…` patch preserved). Record: `integration/evidence/phase-h-preservation-2026-12-07/track-c/preservation_push_record.json`; snapshot sync record created at `repo-integration.muse-github-snapshot-sync.json`. Next: operator workflow patch (Uzair manual push) → CI dispatch (S1 PG16/17; S4 route decision pending — workflow_dispatch unavailable without main change, tag route would run unauthorized diagnostic-50000). Evidence `integration/evidence/phase-h-preservation-2026-12-07/`.
+
+## §30 — Operator workflow patch verified; S1 dispatch-ready (2026-12-07, JI-PROMPT-2026-12-07-05)
+
+Uzair applied the operator patch (SHA-256 `09f710d3…`) and pushed:
+remote `final-backend-integration` HEAD **`fb0bc62ffba175e0b937628856c396c28546e447`**
+("CI: S1/S4 compatibility with Phase H + Track A"). Read-only
+verification PASS on every item (evidence
+`integration/evidence/phase-h-preservation-2026-12-07/operator_push_verification.json`):
+remote HEAD exact; ancestry fb0bc62 → 9889359e (preservation snapshot,
+direct parent) → 0621b9a5; recursive tree comparison vs 9889359e shows
+**exactly 4 changed files**, all blobs matching the patch targets
+(S1 `eb74f2e…`, S4 `925677d…`, workflows README `c6746ac…`, figma
+`f30e924…`); main untouched `58ba693e…`; deployment guard intact (no
+deployment for 9889359e or fb0bc62, READY Preview `dpl_5diF58S8…` at
+`becb9657…` unaffected, zero production deployments). S1 content sanity
+PASS: `workflow_dispatch` present, `EXPECTED_DB_TEST_COUNT "239"`,
+Alembic target `0024_s7_coverage`, matrix PostgreSQL 16/17, disposable
+DB `jobindex_test_disposable`; S1 push trigger is main-only, so the
+operator push did not auto-run CI. S1 exists on main (older blob
+`fbef5af3…`) so it is registered and dispatchable with
+ref `final-backend-integration`; S4 is absent from main and therefore
+not dispatchable without a main change — **Uzair selected route (c):
+S4 deferred, S1 only**. Muse has no Actions dispatch tooling (live
+MCP catalog re-checked: 46 tools, none for workflow dispatch), so S1
+dispatch is operator-executed (`gh workflow run` / Actions UI) at
+fb0bc62. Next: operator S1 dispatch (PG16+17) → evidence collection
+(run IDs/URLs/SHAs/logs/counts) → CI verdict distinguishing workflow
+vs infrastructure vs code failures. Hosted 0021, extraction-disabled
+and deny-by-default states unchanged; no hosted migrations, extraction,
+publication or deployment authorized.
+
+## §31 — First S1 CI run + failure recovery: correction patch ready (2026-12-07, JI-PROMPT-2026-12-07-05)
+
+First S1 dispatch at `fb0bc62` (operator, per §30): **overall CI
+verdict FAIL, both legs; acceptance outstanding.** PG16 leg —
+functional results preserved as measured PASS: DB **239/239 ×2,
+0 failed/errors/skipped**, offline **1396**, upgrade/downgrade/
+re-upgrade PASS, API readiness + role restrictions PASS; leg failed
+on lint only (**CI-2026-12-07-14**: Ruff E501, 127-char CI-04 comment
+in `figma_persistence.py` at remote blob `f30e9245…`; Mypy not reached
+in CI, verified clean locally, 59 files). PG17 leg — failed at client
+installation (**CI-2026-12-07-15**: `postgresql-client-17` absent from
+ubuntu-24.04 default repos, apt exit 100; server provisioning
+correct); **PG17 functional verification outstanding (not measured)**,
+no PG17 failure recorded.
+
+Recovery tracks: **Track A** (`e498dee`, local, unpushed) wrapped the
+E501 comment — comment-only vs remote `fb0bc62`, result blob
+`488ac830…`; Ruff/Mypy clean, figma test 1 passed on disposable PG16.
+Divergence found and reconciled: remote figma content carried the
+CI-04 (explicit `0024_s7_coverage`) and CI-11 (`description_hash`)
+fixes absent from local HEAD `ec21915`; Track A reconciled local to
+remote before fixing, so the local commit diff also shows that
+reconciliation while the operator patch vs `fb0bc62` is the wrap only.
+**Track B** fixed CI-15 with the official PGDG apt repository inside
+the existing client-install branch (one hunk per workflow, numeric
+client-major assertion added; S1 blob `bfff8468…`, S4 `aa8fc9c7…`;
+rehearsal 36/36 PASS incl. sandboxed apt proof, client-17 candidate
+`17.12-1.pgdg24.04+1`; S4 corrected but **not dispatched**, route (c)
+stands). **Track C** registered **PERF-2026-12-07-01…05** as
+investigation findings (not CI blockers; no behavior change
+authorized): the benchmark's 21.8s is rate-limiter pacing of 20
+doomed `pay_transparency` detail calls against stale fixtures
+(persistence 0.78s/0.40s healthy); PERF-02 deadline-blind sequential
+enrichment exceeds the 15s/task budget, PERF-03 retry amplification
+(5.83s/detail measured), PERF-04 TokenBucket ~2× configured rate
+(must land with PERF-02), PERF-05 wrong budget label. Track C's
+bare-`"head"` observation is resolved remotely (explicit
+`0024_s7_coverage` already at `fb0bc62`, CI-04). Evidence:
+`track-c-recovery/PERFORMANCE_INVESTIGATION.md`.
+
+**Track D consolidated operator correction patch** (base
+`fb0bc62ffba175e0b937628856c396c28546e447`, exactly 3 files: S1
+`eb74f2e8… → bfff8468…`, S4 `925677d3… → aa8fc9c7…`, figma
+`f30e9245… → 488ac830…`; `.github/workflows/README.md` unchanged —
+remote `c6746ac…` already correct): `track-d-recovery/
+operator-correction-patch.diff`, SHA-256
+`bcf8a3312609bfb19752549e82ba757921cf7d6ac003d6053436cd3cb1e05a00`,
+with `OPERATOR_INSTRUCTIONS.md` (PowerShell: fetch → checkout →
+pull --ff-only → verify `fb0bc62` → apply --check → apply →
+hash-object ×3 → add exactly 3 paths → commit → push → ls-remote).
+Rehearsal PASS: apply-check clean on an fb0bc62-content tree, result
+blobs exact, YAML valid, Ruff/Mypy independently re-verified clean.
+**Local/remote divergence documented:** local
+`.github/workflows/` copies remain stale pre-operator versions (S1
+`f8b7c55b…`, S4 `972b7084…`, README `0c77214e…` vs remote
+`eb74f2e8…` / `925677d3…` / `c6746ac…`) and were deliberately left
+untouched locally; the operator patch built against remote blobs is
+the only vehicle for workflow changes. Register updated in both
+`track-b/CI_COMPATIBILITY_REGISTER.md` (recovery addendum) and
+`plans/S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md` (CI-14/15, PERF-01…05).
+
+Next: operator applies + pushes the correction patch → coordinator
+verifies the three remote blobs, untouched main and deployment guard
+→ operator re-dispatches S1 → verdict collection (run IDs/URLs/SHA,
+logs, counts, revisions). **CI acceptance requires BOTH legs green**;
+a dispatch or one green leg is not acceptance. S4 remains deferred
+(CI-13); PERF fixes each need separate authorization. Independent
+investigations remain available: resume-matching
+(`integration/evidence/phase-h-preservation-2026-12-07/track-d/resume-matching/RESUME_MATCHING_MASTER_INVESTIGATION.md`,
+handoff `INVESTIGATION_HANDOFF.md`) and storage-retention
+(`integration/evidence/phase-h-preservation-2026-12-07/track-d/storage-retention/STORAGE_RETENTION_REPORT.md`).
+Hosted 0021, extraction-disabled and deny-by-default states unchanged;
+no push, dispatch or hosted change performed by Tracks A–D in this
+recovery.
+
+## §32 — S1 run 47829850770 evidence record (2026-12-07, JI-PROMPT-2026-12-07-05)
+
+Independent run-evidence collection for the §31 first dispatch:
+run `47829850770` (S1, `workflow_dispatch`, head `fb0bc62…` =
+pin) completed **failure** in 9m 24s — PG16 job `146665576430`
+exit 1 at lint step 24 (CI-14 E501; functional PASS preserved:
+DB 239/239 ×2, offline 1396, migration cycle PASS), PG17 job
+`146665576877` exit 100 at client-install step 5 (CI-15; functional
+NOT MEASURED). Operator-push verification (§30) re-confirmed
+independently (blobs, ancestry, main, deployment guard). Evidence:
+`integration/evidence/phase-h-preservation-2026-12-07/track-e/
+s1_run_47829850770.json` (SHA-256 `bc50a3a0…`) +
+`s1_run_47829850770.md` (`7b5bd295…`). Collection limitation
+recorded: no MCP Actions tools, VM `gh` unauthenticated; run
+status/annotations measured via run-page fetch, log-derived counts
+from the §31 record cross-checked by step indices + local E501
+reproduction. **CI acceptance NOT achieved** (requires both legs
+green). Next: operator correction patch (`bcf8a331…`) → blob
+verification → S1 re-dispatch. S4 deferred (route c). Hosted 0021,
+extraction-disabled, deny-by-default unchanged.
+
+## §33 — Operator correction push verified; fresh S1 dispatch-ready (2026-12-07, JI-PROMPT-2026-12-07-05)
+
+The §31/§32 consolidated operator correction patch
+(`bcf8a331…`) was applied, committed and pushed by the operator:
+`final-backend-integration` HEAD is now
+`c9fe125aec96f4378d0b1a54555d7cb46de0e384` ("CI recovery: PGDG
+client install for PG17 leg + E501 comment wrap
+(CI-2026-12-07-14/15)", 2026-12-07T13:54:01Z). Verification
+(read-only, GitHub + Vercel connectors) **PASS on all items**:
+ancestry c9fe125 → fb0bc62 → 9889359e consecutive with no
+intermediates (branch history + `get_commit` stats +30/−1 exactly
+matching the fb0bc62→c9fe125 tree diff); exactly 3 files modified
+(S1 yml +14/−0, S4 yml +14/−0, `figma_persistence.py` +2/−1) by
+recursive tree comparison; remote blobs 3/3 exact (S1
+`bfff8468…`, S4 `aa8fc9c7…`, figma `488ac830…`, each recomputed
+from returned content); main untouched at `58ba693e…`; deployment
+guard intact (no deployment for c9fe125/fb0bc62/9889359e, newest
+remains READY Preview `dpl_5diF58S8…` at `becb9657…`, zero
+production); S1 content confirmed (PGDG install with signed-by
+keyring, numeric client-major assertion, `server_version_num`
+assertion, `SELECT version()` logged, guard 239, target
+`0024_s7_coverage`, matrix 16/17, `workflow_dispatch` present,
+push trigger main-only); figma file carries 0 lines >100 chars.
+Evidence:
+`integration/evidence/phase-h-preservation-2026-12-07/operator_correction_push_verification.json`
+(SHA-256 `80eeefaf…`). Register CI-2026-12-07-14/15 updated to
+**verified-landed at c9fe125; CI acceptance pending S1
+re-dispatch** (both legs must pass completely; dispatch alone is
+not acceptance). **Readiness: READY for fresh operator S1 dispatch
+at c9fe125** (operator-executed; no Actions dispatch tooling on
+Muse's side). S4 remains deferred (route c; corrected blob landed,
+not dispatched). PERF-2026-12-07-01…05 remain registered;
+implementation NOT authorized. Hosted 0021, extraction-disabled,
+deny-by-default unchanged.
+
+## §34 — S1 run 47836387341: CI acceptance achieved (2026-12-07, JI-PROMPT-2026-12-07-05)
+
+Fresh S1 dispatch at `c9fe125aec96f4378d0b1a54555d7cb46de0e384`
+(run `47836387341`, #64, `workflow_dispatch`, 8m 59s) completed
+**success with both PostgreSQL matrix legs fully green**: PG16 job
+`146688330496` success (8m 51s), PG17 job `146688329952` success
+(8m 55s). Tested SHA == pin; branch `final-backend-integration`;
+main untouched at `58ba693e…`. **CI acceptance ACHIEVED** under the
+standing criterion (both legs pass completely).
+
+Step evidence is assertion-grounded over the landed S1 blob
+`bfff8468…` (fetched at `c9fe125`, re-read): DB tests 239/239 ×2
+asserted (count == 239, skipped == 0, failures == 0, errors == 0)
+with 11-table isolation diff clean on both majors; upgrade →
+`0024_s7_coverage`, clean `downgrade base`, re-upgrade with
+applied-revision assertion; role restrictions incl.
+`publication_approval_record` 42501 negatives; readiness both ways;
+offline tests PASS; **Ruff + Mypy reached and green** (CI-14 closed);
+**PG17 client/server version assertions satisfied via the PGDG fix**
+(CI-15 closed; first complete PG17 functional verification — PG17
+moves from NOT MEASURED to PASS). Figma benchmark PASS on PG16,
+correctly gated off PG17. One non-failing warning annotation per job
+(text not exposed in fetched page text). Raw job logs are
+sign-in-gated and were not read; exact CI offline count and apt log
+lines are not claimed. Evidence:
+`integration/evidence/phase-h-preservation-2026-12-07/track-e/s1_run_47836387341.json`
++ `.md`.
+
+Register: CI-2026-12-07-14/15 **CLOSED**; CI-2026-12-07-01…12
+**CLOSED by this run's assertion evidence** (CI-10 documentation
+verified-landed at `c6746ac…`); CI-2026-12-07-13 remains
+**DISPOSITIONED** (route c — S4 deferred, not dispatched; S4
+acceptance not claimed). PERF-2026-12-07-01…05 remain registered
+findings; implementation NOT authorized. S1 acceptance is
+disposable-CI verification only: hosted p95 and the 500K gate remain
+NOT MEASURED, hosted stays at revision 0021 with extraction disabled
+and zero publication approvals. -05 final 12-section handoff:
+`integration/evidence/phase-h-preservation-2026-12-07/FINAL_HANDOFF_JI_PROMPT_2026_12_07_05.md`.
+Next decisions are Uzair's (handoff §12): PERF fixes, S4 route,
+hosted 0022–0024, publication approvals, extraction activation,
+robots policy, SSL Enforcement, benchmark, Comeet token,
+resume-matching D-1…D-8, storage triggers T-S1/T-S2.
+
+## §35 — PERF repairs implemented + locally verified; stopped at push gate (2026-12-07, JI-PROMPT-2026-12-07-06)
+
+JI-PROMPT-2026-12-07-06 executed under Uzair's 2026-12-07 19:46 IST
+approval (M1–M4, R1–R2, O1–O2; R3 deferred). Step 0 reconciled
+local workflow files to remote `c9fe125…` (commit `7da2faf`).
+Tracks A–D implemented: monotonic task deadline with persistence
+reserve and derived detail budget; debt-model TokenBucket with
+exact configured-rate pacing; total-attempts retry policy with
+detail 1-attempt posture and enrichment counters; worker
+transaction boundaries (claim commits before HTTP, persist +
+fenced finalize atomic, per-task fence-loss rollback); Figma
+benchmark split with a hard 15s gate. Track E verdict: RM-19
+already resolved at HEAD (same defect as CI-2026-12-07-09, fixed
+by `f5531e5`); register closes RM-19 + V12. New activation
+blocker PERF-2026-12-07-06: process-local limiter state lets
+multiple workers/contexts exceed a source's aggregate rate;
+source-wide enforcement is NOT established by process-local tests.
+
+Verification (measured, disposable PG16 at `0024_s7_coverage`):
+collection re-measured DB **247**, total **1659**; full suite
+**1659 passed, 0 failed** (428.12s) after two verification fixes
+(retry sleep seam restored; test-owned `fakeats` platform cleanup)
+— first run 1656/3 recorded in the Track F report. Benchmark:
+persistence-initial 0.737s; enrichment-initial 8.304s
+(attempted 4, deadline-deferred 136/140) vs the 15s budget
+(pre-fix 21.85s). Ruff clean, Mypy strict clean. No migration
+added. Evidence: `integration/evidence/perf-repair-2026-12-07/`
+(Track F report, Track G preservation package).
+
+**Stopped at the preservation-push approval gate** — nothing
+pushed under -06; remote remains `c9fe125…`, main untouched.
+Preservation package ready: manifest with expected blob SHAs,
+secret scan clean (one reviewed fixture placeholder), one
+operator patch (S1 guard 239 → 247, SHA-256 `6ee91ca2…`).
+After Uzair's push approval: push-files snapshot + blob
+verification, operator patch, S1 re-dispatch (both legs green =
+-06 CI verification). Hosted remains at 0021, extraction disabled,
+zero publication approvals; hosted p95/500K NOT MEASURED.
+Next decisions are Uzair's: -06 push approval; PERF-06
+distributed-limiter disposition (activation blocker); hosted
+0022–0024; publication approvals; extraction activation; robots
+policy; SSL Enforcement; benchmark; Comeet token; resume-matching
+D-1…D-8 (D-7 moot); storage triggers T-S1/T-S2.

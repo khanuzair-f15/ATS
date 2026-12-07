@@ -72,7 +72,7 @@ def _assess_setup(monkeypatch, handler, jobs):
             "greenhouse",
             tenant,
             str(source.id),
-            max_retries=1,
+            max_attempts=1,
             rate_limit_config=RateLimitConfig(requests_per_second=1000, burst_allowance=50),
             retry_base_wait=0,
             retry_max_wait=1,

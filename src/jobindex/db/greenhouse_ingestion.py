@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -22,8 +23,17 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from jobindex.connectors.base import ListingPage, closure_eligible
-from jobindex.connectors.context import classify_error
+from jobindex.connectors.context import (
+    DETAIL_REQUEST_ALLOWANCE_S,
+    DeadlineExceeded,
+    DetailCounters,
+    classify_error,
+    derive_detail_budget,
+    parse_retry_after,
+    persistence_reserve_s,
+)
 from jobindex.connectors.greenhouse import (
+    API,
     PLATFORM,
     GreenhouseConnector,
     GreenhousePosting,
@@ -346,7 +356,13 @@ DETAIL_BUDGET = 20
 
 
 async def _enrich_pay(
-    connector: GreenhouseConnector, source: Source, posts: dict[str, GreenhousePosting]
+    connector: GreenhouseConnector,
+    source: Source,
+    posts: dict[str, GreenhousePosting],
+    *,
+    deadline: float | None = None,
+    detail_budget: int = DETAIL_BUDGET,
+    counters: DetailCounters | None = None,
 ) -> dict[str, GreenhousePosting]:
     """Fill missing salaries via pay-transparency detail calls (spec §6).
 
@@ -355,36 +371,109 @@ async def _enrich_pay(
     point, so a detail failure (or a detailed posting that no longer
     validates) keeps the listing posting and never affects closure
     evidence — the same failure posture as the generic detail path.
+
+    Deadline discipline (PERF-2026-12-07-02/03): the effective budget
+    is derived from remaining time minus the persistence reserve, the
+    configured rate and live limiter state; each call is re-checked
+    against the deadline; an upstream 429 stops enrichment for the run
+    (remaining postings counted skipped) and propagates Retry-After
+    through ``counters.retry_after_seconds``. Detail calls run with a
+    single total attempt (context detail posture).
     """
     tenant = connector.context.config.tenant
     enriched = dict(posts)
-    budget = DETAIL_BUDGET
-    for external_id, post in posts.items():
+    eligible = [post for post in posts.values() if post.salary_raw is None]
+    budget = max(0, detail_budget)
+    deadline_bound = False
+    if deadline is not None and budget > 0 and eligible:
+        available, rate, burst = await connector.context.rate_snapshot(
+            f"{API}/{tenant.tenant_key}/jobs"
+        )
+        derived = derive_detail_budget(
+            now=time.monotonic(),
+            deadline=deadline,
+            reserve_s=persistence_reserve_s(len(posts)),
+            allowance_s=DETAIL_REQUEST_ALLOWANCE_S,
+            rate_per_second=rate,
+            available_tokens=available,
+            burst=burst,
+            cap=budget,
+        )
+        deadline_bound = derived < budget
+        budget = derived
+    reserve_s = persistence_reserve_s(len(posts))
+    for index, post in enumerate(eligible):
+        remaining_eligible = len(eligible) - index
         if budget <= 0:
+            if counters is not None:
+                # Exhaustion of a deadline-derived budget is a deadline
+                # deferral; exhaustion of the fixed cap is a skip.
+                if deadline_bound:
+                    counters.deadline_deferred += remaining_eligible
+                else:
+                    counters.skipped += remaining_eligible
             break
-        if post.salary_raw is not None:
-            continue
+        if deadline is not None and time.monotonic() + DETAIL_REQUEST_ALLOWANCE_S > (
+            deadline - reserve_s
+        ):
+            if counters is not None:
+                counters.deadline_deferred += remaining_eligible
+            break
         budget -= 1
+        if counters is not None:
+            counters.attempted += 1
         try:
             detailed = await connector.fetch_detail(tenant, post)
-        except Exception:
-            detailed = None
-        if detailed is None:
+        except DeadlineExceeded:
+            if counters is not None:
+                counters.deadline_deferred += remaining_eligible
+            break
+        except Exception as exc:
+            if counters is not None:
+                counters.failed += 1
+            if classify_error(exc) is ErrorClass.RATE_LIMITED:
+                if counters is not None:
+                    counters.skipped += remaining_eligible - 1
+                    if isinstance(exc, httpx.HTTPStatusError):
+                        header = exc.response.headers.get("retry-after")
+                        if header:
+                            counters.retry_after_seconds = parse_retry_after(header)
+                break
             continue
         validated, rejected = validate_greenhouse_posts(
             ListingPage((detailed,)), source.id, source.tenant_key
         )
-        if not rejected and external_id in validated:
-            enriched[external_id] = validated[external_id]
+        if not rejected and post.external_id in validated:
+            enriched[post.external_id] = validated[post.external_id]
+            if counters is not None:
+                counters.succeeded += 1
+        elif counters is not None:
+            counters.failed += 1
     return enriched
 
 
 async def assess_greenhouse_listing(
-    connector: GreenhouseConnector, source: Source, run: FetchRun
+    connector: GreenhouseConnector,
+    source: Source,
+    run: FetchRun,
+    *,
+    deadline: float | None = None,
+    detail_budget: int = DETAIL_BUDGET,
+    counters: DetailCounters | None = None,
 ) -> dict[str, GreenhousePosting]:
     """Fetch and validate one listing, filling run metrics without database access."""
+    if deadline is not None:
+        connector.context.deadline = deadline
     try:
         page = await connector.list_page(connector.context.config.tenant)
+    except DeadlineExceeded:
+        # The mandatory listing itself could not fit the task budget:
+        # a retryable failure (worker backoff applies), never a
+        # falsely complete run.
+        run.outcome = FetchOutcome.FAILURE
+        run.error_class = ErrorClass.TRANSIENT
+        run.error_detail = "listing deadline exceeded"
+        return {}
     except (ValueError, httpx.HTTPError) as exc:
         run.outcome = FetchOutcome.FAILURE
         run.error_class = (
@@ -396,6 +485,10 @@ async def assess_greenhouse_listing(
             run.pages_fetched = 1
         if isinstance(exc, httpx.HTTPStatusError):
             run.http_status = exc.response.status_code
+            if exc.response.status_code == 429 and counters is not None:
+                header = exc.response.headers.get("retry-after")
+                if header:
+                    counters.retry_after_seconds = parse_retry_after(header)
     else:
         posts, run.jobs_rejected = _validate(page, source)
         run.jobs_found = len({p.external_id for p in page.postings})
@@ -409,7 +502,14 @@ async def assess_greenhouse_listing(
         )
         if run.listing_complete:
             run.outcome, run.error_class = FetchOutcome.SUCCESS, ErrorClass.NONE
-            return await _enrich_pay(connector, source, posts)
+            return await _enrich_pay(
+                connector,
+                source,
+                posts,
+                deadline=deadline,
+                detail_budget=detail_budget,
+                counters=counters,
+            )
         else:
             run.outcome, run.error_class = FetchOutcome.PARTIAL, ErrorClass.PARSE
             run.error_detail = "Incomplete, rejected or below expected minimum"
@@ -422,6 +522,9 @@ async def ingest_greenhouse(
     connector: GreenhouseConnector,
     *,
     allow_caller_transaction: bool = False,
+    deadline: float | None = None,
+    detail_budget: int = DETAIL_BUDGET,
+    counters: DetailCounters | None = None,
 ) -> FetchRun:
     """Fetch and persist one independently authorized board. Caller commits the transaction.
 
@@ -563,7 +666,12 @@ async def ingest_greenhouse(
     # session (strict path). No database I/O occurs between this point and
     # the persistence block below.
     posts = await assess_greenhouse_listing(
-        connector, cast(Source, http_source), run
+        connector,
+        cast(Source, http_source),
+        run,
+        deadline=deadline,
+        detail_budget=detail_budget,
+        counters=counters,
     )
 
     # begin_nested() works whether or not a transaction is already active:

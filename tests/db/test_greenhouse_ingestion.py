@@ -46,7 +46,7 @@ async def ingest(
 ):
     source_id, tenant = identity
     rows = jobs() if rows is None else rows
-    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_attempts=1)
     context = ConnectorContext(config)
     response = httpx.Response(
         status,
@@ -83,7 +83,7 @@ async def test_http_callback_runs_without_active_session_transaction(db_session_
     identity = await board(db_session_commit)
     await db_session_commit.commit()
     source_id, tenant = identity
-    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_attempts=1)
     context = ConnectorContext(config)
 
     async with httpx.AsyncClient(
@@ -265,7 +265,7 @@ async def test_concurrent_source_owner_excludes_second_connection(db_engine):
     try:
         async with sessions() as first, sessions() as second:
             # First ingests and holds the source claim (transaction left open).
-            config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+            config = ConnectorConfig("greenhouse", tenant, str(source_id), max_attempts=1)
             context = ConnectorContext(config)
             response = httpx.Response(
                 200,
@@ -309,7 +309,7 @@ async def test_disabled_source_cannot_initiate_http(db_session):
     source.enabled = False
     await db_session.commit()
 
-    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_attempts=1)
     context = ConnectorContext(config)
     response = httpx.Response(
         200, json={"jobs": jobs(), "meta": {"total": len(jobs())}}
@@ -335,7 +335,7 @@ async def test_unvalidated_source_cannot_initiate_http(db_session):
     source.tenant_status = TenantStatus.CANDIDATE
     await db_session.commit()
 
-    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_attempts=1)
     context = ConnectorContext(config)
     response = httpx.Response(
         200, json={"jobs": jobs(), "meta": {"total": len(jobs())}}
@@ -360,7 +360,7 @@ async def test_disabled_and_candidate_source_cannot_initiate_http(db_session):
     source.tenant_status = TenantStatus.CANDIDATE
     await db_session.commit()
 
-    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_attempts=1)
     context = ConnectorContext(config)
     response = httpx.Response(
         200, json={"jobs": jobs(), "meta": {"total": len(jobs())}}

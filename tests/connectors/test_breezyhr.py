@@ -77,7 +77,7 @@ def transport(monkeypatch):
                 "breezyhr",
                 tenant,
                 "source-" + board,
-                max_retries=2,
+                max_attempts=2,
                 rate_limit_config=RateLimitConfig(requests_per_second=1000, burst_allowance=20),
                 retry_base_wait=0,
                 retry_max_wait=1,
@@ -457,7 +457,7 @@ async def test_replay_fixture_through_connector():
     manifest = json.loads((case / "manifest.json").read_bytes())
     assert manifest["platform_key"] == "breezyhr" and manifest["fixture_kind"]
     tenant = discover_tenant("https://atlas.breezy.hr/")
-    context = ConnectorContext(ConnectorConfig("breezyhr", tenant, "atlas", max_retries=1))
+    context = ConnectorContext(ConnectorConfig("breezyhr", tenant, "atlas", max_attempts=1))
     transport = ReplayTransport(FIXTURES)
     async with httpx.AsyncClient(transport=transport, headers=request["headers"]) as client:
         context._client = client

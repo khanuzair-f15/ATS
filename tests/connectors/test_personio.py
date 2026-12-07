@@ -81,7 +81,7 @@ def transport(monkeypatch):
                 "personio",
                 tenant,
                 "source-" + slug,
-                max_retries=2,
+                max_attempts=2,
                 rate_limit_config=RateLimitConfig(requests_per_second=1000, burst_allowance=20),
                 retry_base_wait=0,
                 retry_max_wait=1,

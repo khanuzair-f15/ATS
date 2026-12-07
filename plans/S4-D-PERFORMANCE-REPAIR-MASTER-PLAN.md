@@ -1121,3 +1121,162 @@ and an empty publication allowlist.
   (`applied=0024_s7_coverage`, `missing_required_tables=none`,
   registry 78) also passes. Evidence:
   `integration/evidence/phase-h-preservation-2026-12-07/track-b/companion-fixes/`.
+- **CI-2026-12-07-13 (dispatch scope, S4):** S4 workflow is absent from
+  `main` (`.github/workflows/` on main contains only
+  `s1-postgresql-verification.yml`), so `workflow_dispatch` cannot
+  register S4 without a main-branch change (not authorized); the tag
+  route (`s4-d*-diagnostics-*`) would also trigger unauthorized
+  diagnostic-50000 scope. **DISPOSITIONED 2026-12-07 (Uzair, route c):**
+  S4 deferred; S1 only. S4 workflow file itself is corrected and
+  landed at `fb0bc62` (blob `925677d…`) for a future authorized route.
+  S1 is registered on main (older blob `fbef5af3…`) and dispatchable
+  with ref `final-backend-integration`. Operator push verified
+  2026-12-07 (checkpoint §30; evidence
+  `integration/evidence/phase-h-preservation-2026-12-07/operator_push_verification.json`).
+- **CI-2026-12-07-14 (High for CI green; lint-only):** first S1
+  dispatch at `fb0bc62` — PG16 leg failed Ruff E501 on the 127-char
+  CI-2026-12-07-04 comment at `tests/benchmarks/figma_persistence.py:140`
+  (remote blob `f30e9245…`); Mypy behind the lint step was not reached
+  in CI. PG16 functional results are preserved as measured PASS:
+  DB 239/239 ×2 (0 failed/errors/skipped), offline 1396,
+  upgrade/downgrade/re-upgrade, API readiness + role restrictions.
+  **FIXED 2026-12-07 (Track A, CI recovery):** comment wrapped to
+  ≤100 chars — comment-only vs remote `fb0bc62` (local commit
+  `e498dee`, blob `488ac830…`; the local file was first reconciled to
+  remote content, which already carried the CI-04 explicit
+  `0024_s7_coverage` target and CI-11 `description_hash` assertion
+  absent from local HEAD `ec21915`). Ruff clean, Mypy clean
+  (59 files, verified locally), figma test 1 passed on disposable
+  PG16. Ships via the consolidated operator correction patch
+  (below); CI acceptance pending re-dispatch. **VERIFIED LANDED
+  2026-12-07 at `c9fe125…`** (checkpoint §33; evidence
+  `integration/evidence/phase-h-preservation-2026-12-07/operator_correction_push_verification.json`):
+  remote blob `488ac830…` exact, 0 lines >100 chars. **CLOSED
+  2026-12-07:** S1 run 47836387341 at `c9fe125…` — PG16 leg complete
+  (job 146688330496, 8m 51s), lint+typecheck step green (Ruff + Mypy).
+  Evidence: `integration/evidence/phase-h-preservation-2026-12-07/track-e/s1_run_47836387341.json`.
+- **CI-2026-12-07-15 (High; PG17 unmeasured):** PG17 leg failed at
+  client installation — `E: Unable to locate package
+  postgresql-client-17` (apt exit 100) because ubuntu-24.04 default
+  repositories carry only `postgresql-client-16`; server provisioning
+  (service container `postgres:17`) is correct. PG17 functional
+  verification is **outstanding (not measured)**, not failed.
+  **FIXED 2026-12-07 (Track B, CI recovery):** official PGDG apt
+  repository added inside the existing client-install branch of both
+  workflows (codename-derived `noble-pgdg` suite), plus a numeric
+  client-major assertion; one hunk per workflow, all other
+  assertions preserved. Blobs: S1 `bfff8468…`, S4 `aa8fc9c7…`.
+  Rehearsal 36/36 PASS incl. sandboxed apt proof (client-17 candidate
+  `17.12-1.pgdg24.04+1`) and a control reproducing the root cause.
+  S4 carries the same fix but was **not dispatched** (CI-13 route (c)
+  stands). Ships via the consolidated operator correction patch;
+  **CI acceptance requires BOTH legs green** on re-dispatch.
+  **VERIFIED LANDED 2026-12-07 at `c9fe125…`** (checkpoint §33):
+  remote blobs S1 `bfff8468…` / S4 `aa8fc9c7…` exact, PGDG install
+  and client/server version assertions confirmed in landed content.
+  **CLOSED 2026-12-07:** S1 run 47836387341 at `c9fe125…` — PG17 leg
+  complete (job 146688329952, 8m 55s) with client-major and
+  `server_version_num` assertions satisfied; first complete PG17
+  functional verification. **CI acceptance ACHIEVED** (both legs fully
+  green; CI-2026-12-07-01…12 closed by the same run's assertion
+  evidence; CI-13 remains dispositioned — S4 deferred, not
+  dispatched). Evidence:
+  `integration/evidence/phase-h-preservation-2026-12-07/track-e/s1_run_47836387341.json`.
+- **PERF-2026-12-07-01…05 (investigation findings, NOT CI blockers;
+  no behavior change authorized):** Track C measured the Figma
+  benchmark's 21.8s as rate-limiter pacing of 20 guaranteed-failing
+  `pay_transparency` detail calls (fixture set predates Phase H
+  enrichment; persistence itself 0.78s/0.40s, healthy). PERF-01
+  benchmark validity (measures pacing, not persistence; no timing
+  assertion); PERF-02 `_enrich_pay` sequential + deadline-blind
+  (≈21s at 0.5 rps > 15s/task budget, no Greenhouse resume
+  checkpoint, worker transaction held across HTTP); PERF-03 retry
+  amplification (unknown exceptions → `TRANSIENT`, measured 5.83s per
+  doomed detail, failures swallowed without counters); PERF-04
+  `TokenBucket.take()` refill accounting yields ~2× the configured
+  rate (≈0.94 vs 0.5 rps; politeness/ToS exposure; fix must land with
+  PERF-02); PERF-05 budget labelling (`worker_budget_s: 8` synthetic
+  vs real 15s/task). Track C's bare-`"head"` observation is resolved
+  remotely: the `fb0bc62` figma file already uses explicit
+  `0024_s7_coverage` (CI-04). Full evidence:
+  `integration/evidence/phase-h-preservation-2026-12-07/track-c-recovery/PERFORMANCE_INVESTIGATION.md`.
+  Fixes each need separate authorization.
+  **JI-PROMPT-2026-12-07-06 dispositions (2026-12-07, locally verified;
+  CI verification pending S1 re-dispatch; hosted NOT verified):**
+  PERF-01 **implemented + locally verified** — Figma benchmark split
+  into persistence-only and enrichment passes with a hard 15s task
+  budget assertion; measured persistence-initial total 0.737s,
+  enrichment-initial total 8.304s (attempted 4, deadline-deferred
+  136 of 140), enrichment-identical 8.274s. PERF-02 **implemented +
+  locally verified** — monotonic absolute deadline threaded through
+  listing/parse/limiter waits/retries/enrichment/persistence/commit;
+  persistence reserve `1.5 + 0.008n` s derived from measured persist
+  cost; detail budget derived from remaining time, configured rate,
+  limiter state and a 1.0s request allowance; incomplete mandatory
+  extraction never falsely completes (resumable budget stop, nothing
+  closes); listing metadata preserved when enrichment stops.
+  PERF-03 **implemented + locally verified** — attempt limits are
+  total attempts (`max_retries` → `max_attempts`); optional detail
+  enrichment defaults to 1 total attempt; 429 stops enrichment and
+  propagates Retry-After; counters attempted/succeeded/failed/
+  skipped/deadline-deferred recorded in `IngestionResult` and the
+  worker execution-log detail (no schema migration under -06).
+  PERF-04 **implemented + locally verified** — `TokenBucket`
+  rewritten to a debt model (reserve under lock, sleep outside;
+  cancelled waits keep their reservation, deadline-rejected takes
+  consume nothing); fake-clock tests prove exact 0.5 rps pacing
+  ([1000,1002,1004,1006,1008]) sequentially and under concurrent
+  reservations. PERF-05 **implemented** — benchmark reports the real
+  15s task / 20s dispatch budgets (`transaction_s` retained as an
+  alias of `total_s`). Track C transaction-boundary record (R2):
+  `process_task_real` previously held the claim transaction across
+  HTTP; it now commits the fenced fetch-run start before HTTP,
+  performs ingestion with no open transaction, and commits
+  persist+finalize as one fenced transaction. A lost claim fence now
+  rolls back only that task and the dispatch continues (previously
+  the whole dispatch rolled back); the fenced finalize already
+  prevented publishing under a lost lease, and the stale reclaim
+  abandons the fenced-out fetch run. Ingestion defects
+  (`ingestion_error:*`) now retry the task with backoff; permanent
+  eligibility/connector failures do not. A dedup defect found by
+  the new boundary tests (flaky `cluster_has_canonical` commit
+  failure when the chosen canonical differed from the provisional
+  cluster canonical inserted in the same transaction) is fixed by
+  choosing the canonical before inserting the cluster. Evidence:
+  `integration/evidence/perf-repair-2026-12-07/`.
+- **PERF-2026-12-07-06 (distributed rate-limit exceedance,
+  ACTIVATION BLOCKER, open):** the connector `TokenBucket`/
+  `HostRateLimiter` state is process-local. Multiple workers or
+  connector contexts each pace at the configured rate independently,
+  so the aggregate request rate to a source can exceed the
+  configured limit by up to the number of concurrent contexts
+  (demonstrated by `test_distributed_limiter_exceedance` in
+  `tests/connectors/test_deadline.py`: two contexts at 0.5 rps
+  admit 4 paced calls in ~8s where a coordinated limiter admits
+  them in ~10s). Process-local tests do NOT establish source-wide
+  enforcement. Before extraction activation, disposition this
+  blocker: either enforce a shared limiter (e.g. PostgreSQL-backed
+  pacing, consistent with the search limiter precedent), bound
+  concurrency so the aggregate stays within source terms, or accept
+  the aggregate posture explicitly per source in the publication
+  approval review. The PERF-04 fix makes the per-process rate
+  certifiable; it does not close this item.
+- **RM-19 (resume-matching investigation defect) CLOSED
+  2026-12-07:** verification under -06 Track E established RM-19 was
+  the same `_event(session, …)` defect as CI-2026-12-07-09, fixed
+  by commit `f5531e5`; changed-description and changed-apply_urls
+  re-ingestion reproduce cleanly at HEAD on disposable PostgreSQL
+  and crash with the recorded traceback pre-fix. No RM-19 fix was
+  implemented under -06 (verification only). V12 closes with RM-19.
+  Evidence: `integration/evidence/perf-repair-2026-12-07/track-e/RM19_VERDICT.md`.
+- **Consolidated operator correction patch (Track D, 2026-12-07):**
+  base `fb0bc62ffba175e0b937628856c396c28546e447`, exactly 3 files
+  (S1 `eb74f2e8… → bfff8468…`, S4 `925677d3… → aa8fc9c7…`, figma
+  `f30e9245… → 488ac830…`), SHA-256
+  `bcf8a3312609bfb19752549e82ba757921cf7d6ac003d6053436cd3cb1e05a00`,
+  apply-check + blob rehearsal PASS. Local
+  `.github/workflows/` copies remain stale pre-operator versions
+  (`f8b7c55b…` / `972b7084…` / README `0c77214e…`) and were left
+  untouched — the operator patch against remote blobs is the vehicle.
+  Next: operator push → coordinator blob verification → S1
+  re-dispatch → both-legs-green acceptance. Checkpoint §31.

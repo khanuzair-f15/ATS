@@ -213,7 +213,7 @@ class TestConnectorContextRetryIntegration:
             platform_key="test",
             tenant=tenant,
             source_id="src-123",
-            max_retries=3,
+            max_attempts=3,
         )
 
     @pytest.mark.asyncio
@@ -249,7 +249,7 @@ class TestConnectorContextRetryIntegration:
             with pytest.raises(httpx.TimeoutException):
                 await ctx.get("https://example.com", operation="test")
 
-            # Should have been called max_retries times (3)
+            # Should have been called max_attempts times (3)
             assert ctx.client.request.call_count == 3
 
     @pytest.mark.asyncio
@@ -452,7 +452,7 @@ class TestRetryAfterIntegration:
             platform_key="test",
             tenant=tenant,
             source_id="src-123",
-            max_retries=3,
+            max_attempts=3,
             retry_base_wait=1.0,
             retry_max_wait=30.0,
             retry_jitter=0.0,

@@ -8,6 +8,8 @@ Greenhouse is the first implemented connector; Phase H (2026-12-07) added the S7
 
 Run `python -m pytest -m "not db"` for offline verification. The native FastAPI entrypoint is `app.py`. Keep Production strategy extraction disabled and schedulers inactive pending operator approval. See [the acceptance audit](S3C2_FINAL_ACCEPTANCE_AUDIT.md) for CI evidence and the Production checklist.
 
+CI status (2026-12-07, checkpoint §31): the first S1 dispatch at `fb0bc62` failed both legs — PG16 on a lint-only E501 (functional results passed: DB 239/239 ×2, offline 1396, migration cycle, readiness/roles) and PG17 at client installation (`postgresql-client-17` unavailable in default apt repos; PG17 functional verification outstanding). A consolidated 3-file operator correction patch (CI-2026-12-07-14/15) is prepared and rehearsed; CI acceptance requires both legs green after the operator push and S1 re-dispatch. S4 remains deferred.
+
 ---
 
 ## What this repo currently contains
@@ -28,7 +30,7 @@ Run `python -m pytest -m "not db"` for offline verification. The native FastAPI 
 | `scripts/verify_phase0.py` | The inventory gate: manifest ↔ inventory, counts, waves, schema refs |
 | `vercel.json` | Vercel FastAPI deployment configuration; `app.py` function duration is capped at 30 seconds for Preview verification |
 | `certs/` | Public Supabase CA certificate material and TLS verification documentation; no secrets |
-| `IMPLEMENTATION_CHECKPOINT.md` | Authoritative implementation checkpoint (Phases A–H; §21 G8 closeout; §22 overnight 2026-12-07; §25 Phase H execution) |
+| `IMPLEMENTATION_CHECKPOINT.md` | Authoritative implementation checkpoint (Phases A–H; §21 G8 closeout; §22 overnight 2026-12-07; §25 Phase H execution; §31 first-CI recovery) |
 | `integration/evidence/phase-h-2026-12-07/PHASE_H_EXECUTION_REPORT.md` (workspace evidence tree) | Phase H execution report: S7 C1 connectors + generic engine, problem-ID dispositions, updated 78-platform matrix, activation prerequisites and next decisions (U-03/U-04, migrations 0022–0024, U-12, U-08, U-07, benchmark) |
 | `integration/evidence/overnight-2026-12-07/OVERNIGHT_HANDOFF.md` (workspace evidence tree) | Overnight 2026-12-07 authoritative handoff: Phase H plan, 78-platform matrix, 819-test verification, defects, 18 decisions U-01…U-18 |
 | `HOSTED_DEPLOYMENT_PLAN.md` | Phase G hosted migration/deployment plan and final statuses |

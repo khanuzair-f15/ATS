@@ -18,7 +18,7 @@ import random
 import re
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -30,7 +30,6 @@ import tenacity
 from tenacity import (
     after_log,
     before_sleep_log,
-    stop_after_attempt,
     wait_exponential_jitter,
 )
 
@@ -46,7 +45,92 @@ from jobindex.settings import get_settings
 DEFAULT_MAX_CONCURRENCY_PER_HOST = 1
 DEFAULT_REQUEST_JITTER_MS = 250
 DEFAULT_HTTP_TIMEOUT_S = 20.0
-DEFAULT_MAX_RETRIES = 3
+# Attempt limits are TOTAL attempts (initial try + retries), never
+# "retries after the first try" (PERF-2026-12-07-03).
+DEFAULT_MAX_ATTEMPTS = 3
+# Optional detail enrichment gets one total attempt by default: a detail
+# failure keeps the listing posting, so retrying it only burns budget.
+DEFAULT_DETAIL_MAX_ATTEMPTS = 1
+
+# Persistence reserve (PERF-2026-12-07-02): time held back from optional
+# enrichment so listing persistence + commit + worker finalize fit inside
+# the task deadline. Measured basis (disposable PG16, 2026-12-07):
+# persist 140 jobs 0.78s + commit 0.10s; ~1500-posting ingest ~8.6s total.
+# Base covers finalize/queue writes; per-posting covers persist+commit.
+PERSIST_RESERVE_BASE_S = 1.5
+PERSIST_RESERVE_PER_POSTING_S = 0.008
+# Allowance for one detail HTTP round trip when deriving the detail
+# budget; limiter pacing dominates at low source rates.
+DETAIL_REQUEST_ALLOWANCE_S = 1.0
+
+
+def persistence_reserve_s(postings: int) -> float:
+    """Seconds to reserve for persistence/finalize before optional work."""
+    return PERSIST_RESERVE_BASE_S + PERSIST_RESERVE_PER_POSTING_S * max(0, postings)
+
+
+class DeadlineExceeded(Exception):
+    """The task's monotonic deadline cannot accommodate this operation.
+
+    Raised instead of sleeping or sending past the deadline. Ingestion
+    treats it as a budget stop (resumable for listings, keep-the-listing
+    for optional details), never as an upstream failure.
+    """
+
+
+@dataclass
+class DetailCounters:
+    """Optional-detail accounting for one ingestion run (PERF-2026-12-07-03).
+
+    attempted: detail calls started. succeeded: detail applied.
+    failed: attempted but not applied (error or invalid detail).
+    skipped: eligible postings not attempted because enrichment stopped
+    (e.g. upstream 429). deadline_deferred: eligible postings not
+    attempted because the deadline/reserve left no room.
+    """
+
+    attempted: int = 0
+    succeeded: int = 0
+    failed: int = 0
+    skipped: int = 0
+    deadline_deferred: int = 0
+    retry_after_seconds: float | None = None
+
+
+def derive_detail_budget(
+    *,
+    now: float,
+    deadline: float,
+    reserve_s: float,
+    allowance_s: float,
+    rate_per_second: float,
+    available_tokens: float,
+    burst: float,
+    cap: int,
+) -> int:
+    """How many sequential detail calls fit before ``deadline - reserve``.
+
+    Simulates token refill (including refill during each request's
+    allowance) so the budget reflects limiter state, not only the
+    configured rate. The per-call deadline checks in the detail loop
+    remain the hard guarantee; this derivation avoids starting calls
+    that cannot finish.
+    """
+    if cap <= 0 or rate_per_second <= 0:
+        return 0
+    horizon = deadline - reserve_s
+    tokens = min(burst, available_tokens)
+    t = now
+    count = 0
+    while count < cap:
+        wait = 0.0 if tokens >= 1 else (1.0 - tokens) / rate_per_second
+        finish = t + wait + allowance_s
+        if finish > horizon:
+            break
+        tokens = min(burst, tokens + (wait + allowance_s) * rate_per_second) - 1.0
+        t = finish
+        count += 1
+    return count
 
 # Secret patterns to redact from URLs and headers
 SENSITIVE_QUERY_PARAMS = re.compile(
@@ -76,7 +160,16 @@ class RateLimitConfig:
 
 
 class TokenBucket:
-    """Token bucket rate limiter for a single host."""
+    """Token bucket rate limiter for a single host.
+
+    Refill invariant (PERF-2026-12-07-04): a caller's wait never counts
+    as refill for the next caller. Tokens may go negative (debt): each
+    caller reserves its token under the lock, then sleeps for its own
+    debt outside the lock, so sequential and concurrent callers are
+    spaced exactly ``1 / rate`` apart after the initial burst. A
+    cancelled wait keeps its reservation (the slot is consumed), which
+    can only ever slow the aggregate rate, never exceed it.
+    """
 
     def __init__(self, rate_per_second: float, burst: int = 1):
         self.rate = rate_per_second
@@ -85,21 +178,30 @@ class TokenBucket:
         self._last_update = time.monotonic()
         self._lock = asyncio.Lock()
 
-    async def take(self) -> None:
-        """Take a token, waiting if necessary."""
+    def _refilled_tokens(self, now: float) -> float:
+        return min(self.burst, self._tokens + (now - self._last_update) * self.rate)
+
+    def available_tokens(self) -> float:
+        """Tokens available right now (snapshot estimate, consumes nothing)."""
+        return self._refilled_tokens(time.monotonic())
+
+    async def take(self, deadline: float | None = None) -> None:
+        """Take a token, waiting if necessary.
+
+        With ``deadline`` (monotonic), raises :class:`DeadlineExceeded`
+        without consuming a token when the wait would end after it.
+        """
         async with self._lock:
             now = time.monotonic()
-            elapsed = now - self._last_update
-            self._tokens = min(self.burst, self._tokens + elapsed * self.rate)
+            self._tokens = self._refilled_tokens(now)
             self._last_update = now
-
-            if self._tokens >= 1:
-                self._tokens -= 1
+            self._tokens -= 1
+            if self._tokens >= 0:
                 return
-
-            # Wait for next token
-            wait_time = (1 - self._tokens) / self.rate
-            self._tokens = 0
+            wait_time = -self._tokens / self.rate
+            if deadline is not None and now + wait_time > deadline:
+                self._tokens += 1  # not consumed: the slot stays for others
+                raise DeadlineExceeded("rate-limit wait exceeds deadline")
         await asyncio.sleep(wait_time)
 
 
@@ -133,7 +235,12 @@ class HostRateLimiter:
             return self._semaphores[host]
 
     @asynccontextmanager
-    async def acquire(self, url: str, config: RateLimitConfig | None = None) -> AsyncIterator[None]:
+    async def acquire(
+        self,
+        url: str,
+        config: RateLimitConfig | None = None,
+        deadline: float | None = None,
+    ) -> AsyncIterator[None]:
         """Acquire rate limit slot for a request to the given URL."""
         effective_config = config or self.default_config
         host = self._get_host(url)
@@ -141,19 +248,32 @@ class HostRateLimiter:
         bucket = await self._get_bucket(host, effective_config)
         semaphore = await self._get_semaphore(host, effective_config.max_concurrency)
 
-        await bucket.take()
+        await bucket.take(deadline)
         async with semaphore:
             # Apply jitter after acquiring semaphore but before request
             if effective_config.requests_per_second > 0:
                 jitter_ms = get_settings().request_jitter_ms
                 if jitter_ms > 0:
                     # Jitter is for politeness, not security; random is acceptable here
-                    await asyncio.sleep(random.uniform(0, jitter_ms / 1000.0))  # noqa: S311
+                    jitter_s = random.uniform(0, jitter_ms / 1000.0)  # noqa: S311
+                    if deadline is not None:
+                        jitter_s = min(jitter_s, max(0.0, deadline - time.monotonic()))
+                    await asyncio.sleep(jitter_s)
+            if deadline is not None and time.monotonic() >= deadline:
+                raise DeadlineExceeded("deadline exceeded before request")
 
             try:
                 yield
             finally:
                 pass  # Semaphore released automatically
+
+    async def bucket_snapshot(
+        self, url: str, config: RateLimitConfig | None = None
+    ) -> tuple[float, float, float]:
+        """(available_tokens, rate_per_second, burst) for the URL's host bucket."""
+        effective_config = config or self.default_config
+        bucket = await self._get_bucket(self._get_host(url), effective_config)
+        return bucket.available_tokens(), bucket.rate, float(bucket.burst)
 
 
 class RateLimiter:
@@ -194,15 +314,31 @@ class RateLimiter:
         )
 
     @asynccontextmanager
-    async def acquire(self, url: str, config: RateLimitConfig | None = None) -> AsyncIterator[None]:
+    async def acquire(
+        self,
+        url: str,
+        config: RateLimitConfig | None = None,
+        deadline: float | None = None,
+    ) -> AsyncIterator[None]:
         """Acquire rate limit for a URL using the default limiter."""
         host = self._get_host(url)
         async with self._lock:
             if host not in self._limiters:
                 self._limiters[host] = HostRateLimiter(config or self._default_config)
             limiter = self._limiters[host]
-        async with limiter.acquire(url, config):
+        async with limiter.acquire(url, config, deadline):
             yield
+
+    async def bucket_snapshot(
+        self, url: str, config: RateLimitConfig | None = None
+    ) -> tuple[float, float, float]:
+        """(available_tokens, rate_per_second, burst) for the URL's host bucket."""
+        host = self._get_host(url)
+        async with self._lock:
+            if host not in self._limiters:
+                self._limiters[host] = HostRateLimiter(config or self._default_config)
+            limiter = self._limiters[host]
+        return await limiter.bucket_snapshot(url, config)
 
     def _get_host(self, url: str) -> str:
         parsed = urlparse(url)
@@ -246,6 +382,11 @@ def classify_error(exc: BaseException | None, response: httpx.Response | None = 
     """
     if isinstance(exc, AccessRestricted):
         return ErrorClass.BLOCKED
+    if isinstance(exc, DeadlineExceeded):
+        # Budget stop, not an upstream failure; ingestion handles it
+        # before classification. Recorded as TRANSIENT if it ever
+        # reaches a run record (retryable by a later task).
+        return ErrorClass.TRANSIENT
     # No error case
     if exc is None and response is not None:
         if response.is_success:
@@ -513,11 +654,14 @@ def create_retry_wait_strategy(
     base_wait: float = 1.0,
     max_wait: float = 30.0,
     jitter: float = 0.5,
+    deadline_getter: Callable[[], float | None] | None = None,
 ) -> Callable[[tenacity.RetryCallState], float]:
     """Create a wait strategy that respects Retry-After header for 429 responses.
 
     For 429 responses with valid Retry-After header, uses the server-specified delay
     (capped at max_wait). For other retryable errors, uses exponential backoff with jitter.
+    When a deadline getter is supplied, the wait is additionally capped
+    at the remaining deadline so a retry never sleeps past it.
     """
     def wait_fn(retry_state: tenacity.RetryCallState) -> float:
         exc = retry_state.outcome.exception() if retry_state.outcome else None
@@ -527,12 +671,42 @@ def create_retry_wait_strategy(
             if exc.response.status_code == 429:
                 retry_after_delay = _get_retry_after_delay(exc)
                 if retry_after_delay is not None:
-                    return min(retry_after_delay, max_wait)
+                    wait = min(retry_after_delay, max_wait)
+                    return _cap_wait_at_deadline(wait, deadline_getter)
 
         # Default: exponential backoff with jitter
-        return wait_exponential_jitter(initial=base_wait, max=max_wait, jitter=jitter)(retry_state)
+        wait = wait_exponential_jitter(initial=base_wait, max=max_wait, jitter=jitter)(retry_state)
+        return _cap_wait_at_deadline(wait, deadline_getter)
 
     return wait_fn
+
+
+def _cap_wait_at_deadline(
+    wait: float, deadline_getter: Callable[[], float | None] | None
+) -> float:
+    if deadline_getter is None:
+        return wait
+    deadline = deadline_getter()
+    if deadline is None:
+        return wait
+    return min(wait, max(0.0, deadline - time.monotonic()))
+
+
+def _stop_at_attempts_or_deadline(
+    max_attempts: int, deadline_getter: Callable[[], float | None] | None
+) -> Callable[[tenacity.RetryCallState], bool]:
+    """Stop after ``max_attempts`` TOTAL attempts or at the deadline."""
+
+    def stop_fn(retry_state: tenacity.RetryCallState) -> bool:
+        if retry_state.attempt_number >= max_attempts:
+            return True
+        if deadline_getter is not None:
+            deadline = deadline_getter()
+            if deadline is not None and time.monotonic() >= deadline:
+                return True
+        return False
+
+    return stop_fn
 
 
 # Custom retry condition that uses our classifier
@@ -541,18 +715,27 @@ def retry_if_transient_or_rate_limited(retry_state: tenacity.RetryCallState) -> 
     if retry_state.outcome is None or retry_state.outcome.exception() is None:
         return False
     exc = retry_state.outcome.exception()
+    if isinstance(exc, DeadlineExceeded):
+        return False  # budget stop: never retry inside this task
     error_class = classify_error(exc)
     return is_retryable_error(error_class)
 
 
 def create_connector_retry_policy(
-    max_attempts: int = DEFAULT_MAX_RETRIES,
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     base_wait: float = 1.0,
     max_wait: float = 30.0,
     jitter: float = 0.5,
+    deadline_getter: Callable[[], float | None] | None = None,
+    sleep: (
+        Callable[[int | float], Awaitable[None]]
+        | Callable[[int | float], None]
+        | None
+    ) = None,
 ) -> tenacity.AsyncRetrying:
     """Create a configured tenacity AsyncRetrying object for connector operations.
 
+    ``max_attempts`` is the TOTAL attempt count (initial try + retries).
     Retries on:
     - Transient network errors (timeout, connection error)
     - HTTP 5xx errors
@@ -561,12 +744,17 @@ def create_connector_retry_policy(
     Does not retry on:
     - HTTP 4xx errors (except 429)
     - Parsing errors
+    - DeadlineExceeded (budget stop)
+
+    With ``deadline_getter``, retry waits are capped at the remaining
+    deadline and retrying stops at the deadline.
     """
     retry_logger = logging.getLogger("jobindex.connectors.retry")
     return tenacity.AsyncRetrying(
         reraise=True,
-        stop=stop_after_attempt(max_attempts),
-        wait=create_retry_wait_strategy(base_wait, max_wait, jitter),
+        sleep=sleep or asyncio.sleep,
+        stop=_stop_at_attempts_or_deadline(max(1, max_attempts), deadline_getter),
+        wait=create_retry_wait_strategy(base_wait, max_wait, jitter, deadline_getter),
         retry=retry_if_transient_or_rate_limited,
         before_sleep=before_sleep_log(retry_logger, logging.WARNING),
         after=after_log(retry_logger, logging.INFO),
@@ -585,7 +773,11 @@ class ConnectorConfig:
     tenant: Tenant
     source_id: str
     rate_limit_config: RateLimitConfig | None = None
-    max_retries: int = DEFAULT_MAX_RETRIES
+    # TOTAL attempt limits (initial try + retries), PERF-2026-12-07-03.
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS
+    # Optional detail operations (operation name ends with ".detail")
+    # default to a single total attempt; see ConnectorContext.request.
+    detail_max_attempts: int = DEFAULT_DETAIL_MAX_ATTEMPTS
     timeout_s: float | None = None
     custom_headers: dict[str, str] = field(default_factory=dict)
     detect_access_challenges: bool = False
@@ -611,11 +803,20 @@ class ConnectorContext:
         self.config = config
         self._client: httpx.AsyncClient | None = None
         self._rate_limiter = RateLimiter()
+        # Monotonic task deadline (PERF-2026-12-07-02). Ingestion sets
+        # this before HTTP work; every request, limiter wait, retry wait
+        # and HTTP timeout is bounded by it. None = unbounded (tests,
+        # one-off tooling).
+        self.deadline: float | None = None
+        # Context-level retry policy carrying the sleep seam; per-request
+        # policies are built with operation-specific attempt limits but
+        # share this sleep callable.
         self._retry_policy = create_connector_retry_policy(
-            max_attempts=config.max_retries,
+            max_attempts=config.max_attempts,
             base_wait=config.retry_base_wait,
             max_wait=config.retry_max_wait,
             jitter=config.retry_jitter,
+            deadline_getter=self._deadline_getter,
         )
         self._log_context = LogContext(
             platform_key=config.platform_key,
@@ -623,6 +824,40 @@ class ConnectorContext:
             source_id=config.source_id,
         )
         self._logger = setup_connector_logging(f"jobindex.connectors.{config.platform_key}")
+
+    def _deadline_getter(self) -> float | None:
+        return self.deadline
+
+    def _remaining_s(self) -> float | None:
+        if self.deadline is None:
+            return None
+        return self.deadline - time.monotonic()
+
+    def _check_deadline(self) -> None:
+        remaining = self._remaining_s()
+        if remaining is not None and remaining <= 0:
+            raise DeadlineExceeded("task deadline exceeded")
+
+    def _bounded_timeout(self) -> httpx.Timeout | None:
+        """Per-request timeout bounded by the remaining deadline."""
+        remaining = self._remaining_s()
+        if remaining is None:
+            return None
+        if remaining <= 0:
+            raise DeadlineExceeded("task deadline exceeded")
+        base = self.config.timeout_s or get_settings().http_timeout_s
+        budget = min(base, remaining)
+        return httpx.Timeout(
+            timeout=budget,
+            connect=min(10.0, budget),
+            read=budget,
+            write=min(10.0, budget),
+            pool=min(5.0, budget),
+        )
+
+    async def rate_snapshot(self, url: str) -> tuple[float, float, float]:
+        """(available_tokens, rate_per_second, burst) for the URL's host."""
+        return await self._rate_limiter.bucket_snapshot(url, self.config.rate_limit_config)
 
     async def __aenter__(self) -> ConnectorContext:
         settings = get_settings()
@@ -717,16 +952,41 @@ class ConnectorContext:
         operation: str = "request",
         attempt: int = 1,
         public_read: bool = False,
+        max_attempts: int | None = None,
         **kwargs: Any,
     ) -> httpx.Response:
-        """Execute an HTTP request with rate limiting, retries, and logging."""
+        """Execute an HTTP request with rate limiting, retries, and logging.
+
+        Attempt limits are TOTAL attempts. Resolution order: explicit
+        ``max_attempts``; else ``config.detail_max_attempts`` for detail
+        operations (operation name ends with ``.detail`` — the connector
+        convention for optional enrichment); else ``config.max_attempts``.
+        With a deadline set, limiter waits, retry waits and the HTTP
+        timeout are all bounded by it and :class:`DeadlineExceeded`
+        replaces any operation that cannot fit.
+        """
         log_ctx = self.with_operation(operation, attempt)
 
         # Rate limiting
         rate_config = self.config.rate_limit_config
+        if max_attempts is None:
+            max_attempts = (
+                self.config.detail_max_attempts
+                if operation.endswith(".detail")
+                else self.config.max_attempts
+            )
+        retry_policy = create_connector_retry_policy(
+            max_attempts=max_attempts,
+            base_wait=self.config.retry_base_wait,
+            max_wait=self.config.retry_max_wait,
+            jitter=self.config.retry_jitter,
+            deadline_getter=self._deadline_getter,
+            sleep=self._retry_policy.sleep,
+        )
 
         async def _do_request() -> httpx.Response:
-            async with self._rate_limiter.acquire(url, rate_config):
+            self._check_deadline()
+            async with self._rate_limiter.acquire(url, rate_config, self.deadline):
                 self._logger.debug(
                     "HTTP request: %s %s",
                     method.upper(),
@@ -736,6 +996,7 @@ class ConnectorContext:
                 start_time = time.monotonic()
                 client = self._client
                 assert client is not None, "Client not initialized"
+                timeout = self._bounded_timeout()
                 try:
                     if public_read:
                         if method != "GET" or kwargs:
@@ -744,6 +1005,8 @@ class ConnectorContext:
                         request = httpx.Request("GET", url, headers={
                             "User-Agent": client.headers["User-Agent"], "Accept": "application/json"
                         })
+                        if timeout is not None:
+                            request.extensions["timeout"] = timeout.as_dict()
                         with diag.span("upstream.http"):
                             response = await client.send(request, auth=None, follow_redirects=False)
                             diag.event("upstream.http", "response", status=response.status_code)
@@ -757,7 +1020,10 @@ class ConnectorContext:
                             return response  # Caller handles deferral beyond the retry budget.
                         response.raise_for_status()
                     else:
-                        response = await client.request(method, url, **kwargs)
+                        request_kwargs = kwargs
+                        if timeout is not None:
+                            request_kwargs = {**kwargs, "timeout": timeout}
+                        response = await client.request(method, url, **request_kwargs)
                     duration_ms = int((time.monotonic() - start_time) * 1000)
 
                     self._logger.info(
@@ -793,7 +1059,7 @@ class ConnectorContext:
 
         # Execute with retry
         try:
-            return await self._retry_policy(_do_request)
+            return await retry_policy(_do_request)
         except tenacity.RetryError as e:
             # Retry exhausted, re-raise the last exception
             if e.last_attempt and e.last_attempt.failed:
@@ -822,7 +1088,7 @@ async def create_connector_context(
     source_id: str,
     rate_limit_rps: float = 0.5,
     max_concurrency: int = 1,
-    max_retries: int = DEFAULT_MAX_RETRIES,
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     timeout_s: float | None = None,
     custom_headers: dict[str, str] | None = None,
     retry_base_wait: float = 1.0,
@@ -839,7 +1105,7 @@ async def create_connector_context(
             max_concurrency=max(1, max_concurrency),
             burst_allowance=max(1, int(rate_limit_rps * 2)),
         ),
-        max_retries=max_retries,
+        max_attempts=max_attempts,
         timeout_s=timeout_s,
         custom_headers=custom_headers or {},
         retry_base_wait=retry_base_wait,

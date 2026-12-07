@@ -471,6 +471,18 @@ async def process_task_real(
     ``deadline`` (monotonic); a budget stop mid-pagination enqueues a
     follow-up task carrying the cursor and seen-id checkpoint so the
     next invocation resumes instead of restarting.
+
+    Transaction boundaries (PERF-2026-12-07-02, Track C): the claim
+    batch is committed by the caller before any task runs. This
+    function then uses two short transactions — (1) fenced fetch-run
+    start + claim log, committed before any HTTP; (2) ingestion
+    persist + fenced finalize, committed at the end. No transaction
+    or lock is held across upstream network waits. Claim fencing is
+    enforced by claim_token in every queue transition, so a lost
+    lease still cannot publish: finalize raises LostFence and only
+    this task's transaction rolls back. A crash between (1) and (2)
+    leaves a running task with an outcome-NULL fetch run, which the
+    existing stale-task reclaim abandons before retry.
     """
     import math
     from uuid import UUID, uuid4
@@ -509,6 +521,9 @@ async def process_task_real(
             .execution_options(populate_existing=True)
         )
     ).one()
+    # Commit transaction (1): the fenced fetch-run start is durable and
+    # no transaction is open during the HTTP phase below.
+    await session.commit()
 
     result = None
     failure_detail: str | None = None
@@ -542,6 +557,9 @@ async def process_task_real(
             )
         except KeyError:
             failure_detail = "no_connector_registered"
+        except Exception as exc:  # ingestion defect: fenced failure + retry
+            await session.rollback()
+            failure_detail = f"ingestion_error:{type(exc).__name__}"
         finally:
             if stack is not None:
                 await stack.aclose()
@@ -565,10 +583,22 @@ async def process_task_real(
         await queue.mark_task_failed(
             session, task_id, claim_token=claim_token, error_detail=failure_detail
         )
+        # Ingestion defects (e.g. transient DB errors) retry the task
+        # with backoff; permanent eligibility/connector failures do not.
+        if failure_detail is not None and failure_detail.startswith("ingestion_error:"):
+            await queue.retry_task(
+                session,
+                task_id,
+                backoff_seconds(
+                    attempts, DEFAULT_BACKOFF_BASE_SECONDS, DEFAULT_BACKOFF_CAP_SECONDS
+                ),
+                claim_token=claim_token,
+            )
         await queue.log_event(
             session, task_id=task_id, run_id=run_id, worker_id=worker_id,
             event="failed", detail={"fetch_run_id": fetch_run_id, "error_detail": failure_detail},
         )
+        await session.commit()
         return {
             "task_id": task_id, "source_id": source_id, "run_id": run_id,
             "outcome": "failure", "success": False, "jobs_found": 0,
@@ -646,6 +676,11 @@ async def process_task_real(
                 "fetch_run_id": fetch_run_id,
                 "jobs_found": result.jobs_found,
                 "resumed": resumed,
+                "detail_attempted": result.detail_attempted,
+                "detail_succeeded": result.detail_succeeded,
+                "detail_failed": result.detail_failed,
+                "detail_skipped": result.detail_skipped,
+                "detail_deadline_deferred": result.detail_deadline_deferred,
             },
         )
     else:
@@ -661,9 +696,17 @@ async def process_task_real(
                 "error_class": str(result.error_class),
                 "error_detail": result.error_detail,
                 "retried": retried,
+                "detail_attempted": result.detail_attempted,
+                "detail_succeeded": result.detail_succeeded,
+                "detail_failed": result.detail_failed,
+                "detail_skipped": result.detail_skipped,
+                "detail_deadline_deferred": result.detail_deadline_deferred,
             },
         )
 
+    # Commit transaction (2): persist + fenced finalize become durable
+    # together; a LostFence above rolls back only this task.
+    await session.commit()
     return {
         "task_id": task_id,
         "source_id": source_id,
@@ -689,30 +732,46 @@ async def run_real_dispatch(
 ) -> dict[str, Any]:
     """Claim and process real extraction tasks within a strict time budget.
 
-    Raises PermissionError when real extraction is disabled. A lost
-    claim fence rolls the whole dispatch back (tasks return to pending)
-    rather than publishing results under a lease we no longer hold.
+    Raises PermissionError when real extraction is disabled. The claim
+    batch is committed before any task runs (no claim locks are held
+    across HTTP); each task then commits its own persist+finalize
+    transaction. A lost claim fence rolls back only that task — the
+    fenced finalize already prevents publishing under a lost lease —
+    and the dispatch continues with the remaining tasks; the stale
+    reclaim below abandons the fenced-out task's fetch run.
     """
     if not real_extraction_enabled():
         raise PermissionError("Real extraction is disabled")
     deadline = time.monotonic() + time_budget_s
     claimed = await queue.claim_batch(session, worker_id=worker_id, batch_size=max_tasks)
+    await session.commit()
 
     processed: list[dict[str, Any]] = []
-    try:
-        for task in claimed:
-            if time.monotonic() >= deadline:
-                break
-            task_deadline = min(deadline, time.monotonic() + per_task_budget_s)
+    for task in claimed:
+        if time.monotonic() >= deadline:
+            break
+        task_deadline = min(deadline, time.monotonic() + per_task_budget_s)
+        try:
             processed.append(
                 await process_task_real(
                     session, task, worker_id,
                     deadline=task_deadline, connector_factory=connector_factory,
                 )
             )
-    except LostFence:
-        await session.rollback()
-        raise
+        except LostFence:
+            await session.rollback()
+            processed.append(
+                {
+                    "task_id": int(task["id"]),
+                    "source_id": str(task["source_id"]),
+                    "run_id": str(task["run_id"]),
+                    "outcome": "fence_lost",
+                    "success": False,
+                    "jobs_found": 0,
+                    "duration_ms": 0,
+                    "resumed": False,
+                }
+            )
 
     reclaimed = await queue.reclaim_stale_tasks(session, lease_ttl_seconds=reclaim_ttl_seconds)
     for abandoned in reclaimed:

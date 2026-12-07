@@ -26,7 +26,7 @@ class TestConnectorConfig:
         assert config.platform_key == "test"
         assert config.tenant == tenant
         assert config.source_id == "src-123"
-        assert config.max_retries == 3
+        assert config.max_attempts == 3
         assert config.timeout_s is None
         assert config.custom_headers == {}
 
@@ -36,11 +36,11 @@ class TestConnectorConfig:
             platform_key="test",
             tenant=tenant,
             source_id="src-123",
-            max_retries=5,
+            max_attempts=5,
             timeout_s=30.0,
             custom_headers={"X-Custom": "value"},
         )
-        assert config.max_retries == 5
+        assert config.max_attempts == 5
         assert config.timeout_s == 30.0
         assert config.custom_headers == {"X-Custom": "value"}
 
@@ -291,7 +291,7 @@ class TestConnectorContextErrorHandling:
             platform_key="test",
             tenant=tenant,
             source_id="src-123",
-            max_retries=1,
+            max_attempts=1,
         )
 
     @pytest.mark.asyncio

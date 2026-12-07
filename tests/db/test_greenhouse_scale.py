@@ -81,7 +81,7 @@ async def _board(session):
 
 
 def _connector(source_id, tenant, rows) -> tuple[GreenhouseConnector, ConnectorContext]:
-    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_retries=1)
+    config = ConnectorConfig("greenhouse", tenant, str(source_id), max_attempts=1)
     context = ConnectorContext(config)
     response = httpx.Response(200, json={"jobs": rows, "meta": {"total": len(rows)}})
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda _: response))

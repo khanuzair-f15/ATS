@@ -123,7 +123,7 @@ def transport(monkeypatch):
                 "pinpoint",
                 tenant,
                 "source-" + board,
-                max_retries=2,
+                max_attempts=2,
                 rate_limit_config=RateLimitConfig(requests_per_second=1000, burst_allowance=20),
                 retry_base_wait=0,
                 retry_max_wait=1,
@@ -221,7 +221,7 @@ async def test_live_capture_replay():
     assert manifest["captured_at"].startswith("2026-12-07")
     assert not re.search(r"[\w.+%-]+@[\w.-]+\.[A-Za-z]{2,}", json.dumps(body))
     tenant = discover_board("https://workwithus.pinpointhq.com")
-    context = ConnectorContext(ConnectorConfig("pinpoint", tenant, "workwithus", max_retries=1))
+    context = ConnectorContext(ConnectorConfig("pinpoint", tenant, "workwithus", max_attempts=1))
     transport = ReplayTransport(FIXTURES)
     async with httpx.AsyncClient(transport=transport, headers=request["headers"]) as client:
         with patch.object(context, "_client", client):

@@ -63,7 +63,7 @@ def transport(monkeypatch):
                 "ashby",
                 tenant,
                 "source-" + org,
-                max_retries=2,
+                max_attempts=2,
                 rate_limit_config=RateLimitConfig(requests_per_second=1000, burst_allowance=20),
                 retry_base_wait=0,
                 retry_max_wait=1,

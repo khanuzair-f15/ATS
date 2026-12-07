@@ -46,6 +46,7 @@ python -m pytest tests/benchmarks -q
   (`.github/workflows/s4-search-benchmark.yml`) against PostgreSQL 16.
 
 **Change History**:
+- 2026-12-07 (PERF-01/05, JI-PROMPT-2026-12-07-06): `figma_persistence.py` split into a persistence-only pass (detail budget 0; calibrated persist bound) and a full enrichment pass (synthetic detail transport, real 0.5 rps limiter, hard 15s task-budget gate with detail-counter and pacing assertions). Metrics distinguish listing, enrichment/limiter wait, detail HTTP, persistence, commit and total; the real 15s task / 20s dispatch budgets are reported (`transaction_s` remains as an alias of `total_s`).
 - 2026-11-28 (S4-D.2): Added `tests/benchmarks/README.md` (folder documentation
   policy). Added offline tests for workload 6 trigram company fallback
   (misspelled query, eligible fuzzy match, exact/unrelated exclusion) and the

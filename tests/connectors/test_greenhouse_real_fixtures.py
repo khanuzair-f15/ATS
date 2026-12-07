@@ -31,7 +31,7 @@ async def test_real_listing(board: str, count: int) -> None:
     ids = set(originals)
     assert len(ids) == count
     tenant = discover_board(f"https://job-boards.greenhouse.io/{board}")
-    context = ConnectorContext(ConnectorConfig("greenhouse", tenant, board, max_retries=1))
+    context = ConnectorContext(ConnectorConfig("greenhouse", tenant, board, max_attempts=1))
     transport = ReplayTransport(FIXTURES)
     async with httpx.AsyncClient(transport=transport, headers=request["headers"]) as client:
         with patch.object(context, "_client", client):

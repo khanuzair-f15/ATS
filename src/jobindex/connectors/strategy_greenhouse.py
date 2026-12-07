@@ -27,7 +27,7 @@ async def fetch_greenhouse(target: Target) -> ListingPage:
         PLATFORM,
         target.tenant,
         str(target.id),
-        max_retries=1,
+        max_attempts=1,
         detect_access_challenges=True,
         rate_limit_config=RateLimitConfig(1 / target.interval, 1, 1),
     )

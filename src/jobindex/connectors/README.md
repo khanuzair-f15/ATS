@@ -116,7 +116,7 @@ config = ConnectorConfig(
     tenant=tenant,
     source_id="src-uuid",
     rate_limit_config=RateLimitConfig(requests_per_second=1.0, max_concurrency=2),
-    max_retries=3,
+    max_attempts=3,
     timeout_s=20.0,
 )
 
@@ -127,7 +127,9 @@ async with create_connector_context(...) as ctx:
 
 **Features**:
 - **HTTP Client Lifecycle**: Manages `httpx.AsyncClient` with connection pooling, HTTP/2, timeouts
-- **Retry Policy**: 3 attempts (configurable), exponential backoff with jitter, retries transient/rate-limited errors only
+- **Retry Policy**: total-attempt limits (`max_attempts`, default 3 total attempts), exponential backoff with jitter, retries transient/rate-limited errors only; optional detail operations (operation names ending `.detail`) default to 1 total attempt; retry waits are capped by the remaining task deadline and `DeadlineExceeded` is never retried
+- **Task Deadline**: `ConnectorContext.deadline` carries a monotonic absolute deadline shared across the task; limiter waits, retry waits and per-request HTTP timeouts are bounded by the remaining time; a limiter wait that would cross the deadline raises `DeadlineExceeded` without consuming a token
+- **Rate Limiter Accounting**: `TokenBucket` uses a debt model (reservations may drive the balance negative; waits sleep outside the lock), so sequential and concurrent callers pace at exactly the configured rate; cancelled waits keep their reservation (conservative), deadline-rejected takes consume nothing. Limiter state is process-local: multiple workers/contexts can exceed a source's aggregate rate (PERF-2026-12-07-06, activation blocker)
 - **Rate Limiting**: Token bucket per host, respects `source.rate_limit_rps` and `max_concurrency`, jittered delays
 - **Error Classification**: Maps exceptions/HTTP status to `ErrorClass` (transient, permanent, rate_limited, blocked, not_found, parse)
 - **Structured Logging**: Correlation IDs, platform/tenant/source context, duration, status, error class
