@@ -25,17 +25,25 @@ candidate below).
 - Starting local baseline: `4032085d77e4a8b869b514025eaa901650c515d0`
   (docs-only over `42d1d16…`; remote CI baseline `e17b5633…`,
   S1 run 47900828363 green; hosted 0021, extraction off).
-- Preservation push #1 frozen candidate: local HEAD
-  `57bb0a3` + this checkpoint refresh commit; 26-file manifest
-  SHA-256 `b0543db052b3f48b3cca1758bc49a164df85f4ed14060f30595ba91f4bbc1cbb`
-  (file list vs `4032085…`). Approved by Uzair 2026-12-08
-  02:59 IST. Target: remote branch `track-f/phase2-06` from
-  verified remote baseline `e17b5633…`. The push-files
-  snapshot mechanism preserves file contents (per-file blob
-  equality verified after push); it does NOT preserve the
-  original local commit ancestry — local commits `cd45fc9`,
-  `84eabd0`, `e81088b`, `cf70ac1`, `18d44a1`, `57bb0a3` are
-  represented remotely only as one snapshot commit.
+- Preservation push #1 EXECUTED 2026-12-08 (approved by Uzair
+  02:59 IST): frozen local HEAD `7ac0a76d…`, 26-file manifest
+  SHA-256 `b0543db052b3f48b3cca1758bc49a164df85f4ed14060f30595ba91f4bbc1cbb`.
+  Remote branch `track-f/phase2-06`: consolidation snapshot
+  `d91c8194…` (23 files @`9670841`) + push #1 commit
+  `b9df916f886c4cba5a46ed2c253805356d181704` (WS-D 3 files +
+  checkpoint). Post-push verification: **26/26 blobs equal**
+  frozen manifest; main `58ba693e…` and
+  final-backend-integration `e17b5633…` unchanged; workflow
+  blobs S1 `3351624a…` / S4 `aa8fc9c7…` unchanged; latest
+  Vercel deployment still Phase G Preview `becb9657…` (no new
+  deployment). The snapshot mechanism preserves file contents
+  only; original local commit ancestry (`cd45fc9`, `84eabd0`,
+  `e81088b`, `cf70ac1`, `18d44a1`, `57bb0a3`, `7ac0a76d`) is
+  NOT preserved remotely. Sync record:
+  `.muse-github-snapshot-sync.json`.
+- Push #2 candidate (WS-F): local HEAD after `69481df`;
+  delta vs push #1 = 9 `scripts/benchmark/stage0/` files +
+  checkpoint + sync record. Pending Uzair approval.
 - Merges in this package: WS-E `cd45fc9`, WS-C `84eabd0`,
   WS-B `e81088b`, chaining `cf70ac1`, WS-D `18d44a1`.
   Excluded: WS-A (in progress), WS-F (completed locally after
