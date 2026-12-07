@@ -1,7 +1,8 @@
 # Track F checkpoint — JI-PROMPT-2026-12-08-06 (Phase 2)
 
 Continuously updated resumable handoff. Last update: 2026-12-08
-02:11 IST (incremental preservation protocol adopted).
+02:59 IST (preservation push #1 approved by Uzair; frozen
+candidate below).
 
 ## Authorization
 
@@ -24,13 +25,25 @@ Continuously updated resumable handoff. Last update: 2026-12-08
 - Starting local baseline: `4032085d77e4a8b869b514025eaa901650c515d0`
   (docs-only over `42d1d16…`; remote CI baseline `e17b5633…`,
   S1 run 47900828363 green; hosted 0021, extraction off).
-- Latest track commit: `cf70ac1` (migration chaining
-  0024→mf2→mf4→0026; heads = retired 0018 + 0026, accepted
-  lineage). Merges: WS-E `cd45fc9`, WS-C `84eabd0`, WS-B
-  `e81088b`. Preservation push #1 (combined WS-E+C+B) requested
-  2026-12-08, pending Uzair approval; target remote branch
-  `track-f/phase2-06` from `e17b5633…`, 23 files, no workflow
-  files, secret scan clean (test sentinels only).
+- Preservation push #1 frozen candidate: local HEAD
+  `57bb0a3` + this checkpoint refresh commit; 26-file manifest
+  SHA-256 `b0543db052b3f48b3cca1758bc49a164df85f4ed14060f30595ba91f4bbc1cbb`
+  (file list vs `4032085…`). Approved by Uzair 2026-12-08
+  02:59 IST. Target: remote branch `track-f/phase2-06` from
+  verified remote baseline `e17b5633…`. The push-files
+  snapshot mechanism preserves file contents (per-file blob
+  equality verified after push); it does NOT preserve the
+  original local commit ancestry — local commits `cd45fc9`,
+  `84eabd0`, `e81088b`, `cf70ac1`, `18d44a1`, `57bb0a3` are
+  represented remotely only as one snapshot commit.
+- Merges in this package: WS-E `cd45fc9`, WS-C `84eabd0`,
+  WS-B `e81088b`, chaining `cf70ac1`, WS-D `18d44a1`.
+  Excluded: WS-A (in progress), WS-F (completed locally after
+  the freeze point; preserved in push #2), all workflow
+  files, credentials (test sentinels only, explicitly
+  labelled), sensitive artifacts.
+- SEC-14 operator patch routes via main-chat coordinator
+  (Track A stopped after -07 @ `e736244…`).
 
 ## Workstream state (2026-12-08 02:11 IST)
 
@@ -39,9 +52,9 @@ Continuously updated resumable handoff. Last update: 2026-12-08
 | A | Publication wiring SEC-26…33, M1/M2 | in progress (worktree wt-f06-wsa; no commits yet) |
 | B | Credential/scheduler SEC-03/04/05/08/19/22/23/25 + SEC-36, M3 | **complete, verified, merged** (`e81088b`; unit 22/22, DB sentinel 7/7 PG16+PG17; SEC-08/36 hosted not measured) |
 | C | DB security SEC-06/07/21 + D6 roles | **complete, verified, merged** (`84eabd0`; privilege matrix 33 pass PG16+PG17, parity + restore pass; SEC-07 hosted not measured) |
-| D | Supply chain SEC-13/14/15 | in progress, uncommitted (pyproject, uv.lock, .python-version) |
+| D | Supply chain SEC-13/14/15 | **complete, verified, merged** (`18d44a1`; uv sync --locked pass, stale-lock rejection pass, pip-audit clean; SEC-14 operator patch prepared, expected blobs recorded; Vercel hosted build not measured) |
 | E | QF-01 P2 review | **complete, verified** — both sources blocked, no M23 cell flips; briefs + P4 request prepared (evidence in repo under `evidence/track-f-phase2-2026-12-08/ws-e-source-permission/`) |
-| F | F-R01…F-R10 corrections | in progress (stage0 harness, rollback matrix, PS evidence) |
+| F | F-R01…F-R10 corrections | complete locally after push #1 freeze (`0d6d6fc`, merged `29e13d1`); excluded from push #1, preserved in push #2 |
 
 ## Decisions (approved)
 
