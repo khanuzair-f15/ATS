@@ -1,0 +1,141 @@
+== parsers ==
+src/jobindex/api/monitoring.py:411:        body = await request.json()
+src/jobindex/api/search_cursor.py:197:        payload_data = json.loads(payload_bytes.decode("utf-8"))
+src/jobindex/cli/coverage.py:173:        payload = json.loads(path.read_text(encoding="utf-8"))
+src/jobindex/cloud/worker.py:505:        payload = _json.loads(payload)
+src/jobindex/connectors/greenhouse.py:21:from lxml import etree, html
+src/jobindex/connectors/greenhouse.py:244:        data = response.json()
+src/jobindex/connectors/leverco.py:39:from lxml import etree, html
+src/jobindex/connectors/leverco.py:311:            data = response.json()
+src/jobindex/connectors/leverco.py:362:            data = response.json()
+src/jobindex/connectors/workable.py:229:        data = response.json()
+src/jobindex/connectors/comeet.py:211:            return response.json(), response.status_code
+src/jobindex/connectors/smartrecruiters.py:32:from lxml import etree, html
+src/jobindex/connectors/smartrecruiters.py:188:            data = response.json()
+src/jobindex/connectors/pinpoint.py:48:from lxml import etree, html
+src/jobindex/connectors/pinpoint.py:194:    # getattr: the lxml stubs lag the runtime DocInfo/DTD attributes.
+src/jobindex/connectors/pinpoint.py:276:        data = response.json()
+src/jobindex/connectors/manatal.py:171:        data = response.json()
+src/jobindex/connectors/recruitee.py:22:from lxml import etree, html
+src/jobindex/connectors/recruitee.py:244:        data = response.json()
+src/jobindex/connectors/ashby.py:25:from lxml import etree, html
+src/jobindex/connectors/ashby.py:265:            data = response.json()
+src/jobindex/connectors/breezyhr.py:24:from lxml import etree, html
+src/jobindex/connectors/breezyhr.py:222:            data = json.loads(stripped)
+src/jobindex/connectors/breezyhr.py:243:                json.loads("".join(t for t in script.itertext() if isinstance(t, str)))
+src/jobindex/connectors/breezyhr.py:358:            data = response.json()
+src/jobindex/connectors/personio.py:5:``GET https://{company}.jobs.personio.com/xml`` (the ``.de`` host serves the
+src/jobindex/connectors/personio.py:19:Language: the bare ``/xml`` URL returns the board's default-language feed
+src/jobindex/connectors/personio.py:66:from lxml import etree, html
+src/jobindex/connectors/personio.py:76:    r"(?:/job/[1-9][0-9]*(?:/apply)?|/xml)?/?"
+src/jobindex/connectors/personio.py:315:        # getattr: the lxml stubs lag the runtime DocInfo/DTD attributes.
+src/jobindex/connectors/personio.py:342:        url = f"https://{slug}.jobs.personio.{tld}/xml{query}"
+src/jobindex/normalize/__init__.py:20:from html.parser import HTMLParser
+src/jobindex/normalize/__init__.py:268:    """Stdlib fallback when lxml cannot parse the fragment."""
+src/jobindex/normalize/__init__.py:308:        from lxml import etree
+src/jobindex/normalize/__init__.py:309:        from lxml import html as lxml_html
+src/jobindex/normalize/__init__.py:311:        tree = lxml_html.fragment_fromstring(source, create_parent="div")
+
+== sanitization ==
+src/jobindex/api/app.py:52:    """Emit a single structured, sanitized readiness timing log line.
+src/jobindex/api/monitoring.py:88:    """Emit a single structured, sanitized timing log line.
+src/jobindex/api/search_routes.py:582:    # fallback nor the fall-through can reset or escape the budget.
+src/jobindex/cli/coverage.py:667:    """Split one Markdown table row, honouring escaped pipes."""
+src/jobindex/cli/coverage.py:678:    escaped = False
+src/jobindex/cli/coverage.py:680:        if escaped:
+src/jobindex/cli/coverage.py:682:            escaped = False
+src/jobindex/cli/coverage.py:684:            escaped = True
+src/jobindex/cli/coverage.py:736:    escaped = False
+src/jobindex/cli/coverage.py:738:        if escaped:
+src/jobindex/cli/coverage.py:739:            escaped = False
+src/jobindex/cli/coverage.py:741:            escaped = True
+src/jobindex/connectors/greenhouse.py:17:from html import escape, unescape
+src/jobindex/connectors/greenhouse.py:106:    # Greenhouse entity-encodes rich text. Emit inert HTML containing only escaped text and breaks.
+src/jobindex/connectors/greenhouse.py:107:    tree = html.fragment_fromstring(unescape(content), create_parent="div")
+src/jobindex/connectors/greenhouse.py:113:    return "<br>".join(escape(line.strip()) for line in lines if line.strip())
+src/jobindex/connectors/leverco.py:22:``description``, then sanitize to inert HTML. The detail endpoint is
+src/jobindex/connectors/leverco.py:35:from html import escape
+src/jobindex/connectors/leverco.py:111:    # Emit inert HTML containing only escaped text and breaks, like Greenhouse.
+src/jobindex/connectors/leverco.py:118:    return "<br>".join(escape(line.strip()) for line in lines if line.strip())
+src/jobindex/connectors/leverco.py:138:                parts.append(f"<h3>{escape(heading)}</h3>")
+src/jobindex/connectors/smartrecruiters.py:28:from html import escape
+src/jobindex/connectors/smartrecruiters.py:149:    """Inert HTML from job-ad section fragments: escaped text lines only."""
+src/jobindex/connectors/smartrecruiters.py:161:    return "<br>".join(escape(line) for line in lines)
+src/jobindex/connectors/pinpoint.py:44:from html import escape
+src/jobindex/connectors/pinpoint.py:129:    return "<br>".join(escape(line) for line in lines)
+src/jobindex/connectors/recruitee.py:18:from html import escape
+src/jobindex/connectors/recruitee.py:105:    # Emit inert HTML containing only escaped text and breaks, as Greenhouse does.
+src/jobindex/connectors/recruitee.py:115:    return "<br>".join(escape(line.strip()) for line in lines if line.strip())
+src/jobindex/connectors/ashby.py:21:from html import escape
+src/jobindex/connectors/ashby.py:67:        # Emit inert HTML containing only escaped text and breaks, like Greenhouse.
+src/jobindex/connectors/ashby.py:77:        rendered = "<br>".join(escape(line.strip()) for line in lines if line.strip())
+src/jobindex/connectors/ashby.py:81:        return "<br>".join(escape(line.strip()) for line in plain.splitlines() if line.strip())
+src/jobindex/connectors/breezyhr.py:20:from html import escape
+src/jobindex/connectors/breezyhr.py:166:    # Emit inert HTML containing only escaped text and breaks.
+src/jobindex/connectors/breezyhr.py:176:    return "<br>".join(escape(line.strip()) for line in lines if line.strip())
+src/jobindex/connectors/personio.py:63:from html import escape
+src/jobindex/connectors/personio.py:148:    # Emit inert HTML containing only escaped text and breaks (as Greenhouse).
+src/jobindex/connectors/personio.py:154:    return "<br>".join(escape(line.strip()) for line in lines if line.strip())
+src/jobindex/normalize/__init__.py:19:from html import unescape
+
+== apply url validation ==
+src/jobindex/api/search_models.py:205:    apply_url: SafeUrl | None = None
+src/jobindex/api/search_models.py:206:    apply_urls: list[SafeUrl] = Field(default_factory=list)
+src/jobindex/api/search_models.py:220:    apply_url: SafeUrl | None = None
+src/jobindex/api/search_models.py:221:    apply_urls: list[SafeUrl] = Field(default_factory=list)
+src/jobindex/api/search_models.py:242:    apply_url: SafeUrl | None = None
+src/jobindex/api/search_models.py:266:    apply_url: SafeUrl | None = None
+src/jobindex/api/search_models.py:289:    primary_apply_url: SafeUrl
+src/jobindex/api/search_models.py:298:    count derived from `apply_urls[1] IS NOT NULL` alone (that condition does
+src/jobindex/api/search_routes.py:291:        apply_url=row.apply_url if row.is_live else None,
+src/jobindex/api/search_routes.py:292:        apply_urls=list(row.apply_urls) if row.is_live else [],
+src/jobindex/api/search_routes.py:308:    URL. Inactive/historical occurrences return null apply_url and empty
+src/jobindex/api/search_routes.py:309:    apply_urls per the contract.
+src/jobindex/api/search_routes.py:311:    live_eligible = [o for o in occs if o.is_active and o.apply_url is not None]
+src/jobindex/api/search_routes.py:315:        apply_url = primary.apply_url
+src/jobindex/api/search_routes.py:316:        apply_urls = list(primary.apply_urls) if primary.apply_urls else []
+src/jobindex/api/search_routes.py:318:        apply_url = None
+src/jobindex/api/search_routes.py:319:        apply_urls = []
+src/jobindex/api/search_routes.py:328:        apply_url=apply_url,
+src/jobindex/api/search_routes.py:329:        apply_urls=apply_urls,
+src/jobindex/api/search_routes.py:346:    apply_url: str | None = None
+src/jobindex/api/search_routes.py:348:        live = [o for o in o_list if o.is_active and o.apply_url is not None]
+src/jobindex/api/search_routes.py:350:            apply_url = live[0].apply_url
+src/jobindex/api/search_routes.py:379:        apply_url=apply_url,
+src/jobindex/api/search_routes.py:403:            apply_url=o.apply_url,
+src/jobindex/api/search_routes.py:404:            apply_urls=list(o.apply_urls) if o.apply_urls else [],
+src/jobindex/api/search_routes.py:414:    apply_url: str | None = None
+src/jobindex/api/search_routes.py:416:        live = [o for o in o_list if o.is_active and o.apply_url is not None]
+src/jobindex/api/search_routes.py:418:            apply_url = live[0].apply_url
+src/jobindex/api/search_routes.py:447:        apply_url=apply_url,
+src/jobindex/api/search_routes.py:461:        primary_apply_url=source_row.primary_apply_url or "",
+src/jobindex/api/search_routes.py:679:    if any(job.apply_url is None for job in jobs):
+src/jobindex/api/search_routes.py:827:    if not any(o.is_active and o.apply_url for o in occurrences):
+src/jobindex/connectors/base.py:71:    apply_urls: tuple[str, ...]
+src/jobindex/connectors/greenhouse.py:276:            apply_urls=_application_url(fields.get("absolute_url")),
+src/jobindex/connectors/strategy.py:199:            or not isinstance(post.apply_urls, tuple)
+src/jobindex/connectors/strategy.py:203:        for url in (post.source_url, *post.apply_urls):
+src/jobindex/connectors/leverco.py:269:        apply_url = _posting_url(data.get("applyUrl"), site, external_id, "/apply", host)
+src/jobindex/connectors/leverco.py:278:            apply_urls=(apply_url,) if apply_url else (),
+src/jobindex/connectors/workable.py:202:        apply_url = _url(job.get("application_url"), required=False)
+src/jobindex/connectors/workable.py:207:            apply_urls=(apply_url,) if apply_url else (),
+src/jobindex/connectors/workable.py:250:                "apply_urls",
+src/jobindex/connectors/comeet.py:226:        apply_url = _first_url(data, ("url_apply",)) or source_url
+src/jobindex/connectors/comeet.py:232:            apply_urls=(apply_url,),
+src/jobindex/connectors/smartrecruiters.py:14:  PostingDetails object adding ``postingUrl``, ``applyUrl`` and
+src/jobindex/connectors/smartrecruiters.py:208:            apply_urls=(),
+src/jobindex/connectors/smartrecruiters.py:305:        apply_url = _url(data.get("applyUrl"))
+src/jobindex/connectors/smartrecruiters.py:311:            apply_urls=(apply_url,) if apply_url else (),
+src/jobindex/connectors/pinpoint.py:311:            apply_urls=(url,),
+src/jobindex/connectors/manatal.py:192:            apply_urls=(job_url,),
+src/jobindex/connectors/recruitee.py:285:        apply_url = _url(data.get("careers_apply_url"), "careers_apply_url")
+src/jobindex/connectors/recruitee.py:291:            apply_urls=(apply_url,) if apply_url else (),
+src/jobindex/connectors/ashby.py:236:        apply_url = _posting_url(data.get("applyUrl"), org, external_id, "/application")
+src/jobindex/connectors/ashby.py:241:            apply_urls=(apply_url,) if apply_url else (),
+src/jobindex/connectors/breezyhr.py:334:            apply_urls=(source_url,),
+src/jobindex/connectors/personio.py:39:``applyUrl``. ``jobDescriptionCombined`` duplicates the sections as one
+src/jobindex/connectors/personio.py:44:job link besides ``applyUrl`` (the tenant's ``/job/{id}`` page, which
+src/jobindex/connectors/personio.py:47:``applyUrl`` must name that page or its ``/apply`` form on the tenant
+src/jobindex/connectors/personio.py:95:        "applyUrl",
+src/jobindex/connectors/personio.py:192:def _apply_urls(apply_text: str | None, host: str, external_id: str) -> tuple[str, ...]:
+src/jobindex/connectors/personio.py:200:        raise ConnectorParseError("Invalid Personio applyUrl") from exc

@@ -1,0 +1,35 @@
+[PASS] env.pg16 pg=16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+[PASS] env.revision_0024 rev=0024_s7_coverage
+[PASS] env.platforms_78 platforms=78
+[PASS] env.search_reader_denied_records 
+[PASS] env.default_policy_empty 
+[PASS] env.default_policy_lru_identity 
+[PASS] seed.population_nonzero jobs=5
+[PASS] deny.search_empty got=0
+[PASS] deny.detail_none 
+[PASS] deny.sources_empty 
+[PASS] approve.search_all_5 got=5 meta={'total_returned': 5, 'next_cursor': False}
+[PASS] approve.detail_a1 
+[PASS] approve.detail_b1 
+Traceback (most recent call last):
+  File "/home/hatch/workspace/jobindex-q22/integration/evidence/deployment-readiness-2026-12-08/03-publication-readiness/kill_switch_tests/run_kill_switch.py", line 685, in <module>
+    asyncio.run(main())
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/home/hatch/workspace/jobindex-q22/integration/evidence/deployment-readiness-2026-12-08/03-publication-readiness/kill_switch_tests/run_kill_switch.py", line 296, in main
+    srcs = await sources_list(pol1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hatch/workspace/jobindex-q22/integration/evidence/deployment-readiness-2026-12-08/03-publication-readiness/kill_switch_tests/run_kill_switch.py", line 157, in sources_list
+    return [source_key_for(r.platform_key, r.tenant_key) for r in rows]
+                                           ^^^^^^^^^^^^
+AttributeError: 'SourceRow' object has no attribute 'tenant_key'
+
+
+13 checks, failed: []

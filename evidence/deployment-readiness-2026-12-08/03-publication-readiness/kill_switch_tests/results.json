@@ -1,0 +1,292 @@
+{
+  "rows": {},
+  "checks": [
+    {
+      "name": "env.pg16",
+      "ok": true,
+      "detail": "pg=16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)"
+    },
+    {
+      "name": "env.revision_0024",
+      "ok": true,
+      "detail": "rev=0024_s7_coverage"
+    },
+    {
+      "name": "env.platforms_78",
+      "ok": true,
+      "detail": "platforms=78"
+    },
+    {
+      "name": "env.search_reader_denied_records",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "env.default_policy_empty",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "env.default_policy_lru_identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "seed.population_nonzero",
+      "ok": true,
+      "detail": "jobs=5"
+    },
+    {
+      "name": "deny.search_empty",
+      "ok": true,
+      "detail": "got=0"
+    },
+    {
+      "name": "deny.detail_none",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "deny.sources_empty",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "approve.search_all_5",
+      "ok": true,
+      "detail": "got=5 meta={'total_returned': 5, 'next_cursor': False}"
+    },
+    {
+      "name": "approve.detail_a1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "approve.detail_b1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "approve.sources_both",
+      "ok": true,
+      "detail": "srcs=['kstest-alpha', 'kstest-beta']"
+    },
+    {
+      "name": "http_b1.approve_record_invisible_without_wiring",
+      "ok": true,
+      "detail": "status=200 jobs=0"
+    },
+    {
+      "name": "http_b1.detail_404_without_wiring",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "http.page1_two_alpha",
+      "ok": true,
+      "detail": "page1=[UUID('360ce50e-b787-4080-a9ad-76b3289c5608'), UUID('9e78260b-3b85-4e51-a0a8-cee7c519add8')]"
+    },
+    {
+      "name": "http.cursor_present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "http.detail_a1_200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "snapshot.before_includes_alpha",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "snapshot.inflight_keeps_alpha",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "snapshot.inflight_search_sees_alpha",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "revoke.policy_excludes_alpha",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "cache.stale_policy_object_still_authorizes",
+      "ok": true,
+      "detail": "stale_got=5"
+    },
+    {
+      "name": "revoke.search_alpha_zero_beta_intact",
+      "ok": true,
+      "detail": "got=2"
+    },
+    {
+      "name": "revoke.detail_a1_none",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "revoke.detail_b1_intact",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "revoke.sources_excludes_alpha",
+      "ok": true,
+      "detail": "['kstest-beta']"
+    },
+    {
+      "name": "http.after_revoke_alpha_zero",
+      "ok": true,
+      "detail": "status=200 got=2"
+    },
+    {
+      "name": "http.after_revoke_detail_404",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "cursor.after_revoke_no_alpha_no_500",
+      "ok": true,
+      "detail": "status=200 jobs=2"
+    },
+    {
+      "name": "extract.reapproved_alpha_visible",
+      "ok": true,
+      "detail": "got=5"
+    },
+    {
+      "name": "extract.midrun_new_jobs_persisted",
+      "ok": true,
+      "detail": "['ext-a1', 'ext-a10', 'ext-a2', 'ext-a3', 'ext-a9']"
+    },
+    {
+      "name": "extract.midrun_nothing_alpha_visible",
+      "ok": true,
+      "detail": "got=2 alpha_in_db=5"
+    },
+    {
+      "name": "extract.midrun_a1_detail_none",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "extract.incomplete_closes_nothing",
+      "ok": true,
+      "detail": "a1_status=open"
+    },
+    {
+      "name": "extract.after_final_revoke_alpha_zero",
+      "ok": true,
+      "detail": "got=2"
+    },
+    {
+      "name": "repub.backdated_approve_does_not_reactivate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "repub.duplicate_approve_deterministic",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "repub.append_only_trigger",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "repub.unknown_decision_rejected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "repub.disabled_source_behavior_recorded",
+      "ok": true,
+      "detail": "beta_visible_while_disabled=True"
+    },
+    {
+      "name": "repub.candidate_tenant_behavior_recorded",
+      "ok": true,
+      "detail": "beta_visible_while_candidate=True"
+    },
+    {
+      "name": "synthetic.no_record_invisible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "synthetic.approve_record_behavior_recorded",
+      "ok": true,
+      "detail": "visible_after_approve=True"
+    },
+    {
+      "name": "synthetic.revoke_invisible_again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pending.figma_record_behavior_recorded",
+      "ok": true,
+      "detail": "figma_approved=True"
+    },
+    {
+      "name": "final.beta_only_visible",
+      "ok": true,
+      "detail": "got=2"
+    }
+  ],
+  "environment": {
+    "pg_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+    "alembic_revision": "0024_s7_coverage",
+    "platform_count": 78,
+    "database": "jobindex_test_disposable",
+    "endpoint": "127.0.0.1:55433 (fresh /tmp/trackf-killswitch-pg16 cluster)"
+  },
+  "http_b1_search_status": 200,
+  "http_b1_search_jobs": 0,
+  "http_b1_detail_status": 404,
+  "http_cache_control": null,
+  "http_page1": [
+    "360ce50e-b787-4080-a9ad-76b3289c5608",
+    "9e78260b-3b85-4e51-a0a8-cee7c519add8"
+  ],
+  "http_cache_control_search": null,
+  "http_after_revoke_detail_status": 404,
+  "cursor_after_revoke_status": 200,
+  "cursor_after_revoke_jobs": [
+    "f1f955e8-1d81-41a5-b101-39d66bb9ab20",
+    "5dd66a18-f6ab-406a-97cf-e73bd632975b"
+  ],
+  "extract_midrun": {
+    "outcome": "success",
+    "complete": null,
+    "jobs_in_db": {
+      "ext-a1": "open",
+      "ext-a10": "open",
+      "ext-a2": "stale",
+      "ext-a3": "stale",
+      "ext-a9": "open"
+    },
+    "fetch_run_outcomes": [
+      "success"
+    ]
+  },
+  "disabled_source_beta_visible": true,
+  "candidate_tenant_beta_visible": true,
+  "synthetic_visible_after_approve_record": true,
+  "pending_figma_approved_by_record": true,
+  "final_counts": {
+    "jobs": 8,
+    "records": 15,
+    "fetch_runs": 2
+  },
+  "final_visible": 2,
+  "failed_checks": []
+}

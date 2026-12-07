@@ -1,0 +1,111 @@
+{
+ "mode": "negatives",
+ "stage": "post0024",
+ "run_id": "20261207200402-ce5dffa7",
+ "db": "sim_restore",
+ "evidence_class": "simulated",
+ "contract_version": "hosted-schema-contract-v1-2026-12-08",
+ "checks": [
+  {
+   "check": "neg_reader_insert_job",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table job",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_reader_update_job",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table job",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_reader_delete_job",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table job",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_reader_read_description_hash",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table job",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_reader_read_source_config",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table source",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_reader_read_fetch_run",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table fetch_run",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_reader_read_bucket",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table search_rate_limit_bucket",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_reader_read_publication_record",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table publication_approval_record",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_limiter_read_job",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table job",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_limiter_read_publication_record",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table publication_approval_record",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_anon_read_job",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table job",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_authenticated_read_job",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table job",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "neg_anon_read_publication_record",
+   "status": "pass",
+   "observed": "ERROR:  42501: permission denied for table publication_approval_record",
+   "expected": "SQLSTATE 42501"
+  },
+  {
+   "check": "pos_reader_read_title",
+   "status": "pass",
+   "observed": "ok",
+   "expected": "success"
+  },
+  {
+   "check": "pos_reader_read_tsv",
+   "status": "pass",
+   "observed": "ok",
+   "expected": "success"
+  },
+  {
+   "check": "pos_limiter_bucket_write",
+   "status": "pass",
+   "observed": "ok",
+   "expected": "success"
+  }
+ ],
+ "summary": {
+  "pass": 16,
+  "fail": 0
+ },
+ "status": "pass"
+}

@@ -1,0 +1,57 @@
+INFO:httpx:HTTP Request: GET http://test/v1/jobs "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://test/v1/jobs/4c90d77c-e7f5-440f-becf-aeeb90d735e2 "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: GET http://test/v1/jobs?limit=2 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://test/v1/jobs/4c90d77c-e7f5-440f-becf-aeeb90d735e2 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://test/v1/jobs?limit=50 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://test/v1/jobs/4c90d77c-e7f5-440f-becf-aeeb90d735e2 "HTTP/1.1 404 Not Found"
+INFO:httpx:HTTP Request: GET http://test/v1/jobs?limit=2&cursor=v1:eyJjIjoiZXhhY3QiLCJkIjoiam9icyIsImUiOjE3OTY2NzM1MDIuMzg4ODc5OCwiZiI6IjUzN2JkYTY5MDMxZWI3ODBjOTRjNTZhZGI2ODE3MDUwMDA3MmVjYjEyZTk3NDNhNWE1NjRjNjBmODFiNDYzYjQiLCJrIjpbIjIwMjYtMTItMDJUMDk6MDA6MDArMDA6MDAiLCIwZjA4ZjJjNC05ODUyLTQwYTQtOTg0MS03NzZhNmVkOThkZjciXSwicCI6IiIsInIiOm51bGwsInMiOiJuZXdlc3QiLCJ2IjoxfQ:sSs9q8xWcCjj6CHEn_cQuc3Kg08v3bFRLyVya3lmjDw "HTTP/1.1 200 OK"
+[PASS] env.pg16 pg=16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+[PASS] env.revision_0024 rev=0024_s7_coverage
+[PASS] env.platforms_78 platforms=78
+[PASS] env.search_reader_denied_records 
+[PASS] env.default_policy_empty 
+[PASS] env.default_policy_lru_identity 
+[PASS] seed.population_nonzero jobs=5
+[PASS] deny.search_empty got=0
+[PASS] deny.detail_none 
+[PASS] deny.sources_empty 
+[PASS] approve.search_all_5 got=5 meta={'total_returned': 5, 'next_cursor': False}
+[PASS] approve.detail_a1 
+[PASS] approve.detail_b1 
+[FAIL] approve.sources_both srcs=[]
+[PASS] http_b1.approve_record_invisible_without_wiring status=200 jobs=0
+[PASS] http_b1.detail_404_without_wiring status=404
+[PASS] http.page1_two_alpha page1=[UUID('4c90d77c-e7f5-440f-becf-aeeb90d735e2'), UUID('0f08f2c4-9852-40a4-9841-776a6ed98df7')]
+[PASS] http.cursor_present 
+[PASS] http.detail_a1_200 status=200
+[PASS] snapshot.before_includes_alpha 
+[PASS] snapshot.inflight_keeps_alpha 
+[PASS] snapshot.inflight_search_sees_alpha 
+[PASS] revoke.policy_excludes_alpha 
+[PASS] cache.stale_policy_object_still_authorizes stale_got=5
+[PASS] revoke.search_alpha_zero_beta_intact got=2
+[PASS] revoke.detail_a1_none 
+[PASS] revoke.detail_b1_intact 
+[FAIL] revoke.sources_excludes_alpha []
+[PASS] http.after_revoke_alpha_zero status=200 got=2
+[PASS] http.after_revoke_detail_404 status=404
+[PASS] cursor.after_revoke_no_alpha_no_500 status=200 jobs=2
+[PASS] extract.reapproved_alpha_visible got=5
+[PASS] extract.midrun_new_jobs_persisted ['ext-a1', 'ext-a10', 'ext-a2', 'ext-a3', 'ext-a9']
+[PASS] extract.midrun_nothing_alpha_visible got=2 alpha_in_db=5
+[PASS] extract.midrun_a1_detail_none 
+[PASS] extract.incomplete_closes_nothing a1_status=open
+[PASS] extract.after_final_revoke_alpha_zero got=2
+[PASS] repub.backdated_approve_does_not_reactivate 
+[PASS] repub.duplicate_approve_deterministic 
+[PASS] repub.append_only_trigger 
+[PASS] repub.unknown_decision_rejected 
+[PASS] repub.disabled_source_behavior_recorded beta_visible_while_disabled=True
+[PASS] repub.candidate_tenant_behavior_recorded beta_visible_while_candidate=True
+[PASS] synthetic.no_record_invisible 
+[PASS] synthetic.approve_record_behavior_recorded visible_after_approve=True
+[PASS] synthetic.revoke_invisible_again 
+[PASS] pending.figma_record_behavior_recorded figma_approved=True
+[PASS] final.beta_only_visible got=2
+
+48 checks, failed: ['approve.sources_both', 'revoke.sources_excludes_alpha']

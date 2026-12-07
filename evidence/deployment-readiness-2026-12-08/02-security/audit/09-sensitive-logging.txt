@@ -1,0 +1,84 @@
+== logging statements ==
+src/jobindex/api/app.py:34:logger = logging.getLogger(__name__)
+src/jobindex/api/app.py:69:        print(json.dumps(line, separators=(",", ":")), file=sys.stdout, flush=True)
+src/jobindex/api/app.py:80:    logging.basicConfig(level=settings.log_level)
+src/jobindex/api/app.py:113:            logger.warning("readiness probe failed: %s", type(exc).__name__)
+src/jobindex/api/monitoring.py:117:        print(json.dumps(line, separators=(",", ":")), file=sys.stdout, flush=True)
+src/jobindex/api/search_cursor.py:75:def _fingerprint(filters: dict[str, Any]) -> str:
+src/jobindex/api/search_cursor.py:134:        filter_fingerprint=_fingerprint(filters),
+src/jobindex/api/search_routes.py:544:        current_fingerprint = _fingerprint(current_filters)
+src/jobindex/api/search_routes.py:881:        if payload.filter_fingerprint != _fingerprint(filters):
+src/jobindex/cli/coverage.py:866:def _write_or_print(path: Path, content: str, *, dry_run: bool) -> None:
+src/jobindex/cli/coverage.py:868:        print(f"--- proposed {path} ---")
+src/jobindex/cli/coverage.py:869:        print(content, end="" if content.endswith("\n") else "\n")
+src/jobindex/cli/coverage.py:874:    print(f"Wrote {path}")
+src/jobindex/cli/coverage.py:887:            print(f"error: {exc}", file=sys.stderr)
+src/jobindex/cli/coverage.py:898:                print(
+src/jobindex/cli/coverage.py:903:            print(f"warning: database evidence unavailable: {exc}", file=sys.stderr)
+src/jobindex/cli/coverage.py:918:        print(markdown, end="")
+src/jobindex/cli/coverage.py:920:        _write_or_print(write_path, markdown, dry_run=args.dry_run)
+src/jobindex/cli/coverage.py:925:        _write_or_print(args.json, json_text, dry_run=args.dry_run)
+src/jobindex/cli/coverage.py:930:            print(
+src/jobindex/cli/coverage.py:936:            print(
+src/jobindex/cli/coverage.py:950:            print(f"error: {exc}", file=sys.stderr)
+src/jobindex/cli/coverage.py:954:            print(f"--- proposed {INVENTORY_PATH} ---")
+src/jobindex/cli/coverage.py:955:            print(new_content, end="" if new_content.endswith("\n") else "\n")
+src/jobindex/cli/coverage.py:957:            print(f"Updated {INVENTORY_PATH}")
+src/jobindex/cli/coverage.py:959:            print(f"No changes to {INVENTORY_PATH}")
+src/jobindex/cli/main.py:22:    print(f"{len(PLATFORMS)} platforms")
+src/jobindex/cli/main.py:23:    print("  classes: " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+src/jobindex/cli/main.py:24:    print("  waves  : " + ", ".join(f"{k}={v}" for k, v in sorted(waves.items())))
+src/jobindex/cli/main.py:26:        print(f"  {row.key:<24} {row.display_name:<24} {row.platform_class} {row.wave}")
+src/jobindex/cloud/verification.py:413:        print(json.dumps({"passed": passed, "failed": failed, "checks": results}, indent=2))
+src/jobindex/cloud/verification.py:415:        print("Phase 5A cloud verification (offline, no live DB/Vercel/Supabase)")
+src/jobindex/cloud/verification.py:416:        print("=" * 65)
+src/jobindex/cloud/verification.py:422:            print(line)
+src/jobindex/cloud/verification.py:423:        print("=" * 65)
+src/jobindex/cloud/verification.py:424:        print(f"Results: {passed} passed, {failed} failed out of {len(results)} checks")
+src/jobindex/connectors/strategy.py:24:log = logging.getLogger(__name__)
+src/jobindex/connectors/context.py:6:  structured logging.
+src/jobindex/connectors/context.py:512:class RedactingFilter(logging.Filter):
+src/jobindex/connectors/context.py:529:    def filter(self, record: logging.LogRecord) -> bool:
+src/jobindex/connectors/context.py:550:def setup_connector_logging(logger_name: str = "jobindex.connectors") -> logging.Logger:
+src/jobindex/connectors/context.py:552:    logger = logging.getLogger(logger_name)
+src/jobindex/connectors/context.py:553:    if not any(isinstance(f, RedactingFilter) for f in logger.filters):
+src/jobindex/connectors/context.py:554:        logger.addFilter(RedactingFilter())
+src/jobindex/connectors/context.py:752:    retry_logger = logging.getLogger("jobindex.connectors.retry")
+src/jobindex/connectors/context.py:759:        before_sleep=before_sleep_log(retry_logger, logging.WARNING),
+src/jobindex/connectors/context.py:760:        after=after_log(retry_logger, logging.INFO),
+src/jobindex/connectors/context.py:900:        self._logger.info(
+src/jobindex/connectors/context.py:916:        self._logger.info(
+src/jobindex/connectors/context.py:958:        """Execute an HTTP request with rate limiting, retries, and logging.
+src/jobindex/connectors/context.py:990:                self._logger.debug(
+src/jobindex/connectors/context.py:1029:                    self._logger.info(
+src/jobindex/connectors/context.py:1045:                    self._logger.warning(
+src/jobindex/dedup/__init__.py:37:def title_fingerprint(title: str) -> str:
+src/jobindex/dedup/__init__.py:44:    return f"{n.company_normalized}|{title_fingerprint(n.title)}"
+src/jobindex/runtime_trace.py:125:        print(json.dumps(line, separators=(",", ":")), file=sys.stdout, flush=True)
+
+== error handlers ==
+src/jobindex/api/errors.py:239:    app.add_exception_handler(SearchError, search_error_handler)
+src/jobindex/api/monitoring.py:31:from fastapi import APIRouter, Depends, HTTPException, Request, status
+src/jobindex/api/monitoring.py:149:        raise HTTPException(
+src/jobindex/api/monitoring.py:151:            detail="monitoring authentication is not configured",
+src/jobindex/api/monitoring.py:155:        raise HTTPException(
+src/jobindex/api/monitoring.py:157:            detail="missing or invalid cron secret",
+src/jobindex/api/monitoring.py:343:    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="source not found")
+src/jobindex/api/monitoring.py:436:                raise HTTPException(status_code=403, detail="real extraction is disabled")
+src/jobindex/api/monitoring.py:443:                raise HTTPException(
+src/jobindex/api/monitoring.py:454:            raise HTTPException(status_code=403, detail="real extraction is disabled")
+src/jobindex/api/monitoring.py:508:        raise HTTPException(503, "runtime snapshot unavailable") from None
+src/jobindex/api/monitoring.py:519:        raise HTTPException(503, "runtime snapshot unavailable") from None
+src/jobindex/api/monitoring.py:831:        raise HTTPException(503, "maintenance unavailable; preview again") from None
+
+== traceback/str(exc) in responses ==
+src/jobindex/api/errors.py:140:        headers["Retry-After"] = str(exc.retry_after)
+src/jobindex/api/errors.py:142:        headers["Retry-After"] = str(exc.retry_after)
+src/jobindex/api/monitoring.py:54:        return str(exc.sqlstate)
+src/jobindex/api/search_routes.py:519:            raise BadRequestError(str(exc)) from exc
+src/jobindex/api/search_routes.py:729:            raise BadRequestError(str(exc)) from exc
+src/jobindex/api/search_routes.py:879:            raise BadRequestError(str(exc)) from exc
+src/jobindex/api/search_routes.py:947:            raise BadRequestError(str(exc)) from exc
+src/jobindex/cloud/verification.py:358:                {"name": f"import: {mod}", "ok": False, "detail": repr(exc)}
+src/jobindex/cloud/verification.py:390:                "detail": repr(exc),
+src/jobindex/connectors/context.py:436:    if isinstance(exc, (ValueError, TypeError)) and "json" in str(exc).lower():

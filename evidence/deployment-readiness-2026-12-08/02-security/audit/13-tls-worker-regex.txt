@@ -1,0 +1,98 @@
+== TLS/ssl config in code ==
+src/jobindex/api/search_cursor.py:9:- lossless relevance rank (string-serialized to avoid float drift)
+src/jobindex/api/search_models.py:8:serialized as lossless decimal strings.
+src/jobindex/api/search_models.py:45:"""Lossless decimal string bounded to numeric(12,2): up to 12 digits, 2 decimals."""
+src/jobindex/api/search_models.py:360:    Keeps Decimal values internally and exposes lossless string serialization for
+src/jobindex/connectors/personio.py:17:misdescribe it; nothing is scraped from HTML or rendered headlessly.
+src/jobindex/db/search.py:101:    rank: str | None = None  # lossless relevance rank string; None for newest sort
+src/jobindex/db/search.py:1105:    database and preserved losslessly as a string in the cursor payload.
+
+== engine connect_args ==
+src/jobindex/api/app.py:39:# Database connection timeout from connect_args (3 seconds in production)
+src/jobindex/api/rate_limit.py:142:        from sqlalchemy.ext.asyncio import create_async_engine
+src/jobindex/api/rate_limit.py:147:        self._engine = create_async_engine(
+src/jobindex/api/rate_limit.py:150:            connect_args={"timeout": 3, "command_timeout": 5},
+src/jobindex/db/session.py:16:    create_async_engine,
+src/jobindex/db/session.py:30:        _engine = create_async_engine(
+src/jobindex/db/session.py:33:            connect_args={"timeout": 3},
+src/jobindex/db/session.py:70:    from sqlalchemy.ext.asyncio import create_async_engine
+src/jobindex/db/session.py:71:    return create_async_engine(
+src/jobindex/db/session.py:76:        connect_args={"timeout": 10},
+src/jobindex/db/search_session.py:25:- Statement timeouts are applied via ``command_timeout`` in connect_args.
+src/jobindex/db/search_session.py:42:    create_async_engine,
+src/jobindex/db/search_session.py:85:        _engine = create_async_engine(
+src/jobindex/db/search_session.py:94:            connect_args={
+src/jobindex/db/search_session.py:267:    return create_async_engine(
+src/jobindex/db/search_session.py:273:        connect_args={
+
+== worker deadline/maxDuration ==
+156:    # Enforce a hard extraction deadline bounded by the lease TTL and the
+157:    # Vercel function execution budget (10s on Hobby). The extraction must
+174:            "error_detail": f"extraction deadline exceeded ({_EXTRACTION_DEADLINE_SECONDS}s)",
+417:DEFAULT_TIME_BUDGET_SECONDS = 20.0
+418:DEFAULT_PER_TASK_BUDGET_SECONDS = 15.0
+464:    deadline: float,
+471:    ``deadline`` (monotonic); a budget stop mid-pagination enqueues a
+555:                deadline=deadline,
+683:                "detail_deadline_deferred": result.detail_deadline_deferred,
+703:                "detail_deadline_deferred": result.detail_deadline_deferred,
+727:    time_budget_s: float = DEFAULT_TIME_BUDGET_SECONDS,
+728:    per_task_budget_s: float = DEFAULT_PER_TASK_BUDGET_SECONDS,
+733:    """Claim and process real extraction tasks within a strict time budget.
+745:    deadline = time.monotonic() + time_budget_s
+751:        if time.monotonic() >= deadline:
+753:        task_deadline = min(deadline, time.monotonic() + per_task_budget_s)
+758:                    deadline=task_deadline, connector_factory=connector_factory,
+
+== regex on upstream text (salary/location) ==
+src/jobindex/normalize/__init__.py:110:    (EmploymentType.FULL_TIME, re.compile(r"full[-_\s]?time", re.I)),
+src/jobindex/normalize/__init__.py:111:    (EmploymentType.PART_TIME, re.compile(r"part[-_\s]?time", re.I)),
+src/jobindex/normalize/__init__.py:114:        re.compile(r"contractor|contract[-_\s]to[-_\s]hire|freelanc\w*|\bcontract\b", re.I),
+src/jobindex/normalize/__init__.py:118:        re.compile(r"temporary|\btemp\b|seasonal|fixed[-_\s]?term", re.I),
+src/jobindex/normalize/__init__.py:122:        re.compile(r"internship|\bintern\b|co[-_\s]?op\b|coop\b", re.I),
+src/jobindex/normalize/__init__.py:124:    (EmploymentType.VOLUNTEER, re.compile(r"volunteer\w*", re.I)),
+src/jobindex/normalize/__init__.py:125:    (EmploymentType.PER_DIEM, re.compile(r"per[-_\s]?diem", re.I)),
+src/jobindex/normalize/__init__.py:205:_EPOCH_RE = re.compile(r"\d{10}(\.\d+)?|\d{13}(\.\d+)?")
+src/jobindex/normalize/location.py:208:_REMOTE_RE = re.compile(r"\bremote\b|\bwork\s+from\s+home\b|\bwfh\b|\btelecommut\w*", re.I)
+src/jobindex/normalize/location.py:209:_HYBRID_RE = re.compile(r"\bhybrid\b", re.I)
+src/jobindex/normalize/location.py:210:_ONSITE_RE = re.compile(r"\bon[-\s]?site\b|\bin[-\s]?office\b|\boffice[-\s]based\b", re.I)
+src/jobindex/normalize/location.py:211:_MARKER_RE = re.compile(
+src/jobindex/normalize/location.py:216:_PAREN_RE = re.compile(r"\(([^()]*)\)")
+src/jobindex/normalize/salary.py:57:_CODE_CI_RE = re.compile(
+src/jobindex/normalize/salary.py:60:_CODE_CS_RE = re.compile(r"\b(" + "|".join(sorted(_CODES_CS)) + r")\b")
+src/jobindex/normalize/salary.py:63:    (SalaryPeriod.HOUR, re.compile(r"per\s+hour|hourly|/\s*(?:hr|hour)\b|\bhr\b", re.I)),
+src/jobindex/normalize/salary.py:64:    (SalaryPeriod.DAY, re.compile(r"per\s+day|daily|/\s*day\b", re.I)),
+src/jobindex/normalize/salary.py:65:    (SalaryPeriod.WEEK, re.compile(r"per\s+week|weekly|/\s*(?:wk|week)\b", re.I)),
+src/jobindex/normalize/salary.py:66:    (SalaryPeriod.MONTH, re.compile(r"per\s+month|monthly|/\s*(?:mo|month)\b", re.I)),
+src/jobindex/normalize/salary.py:69:        re.compile(
+src/jobindex/normalize/salary.py:76:_ESTIMATED_RE = re.compile(r"estimat\w*|approx\w*|\best\.|~", re.I)
+src/jobindex/normalize/salary.py:77:_AMOUNT_RE = re.compile(r"(\d[\d.,]*\d|\d)([kKmM])?(?!\d)")
+src/jobindex/normalize/salary.py:78:_RANGE_SEP_RE = re.compile(r"[-\u2013\u2014]|\bto\b", re.I)
+src/jobindex/normalize/salary.py:79:_UP_TO_RE = re.compile(r"up\s+to|maximum|max\.?\b|≤|<=", re.I)
+src/jobindex/normalize/salary.py:80:_FROM_RE = re.compile(r"\bfrom\b|starting|minimum|min\.?\b|at\s+least|≥|>=", re.I)
+src/jobindex/connectors/ashby.py:34:_BOARD = re.compile(
+src/jobindex/connectors/breezyhr.py:33:_BOARD = re.compile(
+src/jobindex/connectors/breezyhr.py:37:_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
+src/jobindex/connectors/breezyhr.py:38:_FRIENDLY_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,255}")
+src/jobindex/connectors/breezyhr.py:39:_POSITION_PATH = re.compile(r"/p/(?P<friendly>[a-z0-9][a-z0-9-]{0,255})/?")
+src/jobindex/connectors/comeet.py:43:_COMPANY_UID = re.compile(r"[A-Za-z0-9]{1,16}\.[A-Za-z0-9]{1,16}")
+src/jobindex/connectors/comeet.py:44:_POSITION_UID = re.compile(r"[A-Za-z0-9]{1,16}\.[A-Za-z0-9]{1,16}(?:-[A-Za-z0-9]{1,16})?")
+src/jobindex/connectors/comeet.py:45:_COMPANY_URL = re.compile(
+src/jobindex/connectors/comeet.py:50:_TOKEN_PARAM = re.compile(r"([?&]token=)[^&\s\"']+", re.IGNORECASE)
+src/jobindex/connectors/context.py:136:SENSITIVE_QUERY_PARAMS = re.compile(
+src/jobindex/connectors/context.py:518:    URL_SECRET_PATTERN = re.compile(
+src/jobindex/connectors/context.py:524:    HEADER_SECRET_PATTERN = re.compile(
+src/jobindex/connectors/greenhouse.py:30:_BOARD = re.compile(
+src/jobindex/connectors/leverco.py:59:_SITE = re.compile(
+src/jobindex/connectors/leverco.py:64:_CURSOR = re.compile(r"0|[1-9][0-9]*")
+
+== statement timeouts ==
+src/jobindex/api/rate_limit.py:150:            connect_args={"timeout": 3, "command_timeout": 5},
+src/jobindex/cloud/strategy_worker.py:82:        "limits.execute.statement", session.execute(text("SET LOCAL statement_timeout = '2500ms'"))
+src/jobindex/db/search_session.py:25:- Statement timeouts are applied via ``command_timeout`` in connect_args.
+src/jobindex/db/search_session.py:96:                "command_timeout": settings.search_statement_timeout_s,
+src/jobindex/db/search_session.py:192:    and the per-statement ``command_timeout`` remains the hard bound
+src/jobindex/db/search_session.py:199:    is bounded by ``command_timeout`` and, after a cancellation, by
+src/jobindex/db/search_session.py:275:            "command_timeout": settings.search_statement_timeout_s,
+src/jobindex/settings.py:96:    search_statement_timeout_s: int = Field(default=10, gt=0)
+src/jobindex/settings.py:110:        return float(self.search_statement_timeout_s + self.search_connect_timeout_s)

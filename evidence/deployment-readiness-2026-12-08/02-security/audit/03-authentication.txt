@@ -1,0 +1,35 @@
+== secret/auth surfaces ==
+src/jobindex/api/monitoring.py:16:All endpoints require the ``JOBINDEX_CRON_SECRET`` bearer token. When the secret
+src/jobindex/api/monitoring.py:128:    return os.environ.get("JOBINDEX_CRON_SECRET")
+src/jobindex/api/monitoring.py:143:    Fail-closed: if ``JOBINDEX_CRON_SECRET`` is missing or empty, or the
+src/jobindex/api/monitoring.py:476:    Read-only and authenticated; fail-closed on ``JOBINDEX_CRON_SECRET``.
+src/jobindex/api/search_cursor.py:3:Cursor form: ``v1:<base64url(json payload)>:<base64url(hmac signature)>``
+src/jobindex/api/search_cursor.py:32:import hmac
+src/jobindex/api/search_cursor.py:67:    digest = hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).digest()
+src/jobindex/api/search_cursor.py:72:    return hmac.compare_digest(a.encode("ascii"), b.encode("ascii"))
+src/jobindex/connectors/comeet.py:205:        # public_read sends a bare GET (no cookies/custom headers/Bearer) and
+src/jobindex/connectors/manatal.py:38:authenticated core Open API with ``Authorization: Token`` on Enterprise
+src/jobindex/connectors/context.py:498:    This is a simple Bearer token injection. Connectors needing different
+src/jobindex/connectors/context.py:503:        headers.setdefault("Authorization", f"Bearer {secret}")
+src/jobindex/connectors/context.py:522:    # Matches sensitive headers: Authorization: value, Cookie: value, etc.
+src/jobindex/connectors/context.py:525:        r"(Authorization|Cookie|Set-Cookie|X-Api-Key|X-Auth-Token|Proxy-Authorization):\s*(.+?)(?:\s*,\s*|\s*$)",
+src/jobindex/settings.py:125:                "JOBINDEX_SEARCH_CURSOR_SECRET is required for signed search cursors"
+api/extract.py:14:connection string). All protected endpoints require the ``JOBINDEX_CRON_SECRET``
+
+== fail-closed checks ==
+src/jobindex/api/app.py:6:`/readyz` round-trips the database and returns 503 when it cannot. The probe is a
+src/jobindex/api/app.py:114:            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+src/jobindex/api/app.py:116:                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+src/jobindex/api/errors.py:86:    """HTTP 503 — database unavailable, missing config, timeout, or exhausted budget."""
+src/jobindex/api/errors.py:88:    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+src/jobindex/api/monitoring.py:17:is missing or empty authentication is fail-closed: every protected request is
+src/jobindex/api/monitoring.py:123:# Authentication (fail-closed)
+src/jobindex/api/monitoring.py:150:            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+src/jobindex/api/monitoring.py:400:    the cron secret; fail-closed when the secret is not configured.
+src/jobindex/api/monitoring.py:444:                    503, "strategy outcome unavailable; inspect attempt status"
+src/jobindex/api/monitoring.py:476:    Read-only and authenticated; fail-closed on ``JOBINDEX_CRON_SECRET``.
+src/jobindex/api/monitoring.py:508:        raise HTTPException(503, "runtime snapshot unavailable") from None
+src/jobindex/api/monitoring.py:519:        raise HTTPException(503, "runtime snapshot unavailable") from None
+src/jobindex/api/monitoring.py:831:        raise HTTPException(503, "maintenance unavailable; preview again") from None
+src/jobindex/api/rate_limit.py:10:deployments fail closed until an atomic Supabase-backed limiter is approved.
+src/jobindex/api/search_routes.py:173:    """Yield a read-only search session, failing closed with 503 if unavailable."""

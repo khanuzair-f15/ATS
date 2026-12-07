@@ -1,0 +1,34 @@
+REVOKE
+GRANT
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+DO
+DO
+DO
+GRANT
+GRANT
+ALTER ROLE
+ALTER ROLE
+DO
+psql:/home/hatch/workspace/jobindex-q22/integration/evidence/deployment-readiness-2026-12-08/01-hosted-schema-pack/simulation/grants_and_hardening.sql:85: NOTICE:  policy "search_reader_select" for relation "public.job" does not exist, skipping
+DROP POLICY
+CREATE POLICY
+psql:/home/hatch/workspace/jobindex-q22/integration/evidence/deployment-readiness-2026-12-08/01-hosted-schema-pack/simulation/grants_and_hardening.sql:88: NOTICE:  policy "search_reader_select" for relation "public.job_occurrence" does not exist, skipping
+DROP POLICY
+CREATE POLICY
+psql:/home/hatch/workspace/jobindex-q22/integration/evidence/deployment-readiness-2026-12-08/01-hosted-schema-pack/simulation/grants_and_hardening.sql:91: NOTICE:  policy "search_reader_select" for relation "public.source" does not exist, skipping
+DROP POLICY
+CREATE POLICY
+psql:/home/hatch/workspace/jobindex-q22/integration/evidence/deployment-readiness-2026-12-08/01-hosted-schema-pack/simulation/grants_and_hardening.sql:94: NOTICE:  policy "search_reader_select" for relation "public.platform" does not exist, skipping
+DROP POLICY
+CREATE POLICY
+psql:/home/hatch/workspace/jobindex-q22/integration/evidence/deployment-readiness-2026-12-08/01-hosted-schema-pack/simulation/grants_and_hardening.sql:97: NOTICE:  policy "search_limiter_all" for relation "public.search_rate_limit_bucket" does not exist, skipping
+DROP POLICY
+CREATE POLICY
+GRANT
+GRANT
+ALTER DEFAULT PRIVILEGES
+DO

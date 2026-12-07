@@ -1,0 +1,133 @@
+{
+ "run_id": "20261207200402-ce5dffa7",
+ "evidence_class": "simulated",
+ "stages": {
+  "setup": {
+   "status": "pass",
+   "detail": "cluster reachable, fresh sim_0021/sim_wrong, roles present"
+  },
+  "build_0021": {
+   "status": "pass",
+   "detail": "migrated to 0021, seeded 152-job-shaped fixture, S1 grants + G5b hardening applied"
+  },
+  "S0_preflight": {
+   "status": "pass",
+   "detail": "revision/counts/MD5/sequences/privileges match captured baseline"
+  },
+  "S0_negatives": {
+   "status": "pass",
+   "detail": "42501 negatives + positive controls at 0021"
+  },
+  "F1_wrong_revision": {
+   "status": "pass",
+   "detail": "preflight stopped on 0024 target vs 0021 baseline (expected failure observed)"
+  },
+  "F3_stale_checkpoint": {
+   "status": "pass",
+   "detail": "run-binding stop on mismatched run_id (expected failure observed)"
+  },
+  "S1_backup": {
+   "status": "pass",
+   "detail": "dump written, sha256=1e1866e03b417e4a0952ba1362e727f4c5680f5cd3da64fdd63096b1ff5141dd, listing inspected"
+  },
+  "F2_corrupt_archive": {
+   "status": "pass",
+   "detail": "hash mismatch detected before restore; restore not attempted (expected stop)"
+  },
+  "S2_restore": {
+   "status": "pass",
+   "detail": "restore+grants verified vs baseline; restore+grant wall-clock 2417ms (simulated, PG16, 152-job fixture)"
+  },
+  "S2_negatives": {
+   "status": "pass",
+   "detail": "42501 negatives + positive controls on restored DB"
+  },
+  "S3_migrate": {
+   "status": "pass",
+   "detail": "explicit upgrade to 0024_s7_coverage (heads file shows retired 0018 head; 'head' never used)"
+  },
+  "S4_postverify": {
+   "status": "pass",
+   "detail": "0024 state: counts/MD5 preserved, publication table locked down, coverage 1/10/67, deny-by-default intact"
+  },
+  "S4_negatives": {
+   "status": "pass",
+   "detail": "42501 negatives incl. publication_approval_record at 0024"
+  },
+  "S5_downgrade_cycle": {
+   "status": "pass",
+   "detail": "0024->0021->0024 cycle verified on disposable (schema proof only)"
+  },
+  "S5_restore_rollback": {
+   "status": "pass",
+   "detail": "0021 state recovered from verified dump into fresh DB"
+  }
+ },
+ "dump_sha256": "1e1866e03b417e4a0952ba1362e727f4c5680f5cd3da64fdd63096b1ff5141dd",
+ "restore_wall_clock_ms": 2417,
+ "check_counts": {
+  "05_preflight.json": {
+   "pass": 68,
+   "fail": 0
+  },
+  "06_negatives_0021.json": {
+   "pass": 16,
+   "fail": 0
+  },
+  "12_restored_verify.json": {
+   "pass": 68,
+   "fail": 0
+  },
+  "13_negatives_restored.json": {
+   "pass": 16,
+   "fail": 0
+  },
+  "16_post0024_verify.json": {
+   "pass": 85,
+   "fail": 0
+  },
+  "17_negatives_0024.json": {
+   "pass": 16,
+   "fail": 0
+  },
+  "20_post_cycle_verify.json": {
+   "pass": 85,
+   "fail": 0
+  },
+  "22_rollback_verify.json": {
+   "pass": 68,
+   "fail": 0
+  },
+  "baseline_20261207195637-920fe8ba.json": {
+   "pass": 0,
+   "fail": 0
+  },
+  "baseline_20261207195801-3916cdb6.json": {
+   "pass": 0,
+   "fail": 0
+  },
+  "baseline_20261207200146-280c96d4.json": {
+   "pass": 0,
+   "fail": 0
+  },
+  "baseline_20261207200402-ce5dffa7.json": {
+   "pass": 0,
+   "fail": 0
+  }
+ },
+ "expected_failure_check_counts": {
+  "08_wrong_revision.json": {
+   "pass": 51,
+   "fail": 17
+  },
+  "09_stale_checkpoint.json": {
+   "pass": 0,
+   "fail": 1
+  }
+ },
+ "total_checks": {
+  "pass": 422,
+  "fail": 0
+ },
+ "status": "pass"
+}

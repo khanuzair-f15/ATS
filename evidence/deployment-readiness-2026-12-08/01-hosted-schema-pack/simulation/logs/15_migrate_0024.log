@@ -1,0 +1,5 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade 0021_search_rate_limit_bucket -> 0022_publication_approval_record, Append-only publication approval records (Phase H U-16, local only).
+INFO  [alembic.runtime.migration] Running upgrade 0022_publication_approval_record -> 0023_greenhouse_coverage, Record Greenhouse coverage as verified (Phase H WS2 D1, local only).
+INFO  [alembic.runtime.migration] Running upgrade 0023_greenhouse_coverage -> 0024_s7_coverage, Record S7 C1 coverage as implemented (Phase H, local only).

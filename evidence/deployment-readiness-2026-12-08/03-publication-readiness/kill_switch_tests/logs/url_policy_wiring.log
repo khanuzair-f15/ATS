@@ -1,0 +1,11 @@
+INFO:httpx:HTTP Request: GET http://test/v1/jobs?limit=50 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://test/v1/sources "HTTP/1.1 200 OK"
+{
+  "source_url_policies_at_start": [],
+  "platform_url_policies_at_start": [],
+  "search_status": 200,
+  "search_jobs": 0,
+  "sources_status": 200,
+  "sources_count": 0,
+  "source_url_policies_after": []
+}

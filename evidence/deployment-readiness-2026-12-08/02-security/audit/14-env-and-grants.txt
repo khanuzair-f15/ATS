@@ -1,0 +1,50 @@
+== env names referenced (names only) ==
+JOBINDEX_CRON_SECRET
+JOBINDEX_DATABASE_URL
+JOBINDEX_REAL_EXTRACTION
+JOBINDEX_SEARCH_CURSOR_SECRET
+JOBINDEX_SEARCH_DATABASE_URL
+JOBINDEX_SEARCH_LIMITER_DATABASE_URL
+JOBINDEX_SEARCH_LIMITER_MODE
+JOBINDEX_SEARCH_POOL_CLASS
+JOBINDEX_SECRET_
+JOBINDEX_SECRET_DIR
+JOBINDEX_USER_AGENT
+
+== os.environ / getenv names ==
+src/jobindex/api/monitoring.py:128:    return os.environ.get("JOBINDEX_CRON_SECRET")
+src/jobindex/api/monitoring.py:416:        body.get("worker_id") or os.environ.get("WORKER_ID", f"vercel-{uuid.uuid4().hex[:8]}")
+src/jobindex/api/rate_limit.py:263:    if (os.getenv("JOBINDEX_SEARCH_LIMITER_MODE") != "local"
+src/jobindex/api/rate_limit.py:264:            or any(os.getenv(key) for key in deployment_keys)
+src/jobindex/api/rate_limit.py:265:            or os.getenv("NODE_ENV") == "production"):
+src/jobindex/cloud/strategy_worker.py:43:    return os.environ.get("JOBINDEX_REAL_EXTRACTION") == "1"
+src/jobindex/cloud/worker.py:424:    return os.environ.get("JOBINDEX_REAL_EXTRACTION") == "1"
+src/jobindex/connectors/context.py:478:    secret = os.environ.get(env_key)
+src/jobindex/connectors/context.py:483:    secret_dir = os.environ.get("JOBINDEX_SECRET_DIR")
+
+== reader column matrix references ==
+migrations/README.md:124:- the keyword predicate is `search_tsv_approved @@ q OR location_raw % q OR
+migrations/README.md:151:- adds `job.search_tsv_approved` STORED generated tsvector column over the approved fields only
+migrations/README.md:154:- adds GIN index `job_search_tsv_approved_gin` for public keyword/relevance search;
+migrations/README.md:155:- public search now targets `search_tsv_approved` instead of recomputing `to_tsvector` per
+migrations/README.md:156:  candidate (P08/P22); requires `search_reader` column-level SELECT grant on
+migrations/README.md:157:  `search_tsv_approved` without granting `search_tsv`, `description_text`, or `description_html`;
+IMPLEMENTATION_CHECKPOINT.md:137:   `search_tsv_approved` added; privilege assertion updated; grants
+IMPLEMENTATION_CHECKPOINT.md:228:| Restricted `search_reader` role, column-level grants, no writes | `security-privileges`, `security-rls-basics`; @supabase security checklist | Least-privilege grants; secrets server-side only; no service-role key in clients | Grant-preservation hashes equal across 0020 (both paths); reader write/restricted-column denial probes pass | RLS not adopted: JobIndex does not expose tables via the Supabase Data API; access is direct PostgreSQL through the restricted role plus application-level publication authorization. Revisit if a Data API surface is ever introduced |
+
+== G5b hardening SQL scope (statement types) ==
+DROP POLICY IF EXISTS search_reader_select ON public.job
+CREATE POLICY search_reader_select ON public.job
+DROP POLICY IF EXISTS search_reader_select ON public.job_occurrence
+CREATE POLICY search_reader_select ON public.job_occurrence
+DROP POLICY IF EXISTS search_reader_select ON public.source
+CREATE POLICY search_reader_select ON public.source
+DROP POLICY IF EXISTS search_reader_select ON public.platform
+CREATE POLICY search_reader_select ON public.platform
+DROP POLICY IF EXISTS search_limiter_all ON public.search_rate_limit_bucket
+CREATE POLICY search_limiter_all ON public.search_rate_limit_bucket
+GRANT SELECT, INSERT, UPDATE, DELETE
+GRANT USAGE ON SCHEMA public TO search_limiter
+
+== G5b sha ==
+544cc32a1a2173598f2b372570fec327e4c54c3ba60f800cf4a214ca1e04aab9  /home/hatch/workspace/jobindex-q22/integration/phase_g/g5b_security_hardening.sql

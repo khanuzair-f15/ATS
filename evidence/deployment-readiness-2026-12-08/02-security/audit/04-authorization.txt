@@ -1,0 +1,21 @@
+== RLS / policies in migrations ==
+
+== SECURITY DEFINER / views ==
+migrations/versions/0001_baseline.py:374:    CREATE VIEW job_closure_candidates AS
+
+== grants to anon/authenticated/PUBLIC ==
+
+== REVOKE inventory ==
+migrations/versions/0021_search_rate_limit_bucket.py:12:- All privileges are revoked from PUBLIC and from the Data API roles
+migrations/versions/0021_search_rate_limit_bucket.py:42:    "REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM PUBLIC",
+migrations/versions/0021_search_rate_limit_bucket.py:47:            REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM anon;
+migrations/versions/0021_search_rate_limit_bucket.py:50:            REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM authenticated;
+migrations/versions/0021_search_rate_limit_bucket.py:53:            REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM search_reader;
+migrations/versions/0022_publication_approval_record.py:4:decision (approve/revoke) for a source, with decider, decision time,
+migrations/versions/0022_publication_approval_record.py:21:- All privileges are revoked from PUBLIC and from the Data API roles and
+migrations/versions/0022_publication_approval_record.py:59:            CHECK (decision IN ('approve', 'revoke')),
+migrations/versions/0022_publication_approval_record.py:95:    "REVOKE ALL ON TABLE public.publication_approval_record FROM PUBLIC",
+migrations/versions/0022_publication_approval_record.py:100:            REVOKE ALL ON TABLE public.publication_approval_record FROM anon;
+migrations/versions/0022_publication_approval_record.py:103:            REVOKE ALL ON TABLE public.publication_approval_record FROM authenticated;
+migrations/versions/0022_publication_approval_record.py:106:            REVOKE ALL ON TABLE public.publication_approval_record FROM search_reader;
+migrations/README.md:181:no policies, privileges revoked from PUBLIC/anon/authenticated/

@@ -1,0 +1,2 @@
+{"mode": "verify", "stage": "preflight", "status": "fail", "pass": 0, "fail": 1, "out": "/home/hatch/workspace/jobindex-q22/integration/evidence/deployment-readiness-2026-12-08/01-hosted-schema-pack/simulation/logs/09_stale_checkpoint.json"}
+FAIL run_binding: observed=baseline run_id='20261207200402-ce5dffa7' != current run_id='19990101000000-deadbeef' expected=matching run_id (stale-checkpoint stop)
