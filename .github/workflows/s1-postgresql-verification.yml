@@ -58,17 +58,31 @@ jobs:
 
       - name: Verify PostgreSQL client and server major version
         run: |
+          set -euo pipefail
           bin=/usr/lib/postgresql/${POSTGRES_VERSION}/bin
+          # ubuntu-24.04 default repositories carry only postgresql-client-16,
+          # so postgresql-client-17 cannot be located from them (apt exit 100).
+          # Add the official PGDG repository (apt.postgresql.org), which
+          # publishes versioned clients for both matrix majors (16 and 17).
           if [[ ! -x "$bin/psql" || ! -x "$bin/pg_isready" ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ca-certificates curl lsb-release
+            sudo install -d /usr/share/postgresql-common/pgdg
+            sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+            echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
             sudo apt-get update -qq
             sudo apt-get install -y -qq postgresql-client-${POSTGRES_VERSION}
           fi
           for tool in psql pg_isready; do
             "$bin/$tool" --version | grep -E " \(PostgreSQL\) ${POSTGRES_VERSION}\."
           done
+          client_major=$("$bin/psql" --version | sed -E 's/.*\(PostgreSQL\) ([0-9]+).*/\1/')
+          echo "psql client major=$client_major (expected ${POSTGRES_VERSION})"
+          test "$client_major" = "${POSTGRES_VERSION}"
           echo "$bin" >> "$GITHUB_PATH"
           server_version=$("$bin/psql" -XAt -h localhost -U jobindex -d jobindex_test_disposable -c 'SHOW server_version_num')
           echo "PostgreSQL server_version_num=$server_version"
+          "$bin/psql" -XAt -h localhost -U jobindex -d jobindex_test_disposable -c 'SELECT version()'
           test "$((server_version / 10000))" -eq "${POSTGRES_VERSION}"
 
       - name: Install dependencies

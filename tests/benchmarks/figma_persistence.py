@@ -137,7 +137,8 @@ async def test_figma_persistence(monkeypatch: pytest.MonkeyPatch) -> None:
                     "JOBINDEX_DATABASE_URL", target.render_as_string(hide_password=False)
                 )
                 get_settings.cache_clear()
-                # Explicit 0024 target: bare "head" is ambiguous while retired 0018 remains a separate head (CI-2026-12-07-04).
+                # Explicit 0024 target: bare "head" is ambiguous while retired 0018
+                # remains a separate head (CI-2026-12-07-04).
                 await asyncio.to_thread(command.upgrade, Config("alembic.ini"), "0024_s7_coverage")
                 engine = create_async_engine(target)
                 try:
