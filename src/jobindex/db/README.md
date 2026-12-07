@@ -12,6 +12,7 @@
 - Publication policy allowlist (`publication_policy.py`)
 - Search repository read operations (`search.py`)
 - Source-specific URL security validation (`url_security.py`)
+- Storage retention: S-3 adaptive batch controller + P2 closed-job occurrence pruning (`retention.py`, JI-PROMPT-2026-12-08-02 Phase 1; schema-free — `retention_state`/`retention_batch_log` persistence lands with migration 0025 in Phase 2)
 
 **Architecture**:
 ```
@@ -24,6 +25,7 @@ src/jobindex/db/
 ├── search_session.py # Independent read-only search engine/session (bounded pool, statement timeout, pgbouncer-safe, read-only REPEATABLE READ transactions, shared-deadline retry helper)
 ├── publication_policy.py # Deny-by-default publication allowlist (independently testable)
 ├── search.py         # Repository-level read operations for search (keyword, salary, cursor, visibility, URL validation)
+├── retention.py      # S-3 adaptive batch controller + P2 closed-job non-live occurrence pruning + invariant sweep (JI-PROMPT-2026-12-08-02 Phase 1)
 └── url_security.py   # Source-specific URL security validation (HTTPS required, approved hosts, no deceptive suffixes)
 ```
 
@@ -40,7 +42,7 @@ src/jobindex/db/
 | `source` | One row per tenant | PK `id`, `UNIQUE(platform_key, tenant_key)`, `config_no_secrets` |
 | `job` | One row per ingested posting (pre-dedup) | PK `id`, `UNIQUE(origin_source_id, origin_external_id)`, generated `sort_at`, `search_tsv`, `search_tsv_approved` |
 | `job_cluster` | Dedup cluster authority | PK `id`, `UNIQUE(canonical_job_id) REFERENCES job(id)` |
-| `job_occurrence` | Where a posting was seen (never deleted) | PK `id`, `UNIQUE(source_id, external_id)`, `is_live` guarded by deferred trigger |
+| `job_occurrence` | Where a posting was seen (pruned only for closed jobs' non-live rows by P2 retention) | PK `id`, `UNIQUE(source_id, external_id)`, `is_live` guarded by deferred trigger |
 | `fetch_run` | Audit of every fetch attempt | PK `id`, `listing_complete` = only closure gate |
 | `change_event` | Audit log of field changes | PK `id`, `UNIQUE(occurrence_id, field, new_value, fetch_run_id)` |
 
