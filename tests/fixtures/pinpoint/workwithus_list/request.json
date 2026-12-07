@@ -1,0 +1,9 @@
+{
+  "method": "GET",
+  "url": "https://workwithus.pinpointhq.com/postings.json",
+  "headers": {
+    "user-agent": "JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)",
+    "accept": "application/json"
+  },
+  "body": null
+}

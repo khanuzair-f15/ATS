@@ -120,9 +120,12 @@ src/jobindex/db/
 - `0012_hydration_indexes.py` — `job_occurrence_job` (unconditional, for candidate hydration joins) and `job_cluster_members` (non-canonical cluster member lookups) (P07/P43/P45)
 - `0013_source_directory_indexes.py` — `occurrence_source_live_order` (ordered live-occurrence access path for the source directory LATERAL window) (P46)
 - `0014_keyword_trgm_indexes.py` — `job_keyword_location_trgm`, `job_keyword_company_trgm` (raw trigram OR branches of the keyword predicate; Stage E) (P23/P24/P30/P32)
+- `0017_search_performance_indexes.py` — partial `job_search_open_canonical_gin` (open + canonical) and `job_open_liveness` predicate tightened to open AND canonical
+- `0019_combined_filter_index.py` — `job_remote_type_sort` combined-filter index (Q14)
 
 **Testing**:
-- Schema parity: `tests/test_schema_parity.py` — ORM vs `docs/schema.md`
+- Schema parity: `tests/test_schema_parity.py` — ORM vs `docs/schema.md`, plus definition-level index parity for `job`/`job_occurrence` against lineage DDL (name, uniqueness, method, ordered keys with direction, opclasses, predicates)
+- Catalog index parity: `tests/db/test_index_parity_db.py` (`@pytest.mark.db`) — ORM vs `pg_index` on a migration-built disposable DB at lineage head, plus empty index-scoped autogenerate diff
 - Seed verification: `tests/db/test_platform_seed.py` (`@pytest.mark.db`)
 - Search unit tests: `tests/test_publication_policy.py`, `tests/test_search_cursor.py`, `tests/test_search_models.py`
 - Search DB integration tests: `tests/db/test_search.py` (`@pytest.mark.db`, skipped without PostgreSQL)
@@ -186,3 +189,28 @@ The queue claimer uses `FOR UPDATE SKIP LOCKED`. Reclamation checks lease expiry
 - 2026-12-04 (Q25 Session A) — Search statement consolidation: candidate batch + occurrence hydration in ONE statement (set-based `member_map` CTE); statements/request 9 → 7 (5 with pre-ping off); equivalence 14/14 vs Q24. Pre-ping/recycle/retry candidates added as settings (defaults unchanged). Migration `0020_retire_0018` added (retires rejected 0018 machinery; partial states fail closed; downgrade irreversible). 784 tests.
 - 2026-12-04 (Q26) — Retry safety: shared monotonic deadline (default 13 s = statement 10 s + connect 3 s), retries validated 0–1, fresh source re-resolution per attempt. Migration 0020 precision hardened; `search_reader` grants proven identical before/after. 798 tests.
 - 2026-12-04 (Q27) — (1) Deadline now bounds the complete operation in every configuration: `run_readonly_with_retry(operation, first_session=...)` enforces the budget for zero-retry too, and the search route performs resolution → exact search → company fallback → occurrence fall-through as one operation on one session/authorization snapshot per attempt (Q26-R01). (2) Search transactions begin read-only at REPEATABLE READ (`_SEARCH_EXECUTION_OPTIONS`), so resolution, candidate selection and hydration share one snapshot per attempt. (3) Relevance uses a candidate-first two-statement fetch (`_fetch_relevance_batch`): narrow candidate statement (id, sort_at, cluster_id, rank) under identical conditions/keyset/order, then `member_map` hydration for exactly those ids; exact semantics preserved (equivalence 14/14 identical at 500K). Non-relevance sorts keep the Q25 single-statement fetch. (4) Visibility cluster branch is FK-exact (`source_id = ANY(...)` on the NOT NULL FK); the `hashable_subplan` variant was removed (probe shape measured better for every sort at 125K/500K). (5) Migration 0020 identifies 0018 machinery exactly (trigger tgtype/enabled/WHEN/UPDATE-OF, function body md5 + owner, exact index definitions incl. 0019's, marker base-table shape, revision-set guard, wrong-schema refusal) (Q26-R02). 811 tests; mypy strict clean.
+
+<!-- BEGIN Track D (Phase H U-16, 2026-12-07): publication approval recording. Track B also edits this file; this section is append-only and self-contained. -->
+## Publication approval recording (Phase H Track D, 2026-12-07)
+
+Append-only recording of publication decisions (`publication_recording.py`, table `publication_approval_record`, migration `0022_publication_approval_record`, schema §15):
+
+- `record_publication_decision(session, platform_key=…, tenant_key=…, decision=…, decided_by=…, evidence_ref=…, rationale=…, decided_at=None)` — appends one `approve`/`revoke` decision (flush only; caller commits). `source_key` is computed with the search path's escaping; blank audit fields and naive datetimes are rejected.
+- `build_policy_from_records(records)` / `load_publication_policy(session)` — build a `PublicationPolicy` where the latest decision per source wins and a revoke removes the source. No records → empty allowlist (deny by default preserved).
+- `list_publication_records(session, source_key=None)` — chronological audit listing.
+- Rows are immutable in the database (BEFORE UPDATE OR DELETE trigger raises). Recording publishes nothing by itself: the hosted default remains `default_policy()` (empty) until migration 0022 is applied hosted and record-backed policy loading is wired in — both need separate approval. Zero approvals are recorded by this change.
+<!-- END Track D -->
+
+<!-- BEGIN Track B (Phase H EX-H0, 2026-12-07): generic ingestion engine. Append-only section. -->
+## Generic ingestion engine (Phase H Track B, 2026-12-07)
+
+`ingestion.py` is the platform-agnostic persist path for every connector except Greenhouse (which keeps `greenhouse_ingestion.py` untouched; `ingest_dispatch` routes greenhouse sources to that existing path and all others here):
+
+- **Per-posting validation** (`validate_posting`): non-empty `external_id`/`title`, source URL must satisfy the platform's registered URL policy (`url_policies.py`), payload must be JSON-safe; unsafe apply URLs are filtered, not fatal. A rejected posting is counted (`jobs_rejected`) and never fails the listing (WS2 D2).
+- **Normalization + dedup** via the C-2/C-3 contracts (`jobindex.normalize.normalize_posting`, `jobindex.dedup`): normalized fields (company, location components, remote/employment, salary, posted_at) are persisted on `job`; dedup only assigns `cluster_id`/`is_canonical`/`merged_into_job_id` and never deletes occurrences. Canonical choice uses Track C's `choose_canonical` with live-occurrence/first-seen/description-presence inputs.
+- **Completeness**: `listing_complete` only when the connector is FULL, pagination exhausted without error, and any connector-reported total reconciles with discovered postings. There is no `expected_min_jobs` gate on this path, so a legitimately empty board succeeds (WS2 D3).
+- **Closure**: absent occurrences go non-live and OPEN jobs go STALE only on complete runs; CLOSED additionally requires the `job_closure_candidates` view (stale > 72h + later complete run). The C-4 mass-closure guard defers closures beyond `max(10, ceil(0.5 × live_before))` unless a previous consecutive complete run already confirmed the absence (`closures_deferred` in the result).
+- **Detail fetch** (WS2 D4): postings whose listing lacks a description get one bounded `fetch_detail` call (default budget 20/run); success sets `last_verified_at`/`last_verification_status`.
+- **Resumability**: pages persist incrementally; `IngestionResult.next_cursor` + `seen_external_ids` let the worker resume pagination. `defer_finalize=True` leaves the fetch run's outcome unset for the worker's claim-fenced finalize.
+- **URL policies** (`url_policies.py`, C-6): `register_platform_policies()` registers built-in platform policies (Greenhouse: the two hosted board hosts, HTTPS only); `platform_url_policy(key)` returns `None` (deny) for unregistered platforms. Registration is a code-level safety policy, not publication approval.
+<!-- END Track B -->

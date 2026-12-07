@@ -1,0 +1,96 @@
+{
+  "status_code": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "data": [
+      {
+        "id": "604756",
+        "benefits": "<div>Synthetic benefits.</div>",
+        "benefits_header": "What we offer",
+        "compensation": null,
+        "compensation_minimum": null,
+        "compensation_maximum": null,
+        "compensation_currency": null,
+        "compensation_frequency": null,
+        "compensation_visible": false,
+        "deadline_at": null,
+        "description": "<div>Synthetic description for offline tests.</div>",
+        "employment_type": "full_time",
+        "employment_type_text": "Full Time",
+        "key_responsibilities": "<ul><li>Synthetic responsibility.</li></ul>",
+        "key_responsibilities_header": "What you'll do",
+        "reporting_to": "Director of Growth Marketing",
+        "skills_knowledge_expertise": "<ul><li>Synthetic requirement.</li></ul>",
+        "skills_knowledge_expertise_header": "What you'll bring",
+        "title": "Senior Product Marketing Manager",
+        "url": "https://workwithus.pinpointhq.com/en/postings/207471c2-3297-4f76-8307-6ec844b20760",
+        "path": "/en/postings/207471c2-3297-4f76-8307-6ec844b20760",
+        "workplace_type": "remote",
+        "workplace_type_text": "Fully remote",
+        "job": {
+          "id": "604115",
+          "requisition_id": "PIN-0414",
+          "department": {
+            "id": "191",
+            "name": "Marketing"
+          },
+          "division": null,
+          "structure_custom_group_one": null
+        },
+        "location": {
+          "id": "5495",
+          "city": "London",
+          "name": "United Kingdom",
+          "postal_code": "",
+          "province": "London",
+          "street_address": ""
+        }
+      },
+      {
+        "id": "610925",
+        "benefits": "<div>Synthetic benefits.</div>",
+        "benefits_header": "What we offer",
+        "compensation": null,
+        "compensation_minimum": null,
+        "compensation_maximum": null,
+        "compensation_currency": null,
+        "compensation_frequency": null,
+        "compensation_visible": false,
+        "deadline_at": null,
+        "description": "<div>Synthetic description for offline tests.</div>",
+        "employment_type": "full_time",
+        "employment_type_text": "Full Time",
+        "key_responsibilities": "<ul><li>Synthetic responsibility.</li></ul>",
+        "key_responsibilities_header": "What you'll do",
+        "reporting_to": "Head of Technical Success",
+        "skills_knowledge_expertise": "<ul><li>Synthetic requirement.</li></ul>",
+        "skills_knowledge_expertise_header": "What you'll bring",
+        "title": "Senior Technical Success Engineer",
+        "url": "https://workwithus.pinpointhq.com/en/postings/6fc547ee-7139-41eb-92c8-add28d89e8c5",
+        "path": "/en/postings/6fc547ee-7139-41eb-92c8-add28d89e8c5",
+        "workplace_type": "remote",
+        "workplace_type_text": "Fully remote",
+        "job": {
+          "id": "609522",
+          "requisition_id": "PIN-0415",
+          "department": {
+            "id": "79208",
+            "name": "Technical Success"
+          },
+          "division": null,
+          "structure_custom_group_one": null
+        },
+        "location": {
+          "id": "283",
+          "city": "London",
+          "name": "Remote",
+          "postal_code": null,
+          "province": "London",
+          "street_address": null
+        }
+      }
+    ]
+  }
+}

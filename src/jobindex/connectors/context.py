@@ -170,26 +170,15 @@ class RateLimiter:
         Pre-creates a HostRateLimiter for the given host with the specified
         configuration. Subsequent calls to acquire() for this host will use
         the pre-configured limiter.
+
+        The assignment is synchronous (WS2 D10): this method never awaits,
+        so the configured limiter is installed before configure_host returns
+        and cannot race the first acquire() on the event loop. Replacing a
+        limiter that an in-flight acquire() already captured is safe: that
+        acquire keeps its reference and finishes under the old bucket.
         """
 
-        async def _set_limiter() -> None:
-            async with self._lock:
-                self._limiters[host] = HostRateLimiter(config)
-
-        # Run the async operation synchronously for simplicity
-        # In practice, this could be made async if needed
-        try:
-            loop = asyncio.get_event_loop()
-            if loop.is_running():
-                # If we're in an async context, schedule the task
-                task = loop.create_task(_set_limiter())
-                # Task is intentionally not awaited; it runs in background
-                _ = task
-            else:
-                loop.run_until_complete(_set_limiter())
-        except RuntimeError:
-            # No event loop, create one
-            asyncio.run(_set_limiter())
+        self._limiters[host] = HostRateLimiter(config)
 
     def configure_source(
         self,

@@ -9,6 +9,13 @@ Default configuration publishes **no** sources. Extraction is not publication
 
 Sources whose publication approval is pending (Figma, Boulevard) are not in the
 approved allowlist and remain excluded.
+
+Policies can also be built from append-only decision records
+(``jobindex.db.publication_recording``): the latest decision per source wins
+and a revoke removes the source. That construction is opt-in — wiring a
+record-backed policy into the search path requires migration 0022 to be
+applied and a separate approval; ``default_policy()`` below remains the
+empty deny-by-default policy until then.
 """
 
 from __future__ import annotations

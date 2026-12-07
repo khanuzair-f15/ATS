@@ -166,6 +166,43 @@ class TestRateLimiter:
         assert config.max_concurrency == 3
         assert config.burst_allowance == 4  # 2 * rate
 
+    @pytest.mark.asyncio
+    async def test_configure_host_applies_before_first_acquire(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """WS2 D10 regression: host configuration must not race acquire().
+
+        configure_host used to schedule an unawaited task, so the first
+        acquire() could create (and consume) a default-config limiter
+        before the configured one was installed.
+        """
+        from jobindex.settings import get_settings
+
+        monkeypatch.setattr(get_settings(), "request_jitter_ms", 0)
+        limiter = RateLimiter()
+        config = RateLimitConfig(
+            requests_per_second=2.0, max_concurrency=10, burst_allowance=1
+        )
+        limiter.configure_host("https://api.example.com", config)
+        # Installed synchronously: visible before any await in this coroutine.
+        assert limiter._limiters["https://api.example.com"].default_config is config
+
+        async with limiter.acquire("https://api.example.com/1"):
+            pass
+        # The single configured burst token is spent; the next acquire waits
+        # for a refill (~0.5 s at 2 rps) instead of seeing a fresh bucket.
+        start = time.monotonic()
+        async with limiter.acquire("https://api.example.com/2"):
+            pass
+        assert time.monotonic() - start >= 0.35
+
+    def test_configure_host_without_running_loop(self) -> None:
+        """configure_host is plain synchronous state: no loop required."""
+        limiter = RateLimiter()
+        config = RateLimitConfig(requests_per_second=3.0)
+        limiter.configure_host("https://api.example.com", config)
+        assert limiter._limiters["https://api.example.com"].default_config is config
+
 
 class TestConnectorContextRateLimiting:
     """Integration tests for rate limiting in ConnectorContext."""

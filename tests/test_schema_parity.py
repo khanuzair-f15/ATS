@@ -8,11 +8,13 @@ Run offline — no database required.
 
 from __future__ import annotations
 
+import ast
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy import UniqueConstraint
+from sqlalchemy.sql.elements import TextClause, UnaryExpression
 from sqlalchemy.sql.schema import Column
 
 from jobindex.db import (
@@ -155,6 +157,12 @@ S1_TABLES = {
     "change_event",
 }
 
+# Tables added by post-S1 migrations with ORM models. Each must be
+# documented in docs/schema.md and held to the same column parity.
+POST_S1_TABLES = {
+    "publication_approval_record",  # migration 0022 (Phase H U-16), schema.md §15
+}
+
 # Columns that exist in the ORM but are not in the doc's column tables
 # (computed/generated columns, FK columns with different naming, etc.)
 # The doc lists logical columns; the ORM has the physical ones.
@@ -190,17 +198,26 @@ def test_s1_tables_exist_in_doc() -> None:
 
 
 def test_no_extra_tables_in_orm_s1_set() -> None:
-    """ORM should not have S1 tables beyond the expected set (queue/dedup are later)."""
+    """ORM should not have tables beyond S1 + documented post-S1 additions."""
     orm = _orm_tables()
-    extra = set(orm.keys()) - S1_TABLES - {"alembic_version"}
+    extra = set(orm.keys()) - S1_TABLES - POST_S1_TABLES - {"alembic_version"}
     assert not extra, f"unexpected ORM tables: {extra}"
+
+
+def test_post_s1_tables_documented() -> None:
+    """Post-S1 ORM tables must exist in both the ORM and docs/schema.md."""
+    orm = _orm_tables()
+    doc = _parse_schema_doc()
+    for table in POST_S1_TABLES:
+        assert table in orm, f"table {table!r} missing from ORM"
+        assert table in doc, f"table {table!r} missing from docs/schema.md"
 
 
 def test_column_parity_per_table() -> None:
     orm = _orm_tables()
     doc = _parse_schema_doc()
 
-    for table in S1_TABLES:
+    for table in S1_TABLES | POST_S1_TABLES:
         orm_cols = set(orm[table].keys())
         doc_cols = set(doc[table].keys())
 
@@ -228,7 +245,7 @@ def test_column_types_and_nullability() -> None:
 
     nullability_mismatches: list[str] = []
 
-    for table in S1_TABLES:
+    for table in S1_TABLES | POST_S1_TABLES:
         # Get primary key column names from ORM
         orm_pks = {col.name for col in orm[table].values() if col.primary_key}
 
@@ -425,3 +442,556 @@ def test_search_index_names_match_migration_0001_ddl() -> None:
         "job_search_tsv_approved_gin",
     }
     assert later_expected.issubset(orm_names)
+
+
+# -----------------------------------------------------------------------------
+# Definition-level index parity: ORM metadata vs Alembic lineage DDL
+# (JI-PROMPT-2026-12-07-02 M2; defect ON-2026-12-07-03)
+#
+# Name-subset assertions cannot catch predicate/ordering/opclass drift, so
+# this section compares full index definitions for `job` and
+# `job_occurrence`: name, uniqueness, method, ordered key expressions with
+# direction, operator classes, and normalized predicates. The lineage side
+# is extracted offline from migration DDL text (AST string constants on the
+# accepted revision chain), never from a live database. Migrations are
+# authoritative; ORM metadata must mirror them.
+# -----------------------------------------------------------------------------
+
+INDEX_PARITY_TABLES = ("job", "job_occurrence")
+
+_CREATE_INDEX_HEAD_RE = re.compile(
+    r"CREATE\s+(UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s+ON\s+"
+    r"(?:public\.)?(\w+)\s*(?:USING\s+(\w+)\s*)?\(",
+    re.IGNORECASE,
+)
+_DROP_INDEX_RE = re.compile(
+    r"DROP\s+INDEX\s+(?:IF\s+EXISTS\s+)?(?:public\.)?(\w+)", re.IGNORECASE
+)
+_QUOTED_RE = re.compile(r"'(?:[^']|'')*'")
+_CAST_RE = re.compile(r"::\w+(?:\[\])?")
+_OPCLASS_RE = re.compile(r"^[a-z][a-z0-9_]*_ops$")
+
+
+@dataclass(frozen=True)
+class IndexKey:
+    expression: str  # normalized
+    direction: str  # "asc" | "desc"
+    opclass: str | None  # None = method/type default
+
+
+@dataclass(frozen=True)
+class IndexDefinition:
+    name: str
+    table: str
+    unique: bool
+    method: str
+    keys: tuple[IndexKey, ...]
+    predicate: str | None  # normalized
+
+
+def _normalize_sql(sql: str) -> str:
+    """Normalize SQL text for definition comparison.
+
+    Lowercases and strips ``::type`` casts outside string literals,
+    collapses whitespace, tightens comma spacing, strips redundant outer
+    parentheses, and flattens ``||`` chains (associative for text concat,
+    so PostgreSQL's parenthesized rendering equals the authored form).
+    """
+    parts = _QUOTED_RE.split(sql)
+    literals = _QUOTED_RE.findall(sql)
+    normalized_parts = []
+    for part in parts:
+        part = _CAST_RE.sub("", part.lower())
+        part = re.sub(r"\s+", " ", part)
+        part = re.sub(r"\s*,\s*", ",", part)
+        normalized_parts.append(part)
+    text_out = normalized_parts[0]
+    for literal, part in zip(literals, normalized_parts[1:], strict=True):
+        text_out += literal + part
+    text_out = text_out.strip().rstrip(";").strip()
+    text_out = _strip_outer_parens(text_out)
+    return _flatten_concat(text_out)
+
+
+def _strip_outer_parens(text_in: str) -> str:
+    while text_in.startswith("(") and text_in.endswith(")"):
+        depth = 0
+        wraps = True
+        for i, ch in enumerate(text_in):
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0 and i != len(text_in) - 1:
+                    wraps = False
+                    break
+        if not wraps:
+            break
+        text_in = text_in[1:-1].strip()
+    return text_in
+
+
+def _split_top_level(text_in: str, separator: str) -> list[str]:
+    parts: list[str] = []
+    depth = 0
+    current: list[str] = []
+    i = 0
+    while i < len(text_in):
+        ch = text_in[i]
+        if ch == "'":
+            end = text_in.find("'", i + 1)
+            end = len(text_in) if end == -1 else end + 1
+            current.append(text_in[i:end])
+            i = end
+            continue
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if depth == 0 and text_in.startswith(separator, i):
+            parts.append("".join(current).strip())
+            current = []
+            i += len(separator)
+            continue
+        current.append(ch)
+        i += 1
+    parts.append("".join(current).strip())
+    return parts
+
+
+def _flatten_concat(text_in: str) -> str:
+    operands = _split_top_level(text_in, "||")
+    if len(operands) == 1:
+        return text_in
+    flat: list[str] = []
+    for operand in operands:
+        stripped = _strip_outer_parens(operand)
+        if stripped != operand and "||" in stripped:
+            flat.append(_flatten_concat(stripped))
+        else:
+            flat.append(stripped)
+    return " || ".join(flat)
+
+
+def _parse_index_key(raw: str) -> IndexKey:
+    tokens = raw.strip().rsplit(None, 2)
+    opclass: str | None = None
+    direction = "asc"
+    expression = raw.strip()
+    if tokens and _OPCLASS_RE.match(tokens[-1].lower()):
+        opclass = tokens[-1].lower()
+        expression = raw.strip()[: -len(tokens[-1])].strip()
+        tokens = expression.rsplit(None, 1)
+    if tokens and tokens[-1].upper() in {"ASC", "DESC"}:
+        direction = tokens[-1].lower()
+        expression = expression[: -len(tokens[-1])].strip()
+    if re.search(r"\bNULLS\s+(FIRST|LAST)\b", expression, re.IGNORECASE):
+        raise AssertionError(
+            f"index key {raw!r} uses NULLS ordering; extend the parity "
+            "normalizer before relying on this comparison"
+        )
+    return IndexKey(_normalize_sql(expression), direction, opclass)
+
+
+def _normalize_predicate(sql: str) -> str:
+    """Normalize an index predicate, stripping parens around leaf operands.
+
+    Parentheses around a single comparison are redundant; parentheses
+    grouping AND/OR operands are kept so precedence cannot change.
+    """
+    text_out = _normalize_sql(sql)
+
+    def process(segment: str) -> str:
+        for separator in (" or ", " and "):
+            parts = _split_top_level(segment, separator)
+            if len(parts) > 1:
+                return separator.join(process(p) for p in parts)
+        stripped = _strip_outer_parens(segment)
+        if stripped != segment:
+            inner = process(stripped)
+            is_leaf = (
+                len(_split_top_level(inner, " or ")) == 1
+                and len(_split_top_level(inner, " and ")) == 1
+            )
+            return inner if is_leaf else f"({inner})"
+        return segment
+
+    return process(text_out)
+
+
+def _parse_create_index(statement: str) -> IndexDefinition | None:
+    match = _CREATE_INDEX_HEAD_RE.search(statement)
+    if not match:
+        return None
+    table = match.group(3).lower()
+    if table not in INDEX_PARITY_TABLES:
+        return None
+    # Scan the key list with paren balancing (expressions nest parens).
+    start = match.end()
+    depth = 1
+    i = start
+    while i < len(statement) and depth > 0:
+        ch = statement[i]
+        if ch == "'":
+            end = statement.find("'", i + 1)
+            i = len(statement) if end == -1 else end + 1
+            continue
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        i += 1
+    keys_text = statement[start : i - 1]
+    remainder = statement[i:].strip().rstrip(";").strip()
+    predicate: str | None = None
+    if remainder:
+        where_match = re.match(r"WHERE\s+(.+)$", remainder, re.IGNORECASE | re.DOTALL)
+        assert where_match, f"unparsed CREATE INDEX remainder: {remainder!r}"
+        predicate = _normalize_predicate(where_match.group(1))
+    keys = tuple(_parse_index_key(k) for k in _split_top_level(keys_text, ","))
+    return IndexDefinition(
+        name=match.group(2).lower(),
+        table=table,
+        unique=bool(match.group(1)),
+        method=(match.group(4) or "btree").lower(),
+        keys=keys,
+        predicate=predicate,
+    )
+
+
+def _module_string_assignments(tree: ast.Module) -> dict[str, str]:
+    """Module-level ``name = "literal"`` assignments (for {name} resolution)."""
+    assignments: dict[str, str] = {}
+    for node in tree.body:
+        targets: list[ast.expr] = []
+        value: ast.expr | None = None
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+            for target in targets:
+                if isinstance(target, ast.Name):
+                    assignments[target.id] = value.value
+    return assignments
+
+
+def _resolve_placeholders(text_in: str, assignments: dict[str, str]) -> str:
+    for name, value in assignments.items():
+        text_in = text_in.replace("{" + name + "}", value)
+        text_in = text_in.replace("{name}", value) if name == "INDEX_NAME" else text_in
+    return text_in
+
+
+def _resolve_string_expr(node: ast.expr, assignments: dict[str, str]) -> str | None:
+    """Resolve a string-valued AST expression against literal assignments."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return _resolve_placeholders(node.value, assignments)
+    if isinstance(node, ast.Name):
+        return assignments.get(node.id)
+    if isinstance(node, ast.JoinedStr):
+        pieces: list[str] = []
+        for part in node.values:
+            if isinstance(part, ast.Constant) and isinstance(part.value, str):
+                pieces.append(part.value)
+            elif isinstance(part, ast.FormattedValue) and isinstance(
+                part.value, ast.Name
+            ):
+                resolved = assignments.get(part.value.id)
+                if resolved is None:
+                    return None
+                pieces.append(resolved)
+            else:
+                return None
+        return "".join(pieces)
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "format"
+    ):
+        template = _resolve_string_expr(node.func.value, assignments)
+        return template
+    return None
+
+
+def _upgrade_ddl_strings(tree: ast.Module) -> list[str]:
+    """DDL strings the migration actually executes in upgrade().
+
+    Captures ``op.execute(...)`` arguments (resolving names, f-strings,
+    and ``.format`` templates against module-level literal assignments)
+    plus module-level assignments whose name contains ``UPGRADE``.
+    Verification/comparison strings (e.g. migration 0020's expected-
+    definition checks) are not executed DDL and are excluded. Anything
+    inside ``def downgrade`` is excluded. ``op.create_index`` /
+    ``op.drop_index`` on the accepted lineage fail loudly so a new DDL
+    shape cannot slip past this extractor silently.
+    """
+    assignments = _module_string_assignments(tree)
+    downgrade_ids: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == "downgrade":
+            for sub in ast.walk(node):
+                downgrade_ids.add(id(sub))
+
+    strings: list[str] = []
+
+    def _add(node: ast.expr) -> None:
+        resolved = _resolve_string_expr(node, assignments)
+        if resolved is not None:
+            strings.append(resolved)
+
+    # Module-level list assignments, so UPGRADE built by concatenating
+    # named DDL lists (migration 0001) resolves element by element.
+    list_assignments: dict[str, ast.expr] = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign | ast.AnnAssign) and node.value is not None:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                if isinstance(target, ast.Name):
+                    list_assignments[target.id] = node.value
+
+    def _add_list(node: ast.expr, seen: frozenset[str]) -> None:
+        if isinstance(node, ast.List | ast.Tuple):
+            for element in node.elts:
+                if isinstance(element, ast.Starred):
+                    _add_list(element.value, seen)
+                else:
+                    _add(element)
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            _add_list(node.left, seen)
+            _add_list(node.right, seen)
+        elif isinstance(node, ast.Name) and node.id not in seen:
+            target = list_assignments.get(node.id)
+            if target is not None:
+                _add_list(target, seen | {node.id})
+        else:
+            _add(node)
+
+    for node in tree.body:
+        if isinstance(node, ast.Assign | ast.AnnAssign):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names = [t.id for t in targets if isinstance(t, ast.Name)]
+            if any("UPGRADE" in n for n in names) and node.value is not None:
+                _add_list(node.value, frozenset())
+
+    for node in ast.walk(tree):
+        if id(node) in downgrade_ids or not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if not (
+            isinstance(func, ast.Attribute)
+            and isinstance(func.value, ast.Name)
+            and func.value.id == "op"
+        ):
+            continue
+        if func.attr == "execute" and node.args:
+            _add(node.args[0])
+        elif func.attr in {"create_index", "drop_index"}:
+            raise AssertionError(
+                "lineage migration uses op.create_index/op.drop_index; "
+                "extend the parity DDL extractor to capture it"
+            )
+    return strings
+
+
+def _lineage_chain() -> list[Path]:
+    """Accepted revision chain: longest ancestry ending at a head.
+
+    The retired 0018 branch is a second head by design; the accepted
+    lineage (through 0019 to the current head) has the longest ancestry.
+    """
+    versions_dir = Path(__file__).parents[1] / "migrations" / "versions"
+    revisions: dict[str, tuple[Path, tuple[str, ...]]] = {}
+    for path in sorted(versions_dir.glob("[0-9]*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        revision: str | None = None
+        down: tuple[str, ...] = ()
+        for node in tree.body:
+            if isinstance(node, ast.Assign | ast.AnnAssign):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                names = [t.id for t in targets if isinstance(t, ast.Name)]
+                value = node.value
+                if "revision" in names and isinstance(value, ast.Constant):
+                    revision = str(value.value)
+                if "down_revision" in names:
+                    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                        down = (value.value,)
+                    elif isinstance(value, ast.Tuple):
+                        down = tuple(
+                            str(e.value)
+                            for e in value.elts
+                            if isinstance(e, ast.Constant)
+                        )
+        assert revision, f"{path.name}: no revision literal found"
+        revisions[revision] = (path, down)
+    referenced = {d for _, downs in revisions.values() for d in downs}
+    heads = [r for r in revisions if r not in referenced]
+
+    def ancestry(head: str) -> list[str]:
+        chain: list[str] = []
+        seen: set[str] = set()
+        stack = [head]
+        while stack:
+            current = stack.pop()
+            if current in seen or current not in revisions:
+                continue
+            seen.add(current)
+            chain.append(current)
+            stack.extend(revisions[current][1])
+        return chain
+
+    accepted = max(heads, key=lambda h: len(ancestry(h)))
+    ordered = list(reversed(ancestry(accepted)))
+    return [revisions[r][0] for r in ordered]
+
+
+def _lineage_index_definitions() -> dict[str, dict[str, IndexDefinition]]:
+    """Final {table: {index_name: definition}} after applying lineage DDL."""
+    final: dict[str, dict[str, IndexDefinition]] = {t: {} for t in INDEX_PARITY_TABLES}
+    for path in _lineage_chain():
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for statement in _upgrade_ddl_strings(tree):
+            definition = _parse_create_index(statement)
+            if definition is not None:
+                final[definition.table][definition.name] = definition
+                continue
+            drop = _DROP_INDEX_RE.search(statement)
+            if drop:
+                name = drop.group(1).lower()
+                for table_defs in final.values():
+                    # A drop of an index never created on this lineage is
+                    # the 0020 retirement of the 0018 branch artifact.
+                    table_defs.pop(name, None)
+    return final
+
+
+def _orm_index_definitions() -> dict[str, dict[str, IndexDefinition]]:
+    result: dict[str, dict[str, IndexDefinition]] = {}
+    for table_name in INDEX_PARITY_TABLES:
+        table = Base.metadata.tables[table_name]
+        definitions: dict[str, IndexDefinition] = {}
+        for idx in table.indexes:
+            pg_options = idx.dialect_options["postgresql"]
+            ops: dict[str, str] = dict(pg_options.get("ops") or {})
+            keys: list[IndexKey] = []
+            for expr in idx.expressions:
+                direction = "asc"
+                if isinstance(expr, Column):
+                    expression = expr.name
+                    opclass = ops.get(expr.name)
+                elif isinstance(expr, UnaryExpression):
+                    direction = "desc" if str(expr.operator).lower() == "desc" else "asc"
+                    inner = expr.element
+                    expression = inner.name if isinstance(inner, Column) else str(inner)
+                    opclass = ops.get(expression)
+                elif isinstance(expr, TextClause):
+                    parsed = _parse_index_key(str(expr))
+                    expression, direction = parsed.expression, parsed.direction
+                    opclass = parsed.opclass
+                    if opclass is None:
+                        for ops_key, ops_value in ops.items():
+                            if _normalize_sql(ops_key) == expression:
+                                opclass = ops_value
+                                break
+                else:  # pragma: no cover - fail loudly on new expression forms
+                    raise AssertionError(
+                        f"unsupported index expression form {type(expr).__name__} "
+                        f"on {idx.name}; extend the parity extractor"
+                    )
+                keys.append(
+                    IndexKey(_normalize_sql(expression), direction, opclass)
+                )
+            where = pg_options.get("where")
+            definitions[idx.name] = IndexDefinition(
+                name=idx.name,
+                table=table_name,
+                unique=bool(idx.unique),
+                method=str(pg_options.get("using") or "btree").lower(),
+                keys=tuple(keys),
+                predicate=_normalize_predicate(str(where)) if where is not None else None,
+            )
+        result[table_name] = definitions
+    return result
+
+
+def _index_parity_mismatches(
+    lineage: dict[str, dict[str, IndexDefinition]],
+    orm: dict[str, dict[str, IndexDefinition]],
+) -> list[str]:
+    mismatches: list[str] = []
+    for table in INDEX_PARITY_TABLES:
+        lineage_defs = lineage.get(table, {})
+        orm_defs = orm.get(table, {})
+        for name in sorted(set(lineage_defs) | set(orm_defs)):
+            if name not in orm_defs:
+                mismatches.append(f"{table}.{name}: in lineage DDL, missing from ORM")
+                continue
+            if name not in lineage_defs:
+                mismatches.append(f"{table}.{name}: in ORM, absent from lineage DDL")
+                continue
+            expected, actual = lineage_defs[name], orm_defs[name]
+            if expected.unique != actual.unique:
+                mismatches.append(
+                    f"{table}.{name}: unique lineage={expected.unique} orm={actual.unique}"
+                )
+            if expected.method != actual.method:
+                mismatches.append(
+                    f"{table}.{name}: method lineage={expected.method} orm={actual.method}"
+                )
+            if expected.keys != actual.keys:
+                mismatches.append(
+                    f"{table}.{name}: keys lineage={expected.keys} orm={actual.keys}"
+                )
+            if expected.predicate != actual.predicate:
+                mismatches.append(
+                    f"{table}.{name}: predicate lineage={expected.predicate!r} "
+                    f"orm={actual.predicate!r}"
+                )
+    return mismatches
+
+
+def test_index_definition_parity_job_and_occurrence() -> None:
+    """ORM index definitions must equal lineage DDL definitions (M2)."""
+    mismatches = _index_parity_mismatches(
+        _lineage_index_definitions(), _orm_index_definitions()
+    )
+    assert not mismatches, "index definition drift:\n" + "\n".join(mismatches)
+
+
+def test_index_parity_comparator_detects_drift() -> None:
+    """Rehearsal: the comparator must flag each drift class it guards."""
+    lineage = _lineage_index_definitions()
+    orm = _orm_index_definitions()
+    assert not _index_parity_mismatches(lineage, orm)
+
+    # Missing index (the job_search_open_canonical_gin class).
+    broken = {t: dict(d) for t, d in orm.items()}
+    del broken["job"]["job_search_open_canonical_gin"]
+    assert _index_parity_mismatches(lineage, broken)
+
+    # Weakened predicate (the job_open_liveness class).
+    broken = {t: dict(d) for t, d in orm.items()}
+    original = broken["job"]["job_open_liveness"]
+    broken["job"]["job_open_liveness"] = IndexDefinition(
+        original.name, original.table, original.unique, original.method,
+        original.keys, _normalize_sql("status = 'open'"),
+    )
+    assert _index_parity_mismatches(lineage, broken)
+
+    # Wrong key direction (the job_sort / job_status_sort class).
+    broken = {t: dict(d) for t, d in orm.items()}
+    original = broken["job"]["job_sort"]
+    broken["job"]["job_sort"] = IndexDefinition(
+        original.name, original.table, original.unique, original.method,
+        (IndexKey("sort_at", "asc", None),), original.predicate,
+    )
+    assert _index_parity_mismatches(lineage, broken)
+
+    # Dropped opclass (the job_location_trgm class).
+    broken = {t: dict(d) for t, d in orm.items()}
+    original = broken["job"]["job_location_trgm"]
+    broken["job"]["job_location_trgm"] = IndexDefinition(
+        original.name, original.table, original.unique, original.method,
+        (IndexKey(original.keys[0].expression, "asc", None),), original.predicate,
+    )
+    assert _index_parity_mismatches(lineage, broken)

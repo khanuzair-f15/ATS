@@ -110,6 +110,7 @@ async def test_mapping_and_detail(transport):
         assert (
             page.is_last and page.next_cursor is None and closure_eligible(connector.completeness)
         )
+        assert page.total_expected == 2 and page.http_status == 200
         assert [p.external_id for p in page.postings] == ["10", "11"]
         post = page.postings[0]
         assert isinstance(post, GreenhousePosting)
@@ -125,6 +126,9 @@ async def test_mapping_and_detail(transport):
             ("HQ",),
         )
         assert post.internal_job_id == 100 and post.salary_raw is None
+        # Atlas metadata carries only a Team entry: no normalization hints.
+        assert post.employment_type_raw is None and post.remote_raw is None
+        assert post.company_raw is None
         assert (
             post.posted_at_raw is None and post.updated_at_raw == listing["jobs"][0]["updated_at"]
         )
@@ -133,10 +137,50 @@ async def test_mapping_and_detail(transport):
         assert (await connector.list_page(tenant)).postings == page.postings
         detail = await connector.fetch_detail(tenant, post)
         assert detail.company_name == "Atlas" and detail.posted_at_raw == "2024-01-01T00:00:00Z"
+        assert detail.company_raw == "Atlas"
         assert detail.apply_urls == post.apply_urls and detail.listing_raw == post.raw
+    # The listing posting lacks salary, so detail enrichment asks for the
+    # pay-transparency view.
     assert calls == ["https://boards-api.greenhouse.io/v1/boards/atlas/jobs?content=true"] * 2 + [
-        "https://boards-api.greenhouse.io/v1/boards/atlas/jobs/10"
+        "https://boards-api.greenhouse.io/v1/boards/atlas/jobs/10?pay_transparency=true"
     ]
+
+
+async def test_metadata_populates_normalization_hints(transport):
+    """WS2 D5: metadata custom fields feed the RawPosting extension fields."""
+    listing = {
+        "jobs": [
+            {
+                "id": 7,
+                "title": "Engineer",
+                "absolute_url": "https://company.example/careers?gh_jid=7",
+                "metadata": [
+                    {"name": "Employment Type", "value": "Full-time"},
+                    {"name": "Salary Range", "value": "$150,000 - $190,000"},
+                    {"name": "Workplace", "value": "Hybrid"},
+                    {"name": "Team", "value": "Core"},
+                ],
+            },
+            {
+                "id": 8,
+                "title": "Designer",
+                "metadata": [{"name": "Remote", "value": ["Remote", "US"]}],
+            },
+            {"id": 9, "title": "Analyst", "metadata": "not-a-list"},
+        ],
+        "meta": {"total": 3},
+    }
+    connector, tenant, client = transport(
+        lambda r: httpx.Response(200, json=listing)
+    )
+    async with client:
+        page = await connector.list_page(tenant)
+    first, second, third = page.postings
+    assert first.employment_type_raw == "Full-time"
+    assert first.salary_raw == "$150,000 - $190,000"
+    assert first.remote_raw == "Hybrid"
+    assert second.remote_raw == "Remote, US"
+    assert third.employment_type_raw is None and third.salary_raw is None
 
 
 async def test_board_isolation_and_optional_fields(transport):
@@ -262,6 +306,165 @@ async def test_retry_after_then_complete_page(transport, monkeypatch):
     async with client:
         assert (await connector.list_page(tenant)).is_last
     assert delays == [1]
+
+
+def _pay_listing(job):
+    return {"jobs": [job], "meta": {"total": 1}}
+
+
+async def test_detail_pay_transparency_maps_ranges(transport):
+    from decimal import Decimal
+
+    from jobindex.db.enums import SalaryPeriod
+    from jobindex.normalize.salary import extract_salary
+
+    listing = _pay_listing({"id": 10, "title": "Engineer"})
+    detail = {
+        "id": 10,
+        "title": "Engineer",
+        "pay_input_ranges": [
+            {
+                "min_cents": 15000000,
+                "max_cents": 19000000,
+                "currency_type": "USD",
+                "title": "Annual Salary Range",
+            }
+        ],
+    }
+    calls = []
+
+    def handle(request):
+        calls.append(str(request.url))
+        if request.url.path.endswith("/10"):
+            assert request.url.params["pay_transparency"] == "true"
+            return httpx.Response(200, json=detail)
+        return httpx.Response(200, json=listing)
+
+    connector, tenant, client = transport(handle)
+    async with client:
+        [post] = (await connector.list_page(tenant)).postings
+        assert post.salary_raw is None
+        enriched = await connector.fetch_detail(tenant, post)
+        assert enriched.salary_raw == "150000-190000 USD per year"
+        assert enriched.raw["pay_input_ranges"] == detail["pay_input_ranges"]
+        salary = extract_salary(enriched.salary_raw, enriched.raw)
+        assert (salary.salary_min, salary.salary_max) == (Decimal("150000"), Decimal("190000"))
+        assert salary.salary_currency == "USD" and salary.salary_period is SalaryPeriod.YEAR
+    assert calls[-1].endswith("/jobs/10?pay_transparency=true")
+
+
+@pytest.mark.parametrize(
+    "ranges,expected",
+    [
+        (
+            [{"min_cents": 2550, "currency_type": "USD", "title": "Hourly Pay"}],
+            "from 25.5 USD per hour",
+        ),
+        (
+            [{"max_cents": 9000000, "currency_type": "EUR", "title": "Annual"}],
+            "up to 90000 EUR per year",
+        ),
+        (
+            [
+                {"min_cents": 100, "max_cents": 200, "currency_type": "USD", "title": "Annual"},
+                {"min_cents": 100, "max_cents": 200, "currency_type": "USD", "title": "Annual"},
+            ],
+            "1-2 USD per year",
+        ),
+        (
+            [
+                {
+                    "min_cents": 15000000,
+                    "max_cents": 19000000,
+                    "currency_type": "USD",
+                    "title": "Annual",
+                },
+                {
+                    "min_cents": 9000000,
+                    "max_cents": 11000000,
+                    "currency_type": "EUR",
+                    "title": "Annual",
+                },
+            ],
+            "150000-190000 USD per year; 90000-110000 EUR per year",
+        ),
+        ([], None),
+        ([{"currency_type": "USD", "title": "Annual"}], None),
+    ],
+)
+async def test_detail_pay_range_mapping(transport, ranges, expected):
+    listing = _pay_listing({"id": 10, "title": "Engineer"})
+    detail = {"id": 10, "title": "Engineer", "pay_input_ranges": ranges}
+
+    def handle(request):
+        if request.url.path.endswith("/10"):
+            return httpx.Response(200, json=detail)
+        return httpx.Response(200, json=listing)
+
+    connector, tenant, client = transport(handle)
+    async with client:
+        [post] = (await connector.list_page(tenant)).postings
+        enriched = await connector.fetch_detail(tenant, post)
+        assert enriched.salary_raw == expected
+
+
+async def test_metadata_salary_skips_pay_transparency_and_wins(transport):
+    listing = _pay_listing(
+        {
+            "id": 10,
+            "title": "Engineer",
+            "metadata": [{"name": "Salary Range", "value": "$150,000 - $190,000"}],
+        }
+    )
+    detail = {
+        "id": 10,
+        "title": "Engineer",
+        "pay_input_ranges": [
+            {"min_cents": 100, "max_cents": 200, "currency_type": "EUR", "title": "Annual"}
+        ],
+    }
+    calls = []
+
+    def handle(request):
+        calls.append(str(request.url))
+        if request.url.path.endswith("/10"):
+            return httpx.Response(200, json=detail)
+        return httpx.Response(200, json=listing)
+
+    connector, tenant, client = transport(handle)
+    async with client:
+        [post] = (await connector.list_page(tenant)).postings
+        assert post.salary_raw == "$150,000 - $190,000"
+        enriched = await connector.fetch_detail(tenant, post)
+        assert enriched.salary_raw == "$150,000 - $190,000"
+    assert calls[-1].endswith("/jobs/10")
+
+
+@pytest.mark.parametrize(
+    "ranges",
+    [
+        "nope",
+        ["nope"],
+        [{"min_cents": "150000"}],
+        [{"min_cents": -1}],
+        [{"min_cents": True}],
+        [{"min_cents": 100, "currency_type": 7}],
+    ],
+)
+async def test_malformed_pay_ranges_fail_detail(transport, ranges):
+    listing = _pay_listing({"id": 10, "title": "Engineer"})
+    detail = {"id": 10, "title": "Engineer", "pay_input_ranges": ranges}
+
+    def handle(request):
+        if request.url.path.endswith("/10"):
+            return httpx.Response(200, json=detail)
+        return httpx.Response(200, json=listing)
+
+    connector, tenant, client = transport(handle)
+    async with client:
+        [post] = (await connector.list_page(tenant)).postings
+        with pytest.raises(ValueError, match="pay"):
+            await connector.fetch_detail(tenant, post)
 
 
 async def test_detail_must_match_requested_post(transport):

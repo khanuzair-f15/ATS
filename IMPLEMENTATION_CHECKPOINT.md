@@ -633,3 +633,252 @@ review → G4 authorization. **G4 remains BLOCKED.**
   publication approvals, production promotion — all separate
   decisions. Phase G ends here: no production promotion, no merge to
   `main`, no extraction/publication activation, no frontend.
+
+## 22. Overnight 2026-12-07 — WS1–WS6 complete; handoff ready
+
+Preparation/analysis only (no hosted mutation, activation, promotion,
+migration, push, or frontend). Authoritative synthesis:
+`integration/evidence/overnight-2026-12-07/OVERNIGHT_HANDOFF.md`
+(18 consolidated decisions U-01…U-18 awaiting Uzair; Phase H executes
+only under its own approved JI-PROMPT).
+
+- **WS1 Phase H plan:** H0–H9 (publication → activation → positive
+  verification → expansion → benchmark → hardening/CI → promotion →
+  soak), gates D1–D10, abort points A0–A8. Critical path H0→H1→H2→
+  H3→H4→H6b→H8→H9; H7/H6a parallel from H0.
+- **WS2 platform audit:** 1 implemented (Greenhouse), 77 registry-only,
+  0 missing (78/78 brief-exact); defects D1–D11 (D1 coverage-state
+  contradiction is the first fix). Matrix:
+  `platform_coverage_matrix.csv`.
+- **WS3 offline verification:** 819 passed / 0 failed / 0 skipped on a
+  fresh disposable DB (PG16, rev 0021), matching the Phase G baseline;
+  code-unchanged since `60e1866` verified. New Low defects
+  ON-2026-12-07-01 (candidate R23: `alembic upgrade head` docs) and
+  ON-2026-12-07-02 (candidate R24: search-DSN test default) — see
+  register overnight section. PG17 not re-run (no binaries in VM);
+  hosted Phase G evidence reused, not repeated.
+- **WS4 extraction readiness:** few-second corpus polling NOT feasible;
+  visibility-after-commit is already seconds by architecture. Blockers
+  G-01…G-05 (no production enqueue, empty allowlist, zero URL
+  policies, 77 connectors missing, worker shape); full register
+  G-01…G-20. Free-tier sustainable ~800 tenant-syncs/day (estimated);
+  paid tiers ~20,000/day at 100 CPU-h/month (estimated).
+- **WS5 capacity/performance:** 125K as-generated 435.56 MiB vs
+  400 MiB budget FAIL (measured); maintained clone 322–346 MiB
+  (measured, not adopted); sustainable ~91–102K as-generated usable,
+  ~145–165K with maintenance (estimated); 500K = 1,601 MiB measured,
+  larger tier required. Hosted p95/500K NOT MEASURED; execution-ready
+  benchmark spec in CAPACITY_AND_PERFORMANCE.md §7 (W1–W17).
+- **WS6 production readiness:** seven packets prepared, not executed
+  (promotion, backups, monitoring, credentials, SSL/B3, CI,
+  publication). Guard reconciliation: Ignored Build Step `exit 0`
+  restored 2026-12-06T20:38:01Z and behaviorally confirmed
+  2026-12-07 (no deployment record for G8 push SHA); §21's
+  "deployment record CANCELED" parenthetical is corrected to "no
+  deployment record created" — GUARD_RECONCILIATION.md is the
+  correction of record (repo text fix pending, U-18).
+- **Cross-workstream conflicts resolved in the handoff (C1–C11):**
+  guard state, HEAD pinning (local `0f3f29a` vs remote `0621b9a5`),
+  WS1/WS4 H-numbering (WS4 cited as EX-H*), D-series collisions
+  (consolidated to U-*), capacity denominators (400 MiB governs),
+  H4's connector presupposition, storage thresholds (320/360 MiB),
+  scheduler (pg_cron primary), `maxDuration` (30 frozen vs 300
+  proposed), migration assumption, promotion-authority text.
+- **Next:** Uzair decisions U-01…U-18 (handoff §8), then the §9
+  sequence: H0 baseline → CI first run + backup drill (parallel) →
+  EX-H0 extraction fixes → H1 publication → H2/H3 → benchmark →
+  connector waves/H4 → H6b → promotion → soak. Phase G state
+  unchanged: Preview READY at `becb9657`, extraction hard-off, no
+  production deployment, bypass count 0, B3 limitation preserved.
+
+## 23. Phase H Wave 1 Track A — H0 PASS, plan corrections, ON-01/02 fixed (2026-12-07)
+
+JI-PROMPT-2026-12-07-01, Track A. Read-only verification + local
+docs/test fixes only: no push, no hosted mutation, no Vercel change.
+Evidence: `integration/evidence/phase-h-2026-12-07/` (`H0_BASELINE.md`,
+`h0_baseline.json`, corrected `PHASE_H_MASTER_PLAN.md`).
+
+- **H0 baseline re-verification: PASS, no drift** (measured
+  2026-12-07T03:52:06Z). Pins: remote `final-backend-integration`
+  `0621b9a5b2bad002f2e58046d0752e114f226db6` (Phase H starting SHA),
+  `main` `58ba693e…` untouched, local `8a580b3` (unpushed overnight
+  commit). Vercel: latest `dpl_5diF58S8RrzRy8rcmmMuMDM8FLLP` READY at
+  `becb9657…`, SSO on, no deployment record for `0621b9a5…` (guard
+  behavioral evidence holds; project `updatedAt` unchanged since G8),
+  zero READY production deployments; bypass count 0 carried forward
+  (not directly readable via connector projection). Supabase
+  SELECT-only: revision `0021_search_rate_limit_bucket`, 152 jobs
+  (151 open-canonical) / 152 occurrences / 3 sources (enabled=0) / 78
+  platforms, fetch_run 10, queue abandoned=2/succeeded=5, bucket table
+  present (1 G7-residue row), DB size 19.09 MiB, **all 5 identity MD5s
+  exact**. Abort point A0 not triggered. Preview HTTP health probe
+  deferred to H2/H3 (SSO-protected).
+- **Plan corrections** (phase-h copy; overnight original preserved):
+  WS1 D1–D10 reconciled to U-01…U-18 with mapping table (§9); U-02
+  approval scope recorded as read-only verification only,
+  retire-vs-restore policy still pending; EX-H0/H2 circular dependency
+  fixed by acceptance split — OFFLINE implementation acceptance (this
+  prompt) vs HOSTED activation acceptance (H2 under U-04), §2.1.
+- **ON-2026-12-07-01 RESOLVED** (register R23): all instructional
+  `alembic upgrade head` → explicit
+  `alembic upgrade 0021_search_rate_limit_bucket` (7 sites incl.
+  `tasks.ps1`, `migrations/env.py` docstring; greenhouse README stale
+  0006 expectation corrected; phase5a historical row annotated).
+- **ON-2026-12-07-02 RESOLVED** (register R24): search DSN default →
+  `jobindex_test_disposable`; `_assert_safe_test_dsn` now guards the
+  search DSN too; `test_api_routes.py` stub derives from env.
+  Evidence: guard rejects protected/non-loopback, accepts default;
+  collect-only `tests/db` + `tests/test_platform_inventory.py` = 223
+  collected exit 0; inventory tests 11 passed. H7 note: CI S1's
+  ephemeral DB name `jobindex` conflicts with the pre-existing guard —
+  reconcile at first CI run.
+- **Guard parenthetical corrected** in `PHASE_G_FINAL_REPORT.md`
+  stopping-condition attestation ("no deployment record created for
+  the push SHA", per GUARD_RECONCILIATION.md C1).
+- **Next:** remaining Wave 1 tracks (offline EX-H0 build under U-17);
+  H1/H2 still gated on U-03/U-04/U-16. Phase G state unchanged.
+
+## 24. Phase H defect track (U-18 remainder) — D1/D5/D10 fixed, D11 bounded, D6/D7/D9 dispositioned (2026-12-07)
+
+Local commits on `final-backend-integration`, unpushed: D10 `b7d3a2f`,
+D5 `ffd2f97`, D11 `b84bb50`, D1 `f4c1472`, plus this dispositions
+commit (register + checkpoint + D7 procedure + invariants fix). No
+hosted mutation, no push. Register detail:
+`plans/S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md` (Phase H defect-track
+dispositions).
+
+- **D10 RESOLVED:** `RateLimiter.configure_host` installs the limiter
+  synchronously; the fire-and-forget task race is gone. Regression
+  tests fail against pre-fix code, pass after.
+- **D5/G3 RESOLVED:** Greenhouse ingestion runs `normalize_posting`;
+  salary/remote/employment/city/region/country populate from metadata
+  custom fields, payload scan and `location.name` (first-office
+  fallback); canonical `company_normalized`. `content_hash` inputs
+  unchanged (raw fields only) — backfill proven hash-stable by test;
+  normalized-field changes emit per-field events. Departments,
+  `internal_job_id`, `updated_at` remain unpersisted (no canonical
+  columns; raw payload transient by design). Hosted rows backfill on
+  the next authorized Greenhouse run; none rewritten here.
+- **D11 BOUNDED:** 1,500-posting synthetic board (~9 KB
+  content/posting, ~14 MB payload) on disposable PG16 (local VM):
+  parse 0.83 s, first ingest 8.60 s, unchanged refresh 5.93 s. The
+  binding ceiling is the strategy worker's 3 s single-invocation
+  timeout, exceeded at this size even locally; hosted numbers NOT
+  MEASURED. Trigger: board >~500 postings or H5 benchmark → revisit
+  worker budget/chunking.
+- **D1 RESOLVED:** registry/seed/snapshot reconciled to evidence.
+  Greenhouse `verified` in `docs/platforms.md` + seed (migration
+  `0023_greenhouse_coverage`, fresh-seed and downgrade/re-upgrade
+  verified on disposable PG16; hosted application NOT authorized).
+  Coverage snapshot regenerated via CLI with inputs disclosed; S7
+  rows OUTSTANDING via the mechanism (files present, unregistered) —
+  coordinator promotes after registration + fixture evidence.
+  Snapshot TESTED/VERIFIED totals await CI evidence (H7 first CI
+  run) and hosted `fetch_run` evidence; S3-cited header summary
+  carries tested/verified until then. 78-row invariant intact
+  (`verify_phase0` PASS).
+- **D6/D7/D9 DISPOSITIONED (accepted limitations with triggers):**
+  D6 synthesised `source_url` retained as canonical identity;
+  apply-URL reachability deliberately unprobed (liveness via FULL
+  listing proof + generic-path detail verification). D7 manual
+  canonicalisation procedure documented in the Greenhouse README;
+  discovery automation deferred to a probe-evidence programme. D9
+  strategy fallback deferred until the first non-API connector wave
+  or recorded API outage/block evidence.
+- **D2/D3/D4/D8:** fixed by Track B on the generic path; Greenhouse
+  dedicated path retains closure-conservative semantics (residuals
+  recorded in the register; generic-ingestion migration is the
+  trigger, own review).
+- **Verification:** full suite on disposable PG16 (migrated to 0023):
+  1501 passed, 1 failed (`test_invariants` all-outstanding assertion
+  missed in the D1 sweep — fixed in this commit, re-run green);
+  targeted re-runs of greenhouse/ratelimit/seed/inventory/cli/scale
+  suites green; ruff clean on touched files (two pre-existing
+  `verify_phase0.py` findings untouched). Baseline before changes:
+  71 passed on the same targeted subset.
+- **Next:** coordinator promotes S7 coverage via the mechanism after
+  the connector wave; hosted application of 0023 and the hosted
+  Greenhouse normalization backfill ride the next authorized hosted
+  run; CI evidence + hosted coverage regeneration close D1's
+  remaining machine-agreement step.
+
+## 25. Phase H execution — offline implementation complete (2026-12-07)
+
+JI-PROMPT-2026-12-07-01, integration gate. Local commits
+`d5c601d`…`778d85a` on `final-backend-integration` (unpushed) plus this
+documentation commit. Full record:
+`integration/evidence/phase-h-2026-12-07/PHASE_H_EXECUTION_REPORT.md`
+(workspace evidence tree) with the updated 78-platform matrix
+(`platform_coverage_matrix.csv`, same directory: 11 rows updated, 67
+registry-only rows unchanged). **Offline implementation acceptance only:**
+no push, hosted mutation, deployment, extraction run, or publication
+approval. Hosted state unchanged from H0 (revision 0021, 0 sources
+enabled, allowlist empty, extraction hard-off).
+
+- **Engine (Tracks B/C):** generic ingestion (C-4: per-posting
+  rejection, completeness proof + mass-closure guard, bounded detail
+  wiring, resumable pagination), scheduler/queue/worker real dispatch
+  (C-5, gated by `JOBINDEX_REAL_EXTRACTION=1`), URL-policy registry
+  (C-6), normalization (C-2) and dedup (C-3) wired into ingestion.
+  Track B full suite 1004 passed on disposable PG16; Track C 148 pure
+  tests. WS4 G-01/G-03/G-05 addressed in code (activation still gated);
+  G-02 mechanism built (Track D), allowlist still empty by design;
+  G-04 partially addressed (S7 wave below).
+- **Publication recording (Track D, U-16):** append-only
+  `publication_approval_record` (migration 0022, local only) +
+  policy construction; zero approvals recorded; search wiring needs
+  separate approval.
+- **S7 C1 connectors (10):** Ashby, Breezy HR, Comeet, Lever.co,
+  Manatal, Personio, Pinpoint, Recruitee, SmartRecruiters, Workable —
+  all `Completeness.FULL` with per-connector proofs, registered
+  (`0f8602e`) with URL policies, coverage promoted to `implemented`
+  via the mechanism (migration 0024 local, `778d85a`). Offline tests:
+  529 total (ashby 56, breezyhr 49, comeet 35, leverco 49, manatal 58,
+  personio 69, pinpoint 58, recruitee 62, smartrecruiters 47, workable
+  46). Live evidence: 9 public boards live-captured 2026-12-07 at
+  implementation; **Comeet BLOCKED** (no publisher token; doc-derived
+  fixtures only). Coverage now 11 implemented (Greenhouse verified) /
+  67 outstanding; TESTED/VERIFIED machine states await CI (H7) and
+  hosted evidence.
+- **Defects:** ON-01/02 resolved (§23); D1/D5/D10 resolved, D11 bounded,
+  D6/D7/D9 dispositioned, D2/D3/D4/D8 fixed on the generic path with
+  Greenhouse residuals accepted (§24, register). Greenhouse
+  normalization backfill done in code (hash-stable); hosted rows
+  backfill on the next authorized run.
+- **Gate defect found (coordinator fix):** `scripts/verify_phase0.py`
+  still hardcodes the pre-promotion coverage expectation, so the Phase
+  0 gate FAILs at `778d85a` (10 S7 violations; counts themselves are
+  78 = 11 implemented/verified + 67 outstanding). Update the
+  expectation to the mechanism state or derive it from registry +
+  fixture evidence; D1's machine-agreement step closes only when the
+  gate passes with CI + hosted evidence.
+- **New pending items:** hosted application of migrations 0022/0023/0024
+  (all local only); Comeet token + live capture; D11 3 s
+  strategy-worker ceiling (hosted NOT MEASURED); Recruitee
+  `X-Careers-Sites-Token` from 2027-02-10; SmartRecruiters
+  wrong-identifier empty-listing risk (onboarding must verify
+  identifiers); CI DB-name reconciliation at H7.
+- **Next (Uzair decisions, exact list in the execution report §6):**
+  U-03 publication approvals, U-04 extraction activation, hosted
+  migrations 0022–0024 application, U-12 CI dispatch, U-08 SSL
+  Enforcement, U-07 promotion bundle, benchmark execution (U-06/U-13).
+  H2/H3 hosted verification follows U-03+U-04. Nothing is promoted,
+  extracted, or published until then.
+
+## §26 — Phase H integration gate (2026-12-07)
+
+Full regression: 1630 passed / 0 failed on disposable PG16 at 0024 (819 baseline + 811 new). S7 C1 tranche registered + URL policies (tenant-suffix matching); coverage promoted via mechanism (verified 1 / implemented 10 / outstanding 67); migrations 0022/0023/0024 prepared locally, hosted application NOT authorized. Discovery divergences closed (Lever loop/EU, Greenhouse pay_transparency, Ashby tiers, Pinpoint RSS). Robots-gated endpoints (Zoho, UltiPro, Paycom, SmartRecruiters API host) recorded as Uzair policy decision items; hosted extraction remains disabled. Local HEAD 73271c3 (unpushed); remote 0621b9a5; hosted 0021 unchanged. Next gates: U-03 publication approvals, U-04 activation, hosted 0022–0024, U-12 CI dispatch, U-08 SSL, U-07 promotion.
+
+## §27 — Track A: ORM index metadata alignment (2026-12-07, JI-PROMPT-2026-12-07-05)
+
+Defect ON-2026-12-07-03 (register): four measured `job` index divergences between `models.py` metadata and the Alembic lineage (review `jobindex-index-drift-review-2026-12-07.md`) corrected models-only, no migration — `job_search_open_canonical_gin` added (0017), `job_open_liveness` predicate tightened to open AND canonical (0017), `job_sort` → `(sort_at DESC, id DESC)`, `job_status_sort` id → DESC (0001); commit `81b3f90`. A fifth same-class divergence measured during repair (`job_location_trgm` missing `gin_trgm_ops` opclass, expression text vs PostgreSQL rendering) aligned in a separate commit. Parity now test-enforced: offline definition-level comparison vs lineage DDL (`tests/test_schema_parity.py`) and catalog-level comparison + empty index-scoped autogenerate diff on disposable PG16 at 0024 (`tests/db/test_index_parity_db.py`). Pre-existing out-of-scope autogenerate diffs (non-ORM tables, `source.claimed_task_token`, `job_cluster` constraint naming) recorded in the register, not modified. Hosted 0021 untouched; evidence `integration/evidence/phase-h-preservation-2026-12-07/track-a/`.
+
+## §28 — Companion fixes CI-09/CI-12 + local verification gate (2026-12-07, JI-PROMPT-2026-12-07-05)
+
+Track B register defects CI-2026-12-07-09 (Ruff 4 / Mypy 8) and CI-2026-12-07-12 (migration 0016 downgrade order) fixed locally on `aa63f73`; register entries added. CI-09: E501 wraps + import reorder; `queue.py` rowcount casts (typing-only); `worker.py` `_real_connector` annotation corrected to its 3-tuple return; `recruitee.py` hostname `or ""` guard (None unreachable via `_url`). The two `db/ingestion.py` Mypy errors were a latent runtime bug: `description_hash`/`apply_urls` change branches passed `session` to `_event` instead of `pending_events` (born wrong in `21ad5af`, untested on the generic path) — re-ingesting a changed job raised `AttributeError`; fixed in its own commit with a red→green regression extension (no test-count change). CI-12: 0016 downgrade iterates `DOWNGRADE` in listed order; upgrade path untouched.
+
+Local verification gate (§9) on disposable PG16 (fresh `jobindex_test_disposable`, 127.0.0.1:55432, DSN guard PASS on operational + search DSNs; S1 grant block applied): migration lineage to explicit `0024_s7_coverage`; upgrade→`downgrade base` (clean, only `alembic_version`)→re-upgrade cycle verified, 78 platforms; S4 fresh-DB head verification (`applied=0024_s7_coverage`, `missing_required_tables=none`, registry 78) PASS; DB suite 239 passed / 0 failed; non-DB suite 1396 passed; parity offline 16 passed + DB parity 3 (inside the 239); collection reconciled 1635 total = 1630 (Phase H) + 3 (Track A DB parity) + 2 (Track A schema-parity additions), DB 239; `ruff check src tests` and `mypy src` clean. Track E runbook guard references updated 236→239. Hosted 0021 untouched; no push yet — preservation push + operator patch + CI dispatch remain the next gates. Evidence `integration/evidence/phase-h-preservation-2026-12-07/track-b/companion-fixes/`.
+
+## §29 — Preservation gates PASS; push approval pending (2026-12-07, JI-PROMPT-2026-12-07-05)
+
+Recovery coordinator re-established state at `76bba69` (clean): Track A parity PASS (DB collection 239), Track B CI register CI-2026-12-07-01…12 with operator patch (SHA-256 `d3e0338c…`, guard 239, Alembic 0024, `jobindex_test_disposable`, PG17 Figma gate), Track D investigations complete (resume-matching feasible ~161 B/job ≈4,850 jobs displaced, defect RM-19; storage-retention report with triggers T-S1/T-S2), Track E dispatch runbook (operator-required). Local gate §28 PASS (1635 tests). Delta secret re-scan `eebbafd..76bba69` PASS; push set rebuilt: 142 files (91 A / 51 M / 0 D), no workflow YAMLs. Preservation gates re-verified read-only: remote `0621b9a5…`, main `58ba693e…` untouched, Vercel READY at `becb9657…` with no deployment for `0621b9a5`, hosted 0021 / sources disabled / 152 jobs. Operator patch validated byte-correct on the post-preservation base (blobs eb74f2e/925677d/c6746ac/f30e924); corrected `figma_persistence.py` shipped in the operator package. Preservation push attempted via push-files CLI 2026-12-07 — GitHub fresh-consent approval timed out; **push NOT performed**. Next: Uzair approves the push tap → blob verification → operator workflow patch → CI dispatch (S1 PG16/17; S4 route decision pending — workflow_dispatch unavailable without main change, tag route would run unauthorized diagnostic-50000). Evidence `integration/evidence/phase-h-preservation-2026-12-07/`.

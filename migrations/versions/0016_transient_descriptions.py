@@ -52,5 +52,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    for statement in reversed(DOWNGRADE):
+    for statement in DOWNGRADE:
         op.execute(statement)

@@ -69,6 +69,10 @@ async def test_preview_is_read_only_and_uses_shared_listing_validation(monkeypat
 
     def respond(request):
         requests.append(request)
+        # Pay-enrichment detail calls follow a successful listing whose
+        # posting lacks salary; they are not listing attempts.
+        if request.url.path.endswith("/jobs/12"):
+            return httpx.Response(200, json={"id": 12, "title": "Test"})
         return httpx.Response(
             status, json={"jobs": [{"id": 12, "title": "Test"}], "meta": {"total": 1}}
         )
@@ -79,7 +83,9 @@ async def test_preview_is_read_only_and_uses_shared_listing_validation(monkeypat
 
     monkeypatch.setattr(ConnectorContext, "__aenter__", enter)
     run = await runner.run_once(session, commit=False)
-    assert len(requests) == 1 and run.jobs_found == int(status == 200)
+    listing_requests = [r for r in requests if r.url.path.endswith("/jobs")]
+    assert len(listing_requests) == 1 and run.jobs_found == int(status == 200)
+    assert len(requests) == (2 if status == 200 else 1)
     assert run.listing_complete == (status == 200) and inspect(run).transient
     assert not source.enabled and source.tenant_status == TenantStatus.CANDIDATE
     assert run.jobs_new == run.jobs_updated == run.jobs_closed == 0

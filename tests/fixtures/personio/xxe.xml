@@ -1,0 +1,19 @@
+<!--
+  Personio fixture xxe.xml — synthetic attack fixture, 2026-12-07.
+  External entity (file:///etc/passwd) plus an internal entity expansion
+  chain. The connector parses with resolve_entities=False and no_network=True
+  and rejects DTD entity declarations outright: this document must raise
+  ConnectorParseError and no entity content may reach a posting.
+-->
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE workzag-jobs [
+  <!ENTITY xxe SYSTEM "file:///etc/passwd">
+  <!ENTITY lol "lollollollollollollollollollol">
+  <!ENTITY lol2 "&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;">
+]>
+<workzag-jobs>
+<position>
+    <id>1001</id>
+    <name>&xxe;&lol2;</name>
+</position>
+</workzag-jobs>

@@ -1,0 +1,101 @@
+<!--
+  Personio fixture board.xml — live-capture-derived, sanitized, 2026-12-07.
+  Structure and scalar value shapes captured live (unauthenticated, HTTP 200)
+  from https://pro4all.jobs.personio.com/xml (+ ?language=en variant) and
+  https://ottonova.jobs.personio.com/xml. Sanitization: tenant renamed to
+  "acme", position ids renumbered, employer-authored description bodies
+  replaced with synthetic HTML. salaryInformation block is doc-derived
+  (measured shape reported 2026-10-21; absent on the captured boards).
+  The raw captures are not committed.
+-->
+<workzag-jobs>
+
+<position>
+    <id>1001</id>
+    <subcompany>Acme GmbH - 1234</subcompany>
+    <office>Berlin</office>
+    <additionalOffices>
+        <office>Berlin (Remote)</office>
+        <office>München</office>
+    </additionalOffices>
+    <department>Engineering</department>
+    <recruitingCategory>Tech</recruitingCategory>
+    <name>Backend Engineer (m/w/d)</name>
+    <jobDescriptions>
+        <jobDescription>
+            <name>Your mission</name>
+            <value><![CDATA[<p>Build <strong>systems</strong> &amp; tools.</p><script>bad()</script>]]></value>
+        </jobDescription>
+        <jobDescription>
+            <name>Your profile</name>
+            <value><![CDATA[<ul><li>Python</li><li>PostgreSQL</li></ul>]]></value>
+        </jobDescription>
+    </jobDescriptions>
+    <jobDescriptionCombined><![CDATA[<h1>Your mission</h1><p>Build systems.</p>]]></jobDescriptionCombined>
+    <employmentType>permanent</employmentType>
+    <seniority>experienced</seniority>
+    <schedule>part-time</schedule>
+    <yearsOfExperience>2-5</yearsOfExperience>
+    <keywords>python,backend,postgresql</keywords>
+    <occupation>software_engineering</occupation>
+    <occupationCategory>it_software</occupationCategory>
+    <createdAt>2026-11-02T09:30:00+00:00</createdAt>
+    <salaryInformation>
+        <min>36000.00</min>
+        <max>50000.00</max>
+        <currencySymbol>€</currencySymbol>
+        <currencyCode>EUR</currencyCode>
+        <type>yearly</type>
+    </salaryInformation>
+    <applyUrl>https://acme.jobs.personio.com/job/1001</applyUrl>
+</position>
+
+<position>
+    <id>1002</id>
+    <subcompany></subcompany>
+    <office>Woerden</office>
+    <additionalOffices>
+        <office>Hybrid</office>
+    </additionalOffices>
+    <department>Marketing</department>
+    <recruitingCategory>Netherlands</recruitingCategory>
+    <name>Marketing Intern</name>
+    <jobDescriptions></jobDescriptions>
+    <employmentType>intern</employmentType>
+    <seniority>student</seniority>
+    <schedule>full-or-part-time</schedule>
+    <yearsOfExperience>lt-1</yearsOfExperience>
+    <keywords>social media,canva</keywords>
+    <occupation>marketing_communications</occupation>
+    <occupationCategory>marketing_and_product</occupationCategory>
+    <createdAt>2026-10-15T11:42:18+00:00</createdAt>
+</position>
+
+<position>
+    <id>1003</id>
+    <subcompany>Acme Cloud Services B.V.</subcompany>
+    <office>Gemert</office>
+    <department>Design</department>
+    <recruitingCategory>Netherlands</recruitingCategory>
+    <name>Freelance Product Designer</name>
+    <jobDescriptions>
+        <jobDescription>
+            <name>About the role</name>
+            <value><![CDATA[Design <em>interfaces</em> for web &amp; mobile.]]></value>
+        </jobDescription>
+    </jobDescriptions>
+    <employmentType>freelance</employmentType>
+    <seniority>experienced</seniority>
+    <schedule>full-time</schedule>
+    <occupation>product_design</occupation>
+    <occupationCategory>design</occupationCategory>
+    <createdAt>2026-09-01T08:00:00+02:00</createdAt>
+    <salaryInformation>
+        <min>3000.00</min>
+        <currencyCode>EUR</currencyCode>
+        <type>monthly</type>
+    </salaryInformation>
+    <applyUrl>https://acme.jobs.personio.com/job/1003/apply</applyUrl>
+</position>
+
+</workzag-jobs>

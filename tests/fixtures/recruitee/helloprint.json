@@ -1,0 +1,104 @@
+{
+  "offers": [
+    {
+      "id": 2824761,
+      "guid": "snng3",
+      "slug": "talent-acquisition-specialist-1",
+      "title": "Talent Acquisition Specialist",
+      "company_name": "Helloprint",
+      "department": "People & Culture",
+      "category_code": "recruitment_hr",
+      "employment_type_code": "fulltime_fixed_term",
+      "experience_code": "mid_level",
+      "education_code": "certification",
+      "tags": [
+        "Full Time",
+        "In Office",
+        "Rotterdam"
+      ],
+      "status": "published",
+      "city": "Rotterdam",
+      "state_name": "Zuid-Holland",
+      "state_code": "ZH",
+      "country": "Netherlands",
+      "country_code": "NL",
+      "location": "Rotterdam, Zuid-Holland, Netherlands",
+      "locations": [
+        {
+          "id": 179310,
+          "name": "HelloPrint - Rotterdam",
+          "state": "Zuid-Holland",
+          "country": "Netherlands",
+          "city": "Rotterdam",
+          "country_code": "NL",
+          "state_code": "ZH"
+        }
+      ],
+      "remote": false,
+      "hybrid": false,
+      "on_site": true,
+      "salary": {
+        "max": "6000",
+        "min": "4000",
+        "period": "month",
+        "currency": "EUR"
+      },
+      "careers_url": "https://helloprint.recruitee.com/o/talent-acquisition-specialist-1",
+      "careers_apply_url": "https://helloprint.recruitee.com/o/talent-acquisition-specialist-1/c/new",
+      "description": "<p><span style=\"color:#000000\">HelloPrint is on a mission to become the world’s leading infrastructure for customizable printed products. From our offices in Rotterdam and Valencia, 100+ professionals from 20+ nationalities are building an AI-first company that scales output faster than headcount. We’re at €85M revenue and we’re aiming to 10x that in the next decade. Every hire we make needs to help get us there.<br>",
+      "requirements": "<h3><strong><span style=\"color:#000000\">What we’re looking for:</span></strong></h3><p><em><span style=\"color:#000000\"><br>Must-haves:</span></em></p><ul><li><p><span style=\"color:#000000\">A few years of hands-on recruitment experience, with real self-sourcing behind it.</span></p></li><li><p><span style=\"color:#000000\">You are curious, a doer, and you move fast without full certainty</span></p></li><li><p><span styl",
+      "created_at": "2026-11-12 08:40:04 UTC",
+      "published_at": "2026-11-12 08:43:52 UTC",
+      "updated_at": "2026-11-26 08:22:48 UTC",
+      "close_at": null
+    },
+    {
+      "id": 2844477,
+      "guid": "ehc3s",
+      "slug": "chief-commercial-officer",
+      "title": "Chief Commercial Officer",
+      "company_name": "Helloprint",
+      "department": "Marketing & Growth",
+      "category_code": "marketing_pr",
+      "employment_type_code": "fulltime_fixed_term",
+      "experience_code": "experienced",
+      "education_code": "certification",
+      "tags": [],
+      "status": "published",
+      "city": "Rotterdam",
+      "state_name": "Zuid-Holland",
+      "state_code": "ZH",
+      "country": "Netherlands",
+      "country_code": "NL",
+      "location": "Rotterdam, Zuid-Holland, Netherlands",
+      "locations": [
+        {
+          "id": 179310,
+          "name": "HelloPrint - Rotterdam",
+          "state": "Zuid-Holland",
+          "country": "Netherlands",
+          "city": "Rotterdam",
+          "country_code": "NL",
+          "state_code": "ZH"
+        }
+      ],
+      "remote": false,
+      "hybrid": false,
+      "on_site": true,
+      "salary": {
+        "max": null,
+        "min": null,
+        "period": "month",
+        "currency": "EUR"
+      },
+      "careers_url": "https://helloprint.recruitee.com/o/chief-commercial-officer",
+      "careers_apply_url": "https://helloprint.recruitee.com/o/chief-commercial-officer/c/new",
+      "description": "<h3><span style=\"color:#000000\">The opportunity:</span></h3><p><span style=\"color:#000000\">We've built a stronger, more profitable business. Now it's time to accelerate growth. Our ambition is to build a billion-euro platform and become the global infrastructure that customised print runs through.</span></p><p><span style=\"color:#000000\"><br>We're looking for a Chief Commercial Officer who can turn that ambition into",
+      "requirements": "<h3><span style=\"color:#000000\">What we are looking for:</span></h3><p><span style=\"color:#000000\">We are looking for a commercial leader who has grown from deep functional expertise into strategic leadership. Someone who has personally built, developed and improved products, propositions or platform capabilities, rather than solely managing the teams responsible for them.<br></span></p><p style=\"min-height: 1.7em;\">",
+      "created_at": "2026-11-27 14:52:39 UTC",
+      "published_at": "2026-11-27 15:00:02 UTC",
+      "updated_at": "2026-12-01 09:57:06 UTC",
+      "close_at": null
+    }
+  ]
+}

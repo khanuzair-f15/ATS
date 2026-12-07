@@ -271,7 +271,27 @@ headers = inject_secret_headers({}, secret)  # Adds Authorization: Bearer <secre
 
 - **S1 complete** — Protocol and base types defined
 - **S2 complete** — Shared HTTP client, retry, rate limiting, error classification, structured logging, fixture capture/replay
-- **S3 technically validated** — Greenhouse official API, fixture-tested and live-verified for Boulevard (task 5) and Figma (tasks 6, 7) with idempotency; final PR acceptance pending. Greenhouse is 1 of 78 platforms; do not claim complete project or platform coverage.
+- **S3 technically validated** — Greenhouse official API, fixture-tested and live-verified for Boulevard (task 5) and Figma (tasks 6, 7) with idempotency; final PR acceptance pending.
+- **Phase H S7 C1 tranche implemented (2026-12-07)** — 10 connectors registered with fixture-backed tests (529 offline tests), persisted by the generic ingestion engine; 11 of 78 platforms implemented (Greenhouse verified + S7), 67 registry-only. Do not claim complete project or platform coverage. Hosted activation pending (extraction off; no publication approvals).
+
+### S7 C1 connectors (Phase H, 2026-12-07)
+
+All declare `Completeness.FULL`; closure requires the per-connector proof below plus generic-ingestion reconciliation (`total_expected`) and the mass-closure guard. Live = public-board capture at implementation (2026-12-07), not a hosted run.
+
+| Platform | Module | Mechanism | FULL proof | Tests | Live |
+|---|---|---|---|---:|---|
+| Ashby | `ashby.py` | `api.ashbyhq.com/posting-api/job-board/{org}` | Unpaginated response; listed count | 56 | Captured (72 postings) |
+| Breezy HR | `breezyhr.py` | `{tenant}.breezy.hr/json` + position-page detail | Single array | 49 | Verified (reiss board) |
+| Comeet | `comeet.py` | `comeet.co/careers-api/2.0/…/positions` (publisher token) | Single array (per docs) | 35 | **Blocked** — no token; doc-derived fixtures |
+| Lever.co | `leverco.py` | `api.lever.co/v0/postings/{site}` | Bare array | 49 | Captured (leverdemo); EU hosts out of scope |
+| Manatal | `manatal.py` | `api.manatal.com/open/v3/career-page/{slug}/jobs/` | DRF `count` + next-null | 58 | Live read (count 32) |
+| Personio | `personio.py` | `{co}.jobs.personio.com/xml` (`BOARD_API`) | Single XML document | 69 | Captured (3 boards incl. empty) |
+| Pinpoint | `pinpoint.py` | `{co}.pinpointhq.com/postings.json` | Single response | 58 | Captured (workwithus) |
+| Recruitee | `recruitee.py` | `{co}.recruitee.com/api/offers/` | Single response | 62 | Captured (2 boards); token required from 2027-02-10 |
+| SmartRecruiters | `smartrecruiters.py` | `api.smartrecruiters.com/v1/companies/{id}/postings` + detail | `totalFound` reconciliation | 47 | Captured; wrong identifier → 200 empty (verify at onboarding) |
+| Workable | `workable.py` | `apply.workable.com/api/v1/widget/accounts/{sub}` | Single response; distinct shortcodes | 46 | Captured (2 accounts); widget shape live-observed |
+
+Per-connector normalization coverage, gaps, and evidence: `integration/evidence/phase-h-2026-12-07/platform_coverage_matrix.csv` (workspace evidence tree) and each module's docstring + `tests/fixtures/<platform>/README.md`.
 
 ## Future Requirements (S2 Phase 3+)
 
@@ -318,4 +338,10 @@ Run `python -m pytest -q tests/connectors/test_strategy.py` for the offline matr
 
 During traced strategy execution the Greenhouse adapter emits context initialization, public HTTP status and validation timings. See the [worker diagnostics](../cloud/README.md#reading-the-trace-and-selecting-budgets).
 
-The registry instantiates Greenhouse for its platform key. Unsupported keys have no live adapter. Greenhouse has no approved feed, HTML or browser fallback. Run `python -m pytest tests/connectors/test_greenhouse.py tests/connectors/test_strategy.py` offline.
+The registry instantiates Greenhouse plus the Phase H S7 C1 tranche (Ashby, Breezy HR, Comeet, Lever.co, Manatal, Personio, Pinpoint, Recruitee, SmartRecruiters, Workable) for their platform keys; the remaining 67 keys have no live adapter. S7 connectors persist through the generic ingestion engine, not the strategy catalog — the reviewed strategy catalog still holds only the Greenhouse official-API capability, and Greenhouse has no approved feed, HTML or browser fallback (WS2-D9, dispositioned). Run `python -m pytest tests/connectors/test_greenhouse.py tests/connectors/test_strategy.py` offline; S7 suites run as `python -m pytest tests/connectors/test_<platform>.py`.
+
+## Phase H connector contract additions (Track B, 2026-12-07)
+
+- `RawPosting` gained optional C-1 fields with defaults — `company_raw`, `employment_type_raw`, `remote_raw`, `updated_at_raw` — populated from payload fields when present, never invented; `raw` keeps the verbatim subset needed for normalization fallback. Existing subclasses (e.g. `GreenhousePosting`) keep working unchanged.
+- `ListingPage` gained optional proof fields: `total_expected` (upstream total, reconciled by generic ingestion before a listing may be called complete) and `http_status` (recorded on the fetch run so successful runs no longer leave it NULL, WS2 D8).
+- New connectors are persisted by the generic ingestion engine (`jobindex.db.ingestion`): per-posting rejection instead of whole-listing failure, normalized fields persisted, bounded `fetch_detail` wiring when a listing lacks descriptions, and cursor-based resumable pagination. Each new platform must also register its URL policy in `jobindex.db.url_policies` (coordinator-wired) or its postings are rejected as `no_url_policy`.

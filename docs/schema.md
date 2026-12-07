@@ -659,3 +659,37 @@ derived fact from S2 onward, never a hand edit.
 - No `UPDATE`/`DELETE` on `change_event`.
 - `job_occurrence` rows are never deleted. Disabling a source is a flag, not a delete.
   (The S3 rollback instruction is corrected accordingly — see `plans/MUTATIONS.md`.)
+
+---
+
+## 15. `publication_approval_record` — append-only publication decisions (Phase H, migration 0022)
+
+One row per publication decision (approve/revoke) for a source: who decided,
+when, on what evidence, and why. The latest decision per `source_key` wins;
+a revoke removes the source from any `PublicationPolicy` built from the
+records. Keyed by stable public identity (`platform_key` + `tenant_key` →
+`source_key`), not `source.id`, matching the policy's key space.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid not null default gen_random_uuid()` | primary key |
+| `platform_key` | `text not null references platform(key)` | decision cannot name an unregistered platform |
+| `tenant_key` | `text not null` | non-blank (CHECK) |
+| `source_key` | `text not null` | computed public key (`platform-tenant`, escaped) |
+| `decision` | `text not null` | `approve` or `revoke` (CHECK) |
+| `decided_by` | `text not null` | non-blank (CHECK) |
+| `decided_at` | `timestamptz not null default now()` | when the decision was made |
+| `evidence_ref` | `text not null` | checklist/evidence reference, non-blank (CHECK) |
+| `rationale` | `text not null` | non-blank (CHECK) |
+| `recorded_at` | `timestamptz not null default now()` | when the row was written |
+
+Append-only is enforced in the database: trigger
+`publication_approval_record_no_update_delete` (BEFORE UPDATE OR DELETE)
+raises, so history cannot be rewritten. RLS is enabled with no policies and
+all privileges are revoked from PUBLIC/`anon`/`authenticated`/`search_reader`
+(Data API defense in depth, as in migration 0021). Index
+`publication_approval_record_source_latest (source_key, decided_at DESC,
+recorded_at DESC, id DESC)` serves latest-decision lookups.
+
+Migration 0022 is prepared and disposable-DB tested locally; applying it to
+the hosted project requires separate approval.

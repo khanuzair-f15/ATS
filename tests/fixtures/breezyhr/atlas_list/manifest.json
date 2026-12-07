@@ -1,0 +1,15 @@
+{
+  "captured_at": "2026-12-07T04:07:00Z",
+  "case_name": "atlas_list",
+  "fixture_kind": "live-shape-derived with synthetic values",
+  "format_version": "1.0",
+  "http_status": 200,
+  "method": "GET",
+  "original_url": "https://atlas.breezy.hr/json",
+  "platform_key": "breezyhr",
+  "redacted": true,
+  "request_hash": "3d6004db1f503396cff2130a1e692f97f9d0cd2a12e105e8ce935c0b5756c52a",
+  "response_hash": "7107d9a9ebdaf446029745fb96d97b83e35ecf1ff7b646529a36eb58f9279120",
+  "shape_source": "GET https://reiss.breezy.hr/json observed 2026-12-07 (public, unauthenticated); values replaced with synthetic Atlas data, no employer copy retained",
+  "user_agent": "JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)"
+}

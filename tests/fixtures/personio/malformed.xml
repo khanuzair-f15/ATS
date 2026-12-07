@@ -1,0 +1,14 @@
+<!--
+  Personio fixture malformed.xml — derived from board.xml, 2026-12-07.
+  Truncated mid-position: not well-formed XML. The connector must raise
+  ConnectorParseError and never return partial closure evidence.
+-->
+<workzag-jobs>
+
+<position>
+    <id>1001</id>
+    <name>Backend Engineer (m/w/d)</name>
+    <jobDescriptions>
+        <jobDescription>
+            <name>Your mission</name>
+            <value><![CDATA[<p>Build systems.</p>]]></value>

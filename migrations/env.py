@@ -1,6 +1,6 @@
 """Alembic environment — async engine, URL from process settings.
 
-`alembic upgrade head` therefore needs no committed credentials: it reads
+`alembic upgrade <revision>` therefore needs no committed credentials: it reads
 `JOBINDEX_DATABASE_URL` (or `.env`).
 """
 

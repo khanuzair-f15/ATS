@@ -17,9 +17,12 @@ empty).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Final
 from urllib.parse import urlsplit
+
+_TENANT_LABEL: Final = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 
 # Default HTTPS port. Any other port on an approved host is rejected.
 DEFAULT_HTTPS_PORT: Final = 443
@@ -76,6 +79,10 @@ class SourceUrlPolicy:
     application_path_prefixes: frozenset[str] = frozenset()
     require_https: bool = True
     allow_userinfo: bool = False
+    # Tenant-subdomain platforms (e.g. {slug}.jobs.personio.com): each entry
+    # is a suffix like ".jobs.personio.com"; a host matches only when exactly
+    # one DNS label precedes the suffix, so deceptive multi-label hosts fail.
+    approved_host_suffixes: frozenset[str] = frozenset()
 
 
 # Source-specific URL policies. Empty by default (deny by default): no source
@@ -157,6 +164,15 @@ def parse_and_validate_url(
             break
         if _is_deceptive_host(host, approved_host):
             raise UrlSecurityError(f"deceptive hostname suffix: {url!r}")
+
+    # Tenant-subdomain suffixes: exactly one DNS label before the suffix.
+    if not host_approved:
+        for suffix in policy.approved_host_suffixes:
+            if host.endswith(suffix):
+                label = host[: -len(suffix)]
+                if label and "." not in label and _TENANT_LABEL.fullmatch(label):
+                    host_approved = True
+                    break
 
     if not host_approved:
         raise UrlSecurityError(f"unapproved host {host!r}: {url!r}")

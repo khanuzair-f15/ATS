@@ -27,6 +27,17 @@ VALID_FAMILIES = {"ats", "board"}
 VALID_CLASSES = {"C1", "C2", "C3", "C4"}
 VALID_WAVES = {"S3", "S7", "S8", "S10", "S11", "S12", "S13"}
 VALID_COVERAGE = {"implemented", "tested", "verified", "outstanding"}
+
+# Evidence-based reason per coverage state (WS2 D1). The state comes from
+# the document's Coverage column; the reason must never claim "no connector
+# yet" for a platform whose state says otherwise. Detail and citations
+# live in docs/coverage.md.
+COVERAGE_REASONS = {
+    "outstanding": "not started: no connector yet (owner: unassigned)",
+    "implemented": "connector registered with a fixture-backed test (see docs/coverage.md)",
+    "tested": "offline fixture suite passed (see docs/coverage.md)",
+    "verified": "live-verified: complete live runs indexed real jobs (see docs/coverage.md)",
+}
 VALID_AUTH = {"none", "token", "partner"}
 
 _KEY_STRIP = re.compile(r"[^a-z0-9]")
@@ -96,9 +107,7 @@ def parse_inventory(text: str) -> list[PlatformRow]:
                 wave=wave,
                 auth_kind=auth,
                 coverage_state=coverage,
-                # Phase 0 has no connector for any row, so the reason is uniform and
-                # honest. From S2 the coverage generator supplies a specific reason.
-                coverage_reason="not started: no connector yet (owner: unassigned)",
+                coverage_reason=COVERAGE_REASONS[coverage],
                 discovery=discovery,
                 risk=risk,
             )

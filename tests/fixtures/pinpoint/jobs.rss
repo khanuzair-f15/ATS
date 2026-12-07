@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Atlas jobs</title>
+    <link>https://atlas.pinpointhq.com</link>
+    <item>
+      <title>Senior Product Marketing Manager</title>
+      <link>https://atlas.pinpointhq.com/en/jobs/604115</link>
+      <guid>https://atlas.pinpointhq.com/en/jobs/604115</guid>
+      <pubDate>Mon, 07 Dec 2026 09:30:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Guid-keyed role</title>
+      <link>https://atlas.pinpointhq.com/en/postings/6fc547ee-7139-41eb-92c8-add28d89e8c5</link>
+      <guid>https://atlas.pinpointhq.com/jobs/777001</guid>
+      <pubDate>Sun, 06 Dec 2026 12:00:00 +0200</pubDate>
+    </item>
+    <item>
+      <title>Duplicate date must not replace the first</title>
+      <link>https://atlas.pinpointhq.com/en/jobs/604115</link>
+      <pubDate>Tue, 08 Dec 2026 09:30:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Broken date</title>
+      <link>https://atlas.pinpointhq.com/en/jobs/888002</link>
+      <pubDate>not-a-date</pubDate>
+    </item>
+    <item>
+      <title>No job id anywhere</title>
+      <link>https://atlas.pinpointhq.com/en/postings/207471c2-3297-4f76-8307-6ec844b20760</link>
+      <pubDate>Mon, 07 Dec 2026 08:00:00 +0000</pubDate>
+    </item>
+  </channel>
+</rss>

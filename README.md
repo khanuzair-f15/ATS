@@ -4,7 +4,7 @@ A single, deduplicated, searchable index of job postings harvested from ATS plat
 and job-board software platforms — built to stay current, to never lie about a closed
 role, and to be operable by a team that did not write it.
 
-Greenhouse is the first implemented connector. Its official API has been exercised through the queued worker for Boulevard in Preview. The contractual inventory remains 58 ATS and 20 job-board platforms. The S4 backend search foundation (read-only search database session, publication policy, typed search models, signed cursors, and the PostgreSQL query layer) is implemented per `docs/openapi.yaml`; public HTTP routes and the UI remain planned for S4-C2 and the frontend project respectively.
+Greenhouse is the first implemented connector; Phase H (2026-12-07) added the S7 C1 tranche (Ashby, Breezy HR, Comeet, Lever.co, Manatal, Personio, Pinpoint, Recruitee, SmartRecruiters, Workable) on a shared generic extraction engine — 11 of 78 platforms implemented, 67 registry-only, hosted activation pending. The Greenhouse official API has been exercised through the queued worker for Boulevard in Preview. The contractual inventory remains 58 ATS and 20 job-board platforms. The S4 backend search foundation (read-only search database session, publication policy, typed search models, signed cursors, and the PostgreSQL query layer) is implemented per `docs/openapi.yaml`; public HTTP routes and the UI remain planned for S4-C2 and the frontend project respectively.
 
 Run `python -m pytest -m "not db"` for offline verification. The native FastAPI entrypoint is `app.py`. Keep Production strategy extraction disabled and schedulers inactive pending operator approval. See [the acceptance audit](S3C2_FINAL_ACCEPTANCE_AUDIT.md) for CI evidence and the Production checklist.
 
@@ -28,7 +28,9 @@ Run `python -m pytest -m "not db"` for offline verification. The native FastAPI 
 | `scripts/verify_phase0.py` | The inventory gate: manifest ↔ inventory, counts, waves, schema refs |
 | `vercel.json` | Vercel FastAPI deployment configuration; `app.py` function duration is capped at 30 seconds for Preview verification |
 | `certs/` | Public Supabase CA certificate material and TLS verification documentation; no secrets |
-| `IMPLEMENTATION_CHECKPOINT.md` | Authoritative implementation checkpoint (Phases A–G; §21 G8 closeout) |
+| `IMPLEMENTATION_CHECKPOINT.md` | Authoritative implementation checkpoint (Phases A–H; §21 G8 closeout; §22 overnight 2026-12-07; §25 Phase H execution) |
+| `integration/evidence/phase-h-2026-12-07/PHASE_H_EXECUTION_REPORT.md` (workspace evidence tree) | Phase H execution report: S7 C1 connectors + generic engine, problem-ID dispositions, updated 78-platform matrix, activation prerequisites and next decisions (U-03/U-04, migrations 0022–0024, U-12, U-08, U-07, benchmark) |
+| `integration/evidence/overnight-2026-12-07/OVERNIGHT_HANDOFF.md` (workspace evidence tree) | Overnight 2026-12-07 authoritative handoff: Phase H plan, 78-platform matrix, 819-test verification, defects, 18 decisions U-01…U-18 |
 | `HOSTED_DEPLOYMENT_PLAN.md` | Phase G hosted migration/deployment plan and final statuses |
 | `PHASE_G_FINAL_REPORT.md` | Phase G final report (G1–G8 verdicts, evidence, promotion prerequisites) |
 | `apps/web/` | (planned) Next.js frontend, independently replaceable; see ADR 0006 |

@@ -1,0 +1,36 @@
+{
+  "description": "Synthetic account blurb replacing the captured employer text.",
+  "jobs": [
+    {
+      "application_url": "https://apply.workable.com/j/DFE5C996FC/apply",
+      "city": "London",
+      "code": null,
+      "country": "United Kingdom",
+      "created_at": "2026-10-05",
+      "department": "Revenue",
+      "description": "Synthetic description for fixture job DFE5C996FC.",
+      "education": null,
+      "employment_type": "Full-time",
+      "experience": "Mid-Senior level",
+      "function": "Marketing",
+      "industry": "Computer Software",
+      "locations": [
+        {
+          "city": "London",
+          "country": "United Kingdom",
+          "countryCode": "GB",
+          "hidden": false,
+          "region": "England"
+        }
+      ],
+      "published_on": "2026-11-05",
+      "shortcode": "DFE5C996FC",
+      "shortlink": "https://apply.workable.com/j/DFE5C996FC",
+      "state": "England",
+      "telecommuting": false,
+      "title": "Regional Marketing Manager, Northern Europe",
+      "url": "https://apply.workable.com/j/DFE5C996FC"
+    }
+  ],
+  "name": "Workable"
+}

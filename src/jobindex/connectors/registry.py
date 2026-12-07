@@ -11,9 +11,19 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from jobindex.connectors.ashby import AshbyConnector
 from jobindex.connectors.base import Connector
+from jobindex.connectors.breezyhr import BreezyConnector
+from jobindex.connectors.comeet import ComeetConnector
 from jobindex.connectors.context import ConnectorContext
 from jobindex.connectors.greenhouse import GreenhouseConnector
+from jobindex.connectors.leverco import LeverConnector
+from jobindex.connectors.manatal import ManatalConnector
+from jobindex.connectors.personio import PersonioConnector
+from jobindex.connectors.pinpoint import PinpointConnector
+from jobindex.connectors.recruitee import RecruiteeConnector
+from jobindex.connectors.smartrecruiters import SmartRecruitersConnector
+from jobindex.connectors.workable import WorkableConnector
 
 ConnectorFactory = Callable[[ConnectorContext], Connector]
 ConnectorDecorator = Callable[[ConnectorFactory], ConnectorFactory]
@@ -118,6 +128,17 @@ class ConnectorRegistry:
 # Global registry used by the runtime and the coverage command.
 _registry = ConnectorRegistry()
 _registry.register("greenhouse", GreenhouseConnector)
+# Phase H S7 C1 tranche (JI-PROMPT-2026-12-07-01).
+_registry.register("ashby", AshbyConnector)
+_registry.register("breezyhr", BreezyConnector)
+_registry.register("comeet", ComeetConnector)
+_registry.register("leverco", LeverConnector)
+_registry.register("manatal", ManatalConnector)
+_registry.register("personio", PersonioConnector)
+_registry.register("pinpoint", PinpointConnector)
+_registry.register("recruitee", RecruiteeConnector)
+_registry.register("smartrecruiters", SmartRecruitersConnector)
+_registry.register("workable", WorkableConnector)
 
 
 def get_registry() -> ConnectorRegistry:

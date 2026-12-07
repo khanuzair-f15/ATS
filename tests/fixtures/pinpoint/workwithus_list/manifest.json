@@ -1,0 +1,18 @@
+{
+  "format_version": "1.0",
+  "platform_key": "pinpoint",
+  "case_name": "workwithus_list",
+  "captured_at": "2026-12-07T04:07:37Z",
+  "user_agent": "JobIndex-research/1.0",
+  "request_hash": "f4df303f5fe56c736c2ceaa7c4af77e2378ef89fd25bdef49583d433076aeb2e",
+  "response_hash": "d1655797ce979c658201e46dbba219635c9ee73cf818b728fbcddcbe5d953c48",
+  "redacted": true,
+  "original_url": "https://workwithus.pinpointhq.com/postings.json",
+  "method": "GET",
+  "http_status": 200,
+  "raw_body_sha256": "5ac1fec46168ac0c4787504d4a2753bbef9953499c92b6a69c99a95d8356d3cf",
+  "raw_body_bytes": 23219,
+  "fixture_kind": "capture-derived with synthetic text",
+  "sanitization": "HTML section bodies (description, key_responsibilities, skills_knowledge_expertise, benefits) replaced with short synthetic text; all keys, types, ids, urls and structured fields preserved verbatim from the live capture.",
+  "header_provenance": "Reconstructed for replay to match ConnectorContext public_read headers."
+}

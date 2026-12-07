@@ -22,7 +22,7 @@ production Supabase and makes no real extraction or external platform requests.
 
 ## Schema and constraints
 
-- Existing migrations are applied (`alembic upgrade head`) before generation.
+- Existing migrations are applied (`alembic upgrade 0021_search_rate_limit_bucket`; never bare `upgrade head` — retired `0018_task_e_eligibility_flag` is a second head by design) before generation.
 - All existing indexes are preserved; no new indexes or migrations are created.
 - All integrity constraints and deferred triggers are honoured (open jobs must
   have live occurrences, one canonical per cluster, salary range validity,

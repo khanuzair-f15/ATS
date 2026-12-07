@@ -296,7 +296,10 @@ extraction activation, no publication-approval changes, no frontend, no
 new optimization cycle. Attested at G8 closeout 2026-12-07: the only
 remote write in G8 is the consolidated documentation push to
 `final-backend-integration`; the Ignored Build Step guard (`exit 0`)
-was restored before the push and its behavioral confirmation (push-SHA
-deployment record CANCELED) is recorded in `g8_push_record.json`;
+was restored before the push and its behavioral confirmation (no
+deployment record created for the push SHA) is recorded in
+`g8_push_record.json` (wording corrected 2026-12-07 per
+`integration/evidence/overnight-2026-12-07/GUARD_RECONCILIATION.md` C1:
+the push record reports no record at all, not a CANCELED record);
 SSO protection enabled, automation bypass count 0; READY Preview
 `dpl_5diF58S8RrzRy8rcmmMuMDM8FLLP` unaffected.

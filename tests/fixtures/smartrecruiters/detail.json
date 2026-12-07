@@ -1,0 +1,64 @@
+{
+    "active": true,
+    "applyUrl": "https://jobs.smartrecruiters.com/smartrecruiters/744000164793960-senior-engineering-operations-specialist-delivery-coaching-?oga=true",
+    "company": {
+        "identifier": "smartrecruiters",
+        "name": "SmartRecruiters Inc"
+    },
+    "department": {
+        "id": "5408693",
+        "label": "Engineering"
+    },
+    "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+    },
+    "function": {
+        "id": "information_technology",
+        "label": "Information Technology"
+    },
+    "id": "744000164793960",
+    "jobAd": {
+        "sections": {
+            "additionalInformation": {
+                "text": "",
+                "title": "Additional Information"
+            },
+            "companyDescription": {
+                "text": "<p>Synthetic company blurb, excluded from description_html.</p>",
+                "title": "Company Description"
+            },
+            "jobDescription": {
+                "text": "<p>Build <b>systems</b> &amp; coach delivery.</p><script>bad()</script>",
+                "title": "Job Description"
+            },
+            "qualifications": {
+                "text": "<ul><li>Python</li><li>Delivery coaching</li></ul>",
+                "title": "Qualifications"
+            }
+        }
+    },
+    "jobAdId": "3e877eae-a170-48c3-8ad5-94c5554811bd",
+    "language": {
+        "code": "en",
+        "label": "English"
+    },
+    "location": {
+        "city": "Poland",
+        "country": "pl",
+        "fullLocation": "Poland, Remote, Poland",
+        "hybrid": false,
+        "region": "Remote",
+        "remote": true
+    },
+    "name": "Senior Engineering Operations Specialist (Delivery Coaching)",
+    "postingUrl": "https://jobs.smartrecruiters.com/smartrecruiters/744000164793960-senior-engineering-operations-specialist-delivery-coaching-",
+    "refNumber": "REF2042H",
+    "releasedDate": "2026-12-02T13:23:09.172Z",
+    "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+    },
+    "uuid": "7a42fb29-3647-4348-9d66-4cfdea7a7f0e",
+    "visibility": "PUBLIC"
+}

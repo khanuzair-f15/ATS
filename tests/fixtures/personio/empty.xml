@@ -1,0 +1,10 @@
+<!--
+  Personio fixture empty.xml — live-captured shape, 2026-12-07.
+  GET https://fact-finder.jobs.personio.com/xml answered HTTP 200 with this
+  empty <workzag-jobs> document (board exists, zero published positions):
+  a valid complete listing, not an error.
+-->
+<workzag-jobs>
+
+
+</workzag-jobs>

@@ -1,0 +1,35 @@
+{
+    "content": [
+        {
+            "company": {
+                "identifier": "smartrecruiters",
+                "name": "SmartRecruiters Inc"
+            },
+            "department": {
+                "id": "5408701",
+                "label": "Customer Support"
+            },
+            "function": {
+                "id": "customer_service",
+                "label": "Customer Service"
+            },
+            "id": "744000100000001",
+            "language": {
+                "code": "en",
+                "label": "English"
+            },
+            "location": {
+                "city": "Austin"
+            },
+            "name": "Support Specialist",
+            "ref": "https://api.smartrecruiters.com/v1/companies/smartrecruiters/postings/744000100000001",
+            "refNumber": "REF3001S",
+            "releasedDate": "2026-11-15T09:00:00.000Z",
+            "uuid": "b1c2d3e4-1111-4a2b-8c3d-0123456789ab",
+            "visibility": "PUBLIC"
+        }
+    ],
+    "limit": 2,
+    "offset": 2,
+    "totalFound": 3
+}

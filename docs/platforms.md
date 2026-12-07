@@ -8,16 +8,27 @@
 > both directions**. Adding, renaming, dropping, or substituting a platform is a scope
 > change and requires a `plans/MUTATIONS.md` entry.
 >
-> **Nothing in this file may be read as "implemented".** Every row is `outstanding` at
-> Phase 0. A row becomes `implemented` when connector code merges, `tested` when its
-> offline fixture suite passes, and `verified` only when a real run has indexed real jobs
-> from a real tenant and a `fetch_run` row exists (S14 emits that evidence). The four
-> states are defined in ADR 0005 §A.
+> **Coverage states reflect recorded evidence.** At Phase 0 every row was
+> `outstanding`. Greenhouse is `verified`: its connector merged (S3), its
+> offline fixture suite passes, and complete live runs indexed real jobs
+> from real tenants (Boulevard 11, Figma 140; see `docs/coverage.md` and
+> the S3 reports it cites). Every other row remains `outstanding` until
+> its connector wave lands evidence — registry presence alone is never
+> implementation. A row becomes `implemented` when connector code merges
+> with a fixture-backed test, `tested` when its offline suite passes with
+> CI evidence, and `verified` only when a real run has indexed real jobs
+> from a real tenant and a `fetch_run` row exists. The four states are
+> defined in ADR 0005 §A.
 >
-> **`Coverage` is generated, never hand-edited.** From S2 onward the column is produced
-> by `python -m jobindex.cli coverage` from the `platform` table plus `fetch_run`
-> evidence. A test asserts this document and the `platform` table agree row-for-row, so a
-> row cannot claim `verified` without a run behind it.
+> **`Coverage` is generated from evidence, never asserted.** The column is
+> produced by `python -m jobindex.cli coverage` from connector
+> registration, CI test evidence, and `platform`/`fetch_run` database
+> evidence; `docs/coverage.md` records which inputs a given snapshot
+> used. The 2026-12-07 reconciliation (WS2 D1) set Greenhouse from the
+> recorded S3 live evidence cited in `docs/coverage.md`; regeneration
+> against hosted database evidence remains the mechanism for future
+> changes. A test asserts this document and the `platform` table agree
+> row-for-row, so a row cannot claim `verified` without a run behind it.
 
 ---
 
@@ -48,9 +59,10 @@ that claims a row owned by another wave is a double-count. Wave membership is as
 C1 rows that return full content inline use `1`; board platforms use the engine's own
 pagination.
 
-**Coverage states:** `outstanding` (Phase 0 default: not started), `implemented`,
-`tested`, `verified`. A row's Phase 0 reason is always "not started"; from S2 the
-coverage report carries a specific reason and owner for every `outstanding` row.
+**Coverage states:** `outstanding` (not started), `implemented`, `tested`,
+`verified`. Every `outstanding` row carries the reason "not started: no
+connector yet" in the coverage report; non-outstanding rows carry their
+evidence reason (see `docs/coverage.md`).
 
 ---
 
@@ -60,13 +72,13 @@ coverage report carries a specific reason and owner for every `outstanding` row.
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | ADP | ATS | C2 | S11 | `workforcenow.adp.com/.../staffing/v1/job-requisitions?cid=` → detail JSON | none | 1 + pages + N | M | outstanding |
 | 2 | ApplicantPro | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 3 | Ashby | ATS | C1 | S7 | `api.ashbyhq.com/posting-api/job-board/{org}` | none | 1 | L | outstanding |
+| 3 | Ashby | ATS | C1 | S7 | `api.ashbyhq.com/posting-api/job-board/{org}` | none | 1 | L | implemented |
 | 4 | Avature | ATS | C3 | S13 | `/search-jobs` HTML; some tenants expose XHR JSON — probe required | none | 1 + pages + N | H | outstanding |
 | 5 | BambooHR | ATS | C2 | S8 | `{co}.bamboohr.com/careers/list` JSON → detail HTML | none | 1 + N | M | outstanding |
 | 6 | BrassRing | ATS | C2 | S10 | `{co}.brassring.com` career-section JSON → detail | none | 1 + pages + N | H | outstanding |
-| 7 | Breezy HR | ATS | C1 | S7 | `{co}.breezy.hr/json` | none | 1 | L | outstanding |
+| 7 | Breezy HR | ATS | C1 | S7 | `{co}.breezy.hr/json` | none | 1 | L | implemented |
 | 8 | CareerPlug | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 9 | Comeet | ATS | C1 | S7 | `comeet.co/careers-api/2.0/company/{uid}/positions` | token | 1 | M | outstanding |
+| 9 | Comeet | ATS | C1 | S7 | `comeet.co/careers-api/2.0/company/{uid}/positions` | token | 1 | M | implemented |
 | 10 | CSOD | ATS | C2 | S10 | tenant `/ux/...` + internal services JSON; probe required | none | 1 + pages + N | H | outstanding |
 | 11 | Dayforce | ATS | C2 | S11 | tenant career-site JSON/XHR → detail | none | 1 + pages + N | H | outstanding |
 | 12 | Deel | ATS | C2 | S8 | `{co}.deel.com` embedded JSON → detail | none | 1 + N | M | outstanding |
@@ -76,7 +88,7 @@ coverage report carries a specific reason and owner for every `outstanding` row.
 | 16 | Freshteam | ATS | C2 | S11 | documented API (`api.freshteam.com/api/v3/job_postings`, token); public page HTML | token | 1 + pages | M | outstanding |
 | 17 | Gem.com | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 18 | GoHire | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 19 | Greenhouse | ATS | C1 | S3 | `boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | none | 1 | L | outstanding |
+| 19 | Greenhouse | ATS | C1 | S3 | `boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | none | 1 | L | verified |
 | 20 | HiBob | ATS | C2 | S8 | `{co}.careers.hibob.com` embedded JSON → detail | none | 1 + N | M | outstanding |
 | 21 | HireBridge | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 22 | HireHive | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
@@ -88,24 +100,24 @@ coverage report carries a specific reason and owner for every `outstanding` row.
 | 28 | Jobvite | ATS | C3 | S13 | `jobs.jobvite.com/{co}/search` HTML → detail | none | 1 + pages + N | M | outstanding |
 | 29 | JOIN.com | ATS | C3 | S13 | `join.com/companies/{co}` HTML + JSON-LD → detail | none | 1 + pages + N | M | outstanding |
 | 30 | Kula.ai | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 31 | Lever.co | ATS | C1 | S7 | `api.lever.co/v0/postings/{site}?mode=json` | none | 1 | L | outstanding |
-| 32 | Manatal | ATS | C1 | S7 | `api.manatal.com/open/v3/career-page/{org}/jobs/` | none | 1 | M | outstanding |
+| 31 | Lever.co | ATS | C1 | S7 | `api.lever.co/v0/postings/{site}?mode=json` | none | 1 | L | implemented |
+| 32 | Manatal | ATS | C1 | S7 | `api.manatal.com/open/v3/career-page/{org}/jobs/` | none | 1 | M | implemented |
 | 33 | Oracle Recruiting | ATS | C2 | S10 | `/hcmRestApi/resources/latest/recruitingCEJobRequisitions` finder → detail | none | 1 + pages + N | M | outstanding |
 | 34 | PageUp | ATS | C3 | S13 | `{host}/jobs` HTML listing → detail | none | 1 + pages + N | H | outstanding |
 | 35 | Paradox | ATS | C3 | S13 | tenant career-site HTML listing → detail; probe required | none | 1 + pages + N | H | outstanding |
 | 36 | Paycom | ATS | C2 | S11 | `{co}.paycomonline.net/v4/ats/web.php/jobs` JSON/XHR → detail | none | 1 + pages + N | M | outstanding |
 | 37 | Paycor | ATS | C3 | S13 | `recruiting.paycor.com` HTML listing → detail | none | 1 + pages + N | H | outstanding |
 | 38 | Paylocity | ATS | C2 | S11 | `recruiting.paylocity.com/Recruiting/Jobs/GetJobListings` POST → detail | none | 1 + pages + N | M | outstanding |
-| 39 | Personio | ATS | C1 | S7 | `{co}.jobs.personio.com/xml` (full feed, includes descriptions) | none | 1 | L | outstanding |
+| 39 | Personio | ATS | C1 | S7 | `{co}.jobs.personio.com/xml` (full feed, includes descriptions) | none | 1 | L | implemented |
 | 40 | Phenom People | ATS | C2 | S10 | `{host}/api/apply/v2/jobs?domain=...` → detail | none | 1 + pages + N | M | outstanding |
-| 41 | Pinpoint | ATS | C1 | S7 | `{co}.pinpointhq.com/postings.json` | none | 1 | L | outstanding |
+| 41 | Pinpoint | ATS | C1 | S7 | `{co}.pinpointhq.com/postings.json` | none | 1 | L | implemented |
 | 42 | Polymer | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 43 | Recooty | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 44 | Recruitee | ATS | C1 | S7 | `{co}.recruitee.com/api/offers/` | none | 1 | L | outstanding |
+| 44 | Recruitee | ATS | C1 | S7 | `{co}.recruitee.com/api/offers/` | none | 1 | L | implemented |
 | 45 | Rippling | ATS | C2 | S8 | `ats.rippling.com/{co}/jobs` embedded JSON → detail | none | 1 + N | M | outstanding |
 | 46 | Rival | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 47 | SAP SuccessFactors | ATS | C2 | S10 | careers-site search → RMK job JSON → detail | none | 1 + pages + N | H | outstanding |
-| 48 | SmartRecruiters | ATS | C1 | S7 | `api.smartrecruiters.com/v1/companies/{co}/postings` → detail | none | 1 + N/pages | L | outstanding |
+| 48 | SmartRecruiters | ATS | C1 | S7 | `api.smartrecruiters.com/v1/companies/{co}/postings` → detail | none | 1 + N/pages | L | implemented |
 | 49 | talentReef | ATS | C3 | S13 | `{co}.talentreef.com` HTML listing → detail | none | 1 + pages + N | H | outstanding |
 | 50 | Taleo | ATS | C2 | S10 | `{tenant}.taleo.net/careersection/{site}/jobsearch.ftl` → REST job JSON; TBE/TEE variants probe per tenant | none | 1 + pages + N | H | outstanding |
 | 51 | Teamtailor | ATS | C2 | S8 | public careers site embedded JSON → detail; documented API is token-gated | none | 1 + N | M | outstanding |
@@ -113,7 +125,7 @@ coverage report carries a specific reason and owner for every `outstanding` row.
 | 53 | TriNet | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 54 | UltiPro | ATS | C2 | S11 | `recruiting.ultipro.com/{co}/JobBoard/.../LoadSearchResults` POST → detail | none | 1 + pages + N | M | outstanding |
 | 55 | WeRecruit | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 56 | Workable | ATS | C1 | S7 | `apply.workable.com/api/v1/widget/accounts/{sub}?details=true` | none | 1 | L | outstanding |
+| 56 | Workable | ATS | C1 | S7 | `apply.workable.com/api/v1/widget/accounts/{sub}?details=true` | none | 1 | L | implemented |
 | 57 | Workday | ATS | C2 | S10 | `POST {host}/wday/cxs/{tenant}/{site}/jobs` → `.../job/{path}` | none | 1 + pages + N | M | outstanding |
 | 58 | Zoho Recruit | ATS | C2 | S8 | careers-portal XHR JSON → detail | none | 1 + pages + N | M | outstanding |
 

@@ -19,6 +19,7 @@ tests/db/
 │                         # db_session (savepoint isolation), db_session_commit
 ├── test_search.py        # @pytest.mark.db — search repository integration
 ├── test_api_routes.py    # @pytest.mark.db — HTTP route integration tests for /v1/*
+├── test_index_parity_db.py # @pytest.mark.db — ORM vs pg_index catalog parity (job/job_occurrence)
 └── test_platform_seed.py # @pytest.mark.db — row-for-row seed verification
 ```
 

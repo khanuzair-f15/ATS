@@ -27,7 +27,7 @@ Migration `0007_strategy_coordination` adds nullable fields to existing source a
 Use only an explicitly disposable PostgreSQL 16 database for these commands:
 
 ```powershell
-python -m alembic upgrade head
+python -m alembic upgrade 0021_search_rate_limit_bucket
 python -m pytest -q tests/db/test_strategy_worker.py
 python -m pytest -q -m "not db"
 python -m ruff check src tests
@@ -209,3 +209,12 @@ Invoke-RestMethod -Method Post -Uri "$base/api/maintenance/strategy/4/recover?${
    trace. Keep the flag off. Any new live rehearsal needs separate approval, a fresh run ID and
    capture of the new invocation's logs. Roll back the application revision with the flag off
    if instrumentation causes issues; preserve migration 0007 and all audit records.
+
+## Generic real dispatch (Phase H Track B, 2026-12-07)
+
+`POST /api/extract` with `{"mode": "real"}` runs the generic extraction engine (`worker.run_real_dispatch`): claim a bounded batch of `refresh` tasks, resolve each source's connector through the registry, paginate with a persisted cursor checkpoint, ingest via `db.ingestion.ingest_dispatch` (Greenhouse sources route to the existing Greenhouse path), and finalize the fetch run through the claim-fenced queue SQL. It is gated exactly like strategy mode — `JOBINDEX_REAL_EXTRACTION=1` plus the cron secret — and the synthetic default dispatch is unchanged. Nothing here enables hosted extraction.
+
+- **Budgets**: overall time budget (default 20s, API-clamped to 25s) and per-task budget (default 15s); at least one page is always fetched per task so progress is guaranteed. A budget stop mid-pagination marks the task succeeded and enqueues an idempotent follow-up task whose payload carries `cursor`, `seen_external_ids`, and `rejected_before`, so the next invocation resumes instead of restarting.
+- **Fencing**: every completion write (`finalize_fetch_run`, `mark_task_*`, `update_source_after_run`, fenced `retry_task`) matches the claim token and now reports whether it landed; a lost fence rolls the whole dispatch back rather than publishing under a dead lease. `finalize_fetch_run` also records `jobs_unchanged`/`jobs_rejected`.
+- **Rate limits**: the connector context is built from `source.rate_limit_rps` + `source.max_concurrency`; a 429's `Retry-After` is folded into the source backoff (`backoff_until`) and the retry delay.
+- **Scheduling**: `jobindex.scheduler.enqueue_due` inserts one pending task per due validated source (tier-ordered), idempotently via the one-live-per-source index. Enqueueing does not enable extraction; see `../scheduler/README.md`.

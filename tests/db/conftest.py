@@ -35,8 +35,10 @@ from jobindex.db.enums import (
 from jobindex.settings import get_settings
 
 # Set required env vars for search settings so mock in root conftest doesn't fail
-# These are needed for the search_session fixture to work
-os.environ.setdefault("JOBINDEX_SEARCH_DATABASE_URL", "postgresql+asyncpg://search_reader:search_reader@127.0.0.1:55432/jobindex")
+# These are needed for the search_session fixture to work.
+# Default to a disposable database name, never the protected `jobindex`
+# database (ON-2026-12-07-02); `_assert_safe_test_dsn` also guards this DSN.
+os.environ.setdefault("JOBINDEX_SEARCH_DATABASE_URL", "postgresql+asyncpg://search_reader:search_reader@127.0.0.1:55432/jobindex_test_disposable")
 os.environ.setdefault("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
 
 
@@ -130,6 +132,14 @@ async def db_engine(
 
     settings = get_settings()
     _assert_safe_test_dsn(settings.database_url)
+    # Guard the search DSN too (ON-2026-12-07-02): search-path tests read
+    # through search_reader, so an unguarded default could silently read
+    # the protected database. Same loopback + protected-name rules.
+    from jobindex.settings import get_search_settings
+
+    search_url = get_search_settings().search_database_url
+    if search_url:
+        _assert_safe_test_dsn(search_url)
     engine = create_async_engine(
         settings.database_url,
         pool_pre_ping=False,

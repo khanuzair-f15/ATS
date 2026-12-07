@@ -62,14 +62,36 @@ async def test_platform_transport_is_null(db_session) -> None:
         )
 
 
-async def test_platform_coverage_all_outstanding(db_session) -> None:
-    """Phase 0: all platforms have coverage_state = 'outstanding'."""
+async def test_platform_coverage_matches_recorded_evidence(db_session) -> None:
+    """WS2 D1 + Phase H: coverage reflects evidence — Greenhouse verified
+    (S3 live runs), S7 C1 tranche implemented, rest outstanding."""
     result = await db_session.execute(select(Platform))
     for row in result.scalars().all():
-        assert row.coverage_state.value == "outstanding", (
-            f"{row.key}: expected outstanding, got {row.coverage_state.value!r}"
-        )
         assert row.coverage_reason is not None, f"{row.key}: coverage_reason required"
+        if row.key == "greenhouse":
+            assert row.coverage_state.value == "verified", (
+                f"greenhouse: expected verified, got {row.coverage_state.value!r}"
+            )
+            assert "no connector yet" not in row.coverage_reason
+        elif row.key in {
+            "ashby",
+            "breezyhr",
+            "comeet",
+            "leverco",
+            "manatal",
+            "personio",
+            "pinpoint",
+            "recruitee",
+            "smartrecruiters",
+            "workable",
+        }:
+            assert row.coverage_state.value == "implemented", (
+                f"{row.key}: expected implemented, got {row.coverage_state.value!r}"
+            )
+        else:
+            assert row.coverage_state.value == "outstanding", (
+                f"{row.key}: expected outstanding, got {row.coverage_state.value!r}"
+            )
 
 
 async def test_platform_unique_constraint(db_session) -> None:

@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from dataclasses import replace
 from datetime import UTC, datetime
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import cast
 from uuid import UUID, uuid4
@@ -37,6 +39,7 @@ from jobindex.db.enums import (
     TenantStatus,
 )
 from jobindex.db.models import ChangeEvent, FetchRun, Job, JobOccurrence, Source
+from jobindex.normalize import NormalizedPosting, normalize_posting
 
 
 def _published(post: GreenhousePosting) -> datetime | None:
@@ -111,6 +114,48 @@ def _audit_value(value: str | None) -> str | None:
     return value
 
 
+def _normalized(post: GreenhousePosting, company: str) -> NormalizedPosting:
+    """Canonical fields for one posting (WS2 D5/G3 normalization backfill).
+
+    Salary/remote/employment come from the connector's metadata-derived
+    raw fields plus the payload scan inside `normalize_posting`; location
+    components come from `location.name`, falling back to the first office
+    name when Greenhouse omits it. The verbatim `location_raw` persisted
+    on the job stays `post.location_raw` either way.
+    """
+    candidate = post
+    if post.location_raw is None and post.offices:
+        candidate = replace(post, location_raw=post.offices[0])
+    return normalize_posting(candidate, company_fallback=company)
+
+
+def _normalized_fields(normalized: NormalizedPosting) -> dict[str, object]:
+    """Job columns fed by normalization, in audit order."""
+    return {
+        "company_normalized": normalized.company_normalized,
+        "city_raw": normalized.city_raw,
+        "region_raw": normalized.region_raw,
+        "country_code": normalized.country_code,
+        "remote_status": normalized.remote_status,
+        "employment_type": normalized.employment_type,
+        "salary_min": normalized.salary_min,
+        "salary_max": normalized.salary_max,
+        "salary_currency": normalized.salary_currency,
+        "salary_period": normalized.salary_period,
+        "salary_is_estimated": normalized.salary_is_estimated,
+    }
+
+
+def _audit_text(value: object) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    return str(value)
+
+
 def _event(
     session: AsyncSession,
     run: FetchRun,
@@ -171,6 +216,7 @@ async def persist_greenhouse_posts(
             session.add_all([job, occurrence])
         company = post.company_name or source.display_name or source.tenant_key
         published = _published(post)
+        normalized = _normalized(post, company)
         description_html = post.description_html
         # Compute description hash for change detection (transient processing)
         incoming_desc_hash = (
@@ -211,6 +257,15 @@ async def persist_greenhouse_posts(
                 elif value != previous[name]:
                     events.append((job, occurrence, name, previous[name], value))
                     changed = True
+            # Normalized-field changes (incl. the D5 backfill from
+            # unknown/NULL) count as updates with per-field events.
+            for name, normalized_value in _normalized_fields(normalized).items():
+                before = getattr(job, name)
+                if normalized_value != before:
+                    events.append(
+                        (job, occurrence, name, _audit_text(before), _audit_text(normalized_value))
+                    )
+                    changed = True
         if fresh or job.status != JobStatus.OPEN:
             events.append((job, occurrence, "status", None if fresh else job.status, "open"))
             changed = True
@@ -220,11 +275,15 @@ async def persist_greenhouse_posts(
             run.jobs_updated += 1
         else:
             run.jobs_unchanged += 1
-        job.title, job.company, job.company_normalized = post.title, company, company.casefold()
+        job.title, job.company = post.title, company
+        for name, normalized_value in _normalized_fields(normalized).items():
+            setattr(job, name, normalized_value)
         # Transient description processing: persist only hash
         job.description_hash = incoming_desc_hash
         job.location_raw, job.posted_at = post.location_raw, published
-        # content_hash still includes description_html for semantic consistency
+        # content_hash stays over the raw `fields` only (WS2 D5): normalized
+        # fields are excluded so the backfill and metadata-only changes do
+        # not churn hashes for otherwise unchanged postings.
         job.content_hash = hashlib.sha256(_json(fields).encode()).digest()
         job.last_checked_at = now
         if changed:
@@ -281,6 +340,45 @@ async def persist_greenhouse_posts(
         _event(session, run, job, occurrence, field, before, after)
 
 
+# Pay-enrichment detail calls per run, mirroring the generic ingestion
+# detail budget (db/ingestion.py DEFAULT_DETAIL_BUDGET).
+DETAIL_BUDGET = 20
+
+
+async def _enrich_pay(
+    connector: GreenhouseConnector, source: Source, posts: dict[str, GreenhousePosting]
+) -> dict[str, GreenhousePosting]:
+    """Fill missing salaries via pay-transparency detail calls (spec §6).
+
+    Bounded per run and limited to postings lacking salary after the
+    metadata fallback. The listing is already proven complete at this
+    point, so a detail failure (or a detailed posting that no longer
+    validates) keeps the listing posting and never affects closure
+    evidence — the same failure posture as the generic detail path.
+    """
+    tenant = connector.context.config.tenant
+    enriched = dict(posts)
+    budget = DETAIL_BUDGET
+    for external_id, post in posts.items():
+        if budget <= 0:
+            break
+        if post.salary_raw is not None:
+            continue
+        budget -= 1
+        try:
+            detailed = await connector.fetch_detail(tenant, post)
+        except Exception:
+            detailed = None
+        if detailed is None:
+            continue
+        validated, rejected = validate_greenhouse_posts(
+            ListingPage((detailed,)), source.id, source.tenant_key
+        )
+        if not rejected and external_id in validated:
+            enriched[external_id] = validated[external_id]
+    return enriched
+
+
 async def assess_greenhouse_listing(
     connector: GreenhouseConnector, source: Source, run: FetchRun
 ) -> dict[str, GreenhousePosting]:
@@ -311,7 +409,7 @@ async def assess_greenhouse_listing(
         )
         if run.listing_complete:
             run.outcome, run.error_class = FetchOutcome.SUCCESS, ErrorClass.NONE
-            return posts
+            return await _enrich_pay(connector, source, posts)
         else:
             run.outcome, run.error_class = FetchOutcome.PARTIAL, ErrorClass.PARSE
             run.error_detail = "Incomplete, rejected or below expected minimum"

@@ -165,3 +165,20 @@ def test_no_policy_means_no_approved_urls() -> None:
         raise AssertionError("expected UrlSecurityError for unapproved host")
     except UrlSecurityError:
         pass
+
+
+def test_tenant_suffix_policy_single_label_only() -> None:
+    from jobindex.db.url_security import SourceUrlPolicy, validate_source_url
+
+    policy = SourceUrlPolicy(
+        approved_host_suffixes=frozenset({".jobs.personio.com"}),
+        require_https=True,
+    )
+    assert validate_source_url("https://acme.jobs.personio.com/job/1", policy=policy)
+    assert validate_source_url("https://evil.acme.jobs.personio.com/job/1", policy=policy) is None
+    assert validate_source_url("https://jobs.personio.com/job/1", policy=policy) is None
+    assert (
+        validate_source_url("https://acme.jobs.personio.com.evil.com/job/1", policy=policy)
+        is None
+    )
+    assert validate_source_url("http://acme.jobs.personio.com/job/1", policy=policy) is None

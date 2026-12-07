@@ -1,0 +1,40 @@
+<!--
+  Personio fixture board-en.xml — live-capture-derived, sanitized, 2026-12-07.
+  English variant (?language=en) of board.xml position 1002, whose
+  default-language feed carries no description sections (shape captured live
+  from https://pro4all.jobs.personio.com/xml?language=en, where the English
+  variant carries the description text). Description bodies are synthetic.
+-->
+<workzag-jobs>
+
+<position>
+    <id>1002</id>
+    <subcompany></subcompany>
+    <office>Woerden</office>
+    <additionalOffices>
+        <office>Hybrid</office>
+    </additionalOffices>
+    <department>Marketing</department>
+    <recruitingCategory>Netherlands</recruitingCategory>
+    <name>Marketing Intern</name>
+    <jobDescriptions>
+        <jobDescription>
+            <name>Your mission</name>
+            <value><![CDATA[<p>Run campaigns &amp; social content.</p>]]></value>
+        </jobDescription>
+        <jobDescription>
+            <name>Your profile</name>
+            <value><![CDATA[<ul><li>Canva</li><li>Copywriting</li></ul>]]></value>
+        </jobDescription>
+    </jobDescriptions>
+    <employmentType>intern</employmentType>
+    <seniority>student</seniority>
+    <schedule>full-or-part-time</schedule>
+    <yearsOfExperience>lt-1</yearsOfExperience>
+    <keywords>social media,canva</keywords>
+    <occupation>marketing_communications</occupation>
+    <occupationCategory>marketing_and_product</occupationCategory>
+    <createdAt>2026-10-15T11:42:18+00:00</createdAt>
+</position>
+
+</workzag-jobs>

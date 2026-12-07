@@ -332,27 +332,52 @@ class Job(Base):
             unique=True,
             postgresql_where=text("is_canonical AND cluster_id IS NOT NULL"),
         ),
-        Index("job_open_liveness", "id", postgresql_where=text("status = 'open'")),
+        # Migration 0017: predicate tightened to open AND canonical.
+        Index(
+            "job_open_liveness",
+            "id",
+            postgresql_where=text("status = 'open' AND is_canonical"),
+        ),
         Index("job_salary_floor", "salary_min", postgresql_where=text("salary_min IS NOT NULL")),
-        Index("job_sort", "sort_at", postgresql_where=text("is_canonical")),
+        Index(
+            "job_sort",
+            text("sort_at DESC"),
+            text("id DESC"),
+            postgresql_where=text("is_canonical"),
+        ),
         Index(
             "job_remote_type",
             "remote_status",
             "employment_type",
             postgresql_where=text("status = 'open'"),
         ),
-        Index("job_status_sort", "status", text("sort_at DESC"), "id"),
+        Index("job_status_sort", "status", text("sort_at DESC"), text("id DESC")),
+        # Migration 0010: full approved-vector GIN; 0017 adds the partial
+        # open-canonical GIN below for selective relevance ranking.
         Index("job_search_tsv_approved_gin", "search_tsv_approved", postgresql_using="gin"),
+        Index(
+            "job_search_open_canonical_gin",
+            "search_tsv_approved",
+            postgresql_using="gin",
+            postgresql_where=text("status = 'open' AND is_canonical"),
+        ),
         Index(
             "job_company_trgm",
             "company_normalized",
             postgresql_using="gin",
             postgresql_ops={"company_normalized": "gin_trgm_ops"},
         ),
+        # Migration 0001: expression carries gin_trgm_ops; the text below is
+        # PostgreSQL's normalized rendering of that expression so metadata
+        # matches the catalog form (autogenerate compares it literally).
         Index(
             "job_location_trgm",
-            text("(coalesce(city_raw,'') || ' ' || coalesce(region_raw,''))"),
+            text("((COALESCE(city_raw, ''::text) || ' '::text) || COALESCE(region_raw, ''::text))"),
             postgresql_using="gin",
+            postgresql_ops={
+                "((COALESCE(city_raw, ''::text) || ' '::text) "
+                "|| COALESCE(region_raw, ''::text))": "gin_trgm_ops"
+            },
         ),
         # S4-D repair Stage E: index the raw trigram OR branches of the keyword
         # predicate (job_location_trgm/job_company_trgm cover other columns).
@@ -545,6 +570,62 @@ class ChangeEvent(Base):
     )
 
 
+class PublicationApprovalRecord(Base):
+    """One append-only publication approval decision (Phase H U-16).
+
+    Records who approved or revoked publication for a source, when, on what
+    evidence, and why. Rows are never updated or deleted: migration 0022
+    enforces this with a BEFORE UPDATE OR DELETE trigger. The latest
+    decision per ``source_key`` wins; a revoke removes the source from any
+    policy built from the records.
+
+    Keyed by stable public identity (``platform_key`` + ``tenant_key``,
+    rendered as ``source_key``) rather than ``source.id``, matching
+    ``PublicationPolicy``'s key space: records survive source-row recreation
+    and resolve to source ids at request time. ``platform_key`` is a foreign
+    key so a decision cannot name an unregistered platform.
+
+    ``decided_at`` is when the decision was made; ``recorded_at`` is when
+    the row was written. Both are kept so a late-recorded decision stays
+    auditable as such.
+    """
+
+    __tablename__ = "publication_approval_record"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    platform_key: Mapped[str] = mapped_column(
+        Text, ForeignKey("platform.key", ondelete="RESTRICT"), nullable=False
+    )
+    tenant_key: Mapped[str] = mapped_column(Text, nullable=False)
+    source_key: Mapped[str] = mapped_column(Text, nullable=False)
+    decision: Mapped[str] = mapped_column(Text, nullable=False)
+    decided_by: Mapped[str] = mapped_column(Text, nullable=False)
+    decided_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    evidence_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        CheckConstraint("decision IN ('approve', 'revoke')", name="decision_known"),
+        CheckConstraint("btrim(tenant_key) <> ''", name="tenant_key_nonempty"),
+        CheckConstraint("btrim(source_key) <> ''", name="source_key_nonempty"),
+        CheckConstraint("btrim(decided_by) <> ''", name="decided_by_nonempty"),
+        CheckConstraint("btrim(evidence_ref) <> ''", name="evidence_ref_nonempty"),
+        CheckConstraint("btrim(rationale) <> ''", name="rationale_nonempty"),
+        Index(
+            "publication_approval_record_source_latest",
+            "source_key",
+            text("decided_at DESC"),
+            text("recorded_at DESC"),
+            text("id DESC"),
+        ),
+    )
+
+
 __all__ = [
     "ChangeEvent",
     "FetchRun",
@@ -552,5 +633,6 @@ __all__ = [
     "JobCluster",
     "JobOccurrence",
     "Platform",
+    "PublicationApprovalRecord",
     "Source",
 ]

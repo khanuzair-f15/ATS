@@ -740,3 +740,384 @@ or search conclusions are drawn from that failure.
   Diagnostic timings: cold 825.3 ms, warm median 412.2 ms (via VM
   proxy; diagnostic only). Next: G8 closeout; production promotion
   remains unauthorized.
+
+## Overnight 2026-12-07 register entries (append-only; WS7)
+
+Source: `integration/evidence/overnight-2026-12-07/` (OFFLINE_VERIFICATION.md,
+PLATFORM_AUDIT.md, EXTRACTION_READINESS.md; synthesis OVERNIGHT_HANDOFF.md).
+All existing IDs/text above are preserved unchanged. Overnight WS2/WS4 IDs
+are namespaced below (WS2-D*, WS4-G*) to avoid collision with this
+register's R/P series and with WS1/WS5/WS6 decision IDs.
+
+- **ON-2026-12-07-01 (Low; candidate Q27-R23 if adopted):** `alembic
+  upgrade head` fails on a fresh database ("Multiple head revisions":
+  retired `0018_task_e_eligibility_flag` + `0021_search_rate_limit_bucket`,
+  by design), while `docs/connectors/greenhouse/README.md:53` and
+  `docs/benchmark/DATASET_METHODOLOGY.md:25` still instruct it (the former
+  even expects revision 0006). Explicit target
+  `alembic upgrade 0021_search_rate_limit_bucket` succeeds. Documentation
+  defect; no runtime/hosted impact. Suggested fix (not applied): state
+  the explicit 0021 target wherever "upgrade head" is documented.
+  Evidence: overnight `alembic_heads.log`, `alembic_upgrade.log`,
+  `run_ws3_console.log`.
+  **RESOLVED 2026-12-07 (Phase H Wave 1 Track A, JI-PROMPT-2026-12-07-01;
+  candidate R23 adopted):** every instructional `alembic upgrade head`
+  replaced with the explicit target
+  `alembic upgrade 0021_search_rate_limit_bucket` —
+  `docs/connectors/greenhouse/README.md` (stale 0006 expectation also
+  corrected to 0021), `docs/benchmark/DATASET_METHODOLOGY.md`,
+  `.github/workflows/README.md`, `plans/jobindex-blueprint.md`,
+  `src/jobindex/cloud/README.md`, `tasks.ps1` (script command),
+  `migrations/env.py` docstring (now `alembic upgrade <revision>`);
+  `docs/phase5a-feasibility.md` historical 0004-era row annotated as
+  superseded rather than rewritten. Remaining `upgrade head` mentions
+  are warnings/history only (checkpoint, HOSTED_DEPLOYMENT_PLAN, this
+  register). Verified by repo-wide grep; `alembic heads` still shows
+  two heads by design (0018 + current head).
+- **ON-2026-12-07-02 (Low; candidate Q27-R24 if adopted):**
+  `tests/db/conftest.py:39` defaults `JOBINDEX_SEARCH_DATABASE_URL` to
+  the protected `jobindex` database, while `_assert_safe_test_dsn`
+  guards only `JOBINDEX_DATABASE_URL`. Read-only `search_reader` role,
+  so impact is wrong-data test failures / protected-DB reads, not
+  writes; WS3's run exported the disposable search DSN explicitly and
+  passed 819/819. Suggested fix (not applied): derive the search DSN
+  default from the validated test DSN, or guard the search DSN too.
+  **RESOLVED 2026-12-07 (Phase H Wave 1 Track A, JI-PROMPT-2026-12-07-01;
+  candidate R24 adopted):** `tests/db/conftest.py` now defaults
+  `JOBINDEX_SEARCH_DATABASE_URL` to the disposable name
+  `jobindex_test_disposable`, and `db_engine` runs
+  `_assert_safe_test_dsn` on the search DSN as well as the main DSN
+  (same loopback + protected-name rules); the hardcoded stub DSN in
+  `tests/db/test_api_routes.py` now derives from
+  `JOBINDEX_SEARCH_DATABASE_URL` with the same disposable fallback.
+  Evidence: guard unit check rejects `jobindex`,
+  `jobindex_benchmark_disposable`, and non-loopback hosts, accepts the
+  new default; `pytest --collect-only tests/db
+  tests/test_platform_inventory.py` = 223 collected, exit 0;
+  `tests/test_platform_inventory.py` 11 passed. Note for H7: CI S1
+  still names its ephemeral DB `jobindex`, which the pre-existing
+  main-DSN guard already rejects — CI DB naming must be reconciled at
+  first CI run (CI has never executed; not worsened by this fix).
+- **WS2 platform-audit defects D1–D11 (summary entry; detail in
+  PLATFORM_AUDIT.md §7):** D1 (medium) coverage-state contradiction
+  (registry/seed all-outstanding vs coverage docs Greenhouse
+  tested/verified; generated snapshot understates without CI+DB
+  inputs); D2 (medium) all-or-nothing Greenhouse listing rejection;
+  D3 (medium) legitimately empty boards can never succeed
+  (`expected_min_jobs` floor); D4 (low) `fetch_detail` dead in
+  production, verification columns never set; D5 (medium)
+  parsed-then-dropped fields (departments/offices/`updated_at`;
+  salary/remote/employment never extracted); D6 (low) synthesised
+  `source_url`, apply URLs format-checked only (reachability NOT
+  VERIFIED); D7 (low) narrow board discovery; D8 (low)
+  `fetch_run.http_status` NULL on success; D9 (medium) strategy
+  catalog has no FEED/HTML/BROWSER fallback; D10 (low) fire-and-forget
+  rate-limiter host-configuration race; D11 (info) 1,000+-posting
+  board ceiling NOT VERIFIED. Audit totals: 1 implemented (Greenhouse),
+  77 registry-only, 0 missing (78/78 brief-exact).
+- **WS4 extraction blockers G-01…G-05 (summary entry; full G-01…G-20
+  register in EXTRACTION_READINESS.md §11):** G-01 (B) no production
+  enqueue for real extraction (dispatcher inserts `refresh` →
+  synthetic extractor; `strategy_refresh` inserted only by tests);
+  G-02 (B) publication allowlist empty → 0 jobs visible; G-03 (B)
+  zero production URL policies → serve-time validation nulls all
+  source/apply URLs; G-04 (B) 77/78 connectors + tenant discovery
+  missing; G-05 (B) worker throughput shape (strategy path 1
+  task/invocation, 8 s budget, 3 s timeout, 30 s lease; generic path
+  batch-5 single-transaction rollback risk vs 30 s maxDuration).
+  Few-second corpus-wide upstream polling: NOT feasible (WS4 §0/§6,
+  estimated from tier limits); tiered hours-level detection +
+  minutes-level curated hot tier on paid tiers is the promiseable
+  product. Disposition of all overnight entries: awaiting Uzair's
+  decisions U-01…U-18 (OVERNIGHT_HANDOFF.md §8); no fix applied
+  overnight, no hosted state changed.
+
+### Phase H defect-track dispositions (U-18 remainder, 2026-12-07)
+
+Local commits on `final-backend-integration` (unpushed at writing):
+D10 `b7d3a2f`, D5 `ffd2f97`, D11 `b84bb50`, D1 `f4c1472`. Evidence:
+disposable PG16 runs recorded in checkpoint §24. D2/D3/D4/D8 were
+fixed by Track B on the generic ingestion path (`21ad5af`,
+`db/ingestion.py`); Greenhouse-path residuals are recorded per defect
+below. No hosted state changed; migration 0023 is local-only until
+separately approved for hosted application.
+
+- **WS2-D1 RESOLVED (coverage bookkeeping):** registry, seed and
+  snapshot now agree with recorded evidence. `docs/platforms.md`
+  records Greenhouse `verified` (S3 live runs: Boulevard 11, Figma
+  140; citations in `docs/coverage.md`); `platforms.py` derives
+  `coverage_reason` from state; migration
+  `0023_greenhouse_coverage` sets the platform row for pre-existing
+  databases (fresh seeds parse the reconciled doc; downgrade/re-upgrade
+  verified on disposable PG16). `docs/coverage.md` snapshot regenerated
+  with the coverage CLI (`--no-db`, inputs disclosed in-file): S7 rows
+  compute OUTSTANDING via the mechanism (connector files present,
+  unregistered) — no pre-claiming; coordinator promotes after
+  registration + fixture evidence. Remaining machine-agreement step:
+  snapshot TESTED/VERIFIED totals await a CI evidence file (first CI
+  run, H7) and hosted `fetch_run` evidence (hosted read, H-phase);
+  until then the header's S3-cited summary carries tested/verified.
+  78-row invariant intact (`verify_phase0` PASS: verified 1 /
+  outstanding 77).
+- **WS2-D2 (all-or-nothing rejection):** FIXED on the generic path
+  (per-posting rejection; valid postings persist). Greenhouse
+  dedicated path retains all-or-nothing semantics deliberately: its
+  completeness proof (`meta.total` equality) makes a rejected posting
+  evidence the listing cannot be trusted for closure. Residual
+  accepted; trigger to revisit: Greenhouse migration to generic
+  ingestion (own review; closure semantics change).
+- **WS2-D3 (empty boards):** FIXED on the generic path (completeness
+  = exhausted + total reconciliation; no `expected_min_jobs` floor).
+  Greenhouse path keeps the floor as an operator guard against
+  truncated listings; a trusted empty board is configured with
+  `expected_min_jobs = 0` (documented in the Greenhouse README).
+  Residual accepted with the same generic-migration trigger as D2.
+- **WS2-D4 (dead detail path):** FIXED on the generic path
+  (`fetch_detail` wired when a listing lacks a description, bounded
+  per run; sets `last_verified_at`/`last_verification_status`).
+  Greenhouse production paths remain listing-only (listing carries
+  full content; detail adds nothing for closure on a FULL proof).
+  Residual accepted; trigger: Greenhouse migration to generic
+  ingestion or an H2/H3 requirement for verification columns.
+- **WS2-D5 RESOLVED (parsed-then-dropped fields / G3):** Greenhouse
+  ingestion now runs `normalize_posting`: city/region/country from
+  `location.name` (first-office fallback), salary/remote/employment
+  from metadata custom fields + payload scan, canonical
+  `company_normalized`. `content_hash` stays over raw fields only —
+  backfill and metadata-only changes do not churn hashes (proven by
+  test). Normalized-field changes emit per-field events and count as
+  updates, so the first post-deploy run backfills hosted rows with an
+  audit trail. Departments, `internal_job_id`, `updated_at` remain
+  unpersisted: no canonical columns exist and the raw payload is
+  transient by design (migration 0016); adding columns is a schema
+  decision, not part of this fix. Hosted backfill happens on the next
+  authorized Greenhouse run; no hosted rows were rewritten here.
+- **WS2-D6 DISPOSITIONED (synthesised `source_url`, unverified apply
+  URLs):** accepted with rationale. The synthesised
+  `job-boards.greenhouse.io/{board}/jobs/{id}` URL is retained as the
+  canonical posting identity: `validate_greenhouse_posts` enforces
+  the format, `discover_board` canonicalises both hosted variants to
+  the same board, and the discarded host variant is presentation-only
+  (both resolve to the same board). Apply URLs are format-validated
+  at parse (scheme, host, no userinfo/backslash/control chars).
+  Reachability probing of apply URLs is deliberately not performed:
+  they target employer application flows where bot walls, JS and
+  auth redirects make GET probes unreliable and create robots/ToS
+  exposure; posting liveness is instead established by listing
+  completeness (FULL proof) and, on the generic path, detail
+  verification (D4). Dead apply links therefore surface through
+  closure (posting leaves the listing → stale → closed), not link
+  probing. Trigger to revisit: user-reported dead-link evidence or a
+  publication policy requiring apply-URL checks at serve time.
+- **WS2-D7 DISPOSITIONED (narrow discovery):** documented limitation
+  with a manual canonicalisation procedure now in
+  `docs/connectors/greenhouse/README.md` (find token → verify on the
+  public API → confirm employer identity → register canonical URL →
+  record provenance). No crawler/discovery automation is built:
+  onboarding stays operator-reviewed per board (G6 scale bottleneck
+  acknowledged; automation needs its own probe-evidence programme).
+  Trigger to revisit: tenant-discovery automation approved as part
+  of a connector wave.
+- **WS2-D8 (`http_status` NULL on success):** FIXED on the generic
+  path (`ListingPage.http_status`, defaulting 200 on success).
+  Greenhouse path still records NULL on success (sets status only on
+  `HTTPStatusError`). Residual accepted (monitoring-only; outcome +
+  counters distinguish success); same generic-migration trigger as
+  D2.
+- **WS2-D9 DISPOSITIONED (no strategy fallback):** accepted
+  limitation. The reviewed production catalog holds one capability
+  (Greenhouse `Method.API`); FEED/HTML/BROWSER exist in the enum and
+  strategy tests (mocks) with no production implementation, so a
+  Greenhouse API outage yields failed runs, health degradation and
+  backoff — no alternate extraction path. Building an unreviewed
+  HTML fallback for a working public API would add ToS/fragility
+  risk without evidence of need. Trigger to revisit: the first
+  C2/C3 connector wave (S8/S10/S13) requiring non-API extraction, or
+  recorded Greenhouse API outage/block evidence (`platform_health`
+  BLOCKED) — whichever comes first; the fallback then lands as a
+  reviewed capability with fixtures, not an emergency patch.
+- **WS2-D10 RESOLVED (limiter race):** `RateLimiter.configure_host`
+  installs the limiter synchronously (no unawaited task); regression
+  tests prove configuration governs the first `acquire()` and fails
+  against the pre-fix code.
+- **WS2-D11 BOUNDED (scale ceiling):** synthetic 1,500-posting board
+  (~9 KB content/posting matching the captured Figma average,
+  ~14 MB payload) on disposable PG16, local VM, 2026-12-07: parse
+  0.83 s, first ingest 8.60 s, unchanged refresh 5.93 s
+  (`tests/db/test_greenhouse_scale.py`, ceilings at ~7–10× measured).
+  Parse scales fine (~0.55 ms/posting); the binding ceiling is the
+  strategy worker's 3 s single-invocation timeout — both ingest
+  paths exceed it at 1,500 postings even locally, before hosted RTT.
+  Linear extrapolation: 5,000 postings ≈ parse 2.8 s / new ~29 s /
+  unchanged ~20 s (local estimate, not measured). Trigger: any
+  onboarded board above ~500 postings, or the H5 hosted benchmark —
+  revisit worker budget/chunking before relying on the strategy path
+  at that size. Hosted numbers remain NOT MEASURED.
+
+### Phase H execution dispositions (integration gate, 2026-12-07)
+
+Local commits `d5c601d`…`778d85a` on `final-backend-integration`
+(unpushed). Evidence: `integration/evidence/phase-h-2026-12-07/`
+(`PHASE_H_EXECUTION_REPORT.md`, updated `platform_coverage_matrix.csv`,
+`H0_BASELINE.md`). Offline implementation acceptance only — no hosted
+state changed; hosted DB remains at revision 0021 with extraction off
+and an empty publication allowlist.
+
+- **ON-2026-12-07-01/02 RESOLVED** (see overnight entries above;
+  checkpoint §23). Residual: CI S1's ephemeral DB name `jobindex`
+  conflicts with the test-DSN guard — reconcile at the first CI run
+  (H7, U-12).
+- **WS2-D1…D11 final states:** D1 RESOLVED (0023 Greenhouse verified +
+  0024 S7 implemented via the mechanism; snapshot TESTED/VERIFIED
+  totals still await CI + hosted `fetch_run` evidence). D5/G3 RESOLVED
+  (Greenhouse normalization backfill in code; hosted backfill rides the
+  next authorized run). D10 RESOLVED. D11 BOUNDED (3 s strategy-worker
+  ceiling; hosted NOT MEASURED; trigger >~500-posting board or H5).
+  D2/D3/D4/D8 FIXED on the generic ingestion path; Greenhouse
+  dedicated-path residuals accepted (trigger: generic-ingestion
+  migration, own review). D6/D7/D9 DISPOSITIONED as accepted
+  limitations with triggers (detail in the defect-track section above).
+- **WS4-G-01 (no production enqueue) ADDRESSED IN CODE, activation
+  gated:** scheduler `enqueue_due` + worker real dispatch (C-5) built
+  and tested; hosted enqueue still requires U-04
+  (`JOBINDEX_REAL_EXTRACTION=1` + CRON secret). No hosted task has
+  been enqueued.
+- **WS4-G-02 (empty publication allowlist) MECHANISM BUILT, allowlist
+  still empty by design:** append-only approval recording (migration
+  0022) + record-backed policy construction (Track D, U-16); zero
+  approvals recorded. Public visibility still requires U-03 approvals
+  plus separately approved search wiring.
+- **WS4-G-03 (zero URL policies) ADDRESSED IN CODE:** `SourceUrlPolicy`
+  registered for all 11 implemented platforms (exact hosts +
+  single-label tenant suffixes, https-only); unregistered platforms
+  remain deny-by-default. Policies validate links for approved sources
+  once U-03/U-04 land; registration is not publication approval.
+- **WS4-G-04 (77/78 connectors missing) PARTIALLY ADDRESSED:** S7 C1
+  tranche implemented — Ashby, Breezy HR, Comeet, Lever.co, Manatal,
+  Personio, Pinpoint, Recruitee, SmartRecruiters, Workable (529
+  offline tests; 9 live-captured public boards 2026-12-07; Comeet
+  token-blocked). 11/78 implemented; 67 remain registry-only (waves
+  S8/S10/S11/S12/S13, U-17). Tenant discovery remains operator-reviewed
+  (D7 pattern).
+- **WS4-G-05 (worker throughput shape) ADDRESSED IN SHAPE, ceiling
+  remains:** bounded time/task budgets, resumable cursor checkpoints,
+  fenced finalize, per-posting rejection. The D11 ceiling (3 s
+  strategy-worker timeout) is still binding for large boards; hosted
+  throughput NOT MEASURED until H5.
+- **New item — Phase 0 gate expectation stale (found 2026-12-07):**
+  `scripts/verify_phase0.py` hardcodes Greenhouse `verified` / all else
+  `outstanding`; the `778d85a` S7 promotion did not update it, so the
+  gate FAILs at HEAD with 10 S7 violations (78-row counts themselves
+  agree: 11 implemented/verified + 67 outstanding). Fix at the
+  integration gate: expect the mechanism state or derive it from
+  registry + fixture evidence. D1 stays RESOLVED on bookkeeping; its
+  machine-agreement step completes when the gate passes with CI +
+  hosted evidence.
+- **New item — migrations 0022/0023/0024 hosted application PENDING:**
+  all three prepared and disposable-PG16-tested locally; applying them
+  hosted is a mutation needing explicit approval after a fresh
+  verified backup. Until then hosted coverage rows and the
+  approval-record table do not exist hosted.
+- **New item — Comeet live verification BLOCKED:** Careers API is
+  token-gated and no publisher token is available; connector is
+  implemented against doc-derived fixtures only. Token provisioning +
+  live capture are prerequisites for any Comeet activation.
+- **New item — Recruitee token deadline 2027-02-10:** Recruitee
+  documents an `X-Careers-Sites-Token` requirement for the careers-site
+  API from that date; connector update + token provisioning required
+  before relying on unauthenticated access afterwards.
+- **New item — SmartRecruiters wrong-identifier risk:** unknown
+  `companyIdentifier` answers HTTP 200 `totalFound: 0`, indistinguishable
+  from an empty board. Onboarding must verify identifiers against a
+  known posting/employer identity; the mass-closure guard mitigates
+  closure risk for established sources only.
+- **Next decisions (exact list: execution report §6):** U-03
+  publication approvals, U-04 extraction activation, hosted migrations
+  0022–0024, U-12 CI dispatch, U-08 SSL Enforcement, U-07 promotion
+  bundle, benchmark execution (U-06/U-13). H2/H3 hosted verification
+  follows U-03+U-04; no hosted claim is made before then.
+
+### Post-Phase-H preservation dispositions (JI-PROMPT-2026-12-07-05, 2026-12-07)
+
+- **ON-2026-12-07-03 (Medium):** ORM index metadata in
+  `src/jobindex/db/models.py` (`Job.__table_args__`) diverged from the
+  Alembic lineage on `job`: `job_search_open_canonical_gin` missing
+  (0017), `job_open_liveness` predicate weaker than the 0017
+  redefinition (open-only vs open AND canonical), `job_sort` missing
+  the `id DESC` tiebreaker (0001), `job_status_sort` id ascending
+  instead of DESC (0001). Source: `jobindex-index-drift-review-2026-12-07.md`
+  (JI-PROMPT-2026-12-07-02 review, measured against the lineage
+  catalog). No database was wrong — every database is migration-built
+  and no `create_all` path exists — but any future autogenerate
+  against a lineage DB would have proposed dropping the partial GIN
+  and altering three indexes. A fifth divergence in the same class
+  was measured during repair (pre-fix catalog/autogenerate
+  measurement on disposable PG16 at 0024): `job_location_trgm`
+  lacked the lineage `gin_trgm_ops` opclass and its expression text
+  differed from PostgreSQL's rendering. **Disposition: models-only
+  fix, no migration** (lineage and hosted 0021 schema already
+  correct). **RESOLVED 2026-12-07 (Track A, JI-PROMPT-2026-12-07-05):**
+  the four review divergences corrected in `81b3f90`; the
+  `job_location_trgm` opclass/expression alignment landed separately
+  so it can be reviewed or reverted independently. Definition-level
+  parity is now test-enforced offline (`tests/test_schema_parity.py`,
+  lineage DDL extraction) and at catalog level
+  (`tests/db/test_index_parity_db.py`: `pg_index` comparison plus
+  index-scoped autogenerate diff, empty on disposable PG16 at 0024).
+  Out-of-scope autogenerate diffs measured at the same time
+  (tables without ORM models: `serverless_task_queue`,
+  `serverless_execution_log`, `search_rate_limit_bucket`;
+  `source.claimed_task_token`; `job_cluster` unique-constraint
+  naming) are recorded here as pre-existing and deliberately not
+  modified under this entry. Evidence:
+  `integration/evidence/phase-h-preservation-2026-12-07/track-a/`.
+- **CI-2026-12-07-09 (High for CI green):** S1's lint step failed on
+  Phase H code at `eebbafd`/`aa63f73`: Ruff 4 errors (E501
+  `tests/db/test_invariants.py:2277`, E501
+  `tests/db/test_platform_seed.py:76`, I001
+  `tests/test_ingestion_units.py:7`, E501
+  `tests/test_url_security.py:180`) and Mypy 8 errors in 4 files
+  (`cloud/queue.py` ×3 `rowcount`, `connectors/recruitee.py:280`,
+  `db/ingestion.py:514/534`, `cloud/worker.py:456/530`). Source:
+  Track B CI compatibility register. **RESOLVED 2026-12-07 (companion
+  fixes, JI-PROMPT-2026-12-07-05):** Ruff findings fixed by wrapping /
+  import reorder (no behavior change). Mypy: `queue.py` rowcount
+  reads cast to `CursorResult` (typing-only; DML `text()` results are
+  cursor results at runtime); `worker.py` `_real_connector`
+  annotation corrected to the 3-tuple it always returned;
+  `recruitee.py` hostname guarded with `or ""` (unreachable-None:
+  `_url` already rejects hostless URLs, so behavior is identical on
+  all reachable inputs). **`db/ingestion.py` was a latent runtime
+  bug, not a typing nit:** the `description_hash` and `apply_urls`
+  change branches passed `session` where `_event` requires the
+  pending-events list (all 8 sibling call sites pass
+  `pending_events`; born wrong in `21ad5af`). Re-ingesting an
+  existing job with a changed description or apply URLs raised
+  `AttributeError: 'AsyncSession' object has no attribute 'append'`,
+  failing the run; no test covered those generic-engine branches
+  (the Greenhouse legacy path has separate, correct logic). Fixed to
+  `pending_events` in its own commit with a regression extension to
+  `test_full_run_persists_normalized_jobs_and_evidence` (red:
+  AttributeError reproduced; green: `description_hash` +
+  `apply_urls` events recorded, test count unchanged). Behavior
+  change is crash → designed event recording; hosted extraction is
+  off, so no hosted path was affected. Verification: `ruff check
+  src tests` clean, `mypy src` clean (59 files); local gate §28.
+  Evidence: `integration/evidence/phase-h-preservation-2026-12-07/track-b/companion-fixes/`.
+- **CI-2026-12-07-12 (High for S1 green):** migration `0016`
+  downgrade iterated `reversed(DOWNGRADE)`, creating index
+  `job_search_tsv_gin` on `search_tsv` before re-adding the column;
+  `alembic downgrade base` from 0024 failed with `column
+  "search_tsv" does not exist`, leaving 13 tables, so S1's migration
+  downgrade step failed by construction. Source: Track B register
+  (demonstrated on disposable PG16). **RESOLVED 2026-12-07
+  (companion fixes, JI-PROMPT-2026-12-07-05):** downgrade iterates
+  `DOWNGRADE` in listed order (columns → generated `search_tsv` →
+  index → drop `description_hash`); upgrade path and hosted 0021
+  state untouched. Verified on disposable PG16: upgrade
+  `0024_s7_coverage` → `downgrade base` clean (only
+  `alembic_version` remains) → re-upgrade `0024_s7_coverage`, 78
+  platforms restored; S4 fresh-DB head verification
+  (`applied=0024_s7_coverage`, `missing_required_tables=none`,
+  registry 78) also passes. Evidence:
+  `integration/evidence/phase-h-preservation-2026-12-07/track-b/companion-fixes/`.

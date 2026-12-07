@@ -444,6 +444,23 @@ async def run_extract(
                     503, "strategy outcome unavailable; inspect attempt status"
                 ) from None
 
+    if body.get("mode") == "real":
+        # Generic real extraction (Phase H): registry connectors + generic
+        # ingestion, bounded and resumable. Gated exactly like strategy
+        # mode; the synthetic default below is unchanged.
+        from jobindex.cloud.worker import real_extraction_enabled, run_real_dispatch
+
+        if not real_extraction_enabled():
+            raise HTTPException(status_code=403, detail="real extraction is disabled")
+        try:
+            time_budget = float(body.get("time_budget_s", 20.0))
+        except (TypeError, ValueError):
+            time_budget = 20.0
+        time_budget = max(1.0, min(time_budget, 25.0))
+        return await run_real_dispatch(
+            session, worker_id=worker_id, time_budget_s=time_budget, max_tasks=batch_size
+        )
+
     result = await run_dispatch(session, worker_id=worker_id, batch_size=batch_size)
     return result
 

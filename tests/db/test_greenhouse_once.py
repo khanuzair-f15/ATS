@@ -37,6 +37,10 @@ def upstream(monkeypatch):
 
     async def enter(ctx):
         def respond(request):
+            # Pay-enrichment detail calls are not listing attempts; answer
+            # them without consuming a listing status.
+            if request.url.path.endswith("/jobs/42"):
+                return httpx.Response(200, json={"id": 42, "title": "Test"})
             return httpx.Response(
                 statuses.pop(0), json={"jobs": [{"id": 42, "title": "Test"}], "meta": {"total": 1}}
             )

@@ -1,0 +1,9 @@
+{
+  "body": null,
+  "headers": {
+    "accept": "application/json",
+    "user-agent": "JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)"
+  },
+  "method": "GET",
+  "url": "https://atlas.breezy.hr/json"
+}

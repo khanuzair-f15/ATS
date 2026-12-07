@@ -1,0 +1,145 @@
+{
+  "body": [
+    {
+      "company": {
+        "friendly_id": "atlas",
+        "isMultipleLocationsEnabled": false,
+        "logo_url": null,
+        "name": "Atlas"
+      },
+      "department": "Engineering",
+      "friendly_id": "a1b2c3d4e5f6-senior-engineer",
+      "id": "a1b2c3d4e5f6",
+      "location": {
+        "city": "London",
+        "country": {
+          "id": "GB",
+          "name": "United Kingdom"
+        },
+        "id": "f6a7b8c9d0e1",
+        "is_remote": false,
+        "name": "London, GB",
+        "primary": true
+      },
+      "locations": [
+        {
+          "city": "London",
+          "country": {
+            "id": "GB",
+            "name": "United Kingdom"
+          },
+          "id": "f6a7b8c9d0e1",
+          "is_remote": false,
+          "name": "London, GB",
+          "primary": true
+        }
+      ],
+      "name": "  Senior Engineer ",
+      "published_date": "2026-12-01T09:30:00.000Z",
+      "salary": "\u00a370,000 \u2013 \u00a390,000 / year",
+      "type": {
+        "id": "fullTime",
+        "name": "Full-Time"
+      },
+      "url": "https://atlas.breezy.hr/p/a1b2c3d4e5f6-senior-engineer"
+    },
+    {
+      "company": {
+        "friendly_id": "atlas",
+        "isMultipleLocationsEnabled": false,
+        "logo_url": null,
+        "name": "Atlas"
+      },
+      "department": "Support",
+      "friendly_id": "c3d4e5f6a7b8-support-specialist",
+      "id": "c3d4e5f6a7b8",
+      "location": {
+        "country": {
+          "id": "GB",
+          "name": "United Kingdom"
+        },
+        "is_remote": true,
+        "name": "Remote",
+        "primary": true,
+        "remote_details": {
+          "label": "Fully remote",
+          "value": "fully_remote"
+        }
+      },
+      "locations": [
+        {
+          "country": {
+            "id": "GB",
+            "name": "United Kingdom"
+          },
+          "is_remote": true,
+          "name": "Remote",
+          "primary": true,
+          "remote_details": {
+            "label": "Fully remote",
+            "value": "fully_remote"
+          }
+        }
+      ],
+      "name": "Support Specialist",
+      "published_date": "2026-11-25T14:00:00.000Z",
+      "salary": "",
+      "type": {
+        "id": "partTime",
+        "name": "Part-Time"
+      },
+      "url": "https://atlas.breezy.hr/p/c3d4e5f6a7b8-support-specialist"
+    },
+    {
+      "company": {
+        "friendly_id": "atlas",
+        "isMultipleLocationsEnabled": false,
+        "logo_url": null,
+        "name": "Atlas"
+      },
+      "department": "",
+      "friendly_id": "d4e5f6a7b8c9-contract-analyst",
+      "id": "d4e5f6a7b8c9",
+      "location": {
+        "city": "Austin",
+        "country": {
+          "id": "US",
+          "name": "United States"
+        },
+        "is_remote": false,
+        "primary": true,
+        "state": {
+          "id": "TX",
+          "name": "Texas"
+        }
+      },
+      "locations": [
+        {
+          "city": "Austin",
+          "country": {
+            "id": "US",
+            "name": "United States"
+          },
+          "is_remote": false,
+          "primary": true,
+          "state": {
+            "id": "TX",
+            "name": "Texas"
+          }
+        }
+      ],
+      "name": "Contract Analyst",
+      "published_date": "2026-12-03T08:15:00.000Z",
+      "salary": "$60 \u2013 $75 / hour",
+      "type": {
+        "id": "contract",
+        "name": "Contract"
+      },
+      "url": "https://atlas.breezy.hr/p/d4e5f6a7b8c9-contract-analyst"
+    }
+  ],
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "status_code": 200
+}

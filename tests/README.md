@@ -50,7 +50,8 @@ tests/
 | `test_health.py` | API endpoints | ❌ | ❌ (mocked) |
 | `test_platform_inventory.py` | 78 platforms | ❌ | ❌ |
 | `test_connector_boundary.py` | Protocol contract | ❌ | ❌ |
-| `test_schema_parity.py` | ORM ↔ Schema.md | ❌ | ❌ |
+| `test_schema_parity.py` | ORM ↔ Schema.md + lineage index definitions | ❌ | ❌ |
+| `db/test_index_parity_db.py` | ORM ↔ pg_index catalog + autogenerate index diff | ❌ | ✅ (skipped if no DB) |
 | `test_publication_policy.py` | Publication allowlist | ❌ | ❌ |
 | `test_search_cursor.py` | Signed cursors | ❌ | ❌ |
 | `test_search_models.py` | Search models / salary | ❌ | ❌ |

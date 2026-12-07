@@ -8,6 +8,7 @@ from jobindex.db.models import (
     JobCluster,
     JobOccurrence,
     Platform,
+    PublicationApprovalRecord,
     Source,
 )
 
@@ -19,5 +20,6 @@ __all__ = [
     "JobCluster",
     "JobOccurrence",
     "Platform",
+    "PublicationApprovalRecord",
     "Source",
 ]

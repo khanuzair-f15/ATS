@@ -2263,9 +2263,29 @@ async def test_platform_transport_seed(db_session) -> None:
         assert platform.transport is not None or platform.transport is None
 
 
-async def test_platform_coverage_outstanding(db_session) -> None:
-    """Verify all platforms have coverage_state='outstanding'."""
+async def test_platform_coverage_matches_evidence(db_session) -> None:
+    """Verify coverage_state matches recorded evidence (WS2 D1 + Phase H).
+
+    Greenhouse is verified (S3 live runs); the S7 C1 tranche is
+    implemented; every other platform stays outstanding.
+    """
     result = await db_session.execute(select(Platform))
     for platform in result.scalars().all():
-        assert platform.coverage_state == CoverageState.OUTSTANDING
         assert platform.coverage_reason is not None
+        if platform.key == "greenhouse":
+            assert platform.coverage_state == CoverageState.VERIFIED
+        elif platform.key in {
+            "ashby",
+            "breezyhr",
+            "comeet",
+            "leverco",
+            "manatal",
+            "personio",
+            "pinpoint",
+            "recruitee",
+            "smartrecruiters",
+            "workable",
+        }:
+            assert platform.coverage_state == CoverageState.IMPLEMENTED
+        else:
+            assert platform.coverage_state == CoverageState.OUTSTANDING

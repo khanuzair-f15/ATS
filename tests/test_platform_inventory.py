@@ -7,7 +7,8 @@ in-code registry (jobindex.platforms) parses them correctly.
 All 78 platforms must be present with:
 - correct class (C1=11, C2=21, C3=26, C4=20)
 - correct wave (S3=1, S7=10, S8=6, S10=8, S11=7, S12=20, S13=26)
-- coverage_state = 'outstanding' (Phase 0 has no connectors)
+- coverage_state matches recorded evidence (Greenhouse verified per S3
+  live runs; all others outstanding — WS2 D1)
 """
 
 from __future__ import annotations
@@ -47,15 +48,33 @@ def test_wave_distribution() -> None:
     assert dict(counts) == EXPECTED_WAVE, f"wave mismatch: {dict(counts)} != {EXPECTED_WAVE}"
 
 
-def test_all_coverage_outstanding_in_phase0() -> None:
+def test_coverage_matches_recorded_evidence() -> None:
+    """WS2 D1 + Phase H: Greenhouse is verified (S3 live evidence); the
+    S7 C1 tranche is implemented (registered + fixture-backed tests,
+    JI-PROMPT-2026-12-07-01); all other platforms stay outstanding."""
+    counts = Counter(row.coverage_state for row in PLATFORMS)
+    assert dict(counts) == {"verified": 1, "implemented": 10, "outstanding": 67}, (
+        f"coverage counts {dict(counts)} != verified 1 / implemented 10 / outstanding 67"
+    )
+    s7 = {
+        "ashby", "breezyhr", "comeet", "leverco", "manatal", "personio",
+        "pinpoint", "recruitee", "smartrecruiters", "workable",
+    }
     for row in PLATFORMS:
         assert row.coverage_state in VALID_COVERAGE
-        assert (
-            row.coverage_state == "outstanding"
-        ), (
-            f"{row.display_name}: coverage_state={row.coverage_state!r}, "
-            "expected 'outstanding' in Phase 0"
-        )
+        if row.key == "greenhouse":
+            assert row.coverage_state == "verified"
+            assert "no connector yet" not in row.coverage_reason
+        elif row.key in s7:
+            assert row.coverage_state == "implemented", (
+                f"{row.display_name}: coverage_state={row.coverage_state!r}, "
+                "expected 'implemented' (S7 registration + fixture evidence)"
+            )
+        else:
+            assert row.coverage_state == "outstanding", (
+                f"{row.display_name}: coverage_state={row.coverage_state!r}, "
+                "expected 'outstanding' until its wave records evidence"
+            )
 
 
 def test_coverage_reason_present_when_outstanding() -> None:

@@ -1,0 +1,100 @@
+{
+  "offers": [
+    {
+      "id": 2848612,
+      "guid": "nd35r",
+      "slug": "senior-data-analyst",
+      "title": "Senior Data Analyst",
+      "company_name": "Vandebron",
+      "department": "Tech",
+      "category_code": "technical",
+      "employment_type_code": "fulltime_permanent",
+      "experience_code": "experienced",
+      "education_code": "bachelor_degree",
+      "tags": [],
+      "status": "published",
+      "city": "Amsterdam",
+      "state_name": "Noord-Holland",
+      "state_code": "NH",
+      "country": "Nederland",
+      "country_code": "NL",
+      "location": "Amsterdam, Noord-Holland, Nederland",
+      "locations": [
+        {
+          "id": 62501,
+          "name": "Amsterdam",
+          "state": "Noord-Holland",
+          "country": "Netherlands",
+          "city": "Amsterdam",
+          "country_code": "NL",
+          "state_code": "NH"
+        }
+      ],
+      "remote": false,
+      "hybrid": true,
+      "on_site": false,
+      "salary": {
+        "max": null,
+        "min": null,
+        "period": null,
+        "currency": null
+      },
+      "careers_url": "https://werkenbij.vandebron.nl/o/senior-data-analyst",
+      "careers_apply_url": "https://werkenbij.vandebron.nl/o/senior-data-analyst/c/new",
+      "description": "<h3>Who we are</h3><p>At Vandebron, we're transforming the energy landscape, steering away from the conventional to champion sustainability. Born in 2014, our journey began with Chapter 1, disrupting the market with a transparent platform connecting consumers directly to local, green energy producers.</p><p style=\"min-height: 1.7em;\"></p><p>Now, in Chapter 2, we are dedicated to ensuring 100% green energy availabilit",
+      "requirements": null,
+      "created_at": "2026-12-01 12:41:27 UTC",
+      "published_at": "2026-12-02 10:49:23 UTC",
+      "updated_at": "2026-12-04 09:17:17 UTC",
+      "close_at": null
+    },
+    {
+      "id": 2828867,
+      "guid": "9993c",
+      "slug": "customer-research-support",
+      "title": "Customer Research Support",
+      "company_name": "Vandebron",
+      "department": "Customer Experience",
+      "category_code": "energy",
+      "employment_type_code": "fulltime_fixed_term",
+      "experience_code": "entry_level",
+      "education_code": "bachelor_degree",
+      "tags": [],
+      "status": "published",
+      "city": "Amsterdam",
+      "state_name": "Noord-Holland",
+      "state_code": "NH",
+      "country": "Nederland",
+      "country_code": "NL",
+      "location": "Amsterdam, Noord-Holland, Nederland",
+      "locations": [
+        {
+          "id": 52693,
+          "name": "Vandebron HQ",
+          "state": "Noord-Holland",
+          "country": "Nederland",
+          "city": "Amsterdam",
+          "country_code": "NL",
+          "state_code": "NH"
+        }
+      ],
+      "remote": false,
+      "hybrid": true,
+      "on_site": false,
+      "salary": {
+        "max": "2950",
+        "min": "2750",
+        "period": "month",
+        "currency": "EUR"
+      },
+      "careers_url": "https://werkenbij.vandebron.nl/o/customer-research-support",
+      "careers_apply_url": "https://werkenbij.vandebron.nl/o/customer-research-support/c/new",
+      "description": "<h4><strong>Wie wij zijn</strong></h4><p>Onze reis begon in 2014 met Hoofdstuk 1 van de energietransitie, waarin we de markt transparanter wilden maken door consumenten rechtstreeks te verbinden met lokale, groene energieproducenten.</p><p style=\"min-height: 1.7em;\"></p><p>Nu, in Hoofdstuk 2, zetten wij ons in om 100% groene energie, 100% van de tijd beschikbaar te maken. Denk aan slimme oplossingen - flexibel gebrui",
+      "requirements": "<h4>Zo maak jij het verschil</h4><p>Jij bent oprecht benieuwd naar wat mensen beweegt en krijgt er energie van om de telefoon te pakken voor een goed gesprek. Daarnaast herken je jezelf in het volgende:</p><ul><li><p>Je bent voor 24 tot 32 uur beschikbaar. </p></li><li><p>Je hebt ervaring met klantcontact en vindt het leuk om mensen te spreken.</p></li><li><p>Je stelt de juiste vervolgvragen, luistert zonder oordeel ",
+      "created_at": "2026-11-16 14:00:50 UTC",
+      "published_at": "2026-11-16 14:06:31 UTC",
+      "updated_at": "2026-12-02 10:11:44 UTC",
+      "close_at": null
+    }
+  ]
+}

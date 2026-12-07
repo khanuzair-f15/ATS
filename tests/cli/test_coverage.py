@@ -655,8 +655,10 @@ class TestRegeneratePlatformsMd:
 
     def test_real_inventory_is_byte_identical_when_nothing_changes(self, tmp_path):
         rows = load_platform_rows()
+        # Regenerating with the coverage the document already records
+        # (Greenhouse verified per WS2 D1, the rest outstanding) is a no-op.
         coverage = [
-            coverage_for(row, CoverageState.OUTSTANDING)
+            coverage_for(row, CoverageState(row.coverage_state))
             for row in rows
         ]
         original = Path("docs/platforms.md").read_text(encoding="utf-8")
@@ -848,8 +850,8 @@ class TestCoverageCli:
         payload = json.loads(report.read_text(encoding="utf-8"))
         assert payload["schema_version"] == "1.0"
         assert payload["summary"]["total"] == 78
-        assert payload["summary"]["by_state"]["outstanding"] == 77
-        assert payload["summary"]["by_state"]["implemented"] == 1
+        assert payload["summary"]["by_state"]["outstanding"] == 67
+        assert payload["summary"]["by_state"]["implemented"] == 11
 
     def test_wave_without_output_prints_and_does_not_write(self, tmp_path, monkeypatch, capsys):
         default_path = tmp_path / "default.md"

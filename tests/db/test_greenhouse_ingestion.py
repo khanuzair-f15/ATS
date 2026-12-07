@@ -138,8 +138,15 @@ async def test_insert_repeat_changes_and_provenance(db_session):
     changes = list(
         await db_session.scalars(select(ChangeEvent).where(ChangeEvent.fetch_run_id == changed.id))
     )
-    # description_html changes now tracked via description_hash
-    assert {e.field for e in changes} == {"title", "location_raw", "description_hash"}
+    # description_html changes now tracked via description_hash; the
+    # London -> Delhi move also changes normalized city/country (WS2 D5)
+    assert {e.field for e in changes} == {
+        "title",
+        "location_raw",
+        "description_hash",
+        "city_raw",
+        "country_code",
+    }
     assert all(e.job_id == initial_id and e.occurrence_id == first.id for e in changes)
     assert not await db_session.scalar(
         select(ChangeEvent.id).where(ChangeEvent.fetch_run_id == repeat.id)
@@ -396,3 +403,143 @@ async def test_live_occurrence_on_another_source_protects_origin_job(db_session)
         "open",
         True,
     )
+
+
+def _rich_row(job_id, **overrides):
+    row = {
+        "id": job_id,
+        "title": "Engineer",
+        "absolute_url": f"https://company.example/careers?gh_jid={job_id}",
+        "content": "&lt;p&gt;Build systems&lt;/p&gt;",
+        "first_published": "2024-01-02T00:00:00Z",
+    }
+    row.update(overrides)
+    return row
+
+
+async def _job(session, source_id, external_id):
+    return (
+        await session.scalars(
+            select(Job).where(
+                Job.origin_source_id == source_id,
+                Job.origin_external_id == external_id,
+            )
+        )
+    ).one()
+
+
+async def test_normalization_populates_canonical_fields(db_session):
+    """WS2 D5/G3: salary/remote/employment/location components populate."""
+    identity = await board(db_session)
+    rows = [
+        _rich_row(
+            20,
+            company_name="Acme, Inc.",
+            location={"name": "San Francisco, CA"},
+            departments=[{"name": "Engineering"}],
+            offices=[{"name": "HQ"}],
+            metadata=[
+                {"name": "Employment Type", "value": "Full-time"},
+                {"name": "Salary Range", "value": "$150,000 - $190,000 per year"},
+                {"name": "Workplace", "value": "Hybrid"},
+            ],
+        ),
+        _rich_row(
+            21,
+            offices=[{"name": "Berlin, Germany"}],
+            metadata=[{"name": "Employment Type", "value": "Contract"}],
+        ),
+    ]
+    run = await ingest(db_session, identity, rows)
+    assert (run.jobs_new, run.jobs_rejected) == (2, 0)
+
+    sf = await _job(db_session, identity[0], "20")
+    assert sf.company == "Acme, Inc." and sf.company_normalized == "acme"
+    assert (sf.city_raw, sf.region_raw, sf.country_code) == ("San Francisco", "CA", "US")
+    assert sf.location_raw == "San Francisco, CA"
+    assert sf.remote_status == "hybrid" and sf.employment_type == "full_time"
+    assert (sf.salary_min, sf.salary_max) == (150000, 190000)
+    assert sf.salary_currency == "USD" and sf.salary_period == "year"
+    assert sf.salary_is_estimated is False
+
+    berlin = await _job(db_session, identity[0], "21")
+    # No location.name: components come from the office; verbatim stays NULL.
+    assert berlin.location_raw is None
+    assert (berlin.city_raw, berlin.country_code) == ("Berlin", "DE")
+    assert berlin.employment_type == "contract"
+    assert berlin.remote_status == "unknown" and berlin.salary_min is None
+
+    repeat = await ingest(db_session, identity, rows)
+    assert (repeat.jobs_updated, repeat.jobs_unchanged) == (0, 2)
+    assert not await db_session.scalar(
+        select(ChangeEvent.id).where(ChangeEvent.fetch_run_id == repeat.id)
+    )
+
+
+async def test_normalization_backfill_preserves_content_hash(db_session):
+    """Pre-D5 rows (unknown/NULL normalized fields) backfill on next run
+    without content_hash churn: the hash stays over raw fields only."""
+    identity = await board(db_session)
+    await ingest(db_session, identity)
+    hashes = {
+        j.origin_external_id: j.content_hash
+        for j in await db_session.scalars(
+            select(Job).where(Job.origin_source_id == identity[0])
+        )
+    }
+    # Simulate rows persisted before normalization existed.
+    await db_session.execute(
+        text(
+            "UPDATE job SET city_raw=NULL, region_raw=NULL, country_code=NULL, "
+            "remote_status='unknown', employment_type='unknown', salary_min=NULL, "
+            "salary_max=NULL, salary_currency=NULL, salary_period='unknown', "
+            "salary_is_estimated=false WHERE origin_source_id=:sid"
+        ),
+        {"sid": identity[0]},
+    )
+    db_session.expire_all()
+
+    backfill = await ingest(db_session, identity)
+    # Only job 10 (London) gains normalized values; job 11 stays unknown.
+    assert (backfill.jobs_updated, backfill.jobs_unchanged) == (1, 1)
+    job = await _job(db_session, identity[0], "10")
+    assert (job.city_raw, job.country_code) == ("London", "GB")
+    assert job.content_hash == hashes["10"]
+    fields = {
+        e.field
+        for e in await db_session.scalars(
+            select(ChangeEvent).where(ChangeEvent.fetch_run_id == backfill.id)
+        )
+    }
+    assert fields == {"city_raw", "country_code"}
+
+
+async def test_metadata_only_change_updates_normalized_fields(db_session):
+    """A salary-metadata change updates the job (events + counter) while
+    content_hash, computed over raw fields, is unchanged."""
+    identity = await board(db_session)
+    rows = [
+        _rich_row(
+            30,
+            location={"name": "New York, NY"},
+            metadata=[{"name": "Salary Range", "value": "$150,000 - $190,000 per year"}],
+        )
+    ]
+    await ingest(db_session, identity, rows)
+    job = await _job(db_session, identity[0], "30")
+    before_hash = job.content_hash
+
+    rows[0]["metadata"] = [
+        {"name": "Salary Range", "value": "$160,000 - $200,000 per year"}
+    ]
+    changed = await ingest(db_session, identity, rows)
+    assert (changed.jobs_updated, changed.jobs_unchanged) == (1, 0)
+    assert job.content_hash == before_hash
+    assert (job.salary_min, job.salary_max) == (160000, 200000)
+    fields = {
+        e.field
+        for e in await db_session.scalars(
+            select(ChangeEvent).where(ChangeEvent.fetch_run_id == changed.id)
+        )
+    }
+    assert fields == {"salary_min", "salary_max"}

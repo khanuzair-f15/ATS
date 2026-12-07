@@ -17,7 +17,8 @@ function Up {
 }
 
 function Migrate {
-    & $VenvPython -m alembic upgrade head
+    # Explicit target: bare `upgrade head` fails (retired 0018 is a second head by design).
+    & $VenvPython -m alembic upgrade 0021_search_rate_limit_bucket
 }
 
 function Test {

@@ -8,7 +8,10 @@ Checks
    exact names as the manifest (both directions, so nothing was renamed or substituted).
 3. Every row has one class (C1-C4), one wave (S3/S7/S8/S10/S11/S12/S13), and one
    coverage state (implemented/tested/verified/outstanding).
-4. Phase 0 has no runtime, so every coverage state is `outstanding`.
+4. Coverage states match recorded evidence (WS2 D1): Greenhouse is
+   `verified` (S3 live runs, cited in docs/coverage.md); every other row
+   is `outstanding` until its connector wave records evidence through
+   the coverage mechanism.
 5. Wave and class counts match the approved distribution and sum to 78.
 6. The ownership table in docs/platforms.md agrees with the data rows and sums to 78.
 7. Every step `Deps:` target in the plan exists, and every `docs/schema.md` section
@@ -211,8 +214,26 @@ def main() -> int:
             fail(f"{label}: invalid wave {row['wave']!r}")
         if row["coverage"] not in COVERAGE_STATES:
             fail(f"{label}: invalid coverage state {row['coverage']!r}")
-        if row["coverage"] != "outstanding":
-            fail(f"{label}: Phase 0 has no runtime, coverage must be 'outstanding'")
+        # WS2 D1 + Phase H: Greenhouse verified (S3 live evidence); the S7
+        # C1 tranche implemented (registered + fixture evidence via the
+        # coverage mechanism, JI-PROMPT-2026-12-07-01); a non-outstanding
+        # state anywhere else must arrive via the coverage mechanism
+        # together with an update to this expectation.
+        _s7 = {
+            "Ashby", "Breezy HR", "Comeet", "Lever.co", "Manatal",
+            "Personio", "Pinpoint", "Recruitee", "SmartRecruiters", "Workable",
+        }
+        if row["name"] == "Greenhouse":
+            expected_coverage = "verified"
+        elif row["name"] in _s7:
+            expected_coverage = "implemented"
+        else:
+            expected_coverage = "outstanding"
+        if row["coverage"] != expected_coverage:
+            fail(
+                f"{label}: coverage {row['coverage']!r} != recorded-evidence "
+                f"state {expected_coverage!r}"
+            )
         if "*" in row["class"] or "*" in row["wave"]:
             fail(f"{label}: class/wave must be machine-readable (no markdown)")
         if not row["discovery"]:

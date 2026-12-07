@@ -149,7 +149,7 @@ unreviewable. `pytest` must be able to run the full suite with networking disabl
 
 **Verification**
 ```bash
-docker compose up -d && python -m alembic upgrade head
+docker compose up -d && python -m alembic upgrade 0021_search_rate_limit_bucket
 python -m pytest -q          # green, 0 network calls
 curl -s localhost:8000/readyz
 ```

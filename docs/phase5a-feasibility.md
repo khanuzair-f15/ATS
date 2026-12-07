@@ -313,7 +313,7 @@ Nothing was committed or pushed (per restrictions); all work is in the working t
 |-------------|--------|
 | Vercel project | Python runtime enabled; `api/extract.py` deployed as a serverless function; `JOBINDEX_DATABASE_URL` set to the Supabase pooled connection string. |
 | Supabase project | PostgreSQL 16 with `pgcrypto`, `pg_trgm`, `unaccent` extensions; `pg_cron` and `pg_net` extensions enabled; connection pooler (Supavisor) configured. |
-| Migration | `alembic upgrade head` against Supabase (migration 0004 additive; existing 0001–0003 already applied). |
+| Migration | `alembic upgrade head` against Supabase (migration 0004 additive; existing 0001–0003 already applied). *(Historical 0004-era plan, superseded: current target is `alembic upgrade 0021_search_rate_limit_bucket` — never bare `upgrade head`, retired 0018 is a second head by design; ON-2026-12-07-01.)* |
 | Environment | `JOBINDEX_DATABASE_URL`, optional `WORKER_ID`; secrets per ADR 0005 (env `JOBINDEX_SECRET_<id>` or `$JOBINDEX_SECRET_DIR/<id>`), never in the DB. |
 | Scheduling | Enable both pg_cron jobs in `supabase/cron.sql` (dispatch + pg_net worker trigger). pg_cron is the single scheduler; no Vercel Cron and no local-computer dependency. |
 | Concurrency | Keep batch size small (default 5) relative to function-duration limits; use one live attempt per source (enforced by schema). |
