@@ -71,12 +71,16 @@ ee70065d. Implementation coordinator: main chat.
   (`remaining67-wave1a-2026-12-08/wip-snapshot/`, secret scan pass) is a
   **local workspace snapshot only** and no longer captures the latest state
   (superseded by local WIP commit `3689fee`). Verified GitHub preservation
-  requires the dedicated-branch push + blob verification recorded in the
-  post-push checkpoint update; until then it is **not measured**. Remote
-  branch `ji-2026-12-08-03-remaining67` created 2026-12-08 at pin
-  `e17b5633…` (verified via GitHub read-back). WIP inventory at commit:
-  15 tracked files modified (+524/−127) + 2 new code/test files + 8 docs
-  files + Step 0/§37 lineage = 28 candidate paths vs `15754f5`.
+  **Verified GitHub preservation (2026-12-08 02:39 IST):** remote branch
+  `ji-2026-12-08-03-remaining67` @ `b4585dd1b3cefb715778a234e1e77361c0c9305a`
+  (parent pin `e17b5633…`, ancestry verified by read-back); 28 candidate
+  paths submitted, 27 changed in commit (S1 workflow identical to pin blob
+  `3351624a…`); **per-file blob verification 28/28 exact**; secret scan
+  **pass** (P1 independent scan + docs scan, zero real credential values).
+  Local WIP commits `3689fee` + `2c48298` correspond to remote `b4585dd1`
+  by blob equality (snapshot push; local ancestry not preserved remotely).
+  WIP inventory: 15 tracked files modified (+524/−127) + 2 new code/test
+  files + 8 docs files + Step 0/§37 lineage = 28 paths vs `15754f5`.
 
 ## Blocked / unstarted
 
