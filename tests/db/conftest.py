@@ -93,9 +93,11 @@ def _assert_safe_test_dsn(database_url: str) -> None:
     protected = {
         "jobindex",                      # protected main database
         "jobindex_benchmark_disposable",  # benchmark reference (0018 triggers)
+        "q26_deployment_125k",           # Q26 125K deployment evidence (Track E Phase 0)
         "postgres", "template0", "template1",
     }
-    if database in protected:
+    # Track D2 experiment databases (trackd2_*) are preserved evidence, never targets.
+    if database in protected or database.startswith("trackd2_"):
         raise RuntimeError(
             f"Refusing to run DB tests against protected database {database!r}; "
             "point JOBINDEX_DATABASE_URL at a disposable test database"
