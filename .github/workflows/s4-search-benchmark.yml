@@ -168,7 +168,7 @@ jobs:
           echo "CURRENT_STAGE=apply_migrations" >> "$GITHUB_ENV"
           for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
             echo "Applying migrations to ${db}"
-            JOBINDEX_DATABASE_URL="postgresql+asyncpg://jobindex:jobindex@localhost:5432/${db}" alembic upgrade 0021_search_rate_limit_bucket
+            JOBINDEX_DATABASE_URL="postgresql+asyncpg://jobindex:jobindex@localhost:5432/${db}" alembic upgrade 0024_s7_coverage
           done
 
       - name: Verify migration head and required tables
@@ -189,12 +189,13 @@ jobs:
             applied_count=$(printf '%s\n' "$applied" | grep -c . || true)
             heads=$(alembic heads 2>/dev/null | grep -c . || true)
             echo "applied_revisions=${applied} applied_count=${applied_count} head_count=${heads}"
-            # Deployment lineage is the 0019 -> 0020 -> 0021 chain. 0018 is a retired
-            # experimental branch that remains a dangling head by design;
-            # assert the deployed revision instead of a single-head count.
+            # Deployment lineage is the 0019 -> 0020 -> 0021 -> 0022 -> 0023
+            # -> 0024 chain. 0018 is a retired experimental branch that remains
+            # a dangling head by design; assert the deployed revision instead
+            # of a single-head count.
             test "$applied_count" = "1"
-            test "$applied" = "0021_search_rate_limit_bucket"
-            missing=$(psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT table_name FROM (VALUES ('alembic_version'), ('platform'), ('source'), ('job'), ('job_cluster'), ('job_occurrence'), ('fetch_run'), ('change_event'), ('serverless_task_queue'), ('serverless_execution_log')) AS t(table_name) WHERE to_regclass('public.' || table_name) IS NULL")
+            test "$applied" = "0024_s7_coverage"
+            missing=$(psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT table_name FROM (VALUES ('alembic_version'), ('platform'), ('source'), ('job'), ('job_cluster'), ('job_occurrence'), ('fetch_run'), ('change_event'), ('serverless_task_queue'), ('serverless_execution_log'), ('search_rate_limit_bucket'), ('publication_approval_record')) AS t(table_name) WHERE to_regclass('public.' || table_name) IS NULL")
             echo "missing_required_tables=${missing:-none}"
             test -z "$missing"
           done
@@ -245,6 +246,16 @@ jobs:
           -- the bucket table only; search_reader must have none (42501).
           GRANT USAGE ON SCHEMA public TO search_limiter;
           GRANT SELECT, INSERT, UPDATE, DELETE ON search_rate_limit_bucket TO search_limiter;
+          -- Migration 0022: publication_approval_record is operator-private;
+          -- neither search role may read it (42501).
+          DO $$ BEGIN
+            IF has_table_privilege('search_reader', 'publication_approval_record', 'SELECT') THEN
+              RAISE EXCEPTION 'search_reader can read publication approval records';
+            END IF;
+            IF has_table_privilege('search_limiter', 'publication_approval_record', 'SELECT') THEN
+              RAISE EXCEPTION 'search_limiter can read publication approval records';
+            END IF;
+          END $$;
           DO $$ BEGIN
             IF has_table_privilege('search_reader', 'search_rate_limit_bucket', 'SELECT') THEN
               RAISE EXCEPTION 'search_reader can read rate-limit bucket';
@@ -258,7 +269,7 @@ jobs:
             IF has_column_privilege('search_reader', 'source', 'config', 'SELECT') THEN
               RAISE EXCEPTION 'search_reader can read private source config';
             END IF;
-            IF has_column_privilege('search_reader', 'job', 'description_text', 'SELECT') THEN
+            IF has_column_privilege('search_reader', 'job', 'description_hash', 'SELECT') THEN
               RAISE EXCEPTION 'search_reader can read private job description';
             END IF;
           END $$;
@@ -286,7 +297,7 @@ jobs:
         run: |
           for db in "${BENCHMARK_DB}" "${BENCHMARK_DB}_smoke"; do
             allowed=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_column_privilege('job', 'id', 'SELECT') AND has_column_privilege('job', 'title', 'SELECT') AND has_column_privilege('job', 'search_tsv_approved', 'SELECT') AND has_column_privilege('job_occurrence', 'apply_urls', 'SELECT')")
-            private=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_column_privilege('source', 'config', 'SELECT') OR has_column_privilege('job', 'description_text', 'SELECT') OR has_table_privilege('fetch_run', 'SELECT')")
+            private=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_column_privilege('source', 'config', 'SELECT') OR has_column_privilege('job', 'description_hash', 'SELECT') OR has_table_privilege('fetch_run', 'SELECT') OR has_table_privilege('publication_approval_record', 'SELECT') OR has_table_privilege('search_rate_limit_bucket', 'SELECT')")
             insert=$(psql -XAt -h localhost -U search_reader -d "${db}" -c "SELECT has_table_privilege('job', 'INSERT')")
             echo "${db}: allowed=${allowed} private=${private} insert=${insert}"
             test "$allowed" = t
@@ -634,7 +645,7 @@ jobs:
               echo "--- ${db} alembic_version ---"
               psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT version_num FROM alembic_version" 2>&1 || true
               echo "--- ${db} required tables ---"
-              psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('alembic_version', 'platform', 'source', 'job', 'job_cluster', 'job_occurrence', 'fetch_run', 'change_event', 'serverless_task_queue', 'serverless_execution_log') ORDER BY table_name" 2>&1 || true
+              psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('alembic_version', 'platform', 'source', 'job', 'job_cluster', 'job_occurrence', 'fetch_run', 'change_event', 'serverless_task_queue', 'serverless_execution_log', 'search_rate_limit_bucket', 'publication_approval_record') ORDER BY table_name" 2>&1 || true
               echo "--- ${db} platform_count ---"
               psql -XAt -h localhost -U jobindex -d "${db}" -c "SELECT COUNT(*) FROM platform" 2>&1 || true
               echo "--- ${db} job_count ---"

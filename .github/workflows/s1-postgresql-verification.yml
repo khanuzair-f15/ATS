@@ -10,6 +10,12 @@ on:
 env:
   PYTHON_VERSION: "3.12"
   PGPASSWORD: "jobindex"
+  # Exact DB-test count guard (CI-2026-12-07-01). This is the SINGLE marked
+  # value for the tests/db collection count. Measured 239 at aa63f73
+  # (Phase H eebbafd: 236, plus 3 Track A index-parity tests). If the
+  # collection changes, re-measure and update ONLY this value:
+  #   python -m pytest tests/db --collect-only -q | grep -cE "tests/db/test.*::"
+  EXPECTED_DB_TEST_COUNT: "239"
 
 jobs:
   s1-verification:
@@ -31,11 +37,11 @@ jobs:
         env:
           POSTGRES_USER: jobindex
           POSTGRES_PASSWORD: jobindex
-          POSTGRES_DB: jobindex
+          POSTGRES_DB: jobindex_test_disposable
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U jobindex -d jobindex"
+          --health-cmd="pg_isready -U jobindex -d jobindex_test_disposable"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=10
@@ -61,7 +67,7 @@ jobs:
             "$bin/$tool" --version | grep -E " \(PostgreSQL\) ${POSTGRES_VERSION}\."
           done
           echo "$bin" >> "$GITHUB_PATH"
-          server_version=$("$bin/psql" -XAt -h localhost -U jobindex -d jobindex -c 'SHOW server_version_num')
+          server_version=$("$bin/psql" -XAt -h localhost -U jobindex -d jobindex_test_disposable -c 'SHOW server_version_num')
           echo "PostgreSQL server_version_num=$server_version"
           test "$((server_version / 10000))" -eq "${POSTGRES_VERSION}"
 
@@ -73,7 +79,7 @@ jobs:
       - name: Wait for PostgreSQL
         run: |
           for i in {1..30}; do
-            if pg_isready -h localhost -p 5432 -U jobindex -d jobindex; then
+            if pg_isready -h localhost -p 5432 -U jobindex -d jobindex_test_disposable; then
               echo "PostgreSQL is ready"
               exit 0
             fi
@@ -82,19 +88,19 @@ jobs:
           done
           exit 1
 
-      - name: Run alembic upgrade 0021_search_rate_limit_bucket
+      - name: Run alembic upgrade 0024_s7_coverage
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
         run: |
-          alembic upgrade 0021_search_rate_limit_bucket
+          alembic upgrade 0024_s7_coverage
 
       - name: Verify required extensions
         run: |
-          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
+          psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -c "
             SELECT extname FROM pg_extension WHERE extname IN ('pg_trgm', 'unaccent', 'pgcrypto');
           "
-          extension_count=$(psql -XAt -h localhost -p 5432 -U jobindex -d jobindex -c "
+          extension_count=$(psql -XAt -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -c "
             SELECT count(*) FROM pg_extension WHERE extname IN ('pg_trgm', 'unaccent', 'pgcrypto');
           ")
           test "$extension_count" = 3
@@ -108,7 +114,7 @@ jobs:
           # path must never write and must not read private descriptions, raw
           # payloads, or operational tables. Column-level grants expose only the
           # public search projection columns.
-          psql -h localhost -p 5432 -U jobindex -d jobindex -v ON_ERROR_STOP=1 <<'SQL'
+          psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -v ON_ERROR_STOP=1 <<'SQL'
           DO $$
           BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
@@ -126,6 +132,16 @@ jobs:
           -- the bucket table only; search_reader must have none (42501).
           GRANT USAGE ON SCHEMA public TO search_limiter;
           GRANT SELECT, INSERT, UPDATE, DELETE ON search_rate_limit_bucket TO search_limiter;
+          -- Migration 0022: publication_approval_record is operator-private;
+          -- neither search role may read it (42501).
+          DO $$ BEGIN
+            IF has_table_privilege('search_reader', 'publication_approval_record', 'SELECT') THEN
+              RAISE EXCEPTION 'search_reader can read publication approval records';
+            END IF;
+            IF has_table_privilege('search_limiter', 'publication_approval_record', 'SELECT') THEN
+              RAISE EXCEPTION 'search_limiter can read publication approval records';
+            END IF;
+          END $$;
           DO $$ BEGIN
             IF has_table_privilege('search_reader', 'search_rate_limit_bucket', 'SELECT') THEN
               RAISE EXCEPTION 'search_reader can read rate-limit bucket';
@@ -157,17 +173,19 @@ jobs:
           -- so the database itself enforces the per-statement budget for the search role.
           ALTER ROLE search_reader SET statement_timeout = '10s';
           ALTER ROLE search_reader SET idle_in_transaction_session_timeout = '60s';
-          -- Deliberately NOT granted: description_html, description_text, salary_raw,
-          -- content_hash, search_tsv (job); raw_payload, salary_raw_as_posted,
-          -- raw_payload_ref (job_occurrence); fetch_run, change_event, job_cluster,
+          -- Deliberately NOT granted (schema at 0024; migration 0016 removed
+          -- description_html/description_text/search_tsv/raw_payload):
+          -- origin_external_id, content_hash, description_hash and the
+          -- operational columns (job); external_id, fetch_run_id
+          -- (job_occurrence); fetch_run, change_event, job_cluster,
           -- serverless_* (operational tables).
           SQL
 
       - name: Inspect database objects
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
         run: |
-          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
+          psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -c "
             -- List all tables
             SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name;
             
@@ -220,14 +238,14 @@ jobs:
           #   serverless_execution_log_task, serverless_execution_log_run,
           #   serverless_execution_log_event
           
-          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
+          psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -c "
             -- Verify partial indexes
             SELECT indexname FROM pg_indexes 
             WHERE schemaname = 'public' AND indexdef LIKE '%WHERE%' 
             ORDER BY indexname;
           "
           
-          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
+          psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -c "
             -- Verify full indexes
             SELECT indexname FROM pg_indexes 
             WHERE schemaname = 'public' AND indexdef NOT LIKE '%WHERE%' 
@@ -235,7 +253,7 @@ jobs:
           "
           
           # Assert exact counts
-          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
+          psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -c "
             SELECT 
               COUNT(*) FILTER (WHERE indexdef LIKE '%WHERE%') as partial_indexes,
               COUNT(*) FILTER (WHERE indexdef NOT LIKE '%WHERE%') as full_indexes,
@@ -244,16 +262,16 @@ jobs:
             WHERE schemaname = 'public';
           "
 
-      - name: Verify PostgreSQL 16 tests and durable isolation twice
+      - name: Verify PostgreSQL tests and durable isolation twice
         env:
           PGHOST: localhost
           PGUSER: jobindex
-          PGDATABASE: jobindex
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+          PGDATABASE: jobindex_test_disposable
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
           # Independent read-only search credentials for the search path. The
           # search role is provisioned by the "Create least-privilege search role"
           # step and has no write access and no access to private/operational data.
-          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/jobindex
+          JOBINDEX_SEARCH_DATABASE_URL: postgresql+asyncpg://search_reader:search_reader@localhost:5432/jobindex_test_disposable
           JOBINDEX_SEARCH_CURSOR_SECRET: search-reader-test-secret-do-not-use-in-production
           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
         run: |
@@ -261,9 +279,11 @@ jobs:
           test "$(psql -XAtc "SELECT current_setting('server_version_num')::int / 10000")" = "${POSTGRES_VERSION}"
           snapshot() {
             # Full-row snapshots include the 0007 checkpoint, lease and cooldown columns.
-            # Seven original Phase 4 tables plus the two Phase 5A tables:
-            # serverless_task_queue and serverless_execution_log (migration 0004).
-            for table in platform source job job_cluster job_occurrence fetch_run change_event serverless_task_queue serverless_execution_log; do
+            # Seven original Phase 4 tables plus the two Phase 5A tables
+            # (serverless_task_queue, serverless_execution_log; migration 0004),
+            # the 0021 limiter bucket and the 0022 publication approval record,
+            # so durable-isolation diffs cover every table the DB tests can touch.
+            for table in platform source job job_cluster job_occurrence fetch_run change_event serverless_task_queue serverless_execution_log search_rate_limit_bucket publication_approval_record; do
               echo "$table"
               psql -XAt -v ON_ERROR_STOP=1 -c "SELECT to_jsonb(t) FROM $table t ORDER BY to_jsonb(t)"
             done
@@ -275,8 +295,10 @@ jobs:
           python -m pytest tests/db --collect-only -q > "$RUNNER_TEMP/db-collect.out"
           expected_count=$(grep -cE "tests/db/test.*::" "$RUNNER_TEMP/db-collect.out")
           # Exact DB-test count guard: fails if DB tests are silently dropped
-          # or collection breaks. Update only with a measured collect count.
-          test "$expected_count" -eq 205
+          # or collection breaks. The expected value lives ONLY in the
+          # EXPECTED_DB_TEST_COUNT env entry at the top of this workflow;
+          # update it only with a measured collect count.
+          test "$expected_count" -eq "$EXPECTED_DB_TEST_COUNT"
           echo "Expected DB test count: $expected_count"
           printf '%s' "$expected_count" > "$RUNNER_TEMP/db-expected-count.txt"
           for pass in 1 2; do
@@ -317,7 +339,7 @@ jobs:
             # $1 = description, $2 = expected error substring, $3.. = psql args.
             local desc="$1" expected="$2"; shift 2
             set +e
-            err=$(psql -h localhost -p 5432 -U jobindex -d jobindex -v ON_ERROR_STOP=1 "$@" 2>&1 >/dev/null)
+            err=$(psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -v ON_ERROR_STOP=1 "$@" 2>&1 >/dev/null)
             rc=$?
             set -e
             if [ "$rc" -eq 0 ]; then
@@ -348,19 +370,24 @@ jobs:
           DELETE FROM job WHERE id = gen_random_uuid();
           SQL
 
-          assert_denied "search_reader read job.description_text" "permission denied" <<'SQL'
+          assert_denied "search_reader read job.description_hash" "permission denied" <<'SQL'
           SET ROLE search_reader;
-          SELECT description_text FROM job LIMIT 1;
+          SELECT description_hash FROM job LIMIT 1;
           SQL
 
-          assert_denied "search_reader read job_occurrence.raw_payload" "permission denied" <<'SQL'
+          assert_denied "search_reader read job_occurrence.external_id" "permission denied" <<'SQL'
           SET ROLE search_reader;
-          SELECT raw_payload FROM job_occurrence LIMIT 1;
+          SELECT external_id FROM job_occurrence LIMIT 1;
           SQL
 
           assert_denied "search_reader read operational table fetch_run" "permission denied" <<'SQL'
           SET ROLE search_reader;
           SELECT count(*) FROM fetch_run;
+          SQL
+
+          assert_denied "search_reader read publication_approval_record" "permission denied" <<'SQL'
+          SET ROLE search_reader;
+          SELECT count(*) FROM publication_approval_record;
           SQL
 
           assert_denied "search_reader READ ONLY INSERT into source" "read-only transaction" <<'SQL'
@@ -373,7 +400,7 @@ jobs:
           # Statement timeout: a statement exceeding the search statement timeout
           # must be aborted by the database (not the application).
           set +e
-          err=$(PGPASSWORD=search_reader psql -h localhost -p 5432 -U search_reader -d jobindex -v ON_ERROR_STOP=1 -c "SELECT pg_sleep(30)" 2>&1 >/dev/null)
+          err=$(PGPASSWORD=search_reader psql -h localhost -p 5432 -U search_reader -d jobindex_test_disposable -v ON_ERROR_STOP=1 -c "SELECT pg_sleep(30)" 2>&1 >/dev/null)
           rc=$?
           set -e
           if [ "$rc" -eq 0 ]; then
@@ -390,7 +417,7 @@ jobs:
           # Permitted public-column SELECT must succeed: search_reader can read the
           # approved public projection columns of job (least-privilege grant).
           set +e
-          err=$(psql -h localhost -p 5432 -U jobindex -d jobindex -v ON_ERROR_STOP=1 -c "SET ROLE search_reader; SELECT title, company FROM job LIMIT 1;" 2>&1 >/dev/null)
+          err=$(psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -v ON_ERROR_STOP=1 -c "SET ROLE search_reader; SELECT title, company FROM job LIMIT 1;" 2>&1 >/dev/null)
           rc=$?
           set -e
           if [ "$rc" -ne 0 ]; then
@@ -403,7 +430,7 @@ jobs:
           # search_tsv_approved (approved-field-only vector, migration 0010) must be
           # readable by search_reader so public keyword/relevance search can use it.
           set +e
-          err=$(psql -h localhost -p 5432 -U jobindex -d jobindex -v ON_ERROR_STOP=1 -c "SET ROLE search_reader; SELECT search_tsv_approved FROM job LIMIT 1;" 2>&1 >/dev/null)
+          err=$(psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -v ON_ERROR_STOP=1 -c "SET ROLE search_reader; SELECT search_tsv_approved FROM job LIMIT 1;" 2>&1 >/dev/null)
           rc=$?
           set -e
           if [ "$rc" -ne 0 ]; then
@@ -413,33 +440,30 @@ jobs:
           fi
           echo "OK: search_reader can read search_tsv_approved"
 
-          # Private/employer-authored columns must remain inaccessible to search_reader.
-          assert_denied "search_reader read job.search_tsv" "permission denied" <<'SQL'
+          # Private columns must remain inaccessible to search_reader
+          # (migration 0016 removed description_html/description_text/search_tsv;
+          # description_hash and content_hash are the current private columns).
+          assert_denied "search_reader read job.content_hash" "permission denied" <<'SQL'
           SET ROLE search_reader;
-          SELECT search_tsv FROM job LIMIT 1;
+          SELECT content_hash FROM job LIMIT 1;
           SQL
 
-          assert_denied "search_reader read job.description_text" "permission denied" <<'SQL'
+          assert_denied "search_reader read job.origin_external_id" "permission denied" <<'SQL'
           SET ROLE search_reader;
-          SELECT description_text FROM job LIMIT 1;
-          SQL
-
-          assert_denied "search_reader read job.description_html" "permission denied" <<'SQL'
-          SET ROLE search_reader;
-          SELECT description_html FROM job LIMIT 1;
+          SELECT origin_external_id FROM job LIMIT 1;
           SQL
 
           echo "search_reader role is read-only and restricted"
 
       - name: Verify generated search vector equivalence and update behavior
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
         run: |
           # Migration 0010: search_tsv_approved is a STORED generated column over the
           # approved fields only. Verify (a) it equals to_tsvector('english', <approved
-          # expression>) at insert time, (b) updating description_text (excluded field)
+          # expression>) at insert time, (b) updating description_hash (excluded field)
           # does not change it, and (c) updating an approved field (title) does change it.
-          psql -h localhost -p 5432 -U jobindex -d jobindex -v ON_ERROR_STOP=1 <<'SQL'
+          psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -v ON_ERROR_STOP=1 <<'SQL'
           DO $$
           DECLARE
             vec_platform_key text := 'vec_test_platform_0010';
@@ -472,13 +496,13 @@ jobs:
             -- Insert the job under the valid source.
             INSERT INTO job (
               id, origin_source_id, origin_external_id, title, company, company_normalized,
-              city_raw, region_raw, country_code, location_raw, description_text,
+              city_raw, region_raw, country_code, location_raw, description_hash,
               content_hash, status, is_canonical, created_at, updated_at
             )
             VALUES (
               gen_random_uuid(), vec_source_id, 'ext-vec-test', 'Senior Software Engineer',
               'Acme Corp', 'acme-corp', 'Seattle', 'WA', 'US', 'Seattle, WA',
-              'private employer description that must not be indexed',
+              sha256(convert_to('private employer description that must not be indexed', 'UTF8')),
               ''::bytea, 'open', true, now(), now()
             )
             RETURNING id INTO vec_job_id;
@@ -495,8 +519,8 @@ jobs:
               RAISE EXCEPTION 'Generated vector equivalence failed at insert';
             END IF;
 
-            -- (b) Updating description_text (excluded) must NOT change the vector.
-            UPDATE job SET description_text = 'completely different private text'
+            -- (b) Updating description_hash (excluded) must NOT change the vector.
+            UPDATE job SET description_hash = sha256(convert_to('completely different private text', 'UTF8'))
             WHERE id = vec_job_id;
             SELECT (search_tsv_approved = to_tsvector('english',
               coalesce(title, '') || ' ' || coalesce(company, '') || ' ' ||
@@ -506,7 +530,7 @@ jobs:
             INTO vec_ok
             FROM job WHERE id = vec_job_id;
             IF NOT vec_ok THEN
-              RAISE EXCEPTION 'Vector changed after description_text-only update';
+              RAISE EXCEPTION 'Vector changed after description_hash-only update';
             END IF;
 
             -- (c) Updating an approved field (title) MUST change the vector.
@@ -529,7 +553,11 @@ jobs:
           END $$;
           SQL
 
+      # The Figma persistence benchmark asserts PostgreSQL 16 in the test
+      # itself (tests/benchmarks/figma_persistence.py), so it runs only on
+      # the PostgreSQL 16 matrix leg; the 17 leg still runs every DB test.
       - name: Benchmark Figma fixture persistence on disposable PostgreSQL 16
+        if: matrix.postgres == '16'
         env:
           S3_BENCHMARK_LOCAL_ADMIN_URL: postgresql+asyncpg://jobindex:jobindex@127.0.0.1:5432/postgres
         run: |
@@ -548,13 +576,13 @@ jobs:
 
       - name: Test migration downgrade
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
         run: |
           alembic downgrade base
 
       - name: Verify clean downgrade
         run: |
-          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
+          psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -c "
             -- Should have no project tables, views, functions, or enums
             SELECT COUNT(*) as table_count FROM information_schema.tables WHERE table_schema = 'public';
             SELECT COUNT(*) as view_count FROM information_schema.views WHERE table_schema = 'public';
@@ -562,28 +590,33 @@ jobs:
             SELECT COUNT(*) as function_count FROM information_schema.routines WHERE routine_schema = 'public' AND routine_type = 'FUNCTION';
           "
 
-      - name: Run alembic upgrade 0021_search_rate_limit_bucket again
+      - name: Run alembic upgrade 0024_s7_coverage again
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
         run: |
-          alembic upgrade 0021_search_rate_limit_bucket
+          alembic upgrade 0024_s7_coverage
 
       - name: Verify re-upgrade
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
         run: |
-          psql -h localhost -p 5432 -U jobindex -d jobindex -c "
+          psql -h localhost -p 5432 -U jobindex -d jobindex_test_disposable -c "
             SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name;
             SELECT COUNT(*) FROM platform;
           "
           # The approved Phase 4 inventory has exactly 78 platforms (58 ATS + 20 board).
-          platform_count=$(psql -XAt -h localhost -U jobindex -d jobindex -c "SELECT COUNT(*) FROM platform")
+          platform_count=$(psql -XAt -h localhost -U jobindex -d jobindex_test_disposable -c "SELECT COUNT(*) FROM platform")
           test "$platform_count" = 78
+          # The complete applied revision set after re-upgrade is exactly the
+          # 0024 deployment head (0018 remains a separate retired head and
+          # must never be stamped by this lineage).
+          applied=$(alembic current 2>/dev/null | awk '{print $1}')
+          test "$applied" = "0024_s7_coverage"
 
       - name: Test API readiness with DB available
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
         run: |
           # Start API in background
@@ -609,10 +642,10 @@ jobs:
 
       - name: Test API readiness with DB unavailable
         env:
-          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex
+          JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
         run: |
           # Start API with invalid DB URL to simulate DB unavailable
-          JOBINDEX_DATABASE_URL=postgresql+asyncpg://jobindex:jobindex@localhost:5433/jobindex \
+          JOBINDEX_DATABASE_URL=postgresql+asyncpg://jobindex:jobindex@localhost:5433/jobindex_test_disposable \
           uvicorn jobindex.api.app:app --host 0.0.0.0 --port 8001 &
           API_PID=$!
           

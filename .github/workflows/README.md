@@ -59,7 +59,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Git Bash validation failed' }
 - Separate write (jobindex admin) and restricted read (search_reader)
   credentials; search role is column-restricted (no `source.config` or private
   columns). No production secrets are used.
-- Fresh migration-applied schema (`alembic upgrade head`); migration head,
+- Fresh migration-applied schema (`alembic upgrade 0024_s7_coverage`); migration head,
   required tables, the 78-platform registry and zero pre-seed job inventory are
   verified before seeding. An isolated smoke dataset is loaded into a separate
   disposable database; the full 500,000-record dataset is loaded only into the
