@@ -1,0 +1,83 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_baseline, S1 baseline: the exact table set in docs/schema.md §13.
+INFO  [alembic.runtime.migration] Running upgrade 0001_baseline -> 0002_seed_platforms, Seed `platform` from docs/platforms.md.
+INFO  [alembic.runtime.migration] Running upgrade 0002_seed_platforms -> 0003_occurrence_fetch_run, Add fetch_run_id to job_occurrence for exact run-to-occurrence association.
+INFO  [alembic.runtime.migration] Running upgrade 0003_occurrence_fetch_run -> 0004_serverless_execution, Additive serverless task queue for Phase 5A cloud-only execution.
+INFO  [alembic.runtime.migration] Running upgrade 0004_serverless_execution -> 0005_fetch_run_attempt, Keep one auditable fetch run per queue attempt.
+INFO  [alembic.runtime.migration] Running upgrade 0005_fetch_run_attempt -> 0006_greenhouse_ingestion, Retain the latest raw occurrence and complete per-run ingestion counters.
+INFO  [alembic.runtime.migration] Running upgrade 0006_greenhouse_ingestion -> 0007_strategy_coordination, Coordinate bounded strategy invocations using the existing source and platform rows.
+INFO  [alembic.runtime.migration] Running upgrade 0007_strategy_coordination -> 0008_optimize_liveness_triggers, Phase 2: Optimize deferred liveness triggers and add DELETE coverage.
+INFO  [alembic.runtime.migration] Running upgrade 0008_optimize_liveness_triggers -> 0009_dispatcher_insert_conflict, Fix dispatcher inserted-row counting and concurrent insert handling.
+INFO  [alembic.runtime.migration] Running upgrade 0009_dispatcher_insert_conflict -> 0010_search_approved_vector, Add approved-field full-text search vector and matching GIN index.
+INFO  [alembic.runtime.migration] Running upgrade 0010_search_approved_vector -> 0011_live_occurrence_counter, Phase 2.5: Add parent-row live occurrence counter to close REPEATABLE READ write skew.
+INFO  [alembic.runtime.migration] Running upgrade 0011_live_occurrence_counter -> 0012_hydration_indexes, S4-D repair Stage D: indexes for occurrence hydration and cluster lookups.
+INFO  [alembic.runtime.migration] Running upgrade 0012_hydration_indexes -> 0013_source_directory_indexes, S4-D repair Stage F: ordered live-occurrence access path for the source directory.
+INFO  [alembic.runtime.migration] Running upgrade 0013_source_directory_indexes -> 0014_keyword_trgm_indexes, S4-D repair Stage E: index the keyword-search trigram OR branches.
+INFO  [alembic.runtime.migration] Running upgrade 0014_keyword_trgm_indexes -> 0015_dead_column_removal, Remove 7 dead columns + merge apply_url into apply_urls[1].
+INFO  [alembic.runtime.migration] Running upgrade 0015_dead_column_removal -> 0016_transient_descriptions, Transient description processing: add description_hash, remove description columns and search_tsv.
+INFO  [alembic.runtime.migration] Running upgrade 0016_transient_descriptions -> 0017_search_performance_indexes, Search performance indexes: partial GIN index and improved liveness index.
+INFO  [alembic.runtime.migration] Running upgrade 0017_search_performance_indexes -> 0019_combined_filter_index, Combined-filter index: (remote_status, employment_type, sort_at DESC, id DESC).
+INFO  [alembic.runtime.migration] Running upgrade 0019_combined_filter_index -> 0020_retire_0018, Retire experimental 0018 eligibility flag (linear after 0019).
+INFO  [alembic.runtime.migration] Running upgrade 0020_retire_0018 -> 0021_search_rate_limit_bucket, Shared search rate-limit bucket table (Phase G hosted activation).
+INFO  [alembic.runtime.migration] Running upgrade 0021_search_rate_limit_bucket -> 0022_publication_approval_record, Append-only publication approval records (Phase H U-16, local only).
+INFO  [alembic.runtime.migration] Running upgrade 0022_publication_approval_record -> 0023_greenhouse_coverage, Record Greenhouse coverage as verified (Phase H WS2 D1, local only).
+INFO  [alembic.runtime.migration] Running upgrade 0023_greenhouse_coverage -> 0024_s7_coverage, Record S7 C1 coverage as implemented (Phase H, local only).
+[iso-1500] initial-nodedup total=54.4387 persist_loop=46.9686 load=0.0589 norm=11.8333 write=23.6695
+[iso-1500] identical-nodedup total=22.2467 persist_loop=20.4127
+[iso-1500] load_existing median=1.5284
+[iso-1500] churn1 total=22.0995 stale=75 closure=0.2936
+[iso-1500] churn-close total=20.0213 closed=75 closure=0.614
+[dedup-micro B=1500] rep0 total=77.97s per-job=0.7797s
+[dedup-micro B=1500] rep1 total=65.35s per-job=0.6535s
+[dedup-micro B=1500] rep2 total=72.83s per-job=0.7283s
+[iso-paginated-1500] seg 1 total=7.9971 load=0.002 closure=0.0 complete=False
+[iso-paginated-1500] seg 2 total=5.3845 load=0.3266 closure=0.0 complete=False
+[iso-paginated-1500] seg 3 total=4.5993 load=0.0409 closure=0.0185 complete=True
+[iso-5000] initial-nodedup total=81.4623 persist_loop=75.1037 load=0.0034 norm=15.6129 write=43.9813
+[iso-5000] identical-nodedup total=41.0843 persist_loop=37.591
+[iso-5000] load_existing median=1.7853
+[iso-5000] churn1 total=41.9211 stale=250 closure=0.5927
+[iso-5000] churn-close total=20.4484 closed=250 closure=0.7958
+[dedup-micro B=5000] rep0 total=189.70s per-job=1.8970s
+[dedup-micro B=5000] rep1 total=171.24s per-job=1.7124s
+[dedup-micro B=5000] rep2 total=185.91s per-job=1.8591s
+[iso-paginated-5000] seg 1 total=3.5261 load=0.0051 closure=0.0 complete=False
+[iso-paginated-5000] seg 2 total=4.1159 load=0.0743 closure=0.0 complete=False
+[iso-paginated-5000] seg 3 total=4.6989 load=0.0421 closure=0.0 complete=False
+[iso-paginated-5000] seg 4 total=4.6411 load=0.1113 closure=0.0 complete=False
+[iso-paginated-5000] seg 5 total=5.0972 load=0.1062 closure=0.0 complete=False
+[iso-paginated-5000] seg 6 total=4.8614 load=0.1925 closure=0.0 complete=False
+[iso-paginated-5000] seg 7 total=4.7038 load=0.236 closure=0.0 complete=False
+[iso-paginated-5000] seg 8 total=4.6819 load=0.2468 closure=0.0 complete=False
+[iso-paginated-5000] seg 9 total=4.3388 load=0.2475 closure=0.0 complete=False
+[iso-paginated-5000] seg 10 total=4.7303 load=0.2935 closure=0.0419 complete=True
+[iso-10000] initial-nodedup total=78.8146 persist_loop=71.5695 load=0.0016 norm=18.1963 write=36.5157
+[iso-10000] identical-nodedup total=39.2511 persist_loop=36.5716
+[iso-10000] load_existing median=2.2188
+[iso-10000] churn1 total=69.0074 stale=500 closure=0.6252
+[iso-10000] churn-close total=31.5104 closed=500 closure=0.6308
+[dedup-micro B=10000] rep0 total=259.16s per-job=2.5916s
+[dedup-micro B=10000] rep1 total=274.11s per-job=2.7411s
+[dedup-micro B=10000] rep2 total=1273.68s per-job=12.7368s
+[iso-paginated-10000] seg 1 total=27.6078 load=0.0162 closure=0.0 complete=False
+[iso-paginated-10000] seg 2 total=26.6507 load=0.1535 closure=0.0 complete=False
+[iso-paginated-10000] seg 3 total=34.9833 load=0.4851 closure=0.0 complete=False
+[iso-paginated-10000] seg 4 total=34.7128 load=0.2455 closure=0.0 complete=False
+[iso-paginated-10000] seg 5 total=36.5866 load=0.6745 closure=0.0 complete=False
+[iso-paginated-10000] seg 6 total=20.6867 load=1.1019 closure=0.0 complete=False
+[iso-paginated-10000] seg 7 total=30.1246 load=1.567 closure=0.0 complete=False
+[iso-paginated-10000] seg 8 total=24.7241 load=1.1416 closure=0.0 complete=False
+[iso-paginated-10000] seg 9 total=26.5728 load=1.3319 closure=0.0 complete=False
+[iso-paginated-10000] seg 10 total=19.1538 load=1.6308 closure=0.0 complete=False
+[iso-paginated-10000] seg 11 total=30.8716 load=0.8053 closure=0.0 complete=False
+[iso-paginated-10000] seg 12 total=29.5313 load=1.0697 closure=0.0 complete=False
+[iso-paginated-10000] seg 13 total=21.9552 load=0.8133 closure=0.0 complete=False
+[iso-paginated-10000] seg 14 total=23.8658 load=3.4836 closure=0.0 complete=False
+[iso-paginated-10000] seg 15 total=28.7817 load=1.184 closure=0.0 complete=False
+[iso-paginated-10000] seg 16 total=33.2373 load=2.2726 closure=0.0 complete=False
+[iso-paginated-10000] seg 17 total=26.9783 load=2.4194 closure=0.0 complete=False
+[iso-paginated-10000] seg 18 total=26.8316 load=2.3217 closure=0.0 complete=False
+[iso-paginated-10000] seg 19 total=26.8115 load=2.9224 closure=0.0 complete=False
+[iso-paginated-10000] seg 20 total=33.0944 load=2.3561 closure=0.2955 complete=True
+ISO DONE {"dropped": {"gate3_iso_6c8e5c3d": true}}

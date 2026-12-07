@@ -1,0 +1,79 @@
+PG16 port 55450: idle WAL 0.0 B/s
+matrix per_request d=1 w=1 r=0.5 b=1 p50=2.47ms p95=42.42ms thr=132/s
+matrix per_request d=1 w=1 r=0.5 b=5 p50=2.14ms p95=32.61ms thr=176/s
+matrix per_request d=1 w=1 r=5.0 b=1 p50=3.75ms p95=31.80ms thr=125/s
+matrix per_request d=1 w=1 r=5.0 b=5 p50=2.92ms p95=34.83ms thr=151/s
+matrix per_request d=1 w=4 r=0.5 b=1 p50=19.47ms p95=99.51ms thr=106/s
+matrix per_request d=1 w=4 r=0.5 b=5 p50=12.56ms p95=89.85ms thr=134/s
+matrix per_request d=1 w=4 r=5.0 b=1 p50=12.73ms p95=77.36ms thr=151/s
+matrix per_request d=1 w=4 r=5.0 b=5 p50=8.77ms p95=74.71ms thr=176/s
+matrix per_request d=1 w=16 r=0.5 b=1 p50=148.28ms p95=808.12ms thr=63/s
+matrix per_request d=1 w=16 r=0.5 b=5 p50=110.75ms p95=572.67ms thr=85/s
+matrix per_request d=1 w=16 r=5.0 b=1 p50=100.35ms p95=399.91ms thr=106/s
+matrix per_request d=1 w=16 r=5.0 b=5 p50=82.15ms p95=430.19ms thr=125/s
+matrix per_request d=3 w=1 r=0.5 b=1 p50=6.68ms p95=68.55ms thr=60/s
+matrix per_request d=3 w=1 r=0.5 b=5 p50=3.79ms p95=49.38ms thr=101/s
+matrix per_request d=3 w=1 r=5.0 b=1 p50=3.97ms p95=41.45ms thr=109/s
+matrix per_request d=3 w=1 r=5.0 b=5 p50=5.28ms p95=59.68ms thr=80/s
+matrix per_request d=3 w=4 r=0.5 b=1 p50=41.31ms p95=108.86ms thr=82/s
+matrix per_request d=3 w=4 r=0.5 b=5 p50=21.69ms p95=97.39ms thr=98/s
+matrix per_request d=3 w=4 r=5.0 b=1 p50=59.51ms p95=114.77ms thr=75/s
+matrix per_request d=3 w=4 r=5.0 b=5 p50=38.89ms p95=115.33ms thr=82/s
+matrix per_request d=3 w=16 r=0.5 b=1 p50=107.44ms p95=522.49ms thr=91/s
+matrix per_request d=3 w=16 r=0.5 b=5 p50=79.63ms p95=502.08ms thr=109/s
+matrix per_request d=3 w=16 r=5.0 b=1 p50=126.80ms p95=921.98ms thr=62/s
+matrix per_request d=3 w=16 r=5.0 b=5 p50=120.04ms p95=898.67ms thr=63/s
+matrix leasing d=1 w=1 r=0.5 b=1 p50=5.55ms p95=69.09ms thr=317/s
+matrix leasing d=1 w=1 r=0.5 b=5 p50=5.39ms p95=62.61ms thr=408/s
+matrix leasing d=1 w=1 r=5.0 b=1 p50=3.65ms p95=55.53ms thr=481/s
+matrix leasing d=1 w=1 r=5.0 b=5 p50=5.51ms p95=45.71ms thr=478/s
+matrix leasing d=1 w=4 r=0.5 b=1 p50=22.68ms p95=182.71ms thr=344/s
+matrix leasing d=1 w=4 r=0.5 b=5 p50=48.98ms p95=132.36ms thr=346/s
+matrix leasing d=1 w=4 r=5.0 b=1 p50=75.73ms p95=174.24ms thr=257/s
+matrix leasing d=1 w=4 r=5.0 b=5 p50=38.62ms p95=135.44ms thr=358/s
+matrix leasing d=1 w=16 r=0.5 b=1 p50=190.62ms p95=1089.26ms thr=203/s
+matrix leasing d=1 w=16 r=0.5 b=5 p50=97.26ms p95=373.95ms thr=581/s
+matrix leasing d=1 w=16 r=5.0 b=1 p50=108.64ms p95=633.08ms thr=375/s
+matrix leasing d=1 w=16 r=5.0 b=5 p50=81.42ms p95=507.78ms thr=454/s
+matrix leasing d=3 w=1 r=0.5 b=1 p50=3.79ms p95=58.53ms thr=439/s
+matrix leasing d=3 w=1 r=0.5 b=5 p50=10.72ms p95=69.50ms thr=239/s
+matrix leasing d=3 w=1 r=5.0 b=1 p50=16.31ms p95=101.32ms thr=167/s
+matrix leasing d=3 w=1 r=5.0 b=5 p50=3.57ms p95=38.26ms thr=722/s
+matrix leasing d=3 w=4 r=0.5 b=1 p50=28.74ms p95=101.08ms thr=464/s
+matrix leasing d=3 w=4 r=0.5 b=5 p50=19.98ms p95=87.83ms thr=627/s
+matrix leasing d=3 w=4 r=5.0 b=1 p50=33.24ms p95=113.77ms thr=479/s
+matrix leasing d=3 w=4 r=5.0 b=5 p50=23.53ms p95=85.42ms thr=604/s
+matrix leasing d=3 w=16 r=0.5 b=1 p50=91.02ms p95=486.00ms thr=427/s
+matrix leasing d=3 w=16 r=0.5 b=5 p50=142.88ms p95=608.64ms thr=289/s
+matrix leasing d=3 w=16 r=5.0 b=1 p50=274.62ms p95=595.98ms thr=263/s
+matrix leasing d=3 w=16 r=5.0 b=5 p50=223.88ms p95=676.06ms thr=221/s
+[pass] C1 overlapping-domain dispatch pacing: 12 dispatches, slot violations=none, observed={'lateness_s_p50': 0.0035, 'lateness_s_max': 0.0396, 'min_observed_gap_s': 0.9969, 'early_dispatches': 0} (grace 0.04s)
+[pass] C2 rejection consumes nothing: first admitted=True, second admitted=False, state unchanged=True
+[pass] C3 multi-domain all-or-nothing: rejected=True, fast-domain state unchanged=True
+[pass] C4 delayed dispatch revalidation: 6 dispatches, readmits=1, slot violations=none, observed={'lateness_s_p50': 0.0013, 'lateness_s_max': 0.0054, 'min_observed_gap_s': 0.1955, 'early_dispatches': 0}
+[pass] C5 cancel during wait preserves pacing: dispatches=1, violations=none, later admission ok=True
+[pass] C6 restart/new-process inherits pacing: second admission slot is 0.92s in future (expect ~1s at 1rps burst1, no fresh burst)
+[pass] C7 lease invalidation + cooldown propagation: valid before=True, after cooldown=False, admission during cooldown admitted=False
+[pass] C8 generation bump invalidates lease: lease_valid=False after generation bump
+[pass] C9 unused leased slots waste bounded, pacing preserved: next admission 0.200s after last leased slot (expect 0.2s=1/rate); waste<=4 slots
+[pass] C10 waits pin no connections: max active conns in wait phase=1 (sampler only=1), overall max=4 (admission instants)
+[pass] C11 worker killed mid-lease: pacing preserved: subprocess leased then killed; next admission ok=True (leased slots remain consumed, waste<=5)
+PG17 port 55451: idle WAL 0.0 B/s
+matrix17 per_request d=1 w=4 p50=14.32ms
+matrix17 per_request d=3 w=16 p50=91.84ms
+matrix17 per_request d=3 w=4 p50=61.72ms
+matrix17 leasing d=1 w=4 p50=19.06ms
+matrix17 leasing d=3 w=16 p50=277.36ms
+matrix17 leasing d=3 w=4 p50=138.00ms
+[pass] C1 overlapping-domain dispatch pacing: 12 dispatches, slot violations=none, observed={'lateness_s_p50': 0.0017, 'lateness_s_max': 0.0307, 'min_observed_gap_s': 0.973, 'early_dispatches': 0} (grace 0.04s)
+[pass] C2 rejection consumes nothing: first admitted=True, second admitted=False, state unchanged=True
+[pass] C3 multi-domain all-or-nothing: rejected=True, fast-domain state unchanged=True
+[pass] C4 delayed dispatch revalidation: 6 dispatches, readmits=1, slot violations=none, observed={'lateness_s_p50': 0.0087, 'lateness_s_max': 0.0262, 'min_observed_gap_s': 0.1924, 'early_dispatches': 0}
+[pass] C5 cancel during wait preserves pacing: dispatches=2, violations=none, later admission ok=True
+[pass] C6 restart/new-process inherits pacing: second admission slot is 0.83s in future (expect ~1s at 1rps burst1, no fresh burst)
+[pass] C7 lease invalidation + cooldown propagation: valid before=True, after cooldown=False, admission during cooldown admitted=False
+[pass] C8 generation bump invalidates lease: lease_valid=False after generation bump
+[pass] C9 unused leased slots waste bounded, pacing preserved: next admission 0.200s after last leased slot (expect 0.2s=1/rate); waste<=4 slots
+[pass] C10 waits pin no connections: max active conns in wait phase=1 (sampler only=1), overall max=3 (admission instants)
+[pass] C11 worker killed mid-lease: pacing preserved: subprocess leased then killed; next admission ok=True (leased slots remain consumed, waste<=5)
+DONE

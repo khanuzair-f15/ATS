@@ -1,0 +1,192 @@
+{
+  "meta": {
+    "started_at": "2026-12-07T21:09:31.715437+00:00",
+    "finished_at": "2026-12-07T21:11:38.980650+00:00",
+    "env_label": "local-disposable PG16 (M29: hosted NOT measured)"
+  },
+  "results": [
+    {
+      "scenario": "quiet/calibration-figma140",
+      "rows": [
+        {
+          "pass": "persistence-initial",
+          "listing_s": 2.4761273029998847,
+          "enrichment_s": 4.650100072467467e-05,
+          "persist_s": 3.9763299690002896,
+          "commit_s": 0.9599339229998805,
+          "total_s": 7.412391195000055,
+          "transaction_s": 7.412391195000055,
+          "task_budget_s": 15.0,
+          "dispatch_budget_s": 20.0,
+          "jobs": 140
+        },
+        {
+          "pass": "persistence-identical",
+          "listing_s": 3.5093467219994636,
+          "enrichment_s": 5.098000019643223e-05,
+          "persist_s": 3.30682931299998,
+          "commit_s": 0.08072587900005601,
+          "total_s": 6.8969019139995,
+          "transaction_s": 6.8969019139995,
+          "task_budget_s": 15.0,
+          "dispatch_budget_s": 20.0,
+          "jobs": 140
+        },
+        {
+          "pass": "enrichment-initial",
+          "listing_s": 4.2426989019995744,
+          "enrichment_s": 4.063324674000796,
+          "limiter_wait_s": 4.063271324000198,
+          "detail_http_s": 5.33500005985843e-05,
+          "persist_s": 2.5073122229996443,
+          "commit_s": 0.056405379000352696,
+          "total_s": 10.869741178000368,
+          "transaction_s": 10.869741178000368,
+          "task_budget_s": 15.0,
+          "dispatch_budget_s": 20.0,
+          "detail_attempted": 3,
+          "detail_succeeded": 3,
+          "detail_deadline_deferred": 137,
+          "jobs": 140
+        },
+        {
+          "pass": "enrichment-identical",
+          "listing_s": 4.150421405000088,
+          "enrichment_s": 4.031545695000204,
+          "limiter_wait_s": 4.031485527000768,
+          "detail_http_s": 6.01679994360893e-05,
+          "persist_s": 2.15702544999931,
+          "commit_s": 0.03569515500021225,
+          "total_s": 10.374687704999815,
+          "transaction_s": 10.374687704999815,
+          "task_budget_s": 15.0,
+          "dispatch_budget_s": 20.0,
+          "detail_attempted": 3,
+          "detail_succeeded": 3,
+          "detail_deadline_deferred": 137,
+          "jobs": 140
+        }
+      ],
+      "error": null,
+      "loadavg_before": [
+        13.34,
+        14.59,
+        14.15
+      ],
+      "loadavg_after": [
+        14.43,
+        14.72,
+        14.21
+      ]
+    },
+    {
+      "scenario": "quiet-std-1500/initial",
+      "postings": 1500,
+      "warmth": "cold",
+      "fetch_validate_s": 1.2228,
+      "list_page_s": 0.0,
+      "validate_s": 1.1136,
+      "persist_loop_s": 36.8903,
+      "load_existing_s": 0.0563,
+      "normalize_hash_s": 9.2888,
+      "normalize_s": 7.6345,
+      "content_hash_s": 1.6543,
+      "db_write_s": 19.3153,
+      "loop_python_s": 8.2298,
+      "closure_s": 0.0266,
+      "closure_stmt_s": 0.019,
+      "dedup_s": 0.0,
+      "dedup_candidate_stmt_s": 0,
+      "dedup_stmt_s": 0,
+      "dedup_python_s": 0.0,
+      "finalize_s": 0.0567,
+      "commit_s": 1.9119,
+      "total_s": 40.1084,
+      "stmt_count": 3010,
+      "persist_plus_closure_dedup_commit_s": 38.8856,
+      "jobs_new": 1500,
+      "jobs_updated": 0,
+      "jobs_unchanged": 0,
+      "jobs_rejected": 0,
+      "jobs_stale": 0,
+      "jobs_closed": 0,
+      "listing_complete": true,
+      "counts": {
+        "jobs": 1500,
+        "live_occurrences": 1500,
+        "clusters": 0
+      },
+      "within_15s": false,
+      "dedup": "excluded (harness stub)",
+      "variant": "standard",
+      "loadavg_before": [
+        15.31,
+        14.9,
+        14.28
+      ],
+      "loadavg_after": [
+        15.49,
+        14.98,
+        14.34
+      ],
+      "desc_bytes_median": 7244,
+      "desc_bytes_mean": 8059
+    },
+    {
+      "scenario": "quiet-std-1500/identical",
+      "postings": 1500,
+      "warmth": "warm",
+      "fetch_validate_s": 0.705,
+      "list_page_s": 0.0,
+      "validate_s": 0.6779,
+      "persist_loop_s": 17.2098,
+      "load_existing_s": 0.2556,
+      "normalize_hash_s": 8.3925,
+      "normalize_s": 6.7855,
+      "content_hash_s": 1.607,
+      "db_write_s": 4.397,
+      "loop_python_s": 4.1647,
+      "closure_s": 0.1115,
+      "closure_stmt_s": 0.0262,
+      "dedup_s": 0.0,
+      "dedup_candidate_stmt_s": 0,
+      "dedup_stmt_s": 0,
+      "dedup_python_s": 0.0,
+      "finalize_s": 0.0684,
+      "commit_s": 0.0272,
+      "total_s": 18.1219,
+      "stmt_count": 10,
+      "persist_plus_closure_dedup_commit_s": 17.4169,
+      "jobs_new": 0,
+      "jobs_updated": 0,
+      "jobs_unchanged": 1500,
+      "jobs_rejected": 0,
+      "jobs_stale": 0,
+      "jobs_closed": 0,
+      "listing_complete": true,
+      "counts": {
+        "jobs": 1500,
+        "live_occurrences": 1500,
+        "clusters": 0
+      },
+      "within_15s": false,
+      "dedup": "excluded (harness stub)",
+      "variant": "standard",
+      "loadavg_before": [
+        15.49,
+        14.98,
+        14.34
+      ],
+      "loadavg_after": [
+        15.47,
+        15.0,
+        14.35
+      ],
+      "desc_bytes_median": 7244,
+      "desc_bytes_mean": 8059
+    }
+  ],
+  "databases_dropped": {
+    "gate3_qfigma_70e59b5e": true
+  }
+}

@@ -1,0 +1,34 @@
+=== load_jobs_for_update ===
+LockRows  (cost=0.00..2918.66 rows=10535 width=436) (actual time=0.088..146.283 rows=10500 loops=1)
+  Buffers: shared hit=23131 dirtied=369
+  ->  Seq Scan on job  (cost=0.00..2813.31 rows=10535 width=436) (actual time=0.075..123.748 rows=10500 loops=1)
+        Filter: (origin_source_id = '76447a76-ac13-4b22-b91c-d7bfbb0d47e9'::uuid)
+        Rows Removed by Filter: 23325
+        Buffers: shared hit=2403
+Planning:
+  Buffers: shared hit=99
+Planning Time: 0.496 ms
+Execution Time: 187.526 ms
+
+=== load_occ_for_update ===
+LockRows  (cost=171.90..2179.26 rows=11305 width=290) (actual time=0.681..353.213 rows=10500 loops=1)
+  Buffers: shared hit=21430 dirtied=421
+  ->  Bitmap Heap Scan on job_occurrence  (cost=171.90..2066.21 rows=11305 width=290) (actual time=0.674..22.660 rows=10500 loops=1)
+        Recheck Cond: (source_id = '76447a76-ac13-4b22-b91c-d7bfbb0d47e9'::uuid)
+        Heap Blocks: exact=422
+        Buffers: shared hit=432
+        ->  Bitmap Index Scan on occurrence_source_stale  (cost=0.00..169.07 rows=11305 width=0) (actual time=0.565..0.566 rows=10500 loops=1)
+              Index Cond: (source_id = '76447a76-ac13-4b22-b91c-d7bfbb0d47e9'::uuid)
+              Buffers: shared hit=10
+Planning Time: 0.143 ms
+Execution Time: 372.508 ms
+
+=== dedup_candidates ===
+Seq Scan on job  (cost=0.00..2895.38 rows=32007 width=430) (actual time=0.018..197.404 rows=33000 loops=1)
+  Filter: ((status <> 'closed'::job_status) AND (company_normalized = 'syntheticco'::text))
+  Rows Removed by Filter: 825
+  Buffers: shared hit=2403
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.387 ms
+Execution Time: 200.614 ms

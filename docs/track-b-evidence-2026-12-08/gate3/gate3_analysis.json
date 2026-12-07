@@ -1,0 +1,254 @@
+{
+  "calibration": {
+    "recorded_basis_2026-12-07": {
+      "persist_140_s": 0.78,
+      "commit_140_s": 0.1,
+      "ingest_1500_total_s": 8.6,
+      "reserve": "1.5 + 0.008 x postings"
+    },
+    "local_reproduction": {
+      "persistence_initial_persist_s": 0.48655089600015344,
+      "persistence_initial_commit_s": 0.04336303199943359,
+      "persistence_identical_persist_s": 0.30965033000029507,
+      "persistence_identical_commit_s": 0.0184188670000367,
+      "enrichment_initial_total_s": 8.275277631999415
+    },
+    "ci_s1_47900828363": {
+      "initial": {
+        "listing_s": 0.081792,
+        "persist_s": 0.156866,
+        "commit_s": 0.009677,
+        "total_s": 0.248334
+      },
+      "identical": {
+        "listing_s": 0.071441,
+        "persist_s": 0.07708,
+        "commit_s": 0.000684,
+        "total_s": 0.149205
+      },
+      "jobs": 140
+    },
+    "ratios": {
+      "local_vs_recorded_basis_initial": 0.624,
+      "local_vs_ci_initial": 3.102,
+      "ci_vs_recorded_basis_initial": 0.201
+    }
+  },
+  "phase_table": [
+    {
+      "n": 140,
+      "source": "full real ingest (generic path)",
+      "initial_total_s": 1.9431,
+      "initial_persist_loop_s": 0.4578,
+      "initial_dedup_s": 1.405,
+      "refresh_total_s": 1.9078,
+      "refresh_fetch_validate_s": 0.0189,
+      "refresh_persist_loop_s": 0.1949,
+      "refresh_load_existing_s": 0.0053,
+      "refresh_normalize_hash_s": 0.0919,
+      "refresh_db_write_s": 0.0443,
+      "refresh_closure_s": 0.0053,
+      "refresh_dedup_s": 1.6924000000000001,
+      "refresh_commit_s": 0.0146
+    },
+    {
+      "n": 1500,
+      "source": "phase-isolation (dedup excluded) + dedup unit-cost model",
+      "initial_total_ex_dedup_s": 54.4387,
+      "initial_persist_loop_s": 46.9686,
+      "initial_normalize_hash_s": 11.8333,
+      "initial_db_write_s": 23.6695,
+      "refresh_total_ex_dedup_s": 22.2467,
+      "refresh_fetch_validate_s": 1.7296,
+      "refresh_persist_loop_s": 20.4127,
+      "refresh_load_existing_s": 0.4022,
+      "refresh_normalize_hash_s": 9.298,
+      "refresh_db_write_s": 5.1205,
+      "refresh_loop_python_s": 5.592,
+      "refresh_closure_s": 0.0562,
+      "refresh_commit_s": 0.0211,
+      "dedup_per_touched_job_s": 0.728265,
+      "dedup_modelled_refresh_s": 1092.4,
+      "refresh_total_modelled_s": 1114.65,
+      "initial_total_modelled_s": 600.64,
+      "initial_dedup_model_note": "initial dedup modelled at half the refresh figure (candidate board grows 0->N during first ingest; average B=N/2)"
+    },
+    {
+      "n": 5000,
+      "source": "phase-isolation (dedup excluded) + dedup unit-cost model",
+      "initial_total_ex_dedup_s": 81.4623,
+      "initial_persist_loop_s": 75.1037,
+      "initial_normalize_hash_s": 15.6129,
+      "initial_db_write_s": 43.9813,
+      "refresh_total_ex_dedup_s": 41.0843,
+      "refresh_fetch_validate_s": 3.1963,
+      "refresh_persist_loop_s": 37.591,
+      "refresh_load_existing_s": 0.4122,
+      "refresh_normalize_hash_s": 16.2619,
+      "refresh_db_write_s": 12.0968,
+      "refresh_loop_python_s": 8.8201,
+      "refresh_closure_s": 0.0692,
+      "refresh_commit_s": 0.017,
+      "dedup_per_touched_job_s": 1.859126,
+      "dedup_modelled_refresh_s": 9295.63,
+      "refresh_total_modelled_s": 9336.71,
+      "initial_total_modelled_s": 4729.28,
+      "initial_dedup_model_note": "initial dedup modelled at half the refresh figure (candidate board grows 0->N during first ingest; average B=N/2)"
+    },
+    {
+      "n": 10000,
+      "source": "phase-isolation (dedup excluded) + dedup unit-cost model",
+      "initial_total_ex_dedup_s": 78.8146,
+      "initial_persist_loop_s": 71.5695,
+      "initial_normalize_hash_s": 18.1963,
+      "initial_db_write_s": 36.5157,
+      "refresh_total_ex_dedup_s": 39.2511,
+      "refresh_fetch_validate_s": 2.3328,
+      "refresh_persist_loop_s": 36.5716,
+      "refresh_load_existing_s": 0.5569,
+      "refresh_normalize_hash_s": 17.7673,
+      "refresh_db_write_s": 9.1869,
+      "refresh_loop_python_s": 9.0605,
+      "refresh_closure_s": 0.1959,
+      "refresh_commit_s": 0.0174,
+      "dedup_per_touched_job_s": 2.741111,
+      "dedup_modelled_refresh_s": 27411.11,
+      "refresh_total_modelled_s": 27450.36,
+      "initial_total_modelled_s": 13784.37,
+      "initial_dedup_model_note": "initial dedup modelled at half the refresh figure (candidate board grows 0->N during first ingest; average B=N/2)"
+    }
+  ],
+  "dedup_scaling": {
+    "points_board_perjob_s": [
+      [
+        140,
+        0.012315
+      ],
+      [
+        1500,
+        0.728265
+      ],
+      [
+        5000,
+        1.859126
+      ],
+      [
+        10000,
+        2.741111
+      ]
+    ],
+    "k_per_row_s": [
+      8.796428571428571e-05,
+      0.00048551000000000003,
+      0.0003718252,
+      0.0002741111
+    ],
+    "k_median_s": 0.00032296815,
+    "model": "dedup_refresh_s ~= k * N^2, k = median per-row cost",
+    "n_where_dedup_alone_hits_15s": 216,
+    "n_where_dedup_alone_hits_15s_k_range": [
+      176,
+      413
+    ]
+  },
+  "reserve": {
+    "measured_persist_closure_commit_ex_dedup_s": {
+      "140": 0.215,
+      "1500": 20.49,
+      "5000": 37.677,
+      "10000": 36.785
+    },
+    "measured_incl_dedup_s": {
+      "140": 1.9,
+      "1500": 1112.9,
+      "5000": 9333.3,
+      "10000": 27447.9
+    },
+    "ex_dedup_linear_fit": {
+      "a_s": 10.096,
+      "b_s_per_posting": 0.003292,
+      "r2": 0.6777
+    },
+    "current_formula": "1.5 + 0.008 x postings",
+    "current_formula_at": {
+      "140": 2.62,
+      "1500": 13.5,
+      "5000": 41.5,
+      "10000": 81.5
+    },
+    "incl_dedup_model": "10.1 + 0.00329*N + 3.23e-04*N^2 (dedup quadratic term dominates)"
+  },
+  "largest_board_single_task_refresh": {
+    "ex_dedup_fit": {
+      "a_s": 12.012,
+      "b_s_per_posting": 0.003392,
+      "r2": 0.6695,
+      "n_max": 881
+    },
+    "incl_dedup_n_max": 91,
+    "note": "local contended cell; fetch is in-memory (zero HTTP latency). Real tasks add listing HTTP + limiter waits, reducing n_max."
+  },
+  "closure_and_load": {
+    "1500": {
+      "churn1_closure_s": 0.2936,
+      "churn1_stale": 75,
+      "churn_close_closure_s": 0.614,
+      "churn_close_closed": 75,
+      "load_existing_isolated_median_s": 1.5284
+    },
+    "5000": {
+      "churn1_closure_s": 0.5927,
+      "churn1_stale": 250,
+      "churn_close_closure_s": 0.7958,
+      "churn_close_closed": 250,
+      "load_existing_isolated_median_s": 1.7853
+    },
+    "10000": {
+      "churn1_closure_s": 0.6252,
+      "churn1_stale": 500,
+      "churn_close_closure_s": 0.6308,
+      "churn_close_closed": 500,
+      "load_existing_isolated_median_s": 2.2188
+    },
+    "140": {
+      "churn1_closure_s": 0.011,
+      "churn2_closed": 0,
+      "note": "churn2 closes 0: closure view requires stale_since_at < now()-72h"
+    }
+  },
+  "paginated": {
+    "1500": {
+      "segments": 3,
+      "sum_total_s": 17.9809,
+      "max_segment_total_s": 7.9971,
+      "final_segment_total_s": 4.5993,
+      "final_segment_closure_s": 0.0185,
+      "final_segment_load_existing_s": 0.0409,
+      "dedup_excluded": true,
+      "modelled_dedup_per_final_segment_s": 364.1,
+      "modelled_final_segment_total_s": 368.7
+    },
+    "5000": {
+      "segments": 10,
+      "sum_total_s": 45.3954,
+      "max_segment_total_s": 5.0972,
+      "final_segment_total_s": 4.7303,
+      "final_segment_closure_s": 0.0419,
+      "final_segment_load_existing_s": 0.2935,
+      "dedup_excluded": true,
+      "modelled_dedup_per_final_segment_s": 929.6,
+      "modelled_final_segment_total_s": 934.3
+    },
+    "10000": {
+      "segments": 20,
+      "sum_total_s": 563.7619,
+      "max_segment_total_s": 36.5866,
+      "final_segment_total_s": 33.0944,
+      "final_segment_closure_s": 0.2955,
+      "final_segment_load_existing_s": 2.3561,
+      "dedup_excluded": true,
+      "modelled_dedup_per_final_segment_s": 1370.6,
+      "modelled_final_segment_total_s": 1403.7
+    }
+  }
+}

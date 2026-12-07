@@ -1,0 +1,5320 @@
+{
+ "seed": 20261208,
+ "assumptions": {},
+ "scenarios": {
+  "N100_uniform_cap0.25_base": {
+   "worst_platform": "kulaai",
+   "worst_tenants": 1,
+   "worst_rho": 0.043,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 107,
+   "top5": [
+    [
+     "kulaai",
+     1,
+     0.043
+    ],
+    [
+     "careerplug",
+     2,
+     0.011
+    ],
+    [
+     "dover",
+     2,
+     0.011
+    ],
+    [
+     "csod",
+     2,
+     0.01
+    ],
+    [
+     "gemcom",
+     2,
+     0.01
+    ]
+   ]
+  },
+  "N100_uniform_cap0.25_figma-like-eligibility": {
+   "worst_platform": "kulaai",
+   "worst_tenants": 1,
+   "worst_rho": 0.136,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 344,
+   "top5": [
+    [
+     "kulaai",
+     1,
+     0.136
+    ],
+    [
+     "careerplug",
+     2,
+     0.034
+    ],
+    [
+     "dover",
+     2,
+     0.034
+    ],
+    [
+     "csod",
+     2,
+     0.032
+    ],
+    [
+     "gemcom",
+     2,
+     0.031
+    ]
+   ]
+  },
+  "N100_uniform_cap0.25_retry20": {
+   "worst_platform": "kulaai",
+   "worst_tenants": 1,
+   "worst_rho": 0.051,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 107,
+   "top5": [
+    [
+     "kulaai",
+     1,
+     0.051
+    ],
+    [
+     "careerplug",
+     2,
+     0.013
+    ],
+    [
+     "dover",
+     2,
+     0.013
+    ],
+    [
+     "csod",
+     2,
+     0.012
+    ],
+    [
+     "gemcom",
+     2,
+     0.012
+    ]
+   ]
+  },
+  "N100_uniform_cap0.25_hot25": {
+   "worst_platform": "kulaai",
+   "worst_tenants": 1,
+   "worst_rho": 0.043,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 107,
+   "top5": [
+    [
+     "kulaai",
+     1,
+     0.043
+    ],
+    [
+     "hirebridge",
+     2,
+     0.012
+    ],
+    [
+     "careerplug",
+     2,
+     0.011
+    ],
+    [
+     "dover",
+     2,
+     0.011
+    ],
+    [
+     "workable",
+     1,
+     0.011
+    ]
+   ]
+  },
+  "N100_uniform_cap0.25_no-enrichment": {
+   "worst_platform": "kulaai",
+   "worst_tenants": 1,
+   "worst_rho": 0.001,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "kulaai",
+     1,
+     0.001
+    ],
+    [
+     "gemcom",
+     2,
+     0.0
+    ],
+    [
+     "adp",
+     2,
+     0.0
+    ],
+    [
+     "jobkit",
+     1,
+     0.0
+    ],
+    [
+     "csod",
+     2,
+     0.0
+    ]
+   ]
+  },
+  "N100_uniform_cap0.5_base": {
+   "worst_platform": "workday",
+   "worst_tenants": 1,
+   "worst_rho": 0.023,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 58,
+   "top5": [
+    [
+     "workday",
+     1,
+     0.023
+    ],
+    [
+     "hirehive",
+     2,
+     0.006
+    ],
+    [
+     "trakstar",
+     1,
+     0.006
+    ],
+    [
+     "csod",
+     2,
+     0.006
+    ],
+    [
+     "comeet",
+     2,
+     0.005
+    ]
+   ]
+  },
+  "N100_uniform_cap0.5_figma-like-eligibility": {
+   "worst_platform": "workday",
+   "worst_tenants": 1,
+   "worst_rho": 0.073,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 186,
+   "top5": [
+    [
+     "workday",
+     1,
+     0.073
+    ],
+    [
+     "hirehive",
+     2,
+     0.021
+    ],
+    [
+     "trakstar",
+     1,
+     0.02
+    ],
+    [
+     "csod",
+     2,
+     0.018
+    ],
+    [
+     "comeet",
+     2,
+     0.016
+    ]
+   ]
+  },
+  "N100_uniform_cap0.5_retry20": {
+   "worst_platform": "workday",
+   "worst_tenants": 1,
+   "worst_rho": 0.028,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 58,
+   "top5": [
+    [
+     "workday",
+     1,
+     0.028
+    ],
+    [
+     "hirehive",
+     2,
+     0.008
+    ],
+    [
+     "trakstar",
+     1,
+     0.007
+    ],
+    [
+     "csod",
+     2,
+     0.007
+    ],
+    [
+     "comeet",
+     2,
+     0.006
+    ]
+   ]
+  },
+  "N100_uniform_cap0.5_hot25": {
+   "worst_platform": "workday",
+   "worst_tenants": 1,
+   "worst_rho": 0.023,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 58,
+   "top5": [
+    [
+     "workday",
+     1,
+     0.023
+    ],
+    [
+     "adp",
+     2,
+     0.008
+    ],
+    [
+     "hirehive",
+     2,
+     0.006
+    ],
+    [
+     "brassring",
+     2,
+     0.006
+    ],
+    [
+     "trakstar",
+     1,
+     0.006
+    ]
+   ]
+  },
+  "N100_uniform_cap0.5_no-enrichment": {
+   "worst_platform": "workday",
+   "worst_tenants": 1,
+   "worst_rho": 0.001,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "workday",
+     1,
+     0.001
+    ],
+    [
+     "csod",
+     2,
+     0.0
+    ],
+    [
+     "comeet",
+     2,
+     0.0
+    ],
+    [
+     "adp",
+     2,
+     0.0
+    ],
+    [
+     "bamboohr",
+     2,
+     0.0
+    ]
+   ]
+  },
+  "N100_uniform_cap1_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.022,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 46.0,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.022
+    ],
+    [
+     "pageup",
+     1,
+     0.003
+    ],
+    [
+     "hirebridge",
+     2,
+     0.001
+    ],
+    [
+     "careerplug",
+     2,
+     0.001
+    ],
+    [
+     "bamboohr",
+     2,
+     0.001
+    ]
+   ]
+  },
+  "N100_uniform_cap1_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.072,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 149.5,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.072
+    ],
+    [
+     "pageup",
+     1,
+     0.008
+    ],
+    [
+     "hirebridge",
+     2,
+     0.005
+    ],
+    [
+     "careerplug",
+     2,
+     0.004
+    ],
+    [
+     "bamboohr",
+     2,
+     0.003
+    ]
+   ]
+  },
+  "N100_uniform_cap1_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.026,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 46.0,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.026
+    ],
+    [
+     "pageup",
+     1,
+     0.003
+    ],
+    [
+     "hirebridge",
+     2,
+     0.002
+    ],
+    [
+     "careerplug",
+     2,
+     0.002
+    ],
+    [
+     "bamboohr",
+     2,
+     0.001
+    ]
+   ]
+  },
+  "N100_uniform_cap1_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.045,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 46.0,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.045
+    ],
+    [
+     "pageup",
+     1,
+     0.003
+    ],
+    [
+     "careerplug",
+     2,
+     0.002
+    ],
+    [
+     "hirebridge",
+     2,
+     0.002
+    ],
+    [
+     "hireology",
+     1,
+     0.002
+    ]
+   ]
+  },
+  "N100_uniform_cap1_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.0,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.0
+    ],
+    [
+     "pageup",
+     1,
+     0.0
+    ],
+    [
+     "firststage",
+     2,
+     0.0
+    ],
+    [
+     "hirebridge",
+     2,
+     0.0
+    ],
+    [
+     "comeet",
+     2,
+     0.0
+    ]
+   ]
+  },
+  "N100_uniform_cap2_base": {
+   "worst_platform": "hirehive",
+   "worst_tenants": 2,
+   "worst_rho": 0.003,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 8.0,
+   "top5": [
+    [
+     "hirehive",
+     2,
+     0.003
+    ],
+    [
+     "hiringthing",
+     1,
+     0.003
+    ],
+    [
+     "pinpoint",
+     1,
+     0.001
+    ],
+    [
+     "csod",
+     2,
+     0.001
+    ],
+    [
+     "workable",
+     1,
+     0.001
+    ]
+   ]
+  },
+  "N100_uniform_cap2_figma-like-eligibility": {
+   "worst_platform": "hirehive",
+   "worst_tenants": 2,
+   "worst_rho": 0.01,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 23.5,
+   "top5": [
+    [
+     "hirehive",
+     2,
+     0.01
+    ],
+    [
+     "hiringthing",
+     1,
+     0.009
+    ],
+    [
+     "pinpoint",
+     1,
+     0.004
+    ],
+    [
+     "csod",
+     2,
+     0.003
+    ],
+    [
+     "workable",
+     1,
+     0.003
+    ]
+   ]
+  },
+  "N100_uniform_cap2_retry20": {
+   "worst_platform": "hirehive",
+   "worst_tenants": 2,
+   "worst_rho": 0.004,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 8.0,
+   "top5": [
+    [
+     "hirehive",
+     2,
+     0.004
+    ],
+    [
+     "hiringthing",
+     1,
+     0.003
+    ],
+    [
+     "pinpoint",
+     1,
+     0.002
+    ],
+    [
+     "csod",
+     2,
+     0.001
+    ],
+    [
+     "workable",
+     1,
+     0.001
+    ]
+   ]
+  },
+  "N100_uniform_cap2_hot25": {
+   "worst_platform": "hirehive",
+   "worst_tenants": 2,
+   "worst_rho": 0.003,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 8.0,
+   "top5": [
+    [
+     "hirehive",
+     2,
+     0.003
+    ],
+    [
+     "hiringthing",
+     1,
+     0.003
+    ],
+    [
+     "pinpoint",
+     1,
+     0.003
+    ],
+    [
+     "workable",
+     1,
+     0.002
+    ],
+    [
+     "sapsuccessfactors",
+     1,
+     0.001
+    ]
+   ]
+  },
+  "N100_uniform_cap2_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.0,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.0
+    ],
+    [
+     "hirehive",
+     2,
+     0.0
+    ],
+    [
+     "applicantpro",
+     2,
+     0.0
+    ],
+    [
+     "leverco",
+     1,
+     0.0
+    ],
+    [
+     "pinpoint",
+     1,
+     0.0
+    ]
+   ]
+  },
+  "N100_uniform_cap5_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.001,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 6.0,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.001
+    ],
+    [
+     "oraclerecruiting",
+     1,
+     0.0
+    ],
+    [
+     "deel",
+     2,
+     0.0
+    ],
+    [
+     "leverco",
+     1,
+     0.0
+    ],
+    [
+     "eightfoldai",
+     2,
+     0.0
+    ]
+   ]
+  },
+  "N100_uniform_cap5_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.004,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 19.5,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.004
+    ],
+    [
+     "oraclerecruiting",
+     1,
+     0.001
+    ],
+    [
+     "deel",
+     2,
+     0.001
+    ],
+    [
+     "leverco",
+     1,
+     0.001
+    ],
+    [
+     "eightfoldai",
+     2,
+     0.001
+    ]
+   ]
+  },
+  "N100_uniform_cap5_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.002,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 6.0,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.002
+    ],
+    [
+     "oraclerecruiting",
+     1,
+     0.001
+    ],
+    [
+     "deel",
+     2,
+     0.0
+    ],
+    [
+     "leverco",
+     1,
+     0.0
+    ],
+    [
+     "eightfoldai",
+     2,
+     0.0
+    ]
+   ]
+  },
+  "N100_uniform_cap5_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.001,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 6.0,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.001
+    ],
+    [
+     "deel",
+     2,
+     0.001
+    ],
+    [
+     "eightfoldai",
+     2,
+     0.0
+    ],
+    [
+     "oraclerecruiting",
+     1,
+     0.0
+    ],
+    [
+     "breezyhr",
+     2,
+     0.0
+    ]
+   ]
+  },
+  "N100_uniform_cap5_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 2,
+   "worst_rho": 0.0,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     2,
+     0.0
+    ],
+    [
+     "leverco",
+     1,
+     0.0
+    ],
+    [
+     "oraclerecruiting",
+     1,
+     0.0
+    ],
+    [
+     "deel",
+     2,
+     0.0
+    ],
+    [
+     "dover",
+     2,
+     0.0
+    ]
+   ]
+  },
+  "N100_weighted_cap0.25_base": {
+   "worst_platform": "pageup",
+   "worst_tenants": 1,
+   "worst_rho": 0.043,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 107,
+   "top5": [
+    [
+     "pageup",
+     1,
+     0.043
+    ],
+    [
+     "artha",
+     1,
+     0.008
+    ],
+    [
+     "csod",
+     1,
+     0.007
+    ],
+    [
+     "jazzhr",
+     1,
+     0.006
+    ],
+    [
+     "workday",
+     5,
+     0.006
+    ]
+   ]
+  },
+  "N100_weighted_cap0.25_figma-like-eligibility": {
+   "worst_platform": "pageup",
+   "worst_tenants": 1,
+   "worst_rho": 0.136,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 344,
+   "top5": [
+    [
+     "pageup",
+     1,
+     0.136
+    ],
+    [
+     "artha",
+     1,
+     0.026
+    ],
+    [
+     "csod",
+     1,
+     0.021
+    ],
+    [
+     "jazzhr",
+     1,
+     0.019
+    ],
+    [
+     "workday",
+     5,
+     0.019
+    ]
+   ]
+  },
+  "N100_weighted_cap0.25_retry20": {
+   "worst_platform": "pageup",
+   "worst_tenants": 1,
+   "worst_rho": 0.051,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 107,
+   "top5": [
+    [
+     "pageup",
+     1,
+     0.051
+    ],
+    [
+     "artha",
+     1,
+     0.01
+    ],
+    [
+     "csod",
+     1,
+     0.008
+    ],
+    [
+     "jazzhr",
+     1,
+     0.007
+    ],
+    [
+     "workday",
+     5,
+     0.007
+    ]
+   ]
+  },
+  "N100_weighted_cap0.25_hot25": {
+   "worst_platform": "pageup",
+   "worst_tenants": 1,
+   "worst_rho": 0.043,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 107,
+   "top5": [
+    [
+     "pageup",
+     1,
+     0.043
+    ],
+    [
+     "hirehive",
+     1,
+     0.01
+    ],
+    [
+     "artha",
+     1,
+     0.008
+    ],
+    [
+     "workday",
+     5,
+     0.007
+    ],
+    [
+     "csod",
+     1,
+     0.007
+    ]
+   ]
+  },
+  "N100_weighted_cap0.25_no-enrichment": {
+   "worst_platform": "pageup",
+   "worst_tenants": 1,
+   "worst_rho": 0.001,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "pageup",
+     1,
+     0.001
+    ],
+    [
+     "greenhouse",
+     5,
+     0.0
+    ],
+    [
+     "workday",
+     5,
+     0.0
+    ],
+    [
+     "ashby",
+     5,
+     0.0
+    ],
+    [
+     "personio",
+     5,
+     0.0
+    ]
+   ]
+  },
+  "N100_weighted_cap0.5_base": {
+   "worst_platform": "bamboohr",
+   "worst_tenants": 5,
+   "worst_rho": 0.015,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 3,
+   "top5": [
+    [
+     "bamboohr",
+     5,
+     0.015
+    ],
+    [
+     "icims",
+     5,
+     0.01
+    ],
+    [
+     "rival",
+     1,
+     0.006
+    ],
+    [
+     "workable",
+     5,
+     0.005
+    ],
+    [
+     "csod",
+     1,
+     0.005
+    ]
+   ]
+  },
+  "N100_weighted_cap0.5_figma-like-eligibility": {
+   "worst_platform": "bamboohr",
+   "worst_tenants": 5,
+   "worst_rho": 0.046,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10,
+   "top5": [
+    [
+     "bamboohr",
+     5,
+     0.046
+    ],
+    [
+     "icims",
+     5,
+     0.031
+    ],
+    [
+     "rival",
+     1,
+     0.02
+    ],
+    [
+     "csod",
+     1,
+     0.016
+    ],
+    [
+     "workable",
+     5,
+     0.016
+    ]
+   ]
+  },
+  "N100_weighted_cap0.5_retry20": {
+   "worst_platform": "bamboohr",
+   "worst_tenants": 5,
+   "worst_rho": 0.017,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 3,
+   "top5": [
+    [
+     "bamboohr",
+     5,
+     0.017
+    ],
+    [
+     "icims",
+     5,
+     0.012
+    ],
+    [
+     "rival",
+     1,
+     0.007
+    ],
+    [
+     "workable",
+     5,
+     0.006
+    ],
+    [
+     "csod",
+     1,
+     0.006
+    ]
+   ]
+  },
+  "N100_weighted_cap0.5_hot25": {
+   "worst_platform": "bamboohr",
+   "worst_tenants": 5,
+   "worst_rho": 0.015,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 3,
+   "top5": [
+    [
+     "bamboohr",
+     5,
+     0.015
+    ],
+    [
+     "csod",
+     1,
+     0.01
+    ],
+    [
+     "icims",
+     5,
+     0.01
+    ],
+    [
+     "workable",
+     5,
+     0.008
+    ],
+    [
+     "workday",
+     5,
+     0.008
+    ]
+   ]
+  },
+  "N100_weighted_cap0.5_no-enrichment": {
+   "worst_platform": "bamboohr",
+   "worst_tenants": 5,
+   "worst_rho": 0.001,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "bamboohr",
+     5,
+     0.001
+    ],
+    [
+     "workday",
+     5,
+     0.0
+    ],
+    [
+     "personio",
+     5,
+     0.0
+    ],
+    [
+     "workable",
+     5,
+     0.0
+    ],
+    [
+     "csod",
+     1,
+     0.0
+    ]
+   ]
+  },
+  "N100_weighted_cap1_base": {
+   "worst_platform": "bamboohr",
+   "worst_tenants": 5,
+   "worst_rho": 0.003,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 3,
+   "top5": [
+    [
+     "bamboohr",
+     5,
+     0.003
+    ],
+    [
+     "icims",
+     5,
+     0.003
+    ],
+    [
+     "paylocity",
+     1,
+     0.003
+    ],
+    [
+     "ashby",
+     5,
+     0.002
+    ],
+    [
+     "careerplug",
+     1,
+     0.002
+    ]
+   ]
+  },
+  "N100_weighted_cap1_figma-like-eligibility": {
+   "worst_platform": "icims",
+   "worst_tenants": 5,
+   "worst_rho": 0.009,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 7,
+   "top5": [
+    [
+     "icims",
+     5,
+     0.009
+    ],
+    [
+     "bamboohr",
+     5,
+     0.009
+    ],
+    [
+     "paylocity",
+     1,
+     0.008
+    ],
+    [
+     "ashby",
+     5,
+     0.006
+    ],
+    [
+     "careerplug",
+     1,
+     0.006
+    ]
+   ]
+  },
+  "N100_weighted_cap1_retry20": {
+   "worst_platform": "bamboohr",
+   "worst_tenants": 5,
+   "worst_rho": 0.004,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 3,
+   "top5": [
+    [
+     "bamboohr",
+     5,
+     0.004
+    ],
+    [
+     "icims",
+     5,
+     0.003
+    ],
+    [
+     "paylocity",
+     1,
+     0.003
+    ],
+    [
+     "ashby",
+     5,
+     0.002
+    ],
+    [
+     "careerplug",
+     1,
+     0.002
+    ]
+   ]
+  },
+  "N100_weighted_cap1_hot25": {
+   "worst_platform": "icims",
+   "worst_tenants": 5,
+   "worst_rho": 0.005,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 3,
+   "top5": [
+    [
+     "icims",
+     5,
+     0.005
+    ],
+    [
+     "bamboohr",
+     5,
+     0.003
+    ],
+    [
+     "paylocity",
+     1,
+     0.003
+    ],
+    [
+     "csod",
+     1,
+     0.002
+    ],
+    [
+     "workday",
+     5,
+     0.002
+    ]
+   ]
+  },
+  "N100_weighted_cap1_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 1,
+   "worst_rho": 0.0,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "csod",
+     1,
+     0.0
+    ],
+    [
+     "workable",
+     5,
+     0.0
+    ],
+    [
+     "bamboohr",
+     5,
+     0.0
+    ],
+    [
+     "ashby",
+     5,
+     0.0
+    ],
+    [
+     "recruitee",
+     5,
+     0.0
+    ]
+   ]
+  },
+  "N100_weighted_cap2_base": {
+   "worst_platform": "workday",
+   "worst_tenants": 5,
+   "worst_rho": 0.008,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2,
+   "top5": [
+    [
+     "workday",
+     5,
+     0.008
+    ],
+    [
+     "jobvite",
+     1,
+     0.005
+    ],
+    [
+     "csod",
+     1,
+     0.002
+    ],
+    [
+     "personio",
+     5,
+     0.002
+    ],
+    [
+     "workable",
+     5,
+     0.001
+    ]
+   ]
+  },
+  "N100_weighted_cap2_figma-like-eligibility": {
+   "worst_platform": "workday",
+   "worst_tenants": 5,
+   "worst_rho": 0.025,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 5,
+   "top5": [
+    [
+     "workday",
+     5,
+     0.025
+    ],
+    [
+     "jobvite",
+     1,
+     0.017
+    ],
+    [
+     "personio",
+     5,
+     0.005
+    ],
+    [
+     "csod",
+     1,
+     0.005
+    ],
+    [
+     "workable",
+     5,
+     0.004
+    ]
+   ]
+  },
+  "N100_weighted_cap2_retry20": {
+   "worst_platform": "workday",
+   "worst_tenants": 5,
+   "worst_rho": 0.009,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2,
+   "top5": [
+    [
+     "workday",
+     5,
+     0.009
+    ],
+    [
+     "jobvite",
+     1,
+     0.006
+    ],
+    [
+     "csod",
+     1,
+     0.002
+    ],
+    [
+     "personio",
+     5,
+     0.002
+    ],
+    [
+     "workable",
+     5,
+     0.002
+    ]
+   ]
+  },
+  "N100_weighted_cap2_hot25": {
+   "worst_platform": "workday",
+   "worst_tenants": 5,
+   "worst_rho": 0.008,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2,
+   "top5": [
+    [
+     "workday",
+     5,
+     0.008
+    ],
+    [
+     "jobvite",
+     1,
+     0.005
+    ],
+    [
+     "csod",
+     1,
+     0.003
+    ],
+    [
+     "leverco",
+     5,
+     0.002
+    ],
+    [
+     "personio",
+     5,
+     0.002
+    ]
+   ]
+  },
+  "N100_weighted_cap2_no-enrichment": {
+   "worst_platform": "workday",
+   "worst_tenants": 5,
+   "worst_rho": 0.0,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "workday",
+     5,
+     0.0
+    ],
+    [
+     "csod",
+     1,
+     0.0
+    ],
+    [
+     "jobvite",
+     1,
+     0.0
+    ],
+    [
+     "leverco",
+     5,
+     0.0
+    ],
+    [
+     "personio",
+     5,
+     0.0
+    ]
+   ]
+  },
+  "N100_weighted_cap5_base": {
+   "worst_platform": "leverco",
+   "worst_tenants": 5,
+   "worst_rho": 0.001,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2,
+   "top5": [
+    [
+     "leverco",
+     5,
+     0.001
+    ],
+    [
+     "dover",
+     1,
+     0.001
+    ],
+    [
+     "ashby",
+     5,
+     0.001
+    ],
+    [
+     "workable",
+     5,
+     0.001
+    ],
+    [
+     "csod",
+     1,
+     0.0
+    ]
+   ]
+  },
+  "N100_weighted_cap5_figma-like-eligibility": {
+   "worst_platform": "leverco",
+   "worst_tenants": 5,
+   "worst_rho": 0.004,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 7,
+   "top5": [
+    [
+     "leverco",
+     5,
+     0.004
+    ],
+    [
+     "dover",
+     1,
+     0.003
+    ],
+    [
+     "ashby",
+     5,
+     0.002
+    ],
+    [
+     "workable",
+     5,
+     0.002
+    ],
+    [
+     "oraclerecruiting",
+     1,
+     0.001
+    ]
+   ]
+  },
+  "N100_weighted_cap5_retry20": {
+   "worst_platform": "leverco",
+   "worst_tenants": 5,
+   "worst_rho": 0.002,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2,
+   "top5": [
+    [
+     "leverco",
+     5,
+     0.002
+    ],
+    [
+     "dover",
+     1,
+     0.001
+    ],
+    [
+     "ashby",
+     5,
+     0.001
+    ],
+    [
+     "workable",
+     5,
+     0.001
+    ],
+    [
+     "csod",
+     1,
+     0.001
+    ]
+   ]
+  },
+  "N100_weighted_cap5_hot25": {
+   "worst_platform": "leverco",
+   "worst_tenants": 5,
+   "worst_rho": 0.001,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2,
+   "top5": [
+    [
+     "leverco",
+     5,
+     0.001
+    ],
+    [
+     "ashby",
+     5,
+     0.001
+    ],
+    [
+     "dover",
+     1,
+     0.001
+    ],
+    [
+     "workable",
+     5,
+     0.001
+    ],
+    [
+     "csod",
+     1,
+     0.0
+    ]
+   ]
+  },
+  "N100_weighted_cap5_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 1,
+   "worst_rho": 0.0,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "csod",
+     1,
+     0.0
+    ],
+    [
+     "leverco",
+     5,
+     0.0
+    ],
+    [
+     "dover",
+     1,
+     0.0
+    ],
+    [
+     "workable",
+     5,
+     0.0
+    ],
+    [
+     "workday",
+     5,
+     0.0
+    ]
+   ]
+  },
+  "N1000_uniform_cap0.25_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.074,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.074
+    ],
+    [
+     "bamboohr",
+     13,
+     0.056
+    ],
+    [
+     "jobboardhq",
+     12,
+     0.052
+    ],
+    [
+     "wpjobmanager",
+     12,
+     0.052
+    ],
+    [
+     "paylocity",
+     13,
+     0.049
+    ]
+   ]
+  },
+  "N1000_uniform_cap0.25_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.233,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 31,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.233
+    ],
+    [
+     "bamboohr",
+     13,
+     0.173
+    ],
+    [
+     "jobboardhq",
+     12,
+     0.167
+    ],
+    [
+     "wpjobmanager",
+     12,
+     0.162
+    ],
+    [
+     "paylocity",
+     13,
+     0.155
+    ]
+   ]
+  },
+  "N1000_uniform_cap0.25_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.088,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.088
+    ],
+    [
+     "bamboohr",
+     13,
+     0.066
+    ],
+    [
+     "jobboardhq",
+     12,
+     0.062
+    ],
+    [
+     "wpjobmanager",
+     12,
+     0.062
+    ],
+    [
+     "paylocity",
+     13,
+     0.058
+    ]
+   ]
+  },
+  "N1000_uniform_cap0.25_hot25": {
+   "worst_platform": "bamboohr",
+   "worst_tenants": 13,
+   "worst_rho": 0.095,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 11,
+   "top5": [
+    [
+     "bamboohr",
+     13,
+     0.095
+    ],
+    [
+     "csod",
+     13,
+     0.077
+    ],
+    [
+     "wpjobmanager",
+     12,
+     0.063
+    ],
+    [
+     "paylocity",
+     13,
+     0.057
+    ],
+    [
+     "jobboardhq",
+     12,
+     0.054
+    ]
+   ]
+  },
+  "N1000_uniform_cap0.25_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.004,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.004
+    ],
+    [
+     "bamboohr",
+     13,
+     0.002
+    ],
+    [
+     "wpjobmanager",
+     12,
+     0.002
+    ],
+    [
+     "sapsuccessfactors",
+     13,
+     0.002
+    ],
+    [
+     "jobboardsoftwarecom",
+     12,
+     0.002
+    ]
+   ]
+  },
+  "N1000_uniform_cap0.5_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.123,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 24,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.123
+    ],
+    [
+     "hibob",
+     13,
+     0.03
+    ],
+    [
+     "jobboardsoftwarecom",
+     12,
+     0.03
+    ],
+    [
+     "polymer",
+     13,
+     0.029
+    ],
+    [
+     "talenetic",
+     12,
+     0.021
+    ]
+   ]
+  },
+  "N1000_uniform_cap0.5_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.388,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 78,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.388
+    ],
+    [
+     "jobboardsoftwarecom",
+     12,
+     0.095
+    ],
+    [
+     "hibob",
+     13,
+     0.095
+    ],
+    [
+     "polymer",
+     13,
+     0.092
+    ],
+    [
+     "talenetic",
+     12,
+     0.065
+    ]
+   ]
+  },
+  "N1000_uniform_cap0.5_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.146,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 24,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.146
+    ],
+    [
+     "hibob",
+     13,
+     0.036
+    ],
+    [
+     "jobboardsoftwarecom",
+     12,
+     0.036
+    ],
+    [
+     "polymer",
+     13,
+     0.035
+    ],
+    [
+     "talenetic",
+     12,
+     0.025
+    ]
+   ]
+  },
+  "N1000_uniform_cap0.5_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.187,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 24,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.187
+    ],
+    [
+     "jobboardsoftwarecom",
+     12,
+     0.036
+    ],
+    [
+     "talenetic",
+     12,
+     0.033
+    ],
+    [
+     "polymer",
+     13,
+     0.032
+    ],
+    [
+     "hibob",
+     13,
+     0.032
+    ]
+   ]
+  },
+  "N1000_uniform_cap0.5_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.004,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.004
+    ],
+    [
+     "hibob",
+     13,
+     0.001
+    ],
+    [
+     "talenetic",
+     12,
+     0.001
+    ],
+    [
+     "hirebridge",
+     13,
+     0.001
+    ],
+    [
+     "polymer",
+     13,
+     0.001
+    ]
+   ]
+  },
+  "N1000_uniform_cap1_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.047,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 8,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.047
+    ],
+    [
+     "breezyhr",
+     13,
+     0.014
+    ],
+    [
+     "smartrecruiters",
+     13,
+     0.013
+    ],
+    [
+     "paycom",
+     13,
+     0.013
+    ],
+    [
+     "personio",
+     13,
+     0.013
+    ]
+   ]
+  },
+  "N1000_uniform_cap1_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.146,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 24,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.146
+    ],
+    [
+     "breezyhr",
+     13,
+     0.044
+    ],
+    [
+     "smartrecruiters",
+     13,
+     0.043
+    ],
+    [
+     "paycom",
+     13,
+     0.041
+    ],
+    [
+     "personio",
+     13,
+     0.039
+    ]
+   ]
+  },
+  "N1000_uniform_cap1_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.055,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 8,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.055
+    ],
+    [
+     "breezyhr",
+     13,
+     0.016
+    ],
+    [
+     "smartrecruiters",
+     13,
+     0.016
+    ],
+    [
+     "paycom",
+     13,
+     0.015
+    ],
+    [
+     "personio",
+     13,
+     0.015
+    ]
+   ]
+  },
+  "N1000_uniform_cap1_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.061,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 8,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.061
+    ],
+    [
+     "breezyhr",
+     13,
+     0.021
+    ],
+    [
+     "personio",
+     13,
+     0.017
+    ],
+    [
+     "careersitecloud",
+     13,
+     0.015
+    ],
+    [
+     "jobboardhq",
+     12,
+     0.015
+    ]
+   ]
+  },
+  "N1000_uniform_cap1_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.002,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.002
+    ],
+    [
+     "personio",
+     13,
+     0.001
+    ],
+    [
+     "wileymadgex",
+     12,
+     0.0
+    ],
+    [
+     "nodex",
+     12,
+     0.0
+    ],
+    [
+     "breezyhr",
+     13,
+     0.0
+    ]
+   ]
+  },
+  "N1000_uniform_cap2_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.039,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 7,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.039
+    ],
+    [
+     "hibob",
+     13,
+     0.011
+    ],
+    [
+     "nodex",
+     12,
+     0.009
+    ],
+    [
+     "brassring",
+     13,
+     0.008
+    ],
+    [
+     "teamtailor",
+     13,
+     0.007
+    ]
+   ]
+  },
+  "N1000_uniform_cap2_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.118,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 21,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.118
+    ],
+    [
+     "hibob",
+     13,
+     0.036
+    ],
+    [
+     "nodex",
+     12,
+     0.029
+    ],
+    [
+     "brassring",
+     13,
+     0.025
+    ],
+    [
+     "teamtailor",
+     13,
+     0.023
+    ]
+   ]
+  },
+  "N1000_uniform_cap2_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.046,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 7,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.046
+    ],
+    [
+     "hibob",
+     13,
+     0.013
+    ],
+    [
+     "nodex",
+     12,
+     0.011
+    ],
+    [
+     "brassring",
+     13,
+     0.009
+    ],
+    [
+     "teamtailor",
+     13,
+     0.009
+    ]
+   ]
+  },
+  "N1000_uniform_cap2_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.042,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 7,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.042
+    ],
+    [
+     "hibob",
+     13,
+     0.018
+    ],
+    [
+     "teamtailor",
+     13,
+     0.011
+    ],
+    [
+     "zohorecruit",
+     13,
+     0.011
+    ],
+    [
+     "nodex",
+     12,
+     0.011
+    ]
+   ]
+  },
+  "N1000_uniform_cap2_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.003,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.003
+    ],
+    [
+     "hibob",
+     13,
+     0.0
+    ],
+    [
+     "brassring",
+     13,
+     0.0
+    ],
+    [
+     "hiringthing",
+     13,
+     0.0
+    ],
+    [
+     "trakstar",
+     13,
+     0.0
+    ]
+   ]
+  },
+  "N1000_uniform_cap5_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.056,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 11,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.056
+    ],
+    [
+     "leverco",
+     13,
+     0.009
+    ],
+    [
+     "talentreef",
+     13,
+     0.004
+    ],
+    [
+     "ashby",
+     13,
+     0.003
+    ],
+    [
+     "hiringthing",
+     13,
+     0.002
+    ]
+   ]
+  },
+  "N1000_uniform_cap5_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.174,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 37,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.174
+    ],
+    [
+     "leverco",
+     13,
+     0.028
+    ],
+    [
+     "talentreef",
+     13,
+     0.013
+    ],
+    [
+     "ashby",
+     13,
+     0.01
+    ],
+    [
+     "hiringthing",
+     13,
+     0.008
+    ]
+   ]
+  },
+  "N1000_uniform_cap5_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.066,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 11,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.066
+    ],
+    [
+     "leverco",
+     13,
+     0.011
+    ],
+    [
+     "talentreef",
+     13,
+     0.005
+    ],
+    [
+     "ashby",
+     13,
+     0.004
+    ],
+    [
+     "hiringthing",
+     13,
+     0.003
+    ]
+   ]
+  },
+  "N1000_uniform_cap5_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.066,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 11,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.066
+    ],
+    [
+     "leverco",
+     13,
+     0.016
+    ],
+    [
+     "talentreef",
+     13,
+     0.005
+    ],
+    [
+     "ashby",
+     13,
+     0.004
+    ],
+    [
+     "jobboardsoftwarecom",
+     12,
+     0.003
+    ]
+   ]
+  },
+  "N1000_uniform_cap5_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 13,
+   "worst_rho": 0.003,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "csod",
+     13,
+     0.003
+    ],
+    [
+     "leverco",
+     13,
+     0.0
+    ],
+    [
+     "ashby",
+     13,
+     0.0
+    ],
+    [
+     "personio",
+     13,
+     0.0
+    ],
+    [
+     "hiringthing",
+     13,
+     0.0
+    ]
+   ]
+  },
+  "N1000_weighted_cap0.25_base": {
+   "worst_platform": "ashby",
+   "worst_tenants": 50,
+   "worst_rho": 0.109,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 6.0,
+   "top5": [
+    [
+     "ashby",
+     50,
+     0.109
+    ],
+    [
+     "greenhouse",
+     50,
+     0.095
+    ],
+    [
+     "icims",
+     50,
+     0.089
+    ],
+    [
+     "smartrecruiters",
+     50,
+     0.089
+    ],
+    [
+     "personio",
+     50,
+     0.083
+    ]
+   ]
+  },
+  "N1000_weighted_cap0.25_figma-like-eligibility": {
+   "worst_platform": "ashby",
+   "worst_tenants": 50,
+   "worst_rho": 0.34,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 19.0,
+   "top5": [
+    [
+     "ashby",
+     50,
+     0.34
+    ],
+    [
+     "greenhouse",
+     50,
+     0.296
+    ],
+    [
+     "smartrecruiters",
+     50,
+     0.278
+    ],
+    [
+     "icims",
+     50,
+     0.278
+    ],
+    [
+     "personio",
+     50,
+     0.255
+    ]
+   ]
+  },
+  "N1000_weighted_cap0.25_retry20": {
+   "worst_platform": "ashby",
+   "worst_tenants": 50,
+   "worst_rho": 0.13,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 6.0,
+   "top5": [
+    [
+     "ashby",
+     50,
+     0.13
+    ],
+    [
+     "greenhouse",
+     50,
+     0.113
+    ],
+    [
+     "icims",
+     50,
+     0.106
+    ],
+    [
+     "smartrecruiters",
+     50,
+     0.106
+    ],
+    [
+     "personio",
+     50,
+     0.099
+    ]
+   ]
+  },
+  "N1000_weighted_cap0.25_hot25": {
+   "worst_platform": "greenhouse",
+   "worst_tenants": 50,
+   "worst_rho": 0.147,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 7.0,
+   "top5": [
+    [
+     "greenhouse",
+     50,
+     0.147
+    ],
+    [
+     "ashby",
+     50,
+     0.126
+    ],
+    [
+     "personio",
+     50,
+     0.111
+    ],
+    [
+     "smartrecruiters",
+     50,
+     0.104
+    ],
+    [
+     "icims",
+     50,
+     0.103
+    ]
+   ]
+  },
+  "N1000_weighted_cap0.25_no-enrichment": {
+   "worst_platform": "ashby",
+   "worst_tenants": 50,
+   "worst_rho": 0.006,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "ashby",
+     50,
+     0.006
+    ],
+    [
+     "personio",
+     50,
+     0.005
+    ],
+    [
+     "icims",
+     50,
+     0.005
+    ],
+    [
+     "greenhouse",
+     50,
+     0.005
+    ],
+    [
+     "smartrecruiters",
+     50,
+     0.004
+    ]
+   ]
+  },
+  "N1000_weighted_cap0.5_base": {
+   "worst_platform": "ashby",
+   "worst_tenants": 50,
+   "worst_rho": 0.058,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 5.5,
+   "top5": [
+    [
+     "ashby",
+     50,
+     0.058
+    ],
+    [
+     "greenhouse",
+     50,
+     0.051
+    ],
+    [
+     "csod",
+     8,
+     0.045
+    ],
+    [
+     "personio",
+     50,
+     0.043
+    ],
+    [
+     "workday",
+     50,
+     0.042
+    ]
+   ]
+  },
+  "N1000_weighted_cap0.5_figma-like-eligibility": {
+   "worst_platform": "ashby",
+   "worst_tenants": 50,
+   "worst_rho": 0.181,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 17.0,
+   "top5": [
+    [
+     "ashby",
+     50,
+     0.181
+    ],
+    [
+     "greenhouse",
+     50,
+     0.16
+    ],
+    [
+     "csod",
+     8,
+     0.14
+    ],
+    [
+     "personio",
+     50,
+     0.133
+    ],
+    [
+     "workday",
+     50,
+     0.131
+    ]
+   ]
+  },
+  "N1000_weighted_cap0.5_retry20": {
+   "worst_platform": "ashby",
+   "worst_tenants": 50,
+   "worst_rho": 0.069,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 5.5,
+   "top5": [
+    [
+     "ashby",
+     50,
+     0.069
+    ],
+    [
+     "greenhouse",
+     50,
+     0.061
+    ],
+    [
+     "csod",
+     8,
+     0.053
+    ],
+    [
+     "personio",
+     50,
+     0.051
+    ],
+    [
+     "workday",
+     50,
+     0.05
+    ]
+   ]
+  },
+  "N1000_weighted_cap0.5_hot25": {
+   "worst_platform": "ashby",
+   "worst_tenants": 50,
+   "worst_rho": 0.075,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 5.5,
+   "top5": [
+    [
+     "ashby",
+     50,
+     0.075
+    ],
+    [
+     "csod",
+     8,
+     0.072
+    ],
+    [
+     "greenhouse",
+     50,
+     0.062
+    ],
+    [
+     "personio",
+     50,
+     0.058
+    ],
+    [
+     "leverco",
+     50,
+     0.056
+    ]
+   ]
+  },
+  "N1000_weighted_cap0.5_no-enrichment": {
+   "worst_platform": "greenhouse",
+   "worst_tenants": 50,
+   "worst_rho": 0.003,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "greenhouse",
+     50,
+     0.003
+    ],
+    [
+     "ashby",
+     50,
+     0.003
+    ],
+    [
+     "csod",
+     8,
+     0.002
+    ],
+    [
+     "workday",
+     50,
+     0.002
+    ],
+    [
+     "bamboohr",
+     50,
+     0.002
+    ]
+   ]
+  },
+  "N1000_weighted_cap1_base": {
+   "worst_platform": "smartrecruiters",
+   "worst_tenants": 50,
+   "worst_rho": 0.039,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2.0,
+   "top5": [
+    [
+     "smartrecruiters",
+     50,
+     0.039
+    ],
+    [
+     "personio",
+     50,
+     0.034
+    ],
+    [
+     "csod",
+     8,
+     0.033
+    ],
+    [
+     "icims",
+     50,
+     0.033
+    ],
+    [
+     "bamboohr",
+     50,
+     0.03
+    ]
+   ]
+  },
+  "N1000_weighted_cap1_figma-like-eligibility": {
+   "worst_platform": "smartrecruiters",
+   "worst_tenants": 50,
+   "worst_rho": 0.125,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 6.0,
+   "top5": [
+    [
+     "smartrecruiters",
+     50,
+     0.125
+    ],
+    [
+     "personio",
+     50,
+     0.105
+    ],
+    [
+     "icims",
+     50,
+     0.103
+    ],
+    [
+     "csod",
+     8,
+     0.102
+    ],
+    [
+     "bamboohr",
+     50,
+     0.093
+    ]
+   ]
+  },
+  "N1000_weighted_cap1_retry20": {
+   "worst_platform": "smartrecruiters",
+   "worst_tenants": 50,
+   "worst_rho": 0.047,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2.0,
+   "top5": [
+    [
+     "smartrecruiters",
+     50,
+     0.047
+    ],
+    [
+     "personio",
+     50,
+     0.04
+    ],
+    [
+     "csod",
+     8,
+     0.039
+    ],
+    [
+     "icims",
+     50,
+     0.039
+    ],
+    [
+     "bamboohr",
+     50,
+     0.035
+    ]
+   ]
+  },
+  "N1000_weighted_cap1_hot25": {
+   "worst_platform": "smartrecruiters",
+   "worst_tenants": 50,
+   "worst_rho": 0.053,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2.0,
+   "top5": [
+    [
+     "smartrecruiters",
+     50,
+     0.053
+    ],
+    [
+     "personio",
+     50,
+     0.046
+    ],
+    [
+     "recruitee",
+     50,
+     0.042
+    ],
+    [
+     "bamboohr",
+     50,
+     0.041
+    ],
+    [
+     "icims",
+     50,
+     0.039
+    ]
+   ]
+  },
+  "N1000_weighted_cap1_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 8,
+   "worst_rho": 0.002,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     8,
+     0.002
+    ],
+    [
+     "icims",
+     50,
+     0.002
+    ],
+    [
+     "personio",
+     50,
+     0.001
+    ],
+    [
+     "bamboohr",
+     50,
+     0.001
+    ],
+    [
+     "workable",
+     50,
+     0.001
+    ]
+   ]
+  },
+  "N1000_weighted_cap2_base": {
+   "worst_platform": "greenhouse",
+   "worst_tenants": 50,
+   "worst_rho": 0.019,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 1.0,
+   "top5": [
+    [
+     "greenhouse",
+     50,
+     0.019
+    ],
+    [
+     "leverco",
+     50,
+     0.016
+    ],
+    [
+     "workday",
+     50,
+     0.014
+    ],
+    [
+     "bamboohr",
+     50,
+     0.013
+    ],
+    [
+     "ashby",
+     50,
+     0.012
+    ]
+   ]
+  },
+  "N1000_weighted_cap2_figma-like-eligibility": {
+   "worst_platform": "greenhouse",
+   "worst_tenants": 50,
+   "worst_rho": 0.058,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2.5,
+   "top5": [
+    [
+     "greenhouse",
+     50,
+     0.058
+    ],
+    [
+     "leverco",
+     50,
+     0.051
+    ],
+    [
+     "workday",
+     50,
+     0.044
+    ],
+    [
+     "bamboohr",
+     50,
+     0.042
+    ],
+    [
+     "ashby",
+     50,
+     0.037
+    ]
+   ]
+  },
+  "N1000_weighted_cap2_retry20": {
+   "worst_platform": "greenhouse",
+   "worst_tenants": 50,
+   "worst_rho": 0.022,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 1.0,
+   "top5": [
+    [
+     "greenhouse",
+     50,
+     0.022
+    ],
+    [
+     "leverco",
+     50,
+     0.02
+    ],
+    [
+     "workday",
+     50,
+     0.017
+    ],
+    [
+     "bamboohr",
+     50,
+     0.016
+    ],
+    [
+     "ashby",
+     50,
+     0.014
+    ]
+   ]
+  },
+  "N1000_weighted_cap2_hot25": {
+   "worst_platform": "greenhouse",
+   "worst_tenants": 50,
+   "worst_rho": 0.03,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 1.0,
+   "top5": [
+    [
+     "greenhouse",
+     50,
+     0.03
+    ],
+    [
+     "leverco",
+     50,
+     0.024
+    ],
+    [
+     "workday",
+     50,
+     0.018
+    ],
+    [
+     "bamboohr",
+     50,
+     0.017
+    ],
+    [
+     "ashby",
+     50,
+     0.016
+    ]
+   ]
+  },
+  "N1000_weighted_cap2_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 8,
+   "worst_rho": 0.002,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     8,
+     0.002
+    ],
+    [
+     "leverco",
+     50,
+     0.001
+    ],
+    [
+     "greenhouse",
+     50,
+     0.001
+    ],
+    [
+     "bamboohr",
+     50,
+     0.001
+    ],
+    [
+     "workable",
+     50,
+     0.001
+    ]
+   ]
+  },
+  "N1000_weighted_cap5_base": {
+   "worst_platform": "leverco",
+   "worst_tenants": 50,
+   "worst_rho": 0.022,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2.0,
+   "top5": [
+    [
+     "leverco",
+     50,
+     0.022
+    ],
+    [
+     "csod",
+     8,
+     0.009
+    ],
+    [
+     "workday",
+     50,
+     0.006
+    ],
+    [
+     "bamboohr",
+     50,
+     0.005
+    ],
+    [
+     "recruitee",
+     50,
+     0.005
+    ]
+   ]
+  },
+  "N1000_weighted_cap5_figma-like-eligibility": {
+   "worst_platform": "leverco",
+   "worst_tenants": 50,
+   "worst_rho": 0.068,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 6.0,
+   "top5": [
+    [
+     "leverco",
+     50,
+     0.068
+    ],
+    [
+     "csod",
+     8,
+     0.026
+    ],
+    [
+     "workday",
+     50,
+     0.017
+    ],
+    [
+     "bamboohr",
+     50,
+     0.017
+    ],
+    [
+     "recruitee",
+     50,
+     0.016
+    ]
+   ]
+  },
+  "N1000_weighted_cap5_retry20": {
+   "worst_platform": "leverco",
+   "worst_tenants": 50,
+   "worst_rho": 0.026,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2.0,
+   "top5": [
+    [
+     "leverco",
+     50,
+     0.026
+    ],
+    [
+     "csod",
+     8,
+     0.011
+    ],
+    [
+     "workday",
+     50,
+     0.007
+    ],
+    [
+     "bamboohr",
+     50,
+     0.006
+    ],
+    [
+     "recruitee",
+     50,
+     0.006
+    ]
+   ]
+  },
+  "N1000_weighted_cap5_hot25": {
+   "worst_platform": "leverco",
+   "worst_tenants": 50,
+   "worst_rho": 0.033,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 2.0,
+   "top5": [
+    [
+     "leverco",
+     50,
+     0.033
+    ],
+    [
+     "csod",
+     8,
+     0.015
+    ],
+    [
+     "workday",
+     50,
+     0.007
+    ],
+    [
+     "bamboohr",
+     50,
+     0.007
+    ],
+    [
+     "greenhouse",
+     50,
+     0.007
+    ]
+   ]
+  },
+  "N1000_weighted_cap5_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 8,
+   "worst_rho": 0.001,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     8,
+     0.001
+    ],
+    [
+     "leverco",
+     50,
+     0.001
+    ],
+    [
+     "recruitee",
+     50,
+     0.0
+    ],
+    [
+     "workday",
+     50,
+     0.0
+    ],
+    [
+     "bamboohr",
+     50,
+     0.0
+    ]
+   ]
+  },
+  "N9000_uniform_cap0.25_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.436,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.436
+    ],
+    [
+     "kulaai",
+     116,
+     0.327
+    ],
+    [
+     "jobmount",
+     115,
+     0.284
+    ],
+    [
+     "greenhouse",
+     116,
+     0.272
+    ],
+    [
+     "nodex",
+     115,
+     0.267
+    ]
+   ]
+  },
+  "N9000_uniform_cap0.25_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 1.358,
+   "platforms_overloaded_rho_gt_1": 2,
+   "median_drain_runs_worst": 32.5,
+   "top5": [
+    [
+     "csod",
+     116,
+     1.358
+    ],
+    [
+     "kulaai",
+     116,
+     1.025
+    ],
+    [
+     "jobmount",
+     115,
+     0.889
+    ],
+    [
+     "greenhouse",
+     116,
+     0.849
+    ],
+    [
+     "nodex",
+     115,
+     0.832
+    ]
+   ]
+  },
+  "N9000_uniform_cap0.25_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.518,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.518
+    ],
+    [
+     "kulaai",
+     116,
+     0.388
+    ],
+    [
+     "jobmount",
+     115,
+     0.337
+    ],
+    [
+     "greenhouse",
+     116,
+     0.323
+    ],
+    [
+     "nodex",
+     115,
+     0.317
+    ]
+   ]
+  },
+  "N9000_uniform_cap0.25_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.545,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.545
+    ],
+    [
+     "kulaai",
+     116,
+     0.431
+    ],
+    [
+     "hiringthing",
+     116,
+     0.382
+    ],
+    [
+     "jobmount",
+     115,
+     0.365
+    ],
+    [
+     "nodex",
+     115,
+     0.362
+    ]
+   ]
+  },
+  "N9000_uniform_cap0.25_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.023,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.023
+    ],
+    [
+     "kulaai",
+     116,
+     0.013
+    ],
+    [
+     "greenhouse",
+     116,
+     0.013
+    ],
+    [
+     "nodex",
+     115,
+     0.013
+    ],
+    [
+     "ultipro",
+     115,
+     0.012
+    ]
+   ]
+  },
+  "N9000_uniform_cap0.5_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.427,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 11.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.427
+    ],
+    [
+     "ejobboard",
+     115,
+     0.147
+    ],
+    [
+     "hiringthing",
+     116,
+     0.137
+    ],
+    [
+     "kulaai",
+     116,
+     0.136
+    ],
+    [
+     "avature",
+     116,
+     0.131
+    ]
+   ]
+  },
+  "N9000_uniform_cap0.5_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 1.318,
+   "platforms_overloaded_rho_gt_1": 1,
+   "median_drain_runs_worst": 36.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     1.318
+    ],
+    [
+     "ejobboard",
+     115,
+     0.461
+    ],
+    [
+     "hiringthing",
+     116,
+     0.43
+    ],
+    [
+     "kulaai",
+     116,
+     0.425
+    ],
+    [
+     "avature",
+     116,
+     0.409
+    ]
+   ]
+  },
+  "N9000_uniform_cap0.5_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.507,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 11.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.507
+    ],
+    [
+     "ejobboard",
+     115,
+     0.175
+    ],
+    [
+     "hiringthing",
+     116,
+     0.163
+    ],
+    [
+     "kulaai",
+     116,
+     0.162
+    ],
+    [
+     "avature",
+     116,
+     0.155
+    ]
+   ]
+  },
+  "N9000_uniform_cap0.5_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.524,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 11.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.524
+    ],
+    [
+     "ejobboard",
+     115,
+     0.182
+    ],
+    [
+     "eightfoldai",
+     116,
+     0.181
+    ],
+    [
+     "gemcom",
+     116,
+     0.176
+    ],
+    [
+     "greenhouse",
+     116,
+     0.174
+    ]
+   ]
+  },
+  "N9000_uniform_cap0.5_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.026,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.026
+    ],
+    [
+     "ejobboard",
+     115,
+     0.007
+    ],
+    [
+     "kulaai",
+     116,
+     0.006
+    ],
+    [
+     "jobboardhq",
+     115,
+     0.006
+    ],
+    [
+     "hiringthing",
+     116,
+     0.006
+    ]
+   ]
+  },
+  "N9000_uniform_cap1_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.391,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.391
+    ],
+    [
+     "brassring",
+     116,
+     0.079
+    ],
+    [
+     "artha",
+     115,
+     0.073
+    ],
+    [
+     "hirehive",
+     116,
+     0.072
+    ],
+    [
+     "kulaai",
+     116,
+     0.071
+    ]
+   ]
+  },
+  "N9000_uniform_cap1_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 1.207,
+   "platforms_overloaded_rho_gt_1": 1,
+   "median_drain_runs_worst": 33.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     1.207
+    ],
+    [
+     "brassring",
+     116,
+     0.249
+    ],
+    [
+     "artha",
+     115,
+     0.229
+    ],
+    [
+     "hirehive",
+     116,
+     0.226
+    ],
+    [
+     "kulaai",
+     116,
+     0.223
+    ]
+   ]
+  },
+  "N9000_uniform_cap1_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.465,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.465
+    ],
+    [
+     "brassring",
+     116,
+     0.094
+    ],
+    [
+     "artha",
+     115,
+     0.087
+    ],
+    [
+     "hirehive",
+     116,
+     0.085
+    ],
+    [
+     "kulaai",
+     116,
+     0.085
+    ]
+   ]
+  },
+  "N9000_uniform_cap1_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.52,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.52
+    ],
+    [
+     "nodex",
+     115,
+     0.105
+    ],
+    [
+     "brassring",
+     116,
+     0.103
+    ],
+    [
+     "dover",
+     116,
+     0.094
+    ],
+    [
+     "kulaai",
+     116,
+     0.089
+    ]
+   ]
+  },
+  "N9000_uniform_cap1_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.025,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.025
+    ],
+    [
+     "kulaai",
+     116,
+     0.003
+    ],
+    [
+     "dover",
+     116,
+     0.003
+    ],
+    [
+     "smartjobboard",
+     115,
+     0.003
+    ],
+    [
+     "nodex",
+     115,
+     0.003
+    ]
+   ]
+  },
+  "N9000_uniform_cap2_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.589,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 12.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.589
+    ],
+    [
+     "leverco",
+     115,
+     0.058
+    ],
+    [
+     "hirehive",
+     116,
+     0.037
+    ],
+    [
+     "hirebridge",
+     116,
+     0.036
+    ],
+    [
+     "bamboohr",
+     116,
+     0.034
+    ]
+   ]
+  },
+  "N9000_uniform_cap2_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 1.838,
+   "platforms_overloaded_rho_gt_1": 1,
+   "median_drain_runs_worst": 39.5,
+   "top5": [
+    [
+     "csod",
+     116,
+     1.838
+    ],
+    [
+     "leverco",
+     115,
+     0.181
+    ],
+    [
+     "hirehive",
+     116,
+     0.114
+    ],
+    [
+     "hirebridge",
+     116,
+     0.112
+    ],
+    [
+     "bamboohr",
+     116,
+     0.106
+    ]
+   ]
+  },
+  "N9000_uniform_cap2_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.7,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 12.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.7
+    ],
+    [
+     "leverco",
+     115,
+     0.069
+    ],
+    [
+     "hirehive",
+     116,
+     0.043
+    ],
+    [
+     "hirebridge",
+     116,
+     0.043
+    ],
+    [
+     "bamboohr",
+     116,
+     0.04
+    ]
+   ]
+  },
+  "N9000_uniform_cap2_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.76,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 12.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.76
+    ],
+    [
+     "leverco",
+     115,
+     0.073
+    ],
+    [
+     "hirehive",
+     116,
+     0.05
+    ],
+    [
+     "hirebridge",
+     116,
+     0.044
+    ],
+    [
+     "bamboohr",
+     116,
+     0.042
+    ]
+   ]
+  },
+  "N9000_uniform_cap2_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.028,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.028
+    ],
+    [
+     "leverco",
+     115,
+     0.003
+    ],
+    [
+     "hirehive",
+     116,
+     0.002
+    ],
+    [
+     "hirebridge",
+     116,
+     0.002
+    ],
+    [
+     "paradox",
+     115,
+     0.002
+    ]
+   ]
+  },
+  "N9000_uniform_cap5_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.458,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.458
+    ],
+    [
+     "leverco",
+     115,
+     0.071
+    ],
+    [
+     "trakstar",
+     115,
+     0.016
+    ],
+    [
+     "careersitecloud",
+     115,
+     0.016
+    ],
+    [
+     "dover",
+     116,
+     0.015
+    ]
+   ]
+  },
+  "N9000_uniform_cap5_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 1.418,
+   "platforms_overloaded_rho_gt_1": 1,
+   "median_drain_runs_worst": 31.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     1.418
+    ],
+    [
+     "leverco",
+     115,
+     0.223
+    ],
+    [
+     "trakstar",
+     115,
+     0.051
+    ],
+    [
+     "careersitecloud",
+     115,
+     0.049
+    ],
+    [
+     "dover",
+     116,
+     0.047
+    ]
+   ]
+  },
+  "N9000_uniform_cap5_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.544,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.544
+    ],
+    [
+     "leverco",
+     115,
+     0.084
+    ],
+    [
+     "trakstar",
+     115,
+     0.019
+    ],
+    [
+     "careersitecloud",
+     115,
+     0.019
+    ],
+    [
+     "dover",
+     116,
+     0.018
+    ]
+   ]
+  },
+  "N9000_uniform_cap5_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.529,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.529
+    ],
+    [
+     "leverco",
+     115,
+     0.089
+    ],
+    [
+     "trakstar",
+     115,
+     0.023
+    ],
+    [
+     "gemcom",
+     116,
+     0.02
+    ],
+    [
+     "careersitecloud",
+     115,
+     0.02
+    ]
+   ]
+  },
+  "N9000_uniform_cap5_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 116,
+   "worst_rho": 0.028,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "csod",
+     116,
+     0.028
+    ],
+    [
+     "leverco",
+     115,
+     0.003
+    ],
+    [
+     "dover",
+     116,
+     0.001
+    ],
+    [
+     "adp",
+     116,
+     0.001
+    ],
+    [
+     "gemcom",
+     116,
+     0.001
+    ]
+   ]
+  },
+  "N9000_weighted_cap0.25_base": {
+   "worst_platform": "personio",
+   "worst_tenants": 450,
+   "worst_rho": 0.882,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 6.5,
+   "top5": [
+    [
+     "personio",
+     450,
+     0.882
+    ],
+    [
+     "leverco",
+     450,
+     0.853
+    ],
+    [
+     "icims",
+     450,
+     0.852
+    ],
+    [
+     "greenhouse",
+     450,
+     0.822
+    ],
+    [
+     "ashby",
+     450,
+     0.818
+    ]
+   ]
+  },
+  "N9000_weighted_cap0.25_figma-like-eligibility": {
+   "worst_platform": "personio",
+   "worst_tenants": 450,
+   "worst_rho": 2.748,
+   "platforms_overloaded_rho_gt_1": 10,
+   "median_drain_runs_worst": 20.5,
+   "top5": [
+    [
+     "personio",
+     450,
+     2.748
+    ],
+    [
+     "leverco",
+     450,
+     2.657
+    ],
+    [
+     "icims",
+     450,
+     2.653
+    ],
+    [
+     "greenhouse",
+     450,
+     2.56
+    ],
+    [
+     "ashby",
+     450,
+     2.543
+    ]
+   ]
+  },
+  "N9000_weighted_cap0.25_retry20": {
+   "worst_platform": "personio",
+   "worst_tenants": 450,
+   "worst_rho": 1.047,
+   "platforms_overloaded_rho_gt_1": 3,
+   "median_drain_runs_worst": 6.5,
+   "top5": [
+    [
+     "personio",
+     450,
+     1.047
+    ],
+    [
+     "leverco",
+     450,
+     1.013
+    ],
+    [
+     "icims",
+     450,
+     1.012
+    ],
+    [
+     "greenhouse",
+     450,
+     0.976
+    ],
+    [
+     "ashby",
+     450,
+     0.972
+    ]
+   ]
+  },
+  "N9000_weighted_cap0.25_hot25": {
+   "worst_platform": "icims",
+   "worst_tenants": 450,
+   "worst_rho": 1.137,
+   "platforms_overloaded_rho_gt_1": 8,
+   "median_drain_runs_worst": 7.0,
+   "top5": [
+    [
+     "icims",
+     450,
+     1.137
+    ],
+    [
+     "leverco",
+     450,
+     1.121
+    ],
+    [
+     "personio",
+     450,
+     1.111
+    ],
+    [
+     "greenhouse",
+     450,
+     1.093
+    ],
+    [
+     "bamboohr",
+     450,
+     1.087
+    ]
+   ]
+  },
+  "N9000_weighted_cap0.25_no-enrichment": {
+   "worst_platform": "personio",
+   "worst_tenants": 450,
+   "worst_rho": 0.045,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "personio",
+     450,
+     0.045
+    ],
+    [
+     "leverco",
+     450,
+     0.043
+    ],
+    [
+     "greenhouse",
+     450,
+     0.043
+    ],
+    [
+     "ashby",
+     450,
+     0.043
+    ],
+    [
+     "smartrecruiters",
+     450,
+     0.042
+    ]
+   ]
+  },
+  "N9000_weighted_cap0.5_base": {
+   "worst_platform": "ashby",
+   "worst_tenants": 450,
+   "worst_rho": 0.425,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 4.0,
+   "top5": [
+    [
+     "ashby",
+     450,
+     0.425
+    ],
+    [
+     "workable",
+     450,
+     0.42
+    ],
+    [
+     "csod",
+     67,
+     0.418
+    ],
+    [
+     "bamboohr",
+     450,
+     0.404
+    ],
+    [
+     "leverco",
+     450,
+     0.399
+    ]
+   ]
+  },
+  "N9000_weighted_cap0.5_figma-like-eligibility": {
+   "worst_platform": "ashby",
+   "worst_tenants": 450,
+   "worst_rho": 1.327,
+   "platforms_overloaded_rho_gt_1": 11,
+   "median_drain_runs_worst": 12.0,
+   "top5": [
+    [
+     "ashby",
+     450,
+     1.327
+    ],
+    [
+     "workable",
+     450,
+     1.312
+    ],
+    [
+     "csod",
+     67,
+     1.31
+    ],
+    [
+     "bamboohr",
+     450,
+     1.259
+    ],
+    [
+     "leverco",
+     450,
+     1.24
+    ]
+   ]
+  },
+  "N9000_weighted_cap0.5_retry20": {
+   "worst_platform": "ashby",
+   "worst_tenants": 450,
+   "worst_rho": 0.505,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 4.0,
+   "top5": [
+    [
+     "ashby",
+     450,
+     0.505
+    ],
+    [
+     "workable",
+     450,
+     0.499
+    ],
+    [
+     "csod",
+     67,
+     0.496
+    ],
+    [
+     "bamboohr",
+     450,
+     0.48
+    ],
+    [
+     "leverco",
+     450,
+     0.474
+    ]
+   ]
+  },
+  "N9000_weighted_cap0.5_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.569,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 13,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.569
+    ],
+    [
+     "workable",
+     450,
+     0.565
+    ],
+    [
+     "ashby",
+     450,
+     0.547
+    ],
+    [
+     "greenhouse",
+     450,
+     0.541
+    ],
+    [
+     "bamboohr",
+     450,
+     0.534
+    ]
+   ]
+  },
+  "N9000_weighted_cap0.5_no-enrichment": {
+   "worst_platform": "leverco",
+   "worst_tenants": 450,
+   "worst_rho": 0.021,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0.0,
+   "top5": [
+    [
+     "leverco",
+     450,
+     0.021
+    ],
+    [
+     "greenhouse",
+     450,
+     0.021
+    ],
+    [
+     "bamboohr",
+     450,
+     0.021
+    ],
+    [
+     "workday",
+     450,
+     0.021
+    ],
+    [
+     "icims",
+     450,
+     0.02
+    ]
+   ]
+  },
+  "N9000_weighted_cap1_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.332,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 18,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.332
+    ],
+    [
+     "icims",
+     450,
+     0.22
+    ],
+    [
+     "personio",
+     450,
+     0.212
+    ],
+    [
+     "workable",
+     450,
+     0.209
+    ],
+    [
+     "recruitee",
+     450,
+     0.209
+    ]
+   ]
+  },
+  "N9000_weighted_cap1_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 1.034,
+   "platforms_overloaded_rho_gt_1": 1,
+   "median_drain_runs_worst": 57,
+   "top5": [
+    [
+     "csod",
+     67,
+     1.034
+    ],
+    [
+     "icims",
+     450,
+     0.689
+    ],
+    [
+     "personio",
+     450,
+     0.66
+    ],
+    [
+     "workable",
+     450,
+     0.652
+    ],
+    [
+     "recruitee",
+     450,
+     0.649
+    ]
+   ]
+  },
+  "N9000_weighted_cap1_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.394,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 18,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.394
+    ],
+    [
+     "icims",
+     450,
+     0.262
+    ],
+    [
+     "personio",
+     450,
+     0.252
+    ],
+    [
+     "workable",
+     450,
+     0.248
+    ],
+    [
+     "recruitee",
+     450,
+     0.248
+    ]
+   ]
+  },
+  "N9000_weighted_cap1_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.384,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 18,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.384
+    ],
+    [
+     "workable",
+     450,
+     0.293
+    ],
+    [
+     "bamboohr",
+     450,
+     0.285
+    ],
+    [
+     "smartrecruiters",
+     450,
+     0.281
+    ],
+    [
+     "personio",
+     450,
+     0.28
+    ]
+   ]
+  },
+  "N9000_weighted_cap1_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.017,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.017
+    ],
+    [
+     "recruitee",
+     450,
+     0.011
+    ],
+    [
+     "personio",
+     450,
+     0.011
+    ],
+    [
+     "bamboohr",
+     450,
+     0.011
+    ],
+    [
+     "leverco",
+     450,
+     0.01
+    ]
+   ]
+  },
+  "N9000_weighted_cap2_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.245,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.245
+    ],
+    [
+     "leverco",
+     450,
+     0.186
+    ],
+    [
+     "greenhouse",
+     450,
+     0.116
+    ],
+    [
+     "icims",
+     450,
+     0.111
+    ],
+    [
+     "recruitee",
+     450,
+     0.104
+    ]
+   ]
+  },
+  "N9000_weighted_cap2_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.761,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 32,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.761
+    ],
+    [
+     "leverco",
+     450,
+     0.576
+    ],
+    [
+     "greenhouse",
+     450,
+     0.363
+    ],
+    [
+     "icims",
+     450,
+     0.346
+    ],
+    [
+     "recruitee",
+     450,
+     0.324
+    ]
+   ]
+  },
+  "N9000_weighted_cap2_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.291,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.291
+    ],
+    [
+     "leverco",
+     450,
+     0.22
+    ],
+    [
+     "greenhouse",
+     450,
+     0.138
+    ],
+    [
+     "icims",
+     450,
+     0.132
+    ],
+    [
+     "recruitee",
+     450,
+     0.123
+    ]
+   ]
+  },
+  "N9000_weighted_cap2_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.301,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 10,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.301
+    ],
+    [
+     "leverco",
+     450,
+     0.25
+    ],
+    [
+     "icims",
+     450,
+     0.14
+    ],
+    [
+     "greenhouse",
+     450,
+     0.14
+    ],
+    [
+     "recruitee",
+     450,
+     0.131
+    ]
+   ]
+  },
+  "N9000_weighted_cap2_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.013,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.013
+    ],
+    [
+     "leverco",
+     450,
+     0.01
+    ],
+    [
+     "greenhouse",
+     450,
+     0.006
+    ],
+    [
+     "icims",
+     450,
+     0.006
+    ],
+    [
+     "personio",
+     450,
+     0.005
+    ]
+   ]
+  },
+  "N9000_weighted_cap5_base": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.553,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 18,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.553
+    ],
+    [
+     "leverco",
+     450,
+     0.209
+    ],
+    [
+     "greenhouse",
+     450,
+     0.053
+    ],
+    [
+     "personio",
+     450,
+     0.046
+    ],
+    [
+     "workable",
+     450,
+     0.043
+    ]
+   ]
+  },
+  "N9000_weighted_cap5_figma-like-eligibility": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 1.744,
+   "platforms_overloaded_rho_gt_1": 1,
+   "median_drain_runs_worst": 59,
+   "top5": [
+    [
+     "csod",
+     67,
+     1.744
+    ],
+    [
+     "leverco",
+     450,
+     0.65
+    ],
+    [
+     "greenhouse",
+     450,
+     0.166
+    ],
+    [
+     "personio",
+     450,
+     0.145
+    ],
+    [
+     "workable",
+     450,
+     0.136
+    ]
+   ]
+  },
+  "N9000_weighted_cap5_retry20": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.656,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 18,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.656
+    ],
+    [
+     "leverco",
+     450,
+     0.248
+    ],
+    [
+     "greenhouse",
+     450,
+     0.063
+    ],
+    [
+     "personio",
+     450,
+     0.055
+    ],
+    [
+     "workable",
+     450,
+     0.052
+    ]
+   ]
+  },
+  "N9000_weighted_cap5_hot25": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.678,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 18,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.678
+    ],
+    [
+     "leverco",
+     450,
+     0.272
+    ],
+    [
+     "greenhouse",
+     450,
+     0.065
+    ],
+    [
+     "recruitee",
+     450,
+     0.061
+    ],
+    [
+     "workable",
+     450,
+     0.059
+    ]
+   ]
+  },
+  "N9000_weighted_cap5_no-enrichment": {
+   "worst_platform": "csod",
+   "worst_tenants": 67,
+   "worst_rho": 0.019,
+   "platforms_overloaded_rho_gt_1": 0,
+   "median_drain_runs_worst": 0,
+   "top5": [
+    [
+     "csod",
+     67,
+     0.019
+    ],
+    [
+     "leverco",
+     450,
+     0.01
+    ],
+    [
+     "greenhouse",
+     450,
+     0.003
+    ],
+    [
+     "personio",
+     450,
+     0.002
+    ],
+    [
+     "workable",
+     450,
+     0.002
+    ]
+   ]
+  }
+ },
+ "fairness": {
+  "cap0.5_fifo_large_first": {
+   "total_req": 1690,
+   "makespan_s": 3380.0,
+   "large_completion_s": 3100.0,
+   "small_median_completion_s": 3247.0,
+   "small_max_completion_s": 3380.0
+  },
+  "cap0.5_fifo_small_first": {
+   "total_req": 1690,
+   "makespan_s": 3380.0,
+   "large_completion_s": 3380.0,
+   "small_median_completion_s": 147.0,
+   "small_max_completion_s": 280.0
+  },
+  "cap0.5_round_robin": {
+   "total_req": 1690,
+   "makespan_s": 3380.0,
+   "large_completion_s": 3380.0,
+   "small_median_completion_s": 275.0,
+   "small_max_completion_s": 294.0
+  },
+  "cap2.0_fifo_large_first": {
+   "total_req": 1690,
+   "makespan_s": 845.0,
+   "large_completion_s": 775.0,
+   "small_median_completion_s": 811.75,
+   "small_max_completion_s": 845.0
+  },
+  "cap2.0_fifo_small_first": {
+   "total_req": 1690,
+   "makespan_s": 845.0,
+   "large_completion_s": 845.0,
+   "small_median_completion_s": 36.75,
+   "small_max_completion_s": 70.0
+  },
+  "cap2.0_round_robin": {
+   "total_req": 1690,
+   "makespan_s": 845.0,
+   "large_completion_s": 845.0,
+   "small_median_completion_s": 68.75,
+   "small_max_completion_s": 73.5
+  }
+ },
+ "documented_caps": {
+  "smartrecruiters": [
+   10.0,
+   "published 10 rps/8 concurrent, scope unstated -> aggregate"
+  ],
+  "teamtailor": [
+   5.0,
+   "50 req/10s official API"
+  ],
+  "kulaai": [
+   3.3333333333333335,
+   "200/min per API key"
+  ],
+  "jazzhr": [
+   4.0,
+   "240/min per account (keyed API)"
+  ],
+  "freshteam": [
+   1.6666666666666667,
+   "Enterprise 100/min per plan"
+  ],
+  "manatal": [
+   1.6666666666666667,
+   "100/min guidance"
+  ],
+  "jboardio": [
+   1.6666666666666667,
+   "100/min keyed API"
+  ],
+  "jobvite": [
+   0.005787037037037037,
+   "500/day per customer"
+  ],
+  "csod": [
+   0.1,
+   "crawl-delay 10s"
+  ],
+  "leverco": [
+   1.0,
+   "crawl-delay 1s"
+  ],
+  "personio": [
+   null,
+   "poll <=1/board/15min (polling cap, not rps)"
+  ],
+  "hirebridge": [
+   null,
+   "poll <=1/day"
+  ]
+ },
+ "detection_latency": {
+  "hot": {
+   "stretch1": {
+    "median_s": 10800.0,
+    "p95_s": 20520.0,
+    "effective_interval_s": 21600
+   },
+   "stretch1.5": {
+    "median_s": 16200.0,
+    "p95_s": 30780.0,
+    "effective_interval_s": 32400.0
+   },
+   "stretch3": {
+    "median_s": 32400.0,
+    "p95_s": 61560.0,
+    "effective_interval_s": 64800
+   }
+  },
+  "warm": {
+   "stretch1": {
+    "median_s": 21600.0,
+    "p95_s": 41040.0,
+    "effective_interval_s": 43200
+   },
+   "stretch1.5": {
+    "median_s": 32400.0,
+    "p95_s": 61560.0,
+    "effective_interval_s": 64800.0
+   },
+   "stretch3": {
+    "median_s": 64800.0,
+    "p95_s": 123120.0,
+    "effective_interval_s": 129600
+   }
+  },
+  "cool": {
+   "stretch1": {
+    "median_s": 43200.0,
+    "p95_s": 82080.0,
+    "effective_interval_s": 86400
+   },
+   "stretch1.5": {
+    "median_s": 64800.0,
+    "p95_s": 123120.0,
+    "effective_interval_s": 129600.0
+   },
+   "stretch3": {
+    "median_s": 129600.0,
+    "p95_s": 246240.0,
+    "effective_interval_s": 259200
+   }
+  },
+  "dormant": {
+   "stretch1": {
+    "median_s": 129600.0,
+    "p95_s": 246240.0,
+    "effective_interval_s": 259200
+   },
+   "stretch1.5": {
+    "median_s": 194400.0,
+    "p95_s": 369360.0,
+    "effective_interval_s": 388800.0
+   },
+   "stretch3": {
+    "median_s": 388800.0,
+    "p95_s": 738720.0,
+    "effective_interval_s": 777600
+   }
+  }
+ },
+ "seconds_scale_requirement": {
+  "median30s_N1000": {
+   "required_interval_s": 60,
+   "avg_req_per_cycle": 24.12,
+   "required_aggregate_rps": 402.1
+  },
+  "median30s_N9000": {
+   "required_interval_s": 60,
+   "avg_req_per_cycle": 24.12,
+   "required_aggregate_rps": 3618.6
+  },
+  "median60s_N1000": {
+   "required_interval_s": 120,
+   "avg_req_per_cycle": 24.12,
+   "required_aggregate_rps": 201.0
+  },
+  "median60s_N9000": {
+   "required_interval_s": 120,
+   "avg_req_per_cycle": 24.12,
+   "required_aggregate_rps": 1809.3
+  },
+  "median300s_N1000": {
+   "required_interval_s": 600,
+   "avg_req_per_cycle": 24.12,
+   "required_aggregate_rps": 40.2
+  },
+  "median300s_N9000": {
+   "required_interval_s": 600,
+   "avg_req_per_cycle": 24.12,
+   "required_aggregate_rps": 361.9
+  }
+ },
+ "sustainable_tenants_per_platform_cap0.5": {
+  "hot_board40": 789,
+  "hot_board140": 233,
+  "hot_board300": 110,
+  "hot_board1500": 22,
+  "warm_board40": 1578,
+  "warm_board140": 466,
+  "warm_board300": 220,
+  "warm_board1500": 44,
+  "cool_board40": 3156,
+  "cool_board140": 932,
+  "cool_board300": 441,
+  "cool_board1500": 88,
+  "dormant_board40": 9470,
+  "dormant_board140": 2798,
+  "dormant_board300": 1323,
+  "dormant_board1500": 264
+ }
+}
