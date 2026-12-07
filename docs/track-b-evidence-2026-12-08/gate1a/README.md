@@ -42,3 +42,5 @@ guaranteed maximum race window is claimed from measurements.
 Requires the workspace venv (`asyncpg`) and sudo for package installation.
 Disposable clusters use trust auth on localhost and are deleted afterwards;
 the shared workspace clusters and their credentials are not used.
+
+Inventory correction (2026-12-08): also contains bench_run.log (benchmark run log).

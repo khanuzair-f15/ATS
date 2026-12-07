@@ -1336,3 +1336,98 @@ Blockers: Gate 1B + Gate 3 Step 2 approvals (Uzair); -02 schema landing
 order; hosted quantities remain NOT MEASURED throughout. PERF-06/07/08
 remain OPEN. No hosted mutation, extraction activation, publication,
 deployment, frontend or main change authorized.
+
+### 39.1 Preservation closeout and resume state (2026-12-08)
+
+**Preservation state.** B1 landed on dedicated branch
+`track-b/gate1b-b1-2026-12-08` @ `0ccba171…` (blobs verified exact);
+WIP evidence snapshot @ `47589c39…` (independent GitHub verification
+2026-12-08). `main` (`58ba693e…`) and `final-backend-integration`
+(`e17b5633…`) unchanged. This closeout (Gate 3 results, register entry
+PERF-2026-12-08-01, approved-prompt preservation) forms milestone B2 on
+the same dedicated branch. Approved prompt preserved verbatim at
+`docs/track-b-evidence-2026-12-08/APPROVED_PROMPT_JI-PROMPT-2026-12-08-01.md`
+(M1–M29 + final prompt §6).
+
+**Gate 3 Step 1 results — measured vs modelled (disposable PG16, synthetic
+boards; hosted NOT MEASURED).**
+- MEASURED (phase-isolation, dedup excluded): identical-refresh
+  persist+closure+commit 0.215 s @140, 20.49 s @1,500, 37.68 s @5,000,
+  36.79 s @10,000. Full real ingest @140 incl. dedup measured: refresh
+  total 1.91 s (dedup 1.69 s). Calibration: local 140 initial persist
+  0.487 s vs recorded basis 0.78 s vs disposable-CI 0.157 s (environment
+  differences stated in `gate3/gate3_analysis.json`).
+- MODELLED (dedup unit-cost model, NOT end-to-end measured): dedup
+  per-touched-job cost 0.728 s @1,500 → 2.741 s @10,000; quadratic term
+  ≈3.23e-04·N²; modelled incl.-dedup refresh 1,112.9 s @1,500,
+  9,333.3 s @5,000, 27,447.9 s @10,000. Suspected dedup scaling
+  bottleneck recorded as PERF-2026-12-08-01 (root cause NOT verified).
+- Reserve: current `1.5 + 0.008N` does NOT cover measured ex-dedup
+  persistence at 1,500 contended-local (formula 13.5 s vs 17.3 s min
+  measured), and cannot cover modelled dedup at any size. Reserve
+  candidate from Step 1: `0.5 + 0.0045·N + k·N²` (k≈3.2e-04
+  contended-local). Operating-point candidates: OP-1 dedup bound
+  first (single-task full refresh ≤≈250 postings until dedup scan is
+  bounded); OP-2 500-posting segments ex-dedup; OP-3 adopt re-derived
+  reserve + hosted re-measurement. Ex-dedup linear fit
+  `10.1 + 0.00329N` (R² 0.68, load-contended runs included).
+  (Correction 2026-12-08: supersedes an earlier draft claim that the
+  current reserve covers all measured sizes.)
+
+**Quiet-rerun dispositions.**
+- Attempt 1 (`gate3/gate3_quiet.py`, `gate3_quiet.log`): FAILED —
+  `AssertionError` at `tests/benchmarks/figma_persistence.py:273`
+  (`assert (run.jobs_new, run.jobs_unchanged) == (0, 140)`) in the
+  figma identical-refresh leg. Disposition: harness/database-state
+  defect suspected (quiet harness state did not match the fixture's
+  identical-refresh expectation); not a product-code verdict; root
+  cause not verified; superseded by attempt 2.
+- Attempt 2 (`gate3_quiet2.log`, `gate3_quiet_results.json`): PARTIAL —
+  completed the Figma rerun, std/large boards @1,500/5,000 (dedup
+  excluded) and paginated isolation @5,000 (complete at segment 10,
+  closure 0.50 s); stopped at paginated-10000 segment 14/20 by the
+  preservation closeout. Dedup-micro rerun and full-identical-1500
+  validation not executed. VM load remained ~14–16 during "quiet"
+  runs; timings are load-contended measurements, labelled as such.
+  (Correction 2026-12-08: an earlier closeout draft called attempt 2
+  "completed"; the measurement track's final report supersedes it.)
+
+**Pending decisions (Uzair).**
+1. Gate 1B architecture selection (presented; per-request reservations,
+   domains, 0.5 rps initial default pending U-03, D6 tier-bound
+   detection recommendation) — blocks Gate 2.
+2. Gate 3 Step 2 operating point (reserve re-derivation + dedup
+   disposition under PERF-2026-12-08-01 profiling) — blocks staged
+   persistence implementation.
+3. Gate 5 preservation/integration approvals (per milestone).
+4. U-03 vendor quota evidence (61/78 numeric quotas not measured);
+   activation prerequisites remain separate (hosted 0022–0024,
+   publication approvals, extraction, SSL, benchmark).
+
+**Reproduction commands (disposable PG16; never hosted).**
+- Gate 1A: `bash integration/evidence/distributed-limiter-2026-12-08/gate1a/run_gate1a.sh` (self-contained; reinstalls PG binaries; clusters on 55450/55451).
+- Throughput model: `python3 integration/evidence/distributed-limiter-2026-12-08/gate1b/model/throughput_model.py` (seed 20261208; deterministic).
+- Gate 3: `python3 …/gate3/gate3_bench.py`, `gate3_isolation.py`, `gate3_quiet.py`, then `gate3_analyze.py` (env: disposable PG16 cluster via `integration/pg16_env.sh`-style env file; DSNs in `~/workspace/jobindex-q22/env.local`, mode 600 — never print values; synthetic boards 140/1,500/5,000/10,000).
+- Environment: Python 3.12, PostgreSQL 16.15 disposable clusters (PG17.12 for Gate 1A), repo at local lineage `261c423`→`75f8d8a`→`24155a6` (remote pin `e17b5633…`).
+
+**Evidence locations.** `integration/evidence/distributed-limiter-2026-12-08/`
+(gate0/ gate1a/ gate1b/ gate1b/model/ gate3/, inventories corrected
+2026-12-08); review + approved prompt under
+`workspace/goals/jobindex-q22-q23-cloud-experiments/files/` and
+`docs/track-b-evidence-2026-12-08/`; consolidated recovery checkpoint:
+`integration/evidence/consolidated-recovery-2026-12-08/CONSOLIDATED_RECOVERY_CHECKPOINT.md`.
+
+**Dependencies.** -02 schema (0025) lands before B's limiter migration
+(landing-order numbering); Gate C joint claim set after B Gate 1B + Gate 2
+fencing (DEP-E-I4/I5); Track C waits DEP-C-30 (Gate 1B notice), DEP-C-32
+(reserve), DEP-C-33 (Gate 4 measured f); Track F SEC-11 via Gate 2B,
+SEC-18 timeout from Gate 3; Track D consumes versioned contract at Gate 5.
+
+**Next steps (in order).** (1) Uzair Gate 1B decision → Gate 2 limiter
+implementation + Gate 2B bounds validation (state MiB + jobs displaced
+for Track E). (2) Dedup profiling (PERF-2026-12-08-01) → Gate 3 Step 2
+operating-point approval → staged persistence (M27) after -02 lookup.
+(3) Gate 4 enrichment follow-ups + freshness freeze (publish f to C).
+(4) Gate 5 contract + integration merge A→B1→E#1 via coordinator.
+PERF-06/07/08 + PERF-2026-12-08-01 OPEN. No hosted mutation, extraction,
+publication, deployment, frontend or main change authorized.

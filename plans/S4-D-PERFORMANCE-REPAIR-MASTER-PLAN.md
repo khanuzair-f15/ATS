@@ -1329,6 +1329,37 @@ and an empty publication allowlist.
   Tracks C/E/D; throughput model (estimated) shows enrichment
   demand is the binding constraint at 0.5 rps. Implementation at
   Gate 4. Still OPEN.
+- **PERF-2026-12-08-01 (suspected deduplication scaling bottleneck,
+  OPEN; root cause NOT verified; recorded 2026-12-08 at Track B Gate 3
+  preservation closeout):** Gate 3 Step 1 measurements (disposable PG16,
+  synthetic boards) separate measured persistence from modelled
+  deduplication. **Measured** (phase-isolation, dedup excluded):
+  persist+closure+commit on identical refresh 0.215 s @140, 20.49 s
+  @1,500, 37.68 s @5,000, 36.79 s @10,000; full real ingest @140 incl.
+  dedup measured 1.9 s (dedup 1.69 s of refresh). **Modelled** (dedup
+  unit-cost model, NOT end-to-end measured): dedup cost per touched job
+  rises with board size (0.728 s @1,500; 1.859 s @5,000; 2.741 s
+  @10,000), fitting a quadratic term ≈3.23e-04·N² s; modelled
+  incl.-dedup refresh totals 1,112.9 s @1,500, 9,333.3 s @5,000,
+  27,447.9 s @10,000. Suspected mechanism: unbounded same-company
+  candidate scan with per-candidate `_job_normalized` reconstruction
+  (Python ≈75% of dedup time in unit-cost samples; the `blocking_key`
+  prefilter is a code-confirmed no-op). This is a **suspected**
+  bottleneck: the quadratic fit is modelled from measured unit costs,
+  no function-level profile has been run, and VM load contention
+  affected several runs. Root cause is NOT declared verified.
+  Consequence if the model holds: the current persistence reserve
+  (`1.5 + 0.008N` s) already fails measured ex-dedup persistence at
+  1,500 contended-local (13.5 s formula vs 17.3 s min measured) and
+  cannot cover modelled dedup; PERF-2026-12-07-07's disposition must
+  therefore address dedup scaling (bound the candidate scan) and adopt
+  a re-derived reserve (candidate `0.5 + 0.0045·N + k·N²`), decided at
+  Track B Gate 3 Step 2 with profiling evidence. Dedup alone crosses
+  15 s at ≈176–413 postings contended-local (≈309–727 CI-anchored,
+  estimated).
+  Evidence: `integration/evidence/distributed-limiter-2026-12-08/gate3/`
+  (gate3_analysis.json, gate3_isolation_results.json,
+  gate3_quiet_results.json). Checkpoint §39.1.
 - **RM-19 (resume-matching investigation defect) CLOSED
   2026-12-07:** verification under -06 Track E established RM-19 was
   the same `_event(session, …)` defect as CI-2026-12-07-09, fixed

@@ -17,3 +17,5 @@ Contents:
 Parent: `../` (distributed-limiter-2026-12-08 evidence). Reused prior evidence:
 `../../perf-repair-2026-12-07/preservation-verification-2026-12-08/` (Tracks A–G).
 No code, hosted state or workflow was changed by this track; S1 was not dispatched.
+
+Inventory correction (2026-12-08): also contains GATE0_PIN_2026-12-08.md (pin record + browser read-back addendum) and raw/ (11 raw read-back files whose SHA-256s are carried in gate0_result.json).

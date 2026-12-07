@@ -33,3 +33,13 @@ requests; no repo changes.
 
 `../README.md` (distributed-limiter evidence root) and the prompt review
 `workspace/goals/jobindex-q22-q23-cloud-experiments/files/jobindex-distributed-limiter-review-2026-12-08.md` (§6, Gate 1B).
+
+## Complete inventory (corrected 2026-12-08)
+
+- quota_domain_evidence.md / .csv — corrected domain table (27 columns, 78 rows)
+- GATE1B_SELECTION_2026-12-08.md — architecture selection presented for approval
+- ENRICHMENT_FOLLOWUP_CONTRACT_DRAFT.md — draft contract (DEP-E-I6)
+- COORDINATION_TRACK_C_2026-12-08.md / _D_ / _E_ / _F_ — cross-track records
+- PRESERVATION_MILESTONE_B1_2026-12-08.md — B1 push record (branch track-b/gate1b-b1-2026-12-08 @ 0ccba171…; WIP evidence snapshot @ 47589c39…)
+- b1_paths.bin — NUL-delimited B1 push manifest
+- model/ — throughput model (see model/README.md)
