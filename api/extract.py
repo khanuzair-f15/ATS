@@ -18,6 +18,7 @@ bearer token (fail-closed when the secret is missing or empty).
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlencode
 
 from httpx import ASGITransport, AsyncClient
 
@@ -41,14 +42,13 @@ def _build_url(request: Any) -> str:
     if not path.startswith("/"):
         path = "/" + path
     query = getattr(request, "query", None) or {}
-    parts: list[str] = []
+    # SEC-23: percent-encode keys and values; never interpolate raw.
     if isinstance(query, dict):
-        for key, value in query.items():
-            parts.append(f"{key}={value}")
+        qs = urlencode(list(query.items()))
     elif isinstance(query, (list, tuple)):
-        for key, value in query:
-            parts.append(f"{key}={value}")
-    qs = "&".join(parts)
+        qs = urlencode(list(query))
+    else:
+        qs = ""
     return "http://testserver" + path + (f"?{qs}" if qs else "")
 
 
@@ -71,19 +71,25 @@ def _build_headers(request: Any) -> dict[str, str]:
     return headers
 
 
+MAX_BODY_BYTES = 65_536  # SEC-25: matches the app-level POST cap
+
+
 async def _read_body(request: Any) -> bytes:
     raw = getattr(request, "body", None)
     if raw is None:
         return b""
     if hasattr(raw, "read"):
         try:
-            return raw.read() or b""
+            data = raw.read(MAX_BODY_BYTES + 1) or b""
+        except TypeError:
+            data = raw.read() or b""
         except Exception:
             return b""
+        return data[: MAX_BODY_BYTES + 1]
     if isinstance(raw, bytes):
-        return raw
+        return raw[: MAX_BODY_BYTES + 1]
     if isinstance(raw, str):
-        return raw.encode("utf-8")
+        return raw.encode("utf-8")[: MAX_BODY_BYTES + 1]
     return b""
 
 
@@ -99,6 +105,12 @@ async def handler(request: Any) -> dict[str, Any]:
     url = _build_url(request)
     headers = _build_headers(request)
     body = await _read_body(request)
+    if len(body) > MAX_BODY_BYTES:
+        return {
+            "statusCode": 413,
+            "headers": {"content-type": "application/json"},
+            "body": '{"detail":"request body too large"}',
+        }
 
     # Strip hop-by-hop / Vercel-internal headers that should not be forwarded.
     headers.pop("host", None)

@@ -142,6 +142,9 @@ class PostgresRateLimiter(RateLimiter):
         from sqlalchemy.ext.asyncio import create_async_engine
         from sqlalchemy.pool import NullPool
 
+        from jobindex.settings import get_settings, validate_hosted_dsn
+
+        validate_hosted_dsn(database_url, environment=get_settings().environment)
         self.limit = limit
         self.window_seconds = window_seconds
         self._engine = create_async_engine(
@@ -247,11 +250,18 @@ def get_rate_limiter() -> RateLimiter:
     if not url:
         raise ServiceUnavailableError("Shared search rate limiter unavailable.", retry_after=60)
     if _shared_limiter is None:
-        _shared_limiter = PostgresRateLimiter(
-            url,
-            limit=int(getattr(settings, "search_rate_limit", 60)),
-            window_seconds=int(getattr(settings, "search_rate_window_s", 60)),
-        )
+        try:
+            _shared_limiter = PostgresRateLimiter(
+                url,
+                limit=int(getattr(settings, "search_rate_limit", 60)),
+                window_seconds=int(getattr(settings, "search_rate_window_s", 60)),
+            )
+        except ValueError:
+            # SEC-03: hosted DSN misconfiguration fails closed as 503,
+            # never as an unhandled 500.
+            raise ServiceUnavailableError(
+                "Shared search rate limiter unavailable.", retry_after=60
+            ) from None
     return _shared_limiter
 
 

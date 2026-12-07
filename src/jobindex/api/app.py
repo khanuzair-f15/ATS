@@ -79,10 +79,16 @@ def create_app() -> FastAPI:
     settings = get_settings()
     logging.basicConfig(level=settings.log_level)
 
+    # SEC-05 / D5: interactive docs and the OpenAPI schema are
+    # disabled in production; development environments keep them.
+    docs_enabled = not settings.is_production
     app = FastAPI(
         title="JobIndex",
         version=__version__,
         description="Deduplicated, current, auditable job index.",
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
+        openapi_url="/openapi.json" if docs_enabled else None,
     )
 
     app.include_router(monitoring_router)
@@ -112,9 +118,11 @@ def create_app() -> FastAPI:
             )
             logger.warning("readiness probe failed: %s", type(exc).__name__)
             response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+            # SEC-19: fixed public error contract; the exception
+            # class stays in server-side logs only.
             return JSONResponse(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                content={"status": "not_ready", "detail": type(exc).__name__},
+                content={"status": "not_ready", "detail": "database unavailable"},
             )
         _log_readiness_timing(
             event="ok",

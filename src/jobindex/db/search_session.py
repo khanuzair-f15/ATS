@@ -43,7 +43,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import AsyncAdaptedQueuePool, NullPool
 
-from jobindex.settings import get_search_settings
+from jobindex.settings import get_search_settings, get_settings, validate_hosted_dsn
 
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
@@ -67,6 +67,7 @@ def get_search_engine() -> AsyncEngine:
     if _engine is None:
         settings = get_search_settings()
         database_url = settings.require_search_database_url()
+        validate_hosted_dsn(database_url, environment=get_settings().environment)
         pool_class = settings.require_search_pool_class()
 
         if pool_class == "nullpool":

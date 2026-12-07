@@ -21,6 +21,7 @@ rejected, never allowed through unauthenticated.
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import os
 import sys
@@ -151,11 +152,84 @@ async def require_cron_secret(request: Request) -> None:
             detail="monitoring authentication is not configured",
         )
     token = _extract_bearer_token(request)
-    if token is None or token != secret.strip():
+    # SEC-04: constant-time comparison, matching the cursor path.
+    if token is None or not hmac.compare_digest(token, secret.strip()):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="missing or invalid cron secret",
         )
+
+
+# SEC-25: authenticated POST bodies are small control payloads; cap
+# them before parsing so an authenticated caller cannot force
+# unbounded memory use.
+MAX_REQUEST_BODY_BYTES = 65_536
+
+
+async def read_bounded_body(request: Request) -> bytes:
+    body = await request.body()
+    if len(body) > MAX_REQUEST_BODY_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="request body too large",
+        )
+    return body
+
+
+async def require_scheduler_or_admin(
+    request: Request, session: AsyncSession, body: bytes
+) -> str:
+    """Authenticate POST /api/extract (SEC-08/SEC-36, M3).
+
+    Accepts either an HMAC-signed scheduler request (scoped to this
+    endpoint; requires both activation flags) or the administrative
+    cron-secret bearer for manual operator triggers. Scheduler
+    signatures are never accepted on monitoring routes. Returns the
+    authentication method used. Fail-closed on every failure.
+    """
+    from jobindex.api.scheduler_auth import (
+        SchedulerAuthError,
+        load_scheduler_credentials,
+        record_nonce,
+        scheduler_enabled_env,
+        scheduler_environment,
+        scheduler_state_enabled,
+        verify_signature,
+    )
+
+    if request.headers.get("x-jobindex-scheduler-signature"):
+        if not scheduler_enabled_env():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="scheduler authentication is not enabled",
+            )
+        credentials = load_scheduler_credentials()
+        if not credentials:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="scheduler authentication is not configured",
+            )
+        try:
+            _key_id, nonce = verify_signature(
+                credentials=credentials,
+                environment=scheduler_environment(),
+                method=request.method,
+                endpoint="/api/extract",
+                body=body,
+                headers=dict(request.headers),
+            )
+            if not await scheduler_state_enabled(session):
+                raise SchedulerAuthError("scheduler disabled in database state")
+            await record_nonce(session, nonce=nonce, body=body)
+            await session.commit()
+        except SchedulerAuthError:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="invalid scheduler signature",
+            ) from None
+        return "scheduler-signature"
+    await require_cron_secret(request)
+    return "admin-bearer"
 
 
 # ---------------------------------------------------------------------------
@@ -401,14 +475,16 @@ async def run_extract(
     """
     loop = asyncio.get_running_loop()
     handler_start = loop.time()
-    await require_cron_secret(request)
+    raw_body = await read_bounded_body(request)
+    await require_scheduler_or_admin(request, session, raw_body)
     authenticated = loop.time()
 
     from jobindex.cloud.worker import DEFAULT_BATCH_SIZE, run_dispatch
 
     body: dict[str, Any] = {}
     try:
-        body = await request.json()
+        parsed = json.loads(raw_body) if raw_body else {}
+        body = parsed if isinstance(parsed, dict) else {}
     except Exception:
         body = {}
 
@@ -819,8 +895,10 @@ async def strategy_maintenance(
     source_id: uuid.UUID,
     run_id: uuid.UUID,
     fetch_run_id: uuid.UUID,
+    request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Any:
+    await read_bounded_body(request)  # SEC-25: cap before any processing
     from jobindex.cloud.strategy_worker import recover_attempt
 
     try:

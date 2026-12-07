@@ -10,7 +10,10 @@ fails closed when required search credentials are missing (ADR 0006 §7).
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -28,7 +31,18 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    database_url: str = "postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex"
+    # SEC-22: no credential-bearing default. A bare local DSN fails
+    # authentication closed unless JOBINDEX_DATABASE_URL is set.
+    database_url: str = "postgresql+asyncpg://localhost:5432/jobindex"
+
+    # Deployment environment. Defaults to production so hosted
+    # safeguards (DSN TLS assertion, docs disabled) apply unless a
+    # developer explicitly opts into a local environment.
+    environment: str = "production"
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.strip().lower() in ("production", "prod", "hosted")
 
     # Identifiable UA on every outbound request. A blank UA is a config error, not a default.
     user_agent: str = DEFAULT_USER_AGENT
@@ -38,6 +52,12 @@ class Settings(BaseSettings):
     request_jitter_ms: int = 250
 
     log_level: str = "INFO"
+
+    # Least-privilege readiness-probe credentials (jobindex_readiness:
+    # CONNECT + alembic_version SELECT only, M-F4). Optional: when set,
+    # /readyz round-trips through this role instead of the operational
+    # engine, so the probe never needs worker or owner privileges.
+    readiness_database_url: str | None = None
 
     def require_user_agent(self) -> str:
         if not self.user_agent.strip():
@@ -136,6 +156,35 @@ class SearchSettings(BaseSettings):
                 f"got {pool_class!r}"
             )
         return pool_class
+
+
+def validate_hosted_dsn(database_url: str, *, environment: str) -> None:
+    """SEC-03: assert hosted DSN TLS strength at engine creation.
+
+    In production the DSN must carry ``ssl=verify-full`` (asyncpg) or
+    ``sslmode=verify-full`` and the CA bundle named by
+    ``PGSSLROOTCERT`` (or the bundled ``certs/prod-ca-2021.crt``) must
+    resolve to a readable file. Non-production environments skip the
+    assertion so local development stays usable; production is never
+    silently weakened. Raises ValueError on violation (fail closed).
+    """
+    if environment.strip().lower() not in ("production", "prod", "hosted"):
+        return
+    query = parse_qs(urlsplit(database_url).query)
+    ssl_values = [v.lower() for v in query.get("ssl", []) + query.get("sslmode", [])]
+    if "verify-full" not in ssl_values:
+        raise ValueError(
+            "hosted database DSN must set ssl=verify-full (SEC-03); "
+            "refusing to start with a weaker TLS mode"
+        )
+    ca_path = os.environ.get("PGSSLROOTCERT", "").strip()
+    candidates = [Path(ca_path)] if ca_path else []
+    candidates.append(Path(__file__).resolve().parents[2] / "certs" / "prod-ca-2021.crt")
+    if not any(p.is_file() for p in candidates):
+        raise ValueError(
+            "hosted database CA bundle not resolvable: set PGSSLROOTCERT "
+            "to the Supabase CA file (SEC-03)"
+        )
 
 
 @lru_cache(maxsize=1)

@@ -84,12 +84,22 @@ src/jobindex/api/
 | GET | `/v1/sources` | List published source platforms under deny-by-default allowlist |
 | GET | `/v1/coverage` | Aggregated public coverage statistics |
 | GET | `/api/monitoring/*` | Authenticated source health monitoring |
-| POST | `/api/extract` | Authenticated extraction dispatch |
+| POST | `/api/extract` | Extraction dispatch: HMAC-signed scheduler request (SEC-08/36) or admin cron-secret bearer |
+
+**Scheduler authentication** (`scheduler_auth.py`): pg_cron/pg_net requests carry
+`X-JobIndex-Scheduler-{Key-Id,Timestamp,Nonce,Signature}` headers; the signing
+secret (restricted `scheduler_secret` table, migration 0026 provisional) never
+travels in headers/URLs/bodies. Signatures bind environment, method, endpoint,
+timestamp, nonce and body hash; replay protection via the `scheduler_nonce`
+store. Activation requires both `JOBINDEX_SCHEDULER_ENABLED=1` and
+`scheduler_state.enabled`. Interactive docs (`/docs`, `/openapi.json`) are
+disabled in production (SEC-05). Authenticated POST bodies are capped at
+64 KiB (SEC-25).
 
 **Health Probe Contract**:
 - `/healthz` returns `{"status": "ok", "version": "x.y.z"}` (200)
 - `/readyz` returns `{"status": "ready", "database": "ok"}` (200) if DB reachable
-- `/readyz` returns `{"status": "not_ready", "detail": "ErrorType"}` (503) if DB unreachable
+- `/readyz` returns `{"status": "not_ready", "detail": "database unavailable"}` (503) if DB unreachable (fixed contract; exception class is log-only, SEC-19)
 
 **Rate Limiting**:
 - All four `/v1/*` endpoints are rate-limited per client IP.
