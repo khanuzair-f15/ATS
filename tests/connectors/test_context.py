@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -207,22 +207,25 @@ class TestConnectorContextRequests:
     @pytest.mark.asyncio
     async def test_get_request_mocked(self, config: ConnectorConfig) -> None:
         async with ConnectorContext(config) as ctx:
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
             # Mock the underlying client request
-            mock_response = MagicMock(spec=httpx.Response)
-            mock_response.status_code = 200
-            mock_response.is_success = True
-            ctx.client.request = AsyncMock(return_value=mock_response)
+            mock_response = httpx.Response(200, content=b"ok", request=httpx.Request("GET", "https://api.example.com"))
+            ctx.client.send = AsyncMock(return_value=mock_response)
 
             response = await ctx.get("https://api.example.com/jobs", operation="list_page")
             assert response.status_code == 200
-            ctx.client.request.assert_called_once()
+            ctx.client.send.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_post_request_mocked(self, config: ConnectorConfig) -> None:
         async with ConnectorContext(config) as ctx:
-            mock_response = MagicMock(spec=httpx.Response)
-            mock_response.status_code = 201
-            ctx.client.request = AsyncMock(return_value=mock_response)
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
+            mock_response = httpx.Response(201, content=b"ok", request=httpx.Request("GET", "https://api.example.com"))
+            ctx.client.send = AsyncMock(return_value=mock_response)
 
             response = await ctx.post(
                 "https://api.example.com/jobs",
@@ -237,10 +240,11 @@ class TestConnectorContextRequests:
     ) -> None:
         caplog.set_level("DEBUG")
         async with ConnectorContext(config) as ctx:
-            mock_response = MagicMock(spec=httpx.Response)
-            mock_response.status_code = 200
-            mock_response.is_success = True
-            ctx.client.request = AsyncMock(return_value=mock_response)
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
+            mock_response = httpx.Response(200, content=b"ok", request=httpx.Request("GET", "https://api.example.com"))
+            ctx.client.send = AsyncMock(return_value=mock_response)
 
             await ctx.get("https://api.example.com/jobs", operation="list_page")
 
@@ -303,6 +307,9 @@ class TestConnectorContextErrorHandling:
     @pytest.mark.asyncio
     async def test_request_propagates_exception(self, config: ConnectorConfig) -> None:
         async with ConnectorContext(config) as ctx:
-            ctx.client.request = AsyncMock(side_effect=httpx.TimeoutException("timeout"))
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
+            ctx.client.send = AsyncMock(side_effect=httpx.TimeoutException("timeout"))
             with pytest.raises(httpx.TimeoutException):
                 await ctx.get("https://example.com", operation="test")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -223,22 +223,26 @@ class TestConnectorContextRateLimiting:
     @pytest.mark.asyncio
     async def test_rate_limiter_integrated(self, config: ConnectorConfig) -> None:
         async with ConnectorContext(config) as ctx:
-            mock_response = MagicMock(spec=httpx.Response)
-            mock_response.status_code = 200
-            mock_response.is_success = True
-            ctx.client.request = AsyncMock(return_value=mock_response)
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
+            mock_response = httpx.Response(200, content=b"ok", request=httpx.Request("GET", "https://api.example.com"))
+            ctx.client.send = AsyncMock(return_value=mock_response)
 
             # Make multiple requests
             await ctx.get("https://api.example.com/1", operation="test")
             await ctx.get("https://api.example.com/2", operation="test")
 
-            assert ctx.client.request.call_count == 2
+            assert ctx.client.send.call_count == 2
 
     @pytest.mark.asyncio
     async def test_concurrency_limit_respected(self, config: ConnectorConfig) -> None:
         """Test that max_concurrency limits concurrent requests."""
         config.rate_limit_config = RateLimitConfig(requests_per_second=100.0, max_concurrency=2)
         async with ConnectorContext(config) as ctx:
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
             # Track concurrent requests
             concurrent = 0
             max_concurrent = 0
@@ -252,12 +256,11 @@ class TestConnectorContextRateLimiting:
                 await asyncio.sleep(0.05)
                 async with lock:
                     concurrent -= 1
-                mock_resp = MagicMock(spec=httpx.Response)
-                mock_resp.status_code = 200
-                mock_resp.is_success = True
-                return mock_resp
+                return httpx.Response(
+                    200, content=b"ok", request=httpx.Request("GET", "https://api.example.com")
+                )
 
-            ctx.client.request = mock_request
+            ctx.client.send = mock_request
 
             # Fire 5 concurrent requests
             await asyncio.gather(*[
@@ -279,10 +282,11 @@ class TestConnectorContextRateLimiting:
         monkeypatch.setenv("JOBINDEX_REQUEST_JITTER_MS", "100")
 
         async with ConnectorContext(config) as ctx:
-            mock_response = MagicMock(spec=httpx.Response)
-            mock_response.status_code = 200
-            mock_response.is_success = True
-            ctx.client.request = AsyncMock(return_value=mock_response)
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
+            mock_response = httpx.Response(200, content=b"ok", request=httpx.Request("GET", "https://api.example.com"))
+            ctx.client.send = AsyncMock(return_value=mock_response)
 
             start = time.monotonic()
             await ctx.get("https://api.example.com/1", operation="test")

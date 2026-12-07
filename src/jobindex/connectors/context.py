@@ -12,10 +12,12 @@ This module provides:
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 import os
 import random
 import re
+import socket
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -62,6 +64,15 @@ PERSIST_RESERVE_PER_POSTING_S = 0.008
 # Allowance for one detail HTTP round trip when deriving the detail
 # budget; limiter pacing dominates at low source rates.
 DETAIL_REQUEST_ALLOWANCE_S = 1.0
+
+# Shared connector security bounds (A21/A23/A24, SEC-12/17/20,
+# JI-PROMPT-2026-12-08-03 Step 1). Every fetch through ConnectorContext
+# is bounded by these caps; oversized or misdirected responses fail as
+# classified errors, never truncated into a "complete" listing.
+MAX_RESPONSE_BYTES = 10 * 1024 * 1024  # decompressed body cap
+MAX_COMPRESSED_BYTES = 5 * 1024 * 1024  # wire cap when Content-Length is known
+MAX_REDIRECTS = 5
+_REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 
 
 def persistence_reserve_s(postings: int) -> float:
@@ -354,6 +365,68 @@ class AccessRestricted(httpx.HTTPError):
     """The upstream explicitly challenged or denied public access."""
 
 
+class ResponseTooLargeError(httpx.HTTPError):
+    """The response body exceeded the shared byte/decompression bounds (A21)."""
+
+
+class DestinationBlockedError(httpx.HTTPError):
+    """The destination failed SSRF/DNS-rebinding validation (A24)."""
+
+
+def _ip_is_public(ip_text: str) -> bool:
+    """True only for globally routable unicast addresses (v4 and v6)."""
+    try:
+        ip = ipaddress.ip_address(ip_text)
+    except ValueError:
+        return False
+    return bool(
+        ip.is_global
+        and not ip.is_private
+        and not ip.is_loopback
+        and not ip.is_link_local
+        and not ip.is_multicast
+        and not ip.is_reserved
+        and not ip.is_unspecified
+    )
+
+
+async def resolve_public_ips(host: str, port: int) -> list[str]:
+    """Resolve ``host`` and return its IPs, all of which must be public.
+
+    DNS-rebinding defense (A24): the addresses returned here are the
+    addresses the connection is pinned to, so a rebinding answer that
+    flips between validation and connect cannot redirect the request to
+    a private destination. Any non-public answer (v4 or v6) blocks the
+    destination outright.
+    """
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    if literal is not None:
+        if not _ip_is_public(host):
+            raise DestinationBlockedError(f"destination {host} is not public")
+        return [host]
+    loop = asyncio.get_running_loop()
+    try:
+        infos = await loop.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+    except OSError as exc:
+        raise DestinationBlockedError(f"DNS resolution failed for {host}") from exc
+    ips: list[str] = []
+    for info in infos:
+        sockaddr = info[4]
+        ip_text = str(sockaddr[0])
+        if not _ip_is_public(ip_text):
+            raise DestinationBlockedError(
+                f"destination {host} resolves to non-public address {ip_text}"
+            )
+        if ip_text not in ips:
+            ips.append(ip_text)
+    if not ips:
+        raise DestinationBlockedError(f"DNS resolution returned no addresses for {host}")
+    return ips
+
+
 def check_access_restriction(response: httpx.Response) -> None:
     """Recognize challenge responses before treating their HTML as a parser failure."""
     prefix = response.content[:65536].strip().lower()
@@ -382,6 +455,10 @@ def classify_error(exc: BaseException | None, response: httpx.Response | None = 
     """
     if isinstance(exc, AccessRestricted):
         return ErrorClass.BLOCKED
+    if isinstance(exc, (ResponseTooLargeError, DestinationBlockedError)):
+        # Shared security bounds (A21/A24): retrying cannot shrink the
+        # body or make the destination public.
+        return ErrorClass.PERMANENT
     if isinstance(exc, DeadlineExceeded):
         # Budget stop, not an upstream failure; ingestion handles it
         # before classification. Recorded as TRANSIENT if it ever
@@ -525,26 +602,47 @@ class RedactingFilter(logging.Filter):
         r"(Authorization|Cookie|Set-Cookie|X-Api-Key|X-Auth-Token|Proxy-Authorization):\s*(.+?)(?:\s*,\s*|\s*$)",
         re.IGNORECASE,
     )
+    # A24 extensions: bearer/basic credentials anywhere in text, JSON-style
+    # "key": "value" secrets, and URL userinfo (scheme://user:pass@host).
+    BEARER_PATTERN = re.compile(r"\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE)
+    JSON_SECRET_PATTERN = re.compile(
+        r'("(?:token|key|secret|api_key|auth|password|access_token|refresh_token)"\s*:\s*")([^"]*)(")',
+        re.IGNORECASE,
+    )
+    URL_USERINFO_PATTERN = re.compile(r"(://)[^/@\s:]+:[^/@\s]+@")
+
+    @classmethod
+    def redact(cls, text: str) -> str:
+        """Redact every known secret shape from ``text`` (A24)."""
+        text = cls.URL_SECRET_PATTERN.sub(r"\1\2=***REDACTED***", text)
+        text = cls.HEADER_SECRET_PATTERN.sub(r"\1: ***REDACTED***", text)
+        text = cls.BEARER_PATTERN.sub(r"\1 ***REDACTED***", text)
+        text = cls.JSON_SECRET_PATTERN.sub(r"\1***REDACTED***\3", text)
+        return cls.URL_USERINFO_PATTERN.sub(r"\1***REDACTED***@", text)
 
     def filter(self, record: logging.LogRecord) -> bool:
         # Redact secrets in the log message
         if isinstance(record.msg, str):
-            # Redact query parameters in URLs: keep the prefix (?&)param=, replace value
-            record.msg = self.URL_SECRET_PATTERN.sub(r"\1\2=***REDACTED***", record.msg)
-            # Redact sensitive headers: keep header name, replace value
-            record.msg = self.HEADER_SECRET_PATTERN.sub(r"\1: ***REDACTED***", record.msg)
+            record.msg = self.redact(record.msg)
 
-        # Redact in args if present
+        # Redact in args if present (strings directly, other objects via
+        # their repr so dicts/exceptions carrying secrets are covered).
         if record.args:
             new_args = []
             for arg in record.args:
                 if isinstance(arg, str):
-                    arg = self.URL_SECRET_PATTERN.sub(r"\1\2=***REDACTED***", arg)
-                    arg = self.HEADER_SECRET_PATTERN.sub(r"\1: ***REDACTED***", arg)
+                    arg = self.redact(arg)
+                elif isinstance(arg, (dict, list, tuple)):
+                    arg = self.redact(repr(arg))
                 new_args.append(arg)
             record.args = tuple(new_args)
 
         return True
+
+
+def redact_text(text: str) -> str:
+    """Redact secrets from evidence/log text before it is persisted (A24)."""
+    return RedactingFilter.redact(text)
 
 
 def setup_connector_logging(logger_name: str = "jobindex.connectors") -> logging.Logger:
@@ -859,6 +957,139 @@ class ConnectorContext:
         """(available_tokens, rate_per_second, burst) for the URL's host."""
         return await self._rate_limiter.bucket_snapshot(url, self.config.rate_limit_config)
 
+    # -- Shared security send path (A21/A23/A24) --------------------------
+
+    def _is_real_transport(self) -> bool:
+        """True when requests leave the process (DNS pinning applies).
+
+        MockTransport-based tests skip destination resolution: there is
+        no socket to pin, and offline suites must stay offline. Bounds
+        and redirect policy still apply.
+        """
+        return self._client is not None and isinstance(
+            self._client._transport, httpx.AsyncHTTPTransport
+        )
+
+    async def _pin_destination(self, request: httpx.Request) -> httpx.Request:
+        """Validate the destination and pin the connection to a checked IP.
+
+        The request URL host is rewritten to a validated public IP while
+        the original hostname is preserved in the Host header and TLS
+        SNI (``sni_hostname`` extension), so the socket connects to
+        exactly the address that passed validation (A24).
+        """
+        url = request.url
+        if url.scheme not in ("http", "https") or not url.host:
+            raise DestinationBlockedError(f"unsupported destination {url.scheme}://{url.host}")
+        if url.username or url.password:
+            raise DestinationBlockedError("URLs with userinfo are not fetchable")
+        port = url.port or (443 if url.scheme == "https" else 80)
+        ips = await resolve_public_ips(url.host, port)
+        chosen = ips[0]
+        headers = httpx.Headers(request.headers)
+        headers["Host"] = url.netloc.decode("ascii")
+        pinned_url = url.copy_with(host=chosen)
+        extensions = dict(request.extensions)
+        if url.scheme == "https":
+            extensions["sni_hostname"] = url.host
+        return httpx.Request(
+            request.method,
+            pinned_url,
+            headers=headers,
+            content=request.content,
+            extensions=extensions,
+        )
+
+    async def _send_bounded(self, request: httpx.Request) -> httpx.Response:
+        """Send one request, reading the body under A21 byte bounds."""
+        client = self._client
+        assert client is not None, "Client not initialized"
+        if self._is_real_transport():
+            request = await self._pin_destination(request)
+        response = await client.send(request, stream=True, follow_redirects=False)
+        try:
+            declared = response.headers.get("Content-Length")
+            if declared is not None:
+                try:
+                    if int(declared) > MAX_COMPRESSED_BYTES:
+                        raise ResponseTooLargeError(
+                            f"declared Content-Length {declared} exceeds bound"
+                        )
+                except ValueError:
+                    pass  # malformed length: the streaming cap still applies
+            chunks: list[bytes] = []
+            total = 0
+            async for chunk in response.aiter_bytes():
+                total += len(chunk)
+                if total > MAX_RESPONSE_BYTES:
+                    raise ResponseTooLargeError(
+                        f"response body exceeds {MAX_RESPONSE_BYTES} decompressed bytes"
+                    )
+                chunks.append(chunk)
+        finally:
+            await response.aclose()
+        return httpx.Response(
+            response.status_code,
+            headers=response.headers,
+            content=b"".join(chunks),
+            request=request,
+            extensions=response.extensions,
+        )
+
+    async def _send_with_redirect_policy(
+        self, request: httpx.Request, *, follow: bool
+    ) -> httpx.Response:
+        """Send with the A23 redirect policy.
+
+        Chains are bounded at ``MAX_REDIRECTS``; every hop's destination
+        is validated (and pinned) afresh; credentials and sensitive
+        headers never cross origins; a POST body is never forwarded to
+        another origin (307/308 cross-origin fails closed); 301/302/303
+        rewrite POST to GET without a body. With ``follow=False`` the
+        first response is returned untouched (public-read semantics:
+        the connector itself decides what a 3xx means, e.g. BambooHR's
+        invalid-tenant redirect).
+        """
+        current = request
+        for hop in range(MAX_REDIRECTS + 1):
+            response = await self._send_bounded(current)
+            if not follow or response.status_code not in _REDIRECT_STATUSES:
+                return response
+            location = response.headers.get("Location")
+            if not location:
+                return response
+            if hop == MAX_REDIRECTS:
+                raise DestinationBlockedError("redirect chain exceeds bound")
+            next_url = current.url.join(location)
+            same_origin = (
+                next_url.scheme == current.url.scheme
+                and next_url.host == current.url.host
+                and (next_url.port or (443 if next_url.scheme == "https" else 80))
+                == (current.url.port or (443 if current.url.scheme == "https" else 80))
+            )
+            method = current.method
+            content: bytes | None = current.content
+            headers = dict(current.headers)
+            if response.status_code in (307, 308):
+                if not same_origin:
+                    raise DestinationBlockedError(
+                        "refusing to forward a request body across origins"
+                    )
+            elif method == "POST":
+                method = "GET"
+                content = None
+                for name in ("Content-Length", "Content-Type", "Transfer-Encoding"):
+                    headers.pop(name, None)
+            if not same_origin:
+                for name in list(headers):
+                    if name.lower() in SENSITIVE_HEADERS:
+                        headers.pop(name, None)
+            current = httpx.Request(
+                method, next_url, headers=headers, content=content,
+                extensions=dict(current.extensions),
+            )
+        raise DestinationBlockedError("redirect chain exceeds bound")  # pragma: no cover
+
     async def __aenter__(self) -> ConnectorContext:
         settings = get_settings()
 
@@ -893,7 +1124,9 @@ class ConnectorContext:
             headers=default_headers,
             timeout=timeout,
             limits=limits,
-            follow_redirects=True,
+            # Redirects are followed manually under the A23 policy
+            # (bounded, host-validated, no credential forwarding).
+            follow_redirects=False,
             http2=True,
         )
 
@@ -953,6 +1186,8 @@ class ConnectorContext:
         attempt: int = 1,
         public_read: bool = False,
         max_attempts: int | None = None,
+        post_read_only: bool = False,
+        follow_redirects: bool | None = None,
         **kwargs: Any,
     ) -> httpx.Response:
         """Execute an HTTP request with rate limiting, retries, and logging.
@@ -961,9 +1196,13 @@ class ConnectorContext:
         ``max_attempts``; else ``config.detail_max_attempts`` for detail
         operations (operation name ends with ``.detail`` — the connector
         convention for optional enrichment); else ``config.max_attempts``.
-        With a deadline set, limiter waits, retry waits and the HTTP
-        timeout are all bounded by it and :class:`DeadlineExceeded`
-        replaces any operation that cannot fit.
+        POST requests are never retried unless ``post_read_only=True``
+        records that the endpoint's read-only semantics were verified
+        for this call (A23/WS-F rule: JOIN GraphQL and ADP search POSTs
+        document that verification per endpoint). With a deadline set,
+        limiter waits, retry waits and the HTTP timeout are all bounded
+        by it and :class:`DeadlineExceeded` replaces any operation that
+        cannot fit. All sends pass the shared A21/A23/A24 bounds.
         """
         log_ctx = self.with_operation(operation, attempt)
 
@@ -975,6 +1214,10 @@ class ConnectorContext:
                 if operation.endswith(".detail")
                 else self.config.max_attempts
             )
+        if method.upper() == "POST" and not post_read_only:
+            max_attempts = 1
+        if follow_redirects is None:
+            follow_redirects = not public_read
         retry_policy = create_connector_retry_policy(
             max_attempts=max_attempts,
             base_wait=self.config.retry_base_wait,
@@ -1008,7 +1251,9 @@ class ConnectorContext:
                         if timeout is not None:
                             request.extensions["timeout"] = timeout.as_dict()
                         with diag.span("upstream.http"):
-                            response = await client.send(request, auth=None, follow_redirects=False)
+                            response = await self._send_with_redirect_policy(
+                                request, follow=follow_redirects
+                            )
                             diag.event("upstream.http", "response", status=response.status_code)
                         if self.config.detect_access_challenges and response.status_code != 429:
                             check_access_restriction(response)
@@ -1018,12 +1263,19 @@ class ConnectorContext:
                             or delay > min(self.config.retry_max_wait, MAX_RETRY_AFTER)
                         ):
                             return response  # Caller handles deferral beyond the retry budget.
-                        response.raise_for_status()
+                        # 3xx is returned unfollowed: the connector decides
+                        # what a redirect means (e.g. BambooHR invalid
+                        # tenant). Only error statuses raise here.
+                        if response.is_error:
+                            response.raise_for_status()
                     else:
                         request_kwargs = kwargs
                         if timeout is not None:
                             request_kwargs = {**kwargs, "timeout": timeout}
-                        response = await client.request(method, url, **request_kwargs)
+                        built = client.build_request(method, url, **request_kwargs)
+                        response = await self._send_with_redirect_policy(
+                            built, follow=follow_redirects
+                        )
                     duration_ms = int((time.monotonic() - start_time) * 1000)
 
                     self._logger.info(

@@ -26,7 +26,23 @@ from lxml import etree, html
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
+from jobindex.connectors.parsing import check_tree_bounds, parse_json_bounded
 from jobindex.db.enums import TransportClass
+
+
+def _bounded_fragment(content: str, create_parent: str = "div"):
+    """Parse an HTML fragment under the shared A22 tree bounds."""
+    tree = html.fragment_fromstring(content, create_parent=create_parent)
+    check_tree_bounds(tree)
+    return tree
+
+
+def _bounded_document(content: bytes):
+    """Parse an HTML document under the shared A22 tree bounds."""
+    tree = html.fromstring(content)
+    check_tree_bounds(tree)
+    return tree
+
 
 PLATFORM = "ashby"
 API = "https://api.ashbyhq.com/posting-api/job-board"
@@ -66,7 +82,7 @@ def _description(content: str | None, plain: str | None) -> str:
     if content:
         # Emit inert HTML containing only escaped text and breaks, like Greenhouse.
         try:
-            tree = html.fragment_fromstring(content, create_parent="div")
+            tree = _bounded_fragment(content, create_parent="div")
         except etree.ParserError as exc:
             raise ConnectorParseError("Invalid Ashby description HTML") from exc
         for el in tree.xpath(".//script|.//style|.//template"):
@@ -262,7 +278,7 @@ class AshbyConnector:
         )
         response.raise_for_status()
         try:
-            data = response.json()
+            data = parse_json_bounded(response.content)
         except ValueError as exc:
             raise ConnectorParseError("Invalid Ashby JSON") from exc
         if not isinstance(data, dict):

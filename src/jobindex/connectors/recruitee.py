@@ -23,7 +23,23 @@ from lxml import etree, html
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import AccessRestricted, ConnectorContext, ConnectorParseError
+from jobindex.connectors.parsing import check_tree_bounds, parse_json_bounded
 from jobindex.db.enums import TransportClass
+
+
+def _bounded_fragment(content: str, create_parent: str = "div"):
+    """Parse an HTML fragment under the shared A22 tree bounds."""
+    tree = html.fragment_fromstring(content, create_parent=create_parent)
+    check_tree_bounds(tree)
+    return tree
+
+
+def _bounded_document(content: bytes):
+    """Parse an HTML document under the shared A22 tree bounds."""
+    tree = html.fromstring(content)
+    check_tree_bounds(tree)
+    return tree
+
 
 PLATFORM = "recruitee"
 _COMPANY = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -104,7 +120,7 @@ def _description(content: str | None) -> str:
         return ""
     # Emit inert HTML containing only escaped text and breaks, as Greenhouse does.
     try:
-        tree = html.fragment_fromstring(content, create_parent="div")
+        tree = _bounded_fragment(content, create_parent="div")
     except etree.ParserError as exc:
         raise ConnectorParseError("Invalid Recruitee description HTML") from exc
     for el in tree.xpath(".//script|.//style|.//template"):
@@ -241,7 +257,7 @@ class RecruiteeConnector:
     async def _read(self, url: str, operation: str) -> tuple[dict[str, Any], int]:
         response = await self.context.get(url, operation=operation, public_read=True)
         response.raise_for_status()
-        data = response.json()
+        data = parse_json_bounded(response.content)
         if not isinstance(data, dict):
             raise ConnectorParseError("Expected a Recruitee JSON object")
         if self.context.config.detect_access_challenges and "offers" not in data:

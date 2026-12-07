@@ -67,7 +67,23 @@ from lxml import etree, html
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
+from jobindex.connectors.parsing import check_tree_bounds, parse_xml_bounded
 from jobindex.db.enums import TransportClass
+
+
+def _bounded_fragment(content: str, create_parent: str = "div"):
+    """Parse an HTML fragment under the shared A22 tree bounds."""
+    tree = html.fragment_fromstring(content, create_parent=create_parent)
+    check_tree_bounds(tree)
+    return tree
+
+
+def _bounded_document(content: bytes):
+    """Parse an HTML document under the shared A22 tree bounds."""
+    tree = html.fromstring(content)
+    check_tree_bounds(tree)
+    return tree
+
 
 PLATFORM = "personio"
 _SLUG_PATTERN = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -134,7 +150,7 @@ def _value_lines(value: str) -> list[str]:
     if not value.strip():
         return []
     try:
-        tree = html.fragment_fromstring(value, create_parent="div")
+        tree = _bounded_fragment(value, create_parent="div")
     except etree.ParserError:
         return value.splitlines()
     for el in tree.xpath(".//script|.//style|.//template"):
@@ -304,24 +320,7 @@ class PersonioConnector:
         )
 
     def _parse_feed(self, content: bytes, slug: str, tld: str) -> tuple[PersonioPosting, ...]:
-        parser = etree.XMLParser(
-            resolve_entities=False, no_network=True, load_dtd=False, recover=False
-        )
-        try:
-            root = etree.fromstring(content, parser)
-        except etree.XMLSyntaxError as exc:
-            raise ConnectorParseError("Malformed Personio XML feed") from exc
-        docinfo = root.getroottree().docinfo
-        # getattr: the lxml stubs lag the runtime DocInfo/DTD attributes.
-        dtd = getattr(docinfo, "internalDTD", None)
-        entities_fn = getattr(dtd, "entities", None) if dtd is not None else None
-        if (
-            getattr(docinfo, "system_url", None)
-            or getattr(docinfo, "public_id", None)
-            or (entities_fn is not None and list(entities_fn()))
-            or "<!ENTITY" in (getattr(docinfo, "doctype", "") or "").upper()
-        ):
-            raise ConnectorParseError("Personio feed with DTD entities rejected")
+        root = parse_xml_bounded(content)
         if _local(root.tag) != "workzag-jobs":
             raise ConnectorParseError("Unexpected Personio feed root element")
         postings: dict[str, PersonioPosting] = {}
