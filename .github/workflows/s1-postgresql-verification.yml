@@ -15,7 +15,7 @@ env:
   # (Phase H eebbafd: 236, plus 3 Track A index-parity tests). If the
   # collection changes, re-measure and update ONLY this value:
   #   python -m pytest tests/db --collect-only -q | grep -cE "tests/db/test.*::"
-  EXPECTED_DB_TEST_COUNT: "239"
+  EXPECTED_DB_TEST_COUNT: "247"
 
 jobs:
   s1-verification:
