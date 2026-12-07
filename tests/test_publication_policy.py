@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from jobindex.db.publication_policy import (
-    PENDING_PUBLICATION_SOURCES,
     PublicationPolicy,
     default_policy,
+    is_never_publishable_source_key,
+    is_never_publishable_tenant,
 )
 
 
@@ -23,14 +24,41 @@ def test_approved_source_is_allowed() -> None:
     assert not policy.is_source_approved("workday-acme")
 
 
-def test_pending_sources_never_implicitly_approved() -> None:
-    """Figma and Boulevard publication approval is pending; never implicitly on."""
-    assert "figma" in PENDING_PUBLICATION_SOURCES
-    assert "boulevard" in PENDING_PUBLICATION_SOURCES
-    policy = PublicationPolicy(approved_source_keys=frozenset(PENDING_PUBLICATION_SOURCES))
-    # Even if explicitly listed, the pending set documents they must not be activated.
-    assert policy.is_source_approved("figma")  # allowlist mechanics work
-    assert policy.is_source_approved("boulevard")
+def test_unapproved_sources_never_implicitly_approved() -> None:
+    """Record-authoritative approval (D2): no record, no publication.
+
+    There is no pending-source mechanism: figma/boulevard publish only
+    when an approve record puts their source keys in the effective
+    policy.
+    """
+    policy = PublicationPolicy()
+    assert not policy.is_source_approved("greenhouse-figma")
+    assert not policy.is_source_approved("greenhouse-boulevard")
+    approved = PublicationPolicy(
+        approved_source_keys=frozenset({"greenhouse-figma"})
+    )
+    assert approved.is_source_approved("greenhouse-figma")
+    assert not approved.is_source_approved("greenhouse-boulevard")
+
+
+def test_synthetic_sources_permanently_excluded() -> None:
+    """Synthetic/validation tenants can never publish (SEC-28)."""
+    assert is_never_publishable_tenant("__phase5a_cloud_validation__")
+    assert is_never_publishable_source_key(
+        "greenhouse-__phase5a_cloud_validation__"
+    )
+    assert not is_never_publishable_tenant("figma")
+    assert not is_never_publishable_source_key("greenhouse-figma")
+    # Even an explicit allowlist entry cannot approve a synthetic source.
+    policy = PublicationPolicy(
+        approved_source_keys=frozenset(
+            {"greenhouse-__phase5a_cloud_validation__", "greenhouse-figma"}
+        )
+    )
+    assert not policy.is_source_approved(
+        "greenhouse-__phase5a_cloud_validation__"
+    )
+    assert policy.is_source_approved("greenhouse-figma")
 
 
 def test_occurrence_eligible_requires_all_conditions() -> None:

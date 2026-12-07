@@ -1,29 +1,47 @@
 """Publication policy: deny-by-default allowlist for public job publication.
 
-The publication policy is independently testable and make no database queries itself.
-It receives domain data (source keys, liveness, application URLs) and returns whether
-a job or occurrence is eligible for public publication.
+The publication policy is independently testable and makes no database queries
+itself. It receives domain data (source keys, liveness, application URLs) and
+returns whether a job or occurrence is eligible for public publication.
 
 Default configuration publishes **no** sources. Extraction is not publication
 (ADR 0006 §4). `source.enabled` is never used as a publication permission.
 
-Sources whose publication approval is pending (Figma, Boulevard) are not in the
-approved allowlist and remain excluded.
+Approval is record-authoritative (JI-PROMPT-2026-12-08-06 D2): a source is
+publishable only when the effective policy built from append-only decision
+records (``jobindex.db.publication_recording``) approves it. There is no
+separate pending-source mechanism: "pending" simply means no approve record
+exists yet, and the deny-by-default allowlist already excludes such sources.
+The kill-switch is a revoke record, never source disablement.
 
-Policies can also be built from append-only decision records
-(``jobindex.db.publication_recording``): the latest decision per source wins
-and a revoke removes the source. That construction is opt-in — wiring a
-record-backed policy into the search path requires migration 0022 to be
-applied and a separate approval; ``default_policy()`` below remains the
-empty deny-by-default policy until then.
+Synthetic/validation tenants (``__…__`` pattern) are permanently excluded
+from publication at every boundary: the database CHECK constraint, the
+effective-policy view, the record fold, the write path, and this policy
+object itself.
 """
 
 from __future__ import annotations
 
-from functools import lru_cache
+import re
 
-# Publication approval is pending for these sources; they are never activated.
-PENDING_PUBLICATION_SOURCES = frozenset({"figma", "boulevard"})
+# Synthetic/validation tenant pattern: permanently never publishable,
+# even if an erroneous approval record exists (SEC-28 / F-KS-03).
+_SYNTHETIC_TENANT_RE = re.compile(r"^__.*__$")
+
+
+def is_never_publishable_tenant(tenant_key: str) -> bool:
+    """True for synthetic/validation tenants that must never publish."""
+    return bool(_SYNTHETIC_TENANT_RE.match(tenant_key))
+
+
+def is_never_publishable_source_key(source_key: str) -> bool:
+    """True when a source key's tenant segment is synthetic/validation.
+
+    ``source_key_for`` escapes platform hyphens as ``%2D``, so the first
+    ``-`` separates platform from tenant.
+    """
+    _, _, tenant = source_key.partition("-")
+    return bool(tenant) and is_never_publishable_tenant(tenant)
 
 
 class PublicationPolicy:
@@ -37,7 +55,13 @@ class PublicationPolicy:
     """
 
     def __init__(self, approved_source_keys: frozenset[str] = frozenset()) -> None:
-        self._approved = frozenset(approved_source_keys)
+        # Synthetic/validation sources are excluded even if a caller
+        # (or an erroneous record) lists them: permanent exclusion.
+        self._approved = frozenset(
+            key
+            for key in approved_source_keys
+            if not is_never_publishable_source_key(key)
+        )
 
     @property
     def approved_keys(self) -> frozenset[str]:
@@ -116,7 +140,12 @@ class PublicationPolicy:
         return eligible_occurrence_exists
 
 
-@lru_cache(maxsize=1)
 def default_policy() -> PublicationPolicy:
-    """Default deny-by-default policy: no sources approved for publication."""
+    """Empty deny-by-default policy: no sources approved for publication.
+
+    Retained as an explicit deny-all constructor for tests and callers
+    that need one. Production routes do not use it: they load the
+    record-backed effective policy per request
+    (``publication_recording.load_effective_policy``).
+    """
     return PublicationPolicy()

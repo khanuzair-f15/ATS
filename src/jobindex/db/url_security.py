@@ -85,23 +85,24 @@ class SourceUrlPolicy:
     approved_host_suffixes: frozenset[str] = frozenset()
 
 
-# Source-specific URL policies. Empty by default (deny by default): no source
-# has approved URLs until explicitly configured. Figma and Boulevard remain
-# deactivated — no policy entries exist for them.
+# Per-source URL policy overrides. Empty by default: the platform
+# registry (url_policies.PLATFORM_URL_POLICIES) supplies the default
+# policy per platform, resolved per request for approved sources
+# (search.resolve_url_policies). An entry here overrides the platform
+# policy for one source_key. No entry can publish a source by itself.
 SOURCE_URL_POLICIES: dict[str, SourceUrlPolicy] = {}
 
 
 def register_url_policy(source_key: str, policy: SourceUrlPolicy) -> None:
-    """Register a URL security policy for a source key.
+    """Register a per-source URL security policy override.
 
-    Intended for use when a source is approved for publication. Figma and
-    Boulevard must never be registered here while their publication approval
-    is pending.
+    Publication approval is record-authoritative (D2): registering a
+    URL policy never publishes anything by itself — the effective
+    publication policy decides visibility, and URL policies only
+    validate links for already-approved sources. The platform
+    registry (``url_policies.PLATFORM_URL_POLICIES``) is the default
+    source; entries here override it per source_key.
     """
-    if source_key in {"figma", "boulevard"}:
-        raise UrlSecurityError(
-            f"{source_key} publication approval is pending; URL policy not permitted"
-        )
     SOURCE_URL_POLICIES[source_key] = policy
 
 

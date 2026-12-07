@@ -5,13 +5,13 @@ for one source, when, on what evidence, and why. Decisions are append-only:
 this module exposes no update or delete path, and migration 0022 enforces
 immutability with a database trigger.
 
-Recording a decision publishes nothing by itself. A ``PublicationPolicy``
-must be built from the records (``build_policy_from_records`` /
-``load_publication_policy``) and wired into the search path by a separately
-approved change. Until then the hosted default remains the empty
-deny-by-default policy from ``publication_policy.default_policy()``, and
-migration 0022 must not be applied to the hosted database without its own
-approval.
+Recording a decision publishes nothing by itself. The search path loads
+the record-backed effective policy per request from the
+``publication_effective_policy`` view (``load_effective_policy``, M-F1);
+``build_policy_from_records`` / ``load_publication_policy`` are the
+audit-side mirror. Hosted application of migrations 0022/M-F1 still
+requires its own approval; until then the hosted default remains the
+empty deny-by-default policy.
 
 Deny-by-default is preserved throughout: no records means an empty
 allowlist, the latest decision per source wins, and a revoke removes the
@@ -25,12 +25,26 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, Protocol
 
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jobindex.db.models import PublicationApprovalRecord
-from jobindex.db.publication_policy import PublicationPolicy
+from jobindex.db.publication_policy import (
+    PublicationPolicy,
+    is_never_publishable_tenant,
+)
 from jobindex.db.search import source_key_for
+
+
+class PublicationPolicyUnavailableError(RuntimeError):
+    """The effective publication policy could not be loaded.
+
+    Raised instead of ever falling back to a cached or empty policy:
+    callers must fail closed (HTTP 503), because an empty result set
+    from a successful load is legitimate deny-all while a load failure
+    is not (SEC-26/31).
+    """
 
 
 class PublicationDecision(StrEnum):
@@ -44,9 +58,11 @@ class ApprovalRecordLike(Protocol):
     """Structural view of a decision record for policy construction."""
 
     source_key: str
+    tenant_key: str
     decision: str
     decided_at: datetime
     recorded_at: datetime
+    record_seq: int
     id: Any
 
 
@@ -58,9 +74,15 @@ def _require(value: str, field: str) -> str:
     return cleaned
 
 
-def _order_key(record: ApprovalRecordLike) -> tuple[datetime, datetime, str]:
-    """Decision ordering: decided_at, then recorded_at, then id (stable)."""
-    return (record.decided_at, record.recorded_at, str(record.id))
+def _order_key(record: ApprovalRecordLike) -> tuple[datetime, datetime, int]:
+    """Decision ordering: decided_at, then recorded_at, then record_seq.
+
+    ``decided_at`` is primary (D3): a backdated approve can never
+    supersede a newer revocation. ``record_seq`` (monotonic insertion
+    order, M-F1) is the deterministic tie-break, replacing the
+    arbitrary UUID ordering.
+    """
+    return (record.decided_at, record.recorded_at, record.record_seq)
 
 
 def latest_decision_by_source(
@@ -68,9 +90,7 @@ def latest_decision_by_source(
 ) -> dict[str, ApprovalRecordLike]:
     """Map each source_key to its latest decision record.
 
-    "Latest" is by decision time (``decided_at``), tie-broken by
-    ``recorded_at`` and then ``id`` so the result is deterministic even
-    when two decisions share a timestamp.
+    "Latest" is by (``decided_at``, ``recorded_at``, ``record_seq``).
     """
     latest: dict[str, ApprovalRecordLike] = {}
     for record in records:
@@ -80,22 +100,50 @@ def latest_decision_by_source(
     return latest
 
 
+def _latest_group_is_ambiguous(
+    records: list[ApprovalRecordLike], latest: ApprovalRecordLike
+) -> bool:
+    """True when the latest (decided_at, recorded_at) group conflicts.
+
+    A group holding both approve and revoke at identical timestamps
+    has no trustworthy order (historical backfill cannot invent one):
+    the source fails closed instead of reactivating (M2). Mirrors the
+    effective-policy view exactly.
+    """
+    return any(
+        record.decided_at == latest.decided_at
+        and record.recorded_at == latest.recorded_at
+        and record.decision != latest.decision
+        for record in records
+    )
+
+
 def build_policy_from_records(
     records: Iterable[ApprovalRecordLike],
 ) -> PublicationPolicy:
     """Build a deny-by-default policy from decision records.
 
-    A source is approved only when its latest decision is ``approve``;
-    a latest ``revoke`` (or any unrecognized decision value) leaves it
-    unapproved. An empty record set builds the empty allowlist.
+    A source is approved only when its latest decision is ``approve``,
+    its latest timestamp group is unambiguous, and its tenant is not
+    synthetic/validation. A latest ``revoke`` (or any unrecognized
+    decision value) leaves it unapproved. An empty record set builds
+    the empty allowlist. This fold is the audit-side mirror of the
+    ``publication_effective_policy`` view; parity is test-proven.
     """
-    latest = latest_decision_by_source(records)
-    approved = frozenset(
-        source_key
-        for source_key, record in latest.items()
-        if record.decision == PublicationDecision.APPROVE
-    )
-    return PublicationPolicy(approved_source_keys=approved)
+    by_source: dict[str, list[ApprovalRecordLike]] = {}
+    for record in records:
+        if is_never_publishable_tenant(record.tenant_key):
+            continue
+        by_source.setdefault(record.source_key, []).append(record)
+    approved: set[str] = set()
+    for source_key, source_records in by_source.items():
+        latest = max(source_records, key=_order_key)
+        if latest.decision != PublicationDecision.APPROVE:
+            continue
+        if _latest_group_is_ambiguous(source_records, latest):
+            continue
+        approved.add(source_key)
+    return PublicationPolicy(approved_source_keys=frozenset(approved))
 
 
 async def record_publication_decision(
@@ -120,6 +168,11 @@ async def record_publication_decision(
     """
     platform = _require(platform_key, "platform_key")
     tenant = _require(tenant_key, "tenant_key")
+    if is_never_publishable_tenant(tenant):
+        raise ValueError(
+            f"tenant_key {tenant!r} is a synthetic/validation tenant and "
+            "can never be publication-approved"
+        )
     try:
         resolved_decision = PublicationDecision(decision)
     except ValueError:
@@ -155,14 +208,15 @@ async def list_publication_records(
 ) -> list[PublicationApprovalRecord]:
     """Audit listing of decision records in decision order.
 
-    Ordered by (decided_at, recorded_at, id) ascending so the listing
-    reads as the decision history. ``limit=None`` returns every record;
-    the default bounds an accidental unbounded audit read.
+    Ordered by (decided_at, recorded_at, record_seq) ascending so the
+    listing reads as the decision history. ``limit=None`` returns
+    every record; the default bounds an accidental unbounded audit
+    read.
     """
     stmt = select(PublicationApprovalRecord).order_by(
         PublicationApprovalRecord.decided_at,
         PublicationApprovalRecord.recorded_at,
-        PublicationApprovalRecord.id,
+        PublicationApprovalRecord.record_seq,
     )
     if source_key is not None:
         stmt = stmt.where(PublicationApprovalRecord.source_key == source_key)
@@ -177,18 +231,62 @@ async def load_publication_policy(session: AsyncSession) -> PublicationPolicy:
 
     Reads every record (the table holds one row per human decision, so it
     stays small) and folds them with ``build_policy_from_records``. With
-    no records this returns the empty deny-by-default policy.
+    no records this returns the empty deny-by-default policy. This is
+    the audit-side loader (operational session); the search path uses
+    ``load_effective_policy`` against the view.
     """
     records = await list_publication_records(session, limit=None)
     return build_policy_from_records(records)
 
 
+async def load_effective_policy(session: AsyncSession) -> PublicationPolicy:
+    """Load the effective publication policy from the database view.
+
+    One statement inside the caller's transaction, so policy and job
+    data share one snapshot and a retry re-resolves in its fresh
+    snapshot (SEC-26/31). The view exposes only derived source keys;
+    ``search_reader`` can read it while the base record table stays
+    denied (42501, F-KS-07).
+
+    Fail-closed: any database error (missing view, permission denial,
+    unavailable database) raises ``PublicationPolicyUnavailableError``
+    — never an empty policy. An empty view result is legitimate
+    deny-all and returns the empty policy. Malformed keys (empty or
+    non-text) are invalid policy and also fail closed.
+    """
+    try:
+        result = await session.execute(
+            text("SELECT source_key FROM public.publication_effective_policy")
+        )
+        keys = [row[0] for row in result.all()]
+    except SQLAlchemyError as exc:
+        if exc.connection_invalidated:
+            # Disconnect-class: propagate unwrapped so the caller's
+            # bounded retry restarts the whole operation (policy load
+            # included) on a fresh snapshot instead of failing closed
+            # on a transient connection loss.
+            raise
+        raise PublicationPolicyUnavailableError(
+            f"effective publication policy unavailable: {type(exc).__name__}"
+        ) from exc
+    approved: set[str] = set()
+    for key in keys:
+        if not isinstance(key, str) or not key.strip():
+            raise PublicationPolicyUnavailableError(
+                "effective publication policy contains an invalid source key"
+            )
+        approved.add(key)
+    return PublicationPolicy(approved_source_keys=frozenset(approved))
+
+
 __all__ = [
     "ApprovalRecordLike",
     "PublicationDecision",
+    "PublicationPolicyUnavailableError",
     "build_policy_from_records",
     "latest_decision_by_source",
     "list_publication_records",
+    "load_effective_policy",
     "load_publication_policy",
     "record_publication_decision",
 ]

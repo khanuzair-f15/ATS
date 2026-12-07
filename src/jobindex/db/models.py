@@ -23,6 +23,7 @@ from sqlalchemy import (
     Computed,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     LargeBinary,
@@ -608,6 +609,11 @@ class PublicationApprovalRecord(Base):
     recorded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    # Monotonic insertion order (M-F1): deterministic tie-break after
+    # decided_at/recorded_at, replacing the arbitrary UUID tie-break.
+    record_seq: Mapped[int] = mapped_column(
+        BigInteger, Identity(always=True), nullable=False
+    )
 
     __table_args__ = (
         CheckConstraint("decision IN ('approve', 'revoke')", name="decision_known"),
@@ -616,12 +622,15 @@ class PublicationApprovalRecord(Base):
         CheckConstraint("btrim(decided_by) <> ''", name="decided_by_nonempty"),
         CheckConstraint("btrim(evidence_ref) <> ''", name="evidence_ref_nonempty"),
         CheckConstraint("btrim(rationale) <> ''", name="rationale_nonempty"),
+        CheckConstraint(
+            "tenant_key !~ '^__.*__$'", name="tenant_not_synthetic"
+        ),
         Index(
             "publication_approval_record_source_latest",
             "source_key",
             text("decided_at DESC"),
             text("recorded_at DESC"),
-            text("id DESC"),
+            text("record_seq DESC"),
         ),
     )
 
