@@ -40,6 +40,7 @@ from jobindex.connectors.smartrecruiters import SmartRecruitersConnector
 from jobindex.connectors.trakstar import TrakstarConnector
 from jobindex.connectors.ultipro import UltiProConnector
 from jobindex.connectors.workable import WorkableConnector
+from jobindex.connectors.workday import WorkdayConnector
 from jobindex.connectors.wpjobmanager import WpJobManagerConnector
 from jobindex.connectors.zohorecruit import ZohoRecruitConnector
 
@@ -177,6 +178,7 @@ _registry.register("wpjobmanager", WpJobManagerConnector)
 _registry.register("ultipro", UltiProConnector)
 _registry.register("zohorecruit", ZohoRecruitConnector)
 _registry.register("csod", CSODConnector)
+_registry.register("workday", WorkdayConnector)
 
 
 def get_registry() -> ConnectorRegistry:
