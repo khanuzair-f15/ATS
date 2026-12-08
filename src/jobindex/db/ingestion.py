@@ -37,7 +37,7 @@ from typing import Any
 from uuid import uuid4
 
 import httpx
-from sqlalchemy import func, select, text
+from sqlalchemy import false, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from jobindex.connectors.base import Connector, RawPosting, Tenant, closure_eligible
@@ -60,7 +60,12 @@ from jobindex.db.enums import (
 from jobindex.db.models import ChangeEvent, FetchRun, Job, JobCluster, JobOccurrence, Source
 from jobindex.db.url_policies import platform_url_policy
 from jobindex.db.url_security import validate_application_urls, validate_source_url
-from jobindex.dedup import CanonicalCandidate, blocking_key, choose_canonical, is_duplicate
+from jobindex.dedup import (
+    CanonicalCandidate,
+    choose_canonical,
+    is_duplicate_with_tokens,
+    title_tokens,
+)
 from jobindex.normalize import NormalizedPosting, normalize_posting
 
 DEDUP_VERSION = "phase-h-v1"
@@ -241,93 +246,229 @@ def _job_normalized(job: Job) -> NormalizedPosting:
     )
 
 
+DEDUP_THRESHOLD = 0.85
+
+
+async def _union_clusters(session: AsyncSession, job: Job, match_id: Any) -> None:
+    """Atomically union the clusters of ``job`` and its match (PERF-03).
+
+    Lock order follows the merged Gate C order (job rows by id, then
+    job_cluster rows by id) so concurrent unions cannot deadlock.
+    Canonical ownership transfers to the deterministic winner over
+    the union; loser cluster rows are deleted after every member has
+    moved, so no cluster is orphaned and the canonical unique index
+    never sees a collision.
+    """
+    cluster_ids = {cid for cid in (job.cluster_id,) if cid is not None}
+    match_cluster = await session.scalar(
+        select(Job.cluster_id).where(Job.id == match_id)
+    )
+    if match_cluster is not None:
+        cluster_ids.add(match_cluster)
+    members = list(
+        await session.scalars(
+            select(Job)
+            .where(
+                (Job.cluster_id.in_(cluster_ids) if cluster_ids else false())
+                | (Job.id.in_([job.id, match_id]))
+            )
+            .order_by(Job.id)
+            .with_for_update()
+        )
+    )
+    clusters: list[JobCluster] = []
+    if cluster_ids:
+        clusters = list(
+            await session.scalars(
+                select(JobCluster)
+                .where(JobCluster.id.in_(cluster_ids))
+                .order_by(JobCluster.id)
+                .with_for_update()
+            )
+        )
+    live_ids = set(
+        await session.scalars(
+            select(JobOccurrence.job_id).where(
+                JobOccurrence.job_id.in_([m.id for m in members]),
+                JobOccurrence.is_live.is_(True),
+            )
+        )
+    )
+    cand_objs = [
+        CanonicalCandidate(
+            id=m.id,
+            is_live=m.id in live_ids,
+            first_seen_at=m.first_seen_at,
+            # Description text is transient (hash only); presence of a
+            # hash is the richness signal available at this layer.
+            description_text="x" if m.description_hash else "",
+        )
+        for m in members
+    ]
+    canonical = members[choose_canonical(cand_objs)]
+    # Survivor: the canonical winner's cluster (ownership stays put
+    # when possible), else the lowest cluster id, else a new cluster.
+    survivor_id = canonical.cluster_id
+    if survivor_id is None and clusters:
+        survivor_id = clusters[0].id
+    if survivor_id is None:
+        cluster = JobCluster(
+            id=uuid4(), canonical_job_id=canonical.id, dedup_version=DEDUP_VERSION
+        )
+        session.add(cluster)
+        await session.flush()
+        survivor_id = cluster.id
+        clusters = [cluster]
+    # Clear canonical flags first so the one-canonical-per-cluster
+    # unique index never sees two canonical rows mid-update; the
+    # deferred trigger validates final state (PERF-02 fix).
+    for member in members:
+        member.cluster_id = survivor_id
+        member.is_canonical = False
+        member.merged_into_job_id = canonical.id if member.id != canonical.id else None
+    await session.flush()
+    canonical.is_canonical = True
+    canonical.merged_into_job_id = None
+    for cluster_row in clusters:
+        if cluster_row.id == survivor_id:
+            cluster_row.canonical_job_id = canonical.id
+            cluster_row.dedup_version = DEDUP_VERSION
+    await session.flush()
+    for cluster_row in clusters:
+        if cluster_row.id != survivor_id:
+            await session.delete(cluster_row)
+    await session.flush()
+
+
 async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
-    """Cluster touched jobs with existing duplicates; never delete occurrences."""
-    if not touched:
+    """Cluster touched jobs with existing duplicates; never delete occurrences.
+
+    V3fix (OP-A): the same-company candidate pool is fetched once
+    per call (column-light), each title is tokenized once, and an
+    in-call inverted token index restricts scoring to candidates
+    that can reach the Jaccard threshold. Candidate selection is
+    deterministic: pool order is (first_seen_at, id) and the first
+    duplicate in that order wins. Matching policy, eligibility and
+    canonical choice are unchanged from the pre-V3fix path.
+    """
+    jobs = [j for j in touched if j.status is not JobStatus.CLOSED]
+    if not jobs:
         return
     await session.flush()
-    for job in touched:
-        if job.status is JobStatus.CLOSED:
-            continue
-        job_n = _job_normalized(job)
-        candidates = list(
-            await session.scalars(
-                select(Job).where(
-                    Job.company_normalized == job.company_normalized,
-                    Job.id != job.id,
-                    Job.status != JobStatus.CLOSED,
-                )
+    companies = {j.company_normalized for j in jobs if j.company_normalized}
+    if not companies:
+        return
+    rows = (
+        await session.execute(
+            select(
+                Job.id,
+                Job.title,
+                Job.company,
+                Job.company_normalized,
+                Job.city_raw,
+                Job.region_raw,
+                Job.country_code,
+                Job.location_raw,
+                Job.remote_status,
+                Job.employment_type,
+                Job.salary_min,
+                Job.salary_max,
+                Job.salary_currency,
+                Job.salary_period,
+                Job.salary_is_estimated,
+                Job.posted_at,
+                Job.first_seen_at,
             )
+            .where(
+                Job.company_normalized.in_(companies),
+                Job.status != JobStatus.CLOSED,
+            )
+            .order_by(Job.first_seen_at, Job.id)
         )
-        match: Job | None = None
-        for candidate in candidates:
-            cand_n = _job_normalized(candidate)
-            if blocking_key(cand_n) != blocking_key(job_n):
-                # Blocking is a pre-filter; same-company candidates outside
-                # the block still get scored so near-duplicate titles with
-                # different leading tokens are not missed.
-                pass
-            if is_duplicate(job_n, cand_n):
-                match = candidate
-                break
-        if match is None:
-            continue
-        cluster_id = match.cluster_id or job.cluster_id
-        if cluster_id is None:
-            # Choose the canonical member before inserting the cluster:
-            # the deferred cluster_has_canonical trigger evaluates the
-            # INSERT event's canonical_job_id at commit, so inserting
-            # with a provisional canonical and updating it later in the
-            # same transaction can fail at commit.
-            members = [job, match]
-        else:
-            members = list(
-                await session.scalars(
-                    select(Job).where(
-                        (Job.cluster_id == cluster_id) | (Job.id.in_([job.id, match.id]))
-                    )
-                )
-            )
-        live_ids = set(
-            await session.scalars(
-                select(JobOccurrence.job_id).where(
-                    JobOccurrence.job_id.in_([m.id for m in members]),
-                    JobOccurrence.is_live.is_(True),
-                )
-            )
+    ).all()
+    normalized_by_id: dict[Any, NormalizedPosting] = {}
+    tokens_by_id: dict[Any, frozenset[str]] = {}
+    order: list[Any] = []
+    company_by_id: dict[Any, str] = {}
+    for row in rows:
+        n = NormalizedPosting(
+            title=row.title,
+            company=row.company,
+            company_normalized=row.company_normalized,
+            city_raw=row.city_raw,
+            region_raw=row.region_raw,
+            country_code=row.country_code,
+            location_raw=row.location_raw,
+            remote_status=row.remote_status,
+            employment_type=row.employment_type,
+            salary_min=row.salary_min,
+            salary_max=row.salary_max,
+            salary_currency=row.salary_currency,
+            salary_period=row.salary_period,
+            salary_is_estimated=row.salary_is_estimated,
+            posted_at=row.posted_at,
+            description_text="",
         )
-        cand_objs = [
-            CanonicalCandidate(
-                id=m.id,
-                is_live=m.id in live_ids,
-                first_seen_at=m.first_seen_at,
-                # Description text is transient (hash only); presence of a
-                # hash is the richness signal available at this layer.
-                description_text="x" if m.description_hash else "",
-            )
-            for m in members
+        normalized_by_id[row.id] = n
+        tokens_by_id[row.id] = title_tokens(row.title)
+        company_by_id[row.id] = row.company_normalized
+        order.append(row.id)
+    rank = {jid: i for i, jid in enumerate(order)}
+    threshold = DEDUP_THRESHOLD
+    # Prefix-filtered inverted index (exact set-similarity join):
+    # Jaccard >= t implies |A&B| >= ceil(t*max(|A|,|B|)), so prefixes
+    # of length |X| - ceil(t*|X|) + 1 (rarest tokens first) of any
+    # matching pair must intersect. Indexing only prefixes keeps
+    # common tokens ("engineer") out of the hot path without losing
+    # any candidate that can reach the threshold.
+    frequency: dict[str, int] = {}
+    for toks in tokens_by_id.values():
+        for tok in toks:
+            frequency[tok] = frequency.get(tok, 0) + 1
+
+    def prefix(toks: frozenset[str]) -> list[str]:
+        if not toks:
+            return []
+        ordered = sorted(toks, key=lambda tok: (frequency.get(tok, 0), tok))
+        keep = len(toks) - math.ceil(threshold * len(toks)) + 1
+        return ordered[: max(1, keep)]
+
+    index: dict[tuple[str, str], list[Any]] = {}
+    for jid in order:
+        for tok in prefix(tokens_by_id[jid]):
+            index.setdefault((company_by_id[jid], tok), []).append(jid)
+    for job in jobs:
+        if not job.company_normalized:
+            continue
+        job_n = normalized_by_id.get(job.id) or _job_normalized(job)
+        job_tokens = tokens_by_id.get(job.id) or title_tokens(job.title)
+        if not job_tokens:
+            continue  # similarity is 0 against every candidate
+        candidate_ids: set[Any] = set()
+        for tok in job_tokens:
+            for cid in index.get((job.company_normalized, tok), ()):
+                if cid != job.id:
+                    candidate_ids.add(cid)
+        # Exact bound: Jaccard >= t requires
+        # shared*(1+t) >= t*(|A|+|B|) with shared = |A&B|.
+        size_a = len(job_tokens)
+        candidates = [
+            cid
+            for cid in candidate_ids
+            if len(job_tokens & tokens_by_id[cid]) * (1.0 + threshold)
+            >= threshold * (size_a + len(tokens_by_id[cid])) - 1e-9
         ]
-        canonical = members[choose_canonical(cand_objs)]
-        if cluster_id is None:
-            cluster = JobCluster(
-                id=uuid4(), canonical_job_id=canonical.id, dedup_version=DEDUP_VERSION
-            )
-            session.add(cluster)
-            await session.flush()
-            cluster_id = cluster.id
-        # Clear the previous canonical first so the one-canonical-per-cluster
-        # unique index never sees two canonical rows mid-update.
-        for member in members:
-            member.cluster_id = cluster_id
-            member.is_canonical = False
-            member.merged_into_job_id = canonical.id if member.id != canonical.id else None
-        await session.flush()
-        canonical.is_canonical = True
-        canonical.merged_into_job_id = None
-        cluster_row = await session.get(JobCluster, cluster_id)
-        if cluster_row is not None:
-            cluster_row.canonical_job_id = canonical.id
-        await session.flush()
+        candidates.sort(key=lambda cid: rank[cid])
+        match_id: Any = None
+        for cid in candidates:
+            if is_duplicate_with_tokens(
+                job_n, normalized_by_id[cid], job_tokens, tokens_by_id[cid],
+                threshold=threshold,
+            ):
+                match_id = cid
+                break
+        if match_id is not None:
+            await _union_clusters(session, job, match_id)
 
 
 # ---------------------------------------------------------------------------
@@ -375,6 +516,7 @@ async def ingest_listing(
     jobs: dict[str, Job] | None = None
     occurrences: dict[str, JobOccurrence] | None = None
     touched: list[Job] = []
+    version_check: list[Job] = []
     pages_fetched = 0
     total_expected: int | None = None
     http_status: int | None = None
@@ -735,7 +877,19 @@ async def ingest_listing(
             if verified:
                 occurrence.last_verified_at = persist_now
                 occurrence.last_verification_status = VerificationStatus.OK
-            touched.append(job)
+            # Touched-job filtering (OP-A): dedup re-evaluation is
+            # required only when matching state may have changed.
+            # ``changed`` covers new jobs, every dedup-relevant field
+            # (content_hash spans the full normalized payload incl.
+            # description) and reopening (status was not OPEN).
+            # Unchanged jobs are re-evaluated only when their
+            # cluster's dedup_version is stale (policy change).
+            # Enrichment-driven changes invalidate via the enrichment
+            # persist path calling _assign_dedup directly.
+            if changed:
+                touched.append(job)
+            elif job.cluster_id is not None:
+                version_check.append(job)
         await session.flush()
         session.add_all(pending_events)
         pending_events.clear()
@@ -856,6 +1010,16 @@ async def ingest_listing(
         pending_events.clear()
         await session.flush()
 
+    if version_check:
+        stale_clusters = set(
+            await session.scalars(
+                select(JobCluster.id).where(
+                    JobCluster.id.in_([j.cluster_id for j in version_check]),
+                    JobCluster.dedup_version != DEDUP_VERSION,
+                )
+            )
+        )
+        touched.extend(j for j in version_check if j.cluster_id in stale_clusters)
     await _assign_dedup(session, touched)
 
     # Gate 4: enrichment state transitions + immediate follow-up

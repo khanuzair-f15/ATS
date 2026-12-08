@@ -678,6 +678,12 @@ async def process_enrichment_task(
 
     if failure is None and validated is not None:
         _apply_detail(job, validated, source)
+        # OP-A invalidation: enrichment may change dedup-relevant
+        # fields (title/company/location/type); re-evaluate dedup
+        # for this job inside the same fenced transaction.
+        from jobindex.db.ingestion import _assign_dedup
+
+        await _assign_dedup(session, [job])
         if occurrence is not None:
             occurrence.last_verified_at = persist_now
             occurrence.last_verification_status = VerificationStatus.OK

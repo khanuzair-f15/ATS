@@ -1,0 +1,86 @@
+{
+ "match_board_1500": {
+  "all": {
+   "touched": 1500,
+   "elapsed_s": 8.665,
+   "per_job_ms": 5.78,
+   "peak_mb": 3.56
+  },
+  "t10": {
+   "touched": 150,
+   "elapsed_s": 2.192,
+   "per_job_ms": 14.61,
+   "peak_mb": 3.54
+  },
+  "t1": {
+   "touched": 15,
+   "elapsed_s": 1.361,
+   "per_job_ms": 90.76,
+   "peak_mb": 3.55
+  }
+ },
+ "scan_board_1500": {
+  "all": {
+   "touched": 1500,
+   "elapsed_s": 2.288,
+   "per_job_ms": 1.53,
+   "peak_mb": 3.54
+  }
+ },
+ "match_board_5000": {
+  "all": {
+   "touched": 5000,
+   "elapsed_s": 36.399,
+   "per_job_ms": 7.28,
+   "peak_mb": 10.88
+  },
+  "t10": {
+   "touched": 500,
+   "elapsed_s": 8.152,
+   "per_job_ms": 16.3,
+   "peak_mb": 10.78
+  },
+  "t1": {
+   "touched": 50,
+   "elapsed_s": 5.15,
+   "per_job_ms": 103.0,
+   "peak_mb": 10.79
+  }
+ },
+ "scan_board_5000": {
+  "all": {
+   "touched": 5000,
+   "elapsed_s": 21.474,
+   "per_job_ms": 4.29,
+   "peak_mb": 10.89
+  }
+ },
+ "match_board_10000": {
+  "all": {
+   "touched": 10000,
+   "elapsed_s": 100.404,
+   "per_job_ms": 10.04,
+   "peak_mb": 21.18
+  },
+  "t10": {
+   "touched": 1000,
+   "elapsed_s": 12.942,
+   "per_job_ms": 12.94,
+   "peak_mb": 21.07
+  },
+  "t1": {
+   "touched": 100,
+   "elapsed_s": 6.624,
+   "per_job_ms": 66.24,
+   "peak_mb": 21.05
+  }
+ },
+ "scan_board_10000": {
+  "all": {
+   "touched": 10000,
+   "elapsed_s": 54.193,
+   "per_job_ms": 5.42,
+   "peak_mb": 21.18
+  }
+ }
+}

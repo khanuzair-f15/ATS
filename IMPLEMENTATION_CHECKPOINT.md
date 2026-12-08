@@ -1840,3 +1840,31 @@ then Gate 4 enrichment.
   errors — suite re-verification at integration gate.
 - Hosted spacing/WAL/storage/pooler/runtime remain NOT measured.
   U-03 gated; no vendor messages sent.
+### 39.17 OP-A dedup workstream: integrity + V3fix + operating point (2026-12-08)
+
+- PERF-2026-12-08-02 FIXED: migration 0028_cluster_canonical_fix
+  (provisional, down 0027) — deferred trigger re-reads current
+  cluster row; new deferred job-membership trigger strengthens
+  coverage. PERF-2026-12-08-03 FIXED: atomic cluster union
+  (job→job_cluster lock order, canonical ownership transfer,
+  loser deletion, no orphans). Regression tests 11/11 PG16+PG17
+  incl. concurrency, rollback, constraint-still-enforced.
+- V3fix: column-light pool once per call, tokenize-once,
+  prefix-filtered inverted index (exact Jaccard bound, no caps),
+  deterministic (first_seen_at, id) selection; equivalence vs
+  brute-force reference on randomized/adversarial board exact.
+  Touched-filter: new/content-changed/reopened/stale-version +
+  enrichment-path invalidation; identical refresh touches 0.
+- Full-identical-1500 now commits clean (0 violations all runs).
+  Measured: initial 2.38/24.53/81.80/179.56 s @140/1.5k/5k/10k;
+  dedup marginal 5.78/7.28/10.04 ms/job; build 0.00047N s;
+  pool+index peak 21.26 MB @10k (2.1 KB/job).
+- Proposed operating point (AWAITING UZAIR APPROVAL; Phase D not
+  implemented): segment S=500; reserve R = 1.25 × (1.0 +
+  0.0045·S + 0.00047·N/ceil(N/S) + T_seg·(0.005 + 0.0000006·N)),
+  admit only if R ≤ 12.0 s; memory bound 64 MB/segment proposed.
+  Evidence: gate3-opa/REPORT.md.
+- Suites: DB PG16 286/288 (2 load-timing failures; ratelimit
+  passes isolated, greenhouse 66.6 s vs 60 s wall-clock bound);
+  PG17 affected 35/35; offline 1,414 + 1 pre-existing failure.
+  DB collection now 288 (operator patch at integration).
