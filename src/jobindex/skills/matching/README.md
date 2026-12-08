@@ -27,6 +27,9 @@ storage and the `POST /api/match` route arrive at Gates 3-4.
 - `admission.py` — at-most-2 concurrent match executions: two
   transaction-scoped PostgreSQL advisory locks, plus the pure-logic
   `AdmissionGate` twin for offline tests.
+- `boundary.py` — API-boundary validation (C6): generic skill-set
+  rejection against the pinned dictionary's visible set, sort-mode
+  freeze, log-safe cursor summaries, limiter-rejection state mapping.
 - `README.md` — this file.
 
 ## Subdirectories and their responsibilities

@@ -140,11 +140,23 @@ class KeyBundle:
 
 @dataclass(frozen=True)
 class KeyRing:
-    """Current kid plus an optional previous kid inside its rotation window."""
+    """Current kid plus an optional previous kid inside its rotation window.
+
+    A previous bundle MUST carry an explicit ``previous_valid_until``
+    deadline (QF-12 dual-verify window, <=24 h): an unbounded previous
+    window would keep a retired/compromised kid verifiable forever, so
+    constructing one is rejected rather than defaulted.
+    """
 
     current: KeyBundle
     previous: KeyBundle | None = None
     previous_valid_until: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.previous is not None and self.previous_valid_until is None:
+            raise ValueError("previous kid requires an explicit previous_valid_until deadline")
+        if self.previous is not None and self.previous.kid == self.current.kid:
+            raise ValueError("previous kid must differ from current kid")
 
     def lookup(self, kid: str, now: float) -> KeyBundle | None:
         """Return the bundle for ``kid`` if servable at ``now``, else None."""
@@ -165,7 +177,10 @@ def derive_keys(bundle: KeyBundle) -> tuple[bytes, bytes]:
 
 def canonical_skill_ids(skill_ids: list[int] | tuple[int, ...]) -> tuple[int, ...]:
     """Validate and canonicalize a user skill set (sorted, deduplicated)."""
-    ids = tuple(sorted(set(skill_ids)))
+    try:
+        ids = tuple(sorted(set(skill_ids)))
+    except TypeError as exc:
+        raise ValueError("skill ids must be hashable integers") from exc
     if not ids:
         raise ValueError("skill set must be non-empty")
     if len(ids) > MAX_SKILLS:
@@ -198,6 +213,12 @@ def compute_fingerprint(
     """
     if len(session_salt) < MIN_SALT_BYTES:
         raise ValueError(f"session_salt must be at least {MIN_SALT_BYTES} bytes")
+    if (
+        not isinstance(dict_version, int)
+        or isinstance(dict_version, bool)
+        or not 1 <= dict_version <= 2**31 - 1
+    ):
+        raise ValueError("dict_version must be a positive int32")
     ids = canonical_skill_ids(skill_ids)
     encoded_ids = b"".join(struct.pack(">i", sid) for sid in ids)
     message = _length_prefixed(
@@ -224,12 +245,21 @@ class MatchQuery:
     sort_mode: str = SORT_MODE_MATCH
 
     def canonical_filter_hash(self) -> str:
-        """SHA-256 over the canonical JSON of filters + sort mode."""
-        canonical = json.dumps(
-            {"filters": dict(self.filters), "sort_mode": self.sort_mode},
-            sort_keys=True,
-            separators=(",", ":"),
-        )
+        """SHA-256 over the canonical JSON of filters + sort mode.
+
+        Strict JSON only: non-finite floats and non-serializable filter
+        values raise ``ValueError`` so two semantically different filter
+        sets can never collide through a lenient encoding.
+        """
+        try:
+            canonical = json.dumps(
+                {"filters": dict(self.filters), "sort_mode": self.sort_mode},
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("filters are not strict-JSON canonicalizable") from exc
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -306,6 +336,12 @@ def mint_cursor(
     position: CursorPosition,
 ) -> str:
     """Mint a cursor under the current kid for ``position`` of ``query``."""
+    if not 1 <= query.dict_version <= 2**31 - 1:
+        raise ValueError("dict_version must be a positive int32")
+    if not 0 <= query.weight_epoch <= 2**31 - 1:
+        raise ValueError("weight_epoch must be a non-negative int32")
+    if position.job_id < 1 or not 0 <= position.score <= 10000:
+        raise ValueError("cursor position out of range")
     cursor_key, fingerprint_key = derive_keys(keyring.current)
     fingerprint = compute_fingerprint(
         fingerprint_key=fingerprint_key,
@@ -365,6 +401,10 @@ def _int_field(data: dict[str, object], name: str) -> int:
     return value
 
 
+def _is_hex(text: str) -> bool:
+    return all(ch in "0123456789abcdef" for ch in text)
+
+
 def _str_field(data: dict[str, object], name: str) -> str:
     value = data[name]
     if not isinstance(value, str) or not value:
@@ -393,19 +433,31 @@ def _parse_payload(data: dict[str, object]) -> MatchCursorPayload:
     if score < 0 or score > 10000:
         raise _invalid("score out of range")
     fingerprint = _str_field(data, "fp")
-    if len(fingerprint) != 32:
-        raise _invalid("fingerprint has wrong length")
+    if len(fingerprint) != 32 or not _is_hex(fingerprint):
+        raise _invalid("fingerprint is not 128-bit hex")
+    filter_hash = _str_field(data, "fh")
+    if len(filter_hash) != 64 or not _is_hex(filter_hash):
+        raise _invalid("filter hash is not SHA-256 hex")
+    dict_version = _int_field(data, "dv")
+    if not 1 <= dict_version <= 2**31 - 1:
+        raise _invalid("dict_version out of range")
+    weight_epoch = _int_field(data, "we")
+    if not 0 <= weight_epoch <= 2**31 - 1:
+        raise _invalid("weight_epoch out of range")
+    job_id = _int_field(data, "job_id")
+    if job_id < 1:
+        raise _invalid("job_id out of range")
     return MatchCursorPayload(
         version=version,
         kid=_str_field(data, "kid"),
         fingerprint=fingerprint,
-        dict_version=_int_field(data, "dv"),
-        weight_epoch=_int_field(data, "we"),
+        dict_version=dict_version,
+        weight_epoch=weight_epoch,
         formula_version=_str_field(data, "fv"),
-        filter_hash=_str_field(data, "fh"),
+        filter_hash=filter_hash,
         score=score,
         sort_at=sort_at,
-        job_id=_int_field(data, "job_id"),
+        job_id=job_id,
     )
 
 

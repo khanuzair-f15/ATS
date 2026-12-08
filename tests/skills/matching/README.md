@@ -22,6 +22,12 @@ scoring shapes A/B, admission bound, and disposable-PostgreSQL proofs.
   accepted thresholds (mixed10/max200 failures asserted, not hidden).
 - `test_admission.py` — pure-logic slot semantics, 32-thread contention,
   fake-connection checks of the PostgreSQL helper's call pattern.
+- `test_cursor_hardening.py` — C6: payload range rejection, mint-side
+  ranges, strict-JSON filter hashing, kid-rotation deadline
+  discipline, frozen DEP-C-21 test vectors.
+- `test_boundary_validation.py` — C6: generic skill-set rejection
+  (unknown/retired/restricted indistinguishable), sort-mode freeze,
+  log-safe summaries, limiter-rejection → retryable-state mapping.
 - `test_db_pg.py` — db-marked: keyset SQL ≡ Python reference on real
   PostgreSQL, admission cross-connection behaviour, statement-timeout
   cancellation and cleanup.

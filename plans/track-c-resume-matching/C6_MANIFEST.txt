@@ -1,0 +1,38 @@
+Track C C6 milestone manifest (JI-PROMPT-2026-12-08-07 incremental preservation; work under JI-PROMPT-2026-12-08-05)
+branch: track-c/c6-security
+snapshot HEAD: a6112b83f74de1757120abd21667a2554bdb11df
+base: local 2b99601 (remote equivalent a274dce4 on track-c/resume-matching-05)
+push route: push-files CLI raw bytes -> remote branch track-c/c6-security created from a274dce4; per-file blob equality hard stop; fresh-checkout verify; final-backend-integration/main untouched check
+
+push files: 15 (+ this manifest = 16); total bytes 109442 (0.10 MiB, ceiling 16 MiB)
+
+SCOPE: C6 cursor hardening + API boundary validation (78151e5) and C6 security/pagination/privacy specs + browser resume-parsing research (a6112b8).
+
+VERIFICATION (cited from C6 evidence, not re-run for this package):
+- 204 skills tests passed (C6 evidence; hardening rows in plans/track-c-resume-matching/c6-security/CURSOR_HARDENING_VERIFICATION.md all PASS)
+- Ruff clean; Mypy strict clean (C6 evidence)
+- Outstanding production-acceptance items unchanged and NOT claimed passed: Shape B mixed10/max200 floors, 200-skill performance, launch V1 (not measured), dictionary activation blocked, hosted V6 not measured
+
+SECRET SCAN (content-level, 2026-12-08, all 15 push files + diff vs base):
+- Credential-pattern scan (GitHub/AWS/OpenAI/Slack tokens, private-key headers, credentialed URLs): 0 hits
+- Only secret-like literals are labelled published test material: test secret b"t3-test-secret-one-..." and VECTOR_SECRET=bytes(range(32)) with deterministic derived vector keys/cursors (kid-test-vector-1), documented in CURSOR_SECRET_OPS_INTERFACE.md as never-deployable test material
+- No deployable credential values, env values, or restricted source data in push set
+
+EXCLUDED from snapshot: none
+
+FILES (blob bytes path):
+59858a460950f2032e3bbb022192c051aeb11104 4492 plans/track-c-resume-matching/c6-security/ADMISSION_INTERFACE.md
+0373e8a902dbe2e561ecd7fbddfeff8682e993f3 4364 plans/track-c-resume-matching/c6-security/API_BOUNDARY_VALIDATION.md
+9cd67edef8bb1a9a90495f560878c0d107d9c6e5 32767 plans/track-c-resume-matching/c6-security/BROWSER_RESUME_PARSING_RESEARCH.md
+19c3c832b53411730370a3c2145ceebf18c4aded 6303 plans/track-c-resume-matching/c6-security/CURSOR_HARDENING_VERIFICATION.md
+c8c6617649a3168e51a0b079418b798577128b08 5811 plans/track-c-resume-matching/c6-security/CURSOR_SECRET_OPS_INTERFACE.md
+a0922ab799853ee86afaad5727d7a81d9ec1348f 4938 plans/track-c-resume-matching/c6-security/PUBLICATION_PRIVACY_LOGGING_SPEC.md
+ef19d50f8bcfab3c6f5ba399df218fa57c7097af 2205 plans/track-c-resume-matching/c6-security/README.md
+c1639d317b68b29b3245977d917b6ada53958be6 4329 src/jobindex/skills/matching/README.md
+a349e053a32077ae3ca7cdec12299d2fa13b571f 520 src/jobindex/skills/matching/__init__.py
+b1de3c02b66f123d8a28d68041cf75b0113716f9 4660 src/jobindex/skills/matching/admission.py
+4f17a74a53fdcfe21809b800155c88aac75d8451 4485 src/jobindex/skills/matching/boundary.py
+1a59a3545e2bf607ef9282b5e9b6f4a3a3018288 18972 src/jobindex/skills/matching/cursor.py
+040005fe4bba61b89400dfb264771acecbc3f335 3440 tests/skills/matching/README.md
+3d6d38a28daf773960e6108010c3d7de3cd5d1fa 3487 tests/skills/matching/test_boundary_validation.py
+79b3ac003699df9bb3f6a721104a8297b3523224 8669 tests/skills/matching/test_cursor_hardening.py

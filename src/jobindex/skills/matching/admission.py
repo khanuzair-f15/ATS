@@ -16,12 +16,18 @@ so admission lives in PostgreSQL: two transaction-scoped advisory locks
   the caller rejects with 503 + Retry-After and holds no connection
   while waiting (Track B M18 discipline: waits hold no connection).
 
-Coordination with Track B per-request reservations (Gate 1B selection,
-awaiting Uzair approval) is provisional until B's DEP-C-30 notice: the
+Coordination with Track B per-request reservations is settled by the
+approved Gate 1B selection (DEP-C-30 released 2026-12-08): the
 admission slot is acquired before candidate generation and held for the
 match transaction only; B reservations govern upstream dispatch pacing,
 a disjoint concern, so the two mechanisms compose without shared state.
-See ``plans/track-c-resume-matching/gate2-t3/ADMISSION_DESIGN.md``.
+B concurred this bound is database-internal concurrency control (zero
+storage) and stays C-owned; skill-derivation detail fetches admit
+through B's limiter domains under the enrichment contract (adapter
+interface: ``plans/track-c-resume-matching/c6-security/
+ADMISSION_INTERFACE.md``; B Gate 2 publication pending, [B-G2] points
+marked there). See
+``plans/track-c-resume-matching/gate2-t3/ADMISSION_DESIGN.md``.
 
 ``AdmissionGate`` is the pure-logic twin used by offline tests; the
 ``*_pg`` helpers are the disposable-PostgreSQL prototype (db-marked
