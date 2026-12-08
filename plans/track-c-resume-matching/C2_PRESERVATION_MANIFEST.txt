@@ -1,0 +1,34 @@
+Track C C2 preservation manifest (JI-PROMPT-2026-12-08-07 incremental preservation; assignment C2 under JI-PROMPT-2026-12-08-05)
+branch: track-c/c2-dict-review
+snapshot HEAD (frozen candidate): e5aa9afc57fcfcaafa53b2e1f6241666a85de4e2
+base: 2b996019c04c004f94397c718972a52c93a937c0 (remote equivalent: track-c/resume-matching-05 @ a274dce4d2cc0f2280c9d5253c9b254f7ed195ee, milestone 2 addendum of local 2b99601)
+remote destination state at package time: track-c/c2-dict-review does not exist remotely (404 on list_commits); create from a274dce4d2cc0f2280c9d5253c9b254f7ed195ee, read back head+parent before pushing
+push route: push-files CLI raw bytes -> remote branch track-c/c2-dict-review (isolated assignment branch only; never final-backend-integration or main); per-file blob equality hard stop; fresh-checkout verify; snapshot preserves bytes, not local ancestry
+
+push files: 12 (+ this manifest = 13); total bytes 735185 (0.70 MiB, ceiling 16 MiB)
+scope: C2 dictionary second-reviewer review PREPARATION only (review set, reviewer protocol, licensing checklist, resourcing packet). Dictionary v1 remains DO NOT ACTIVATE; no independent human review performed or claimed; 32,361 aliases pending, 0 double-reviewed.
+exclusions: none within the changed set. dictionary_v1.json and upstream binaries are not part of this change (unchanged vs base; milestone 2 exclusions and reproduction pins stand).
+
+VERIFICATION (package preparation, measured; C2 review work not redone):
+- Working tree clean at e5aa9af; changed set vs base = 12 added files, 0 modified, 0 deleted; no .github/workflows/ paths; no caches.
+- Blob identity: 12/12 working-tree hash-object == blob at snapshot HEAD.
+- JSON parse: 3/3 OK (critical_aliases_467.json, stoplist_forms_7.json, disposition_record.schema.json).
+- Counts recomputed from critical_aliases_467.json: declared 467 == actual 467; unique (skill_id, normalized form, match_mode) 467, 0 duplicates; critical classes context_required 227 + exact_case_sensitive 2 + cross_source_merge 224 (51 skills) + jobindex_coined 22 (20 skills); overlaps context/merge 6, context/coined 1, exact/merge 1; union 475-8=467. Ambiguity: single_skill_form 246, multi_skill_form 200, qualified_form_base 10, product-context 6, tech-neighbour 5; slash_compound 8; forms shared with >=1 other skill 208; distinct skill_ids 207. All match REVIEW_SET_SUMMARY.md.
+- Stoplist recomputed: declared 7 == actual 7 (c, go, hr, it, pm, r, us).
+- Secret scan (content-level, 12 files): 0 credential-pattern hits (private keys, AWS/GitHub tokens, bearer, credential assignments, JWTs, service-role keys, URL passwords, 64-hex secrets). Word-level "token" occurrences are the dictionary match_mode domain term only.
+- README present in every new folder (5/5: c2-dict-review, review-set, reviewer-protocol, licensing, resourcing).
+- Evidence cited (not redone): Gate 2 dictionary build (6,309 skills / 32,576 aliases; Q1-Q6 pass; DO NOT ACTIVATE verdict) and REVIEW_SET_SUMMARY.md set definition.
+
+FILES (blob bytes path):
+56e807c32ce3c94143c037a9f4420136833d5319 1979 plans/track-c-resume-matching/c2-dict-review/README.md
+94f715663b34db1d37034dd319840caedc5537b8 2681 plans/track-c-resume-matching/c2-dict-review/licensing/LICENSING_ACTIVATION_CHECKLIST.md
+452f72bf823dafac3dc2ec4fcb580e1fff53e6f2 144 plans/track-c-resume-matching/c2-dict-review/licensing/README.md
+46ee3063f23f19ca960e23d45cb40e4c3e35298b 130 plans/track-c-resume-matching/c2-dict-review/resourcing/README.md
+772a630f2da2193c49dd828b8a6172a1806aac68 4720 plans/track-c-resume-matching/c2-dict-review/resourcing/RESOURCING_DECISION_PACKET.md
+a2aedc6c9cd54e87c73b008096151a84a474eca9 264 plans/track-c-resume-matching/c2-dict-review/review-set/README.md
+d9de25206869cc9471de22a8e11f2ddee754fb63 3392 plans/track-c-resume-matching/c2-dict-review/review-set/REVIEW_SET_SUMMARY.md
+31f70abd48d0641cdfa1ee7adc196cc401214fc5 714665 plans/track-c-resume-matching/c2-dict-review/review-set/critical_aliases_467.json
+55d2f9b5ba9ac6de970031d3b830f0f6d4a4b451 908 plans/track-c-resume-matching/c2-dict-review/review-set/stoplist_forms_7.json
+5f44727715a62932aad14e93501a30117c776d91 229 plans/track-c-resume-matching/c2-dict-review/reviewer-protocol/README.md
+194e6c900526227aaf7812fb5a64e4212883fecf 4915 plans/track-c-resume-matching/c2-dict-review/reviewer-protocol/REVIEWER_PROTOCOL.md
+da6b361dec3faba280e55d6e5c020ecc35ef1e69 1158 plans/track-c-resume-matching/c2-dict-review/reviewer-protocol/disposition_record.schema.json

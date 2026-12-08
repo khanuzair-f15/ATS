@@ -1,0 +1,34 @@
+{
+ "count": 7,
+ "forms": [
+  {
+   "form": "c",
+   "reason": "single letter; use 'c programming' / 'c language' / 'C/C++'"
+  },
+  {
+   "form": "go",
+   "reason": "lowercase 'go' is a verb/noun, never the language (section 3.2); 'Go' is exact_case_sensitive"
+  },
+  {
+   "form": "hr",
+   "reason": "initialism collision in non-HR senses; spelled-out forms only"
+  },
+  {
+   "form": "it",
+   "reason": "initialism collision (pronoun); spelled-out forms only"
+  },
+  {
+   "form": "pm",
+   "reason": "initialism collision (time/role); spelled-out forms only"
+  },
+  {
+   "form": "r",
+   "reason": "single letter; use 'r programming' / 'rstudio'; 'R' is exact_case_sensitive"
+  },
+  {
+   "form": "us",
+   "reason": "initialism collision (pronoun/country); spelled-out forms only"
+  }
+ ],
+ "note": "Stoplist forms never emit as bare forms; reviewers confirm each stoplist decision and its qualified replacements."
+}
