@@ -1,0 +1,160 @@
+{
+ "environment": {
+  "server_version": "16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+  "label": "disposable harness; hosted not measured",
+  "loadavg_start": [
+   17.46,
+   13.35,
+   8.79
+  ],
+  "loadavg_end": [
+   3.24,
+   8.83,
+   9.32
+  ]
+ },
+ "classes": {
+  "max200": {
+   "E": 103230,
+   "forms": {
+    "a_arr": {
+     "pages": {
+      "1": {
+       "median_ms": 3951.6,
+       "min_ms": 1900.1,
+       "rows_processed": 732433,
+       "buffers": 2182,
+       "page_exact": true
+      },
+      "1001": {
+       "median_ms": 6117.4,
+       "min_ms": 4658.8,
+       "rows_processed": 1258687,
+       "buffers": 2182,
+       "page_exact": true
+      },
+      "3001": {
+       "median_ms": 4736.4,
+       "min_ms": 3719.9,
+       "rows_processed": 1269654,
+       "buffers": 2182,
+       "page_exact": true
+      },
+      "4901": {
+       "median_ms": 3321.7,
+       "min_ms": 3078.0,
+       "rows_processed": 1278389,
+       "buffers": 2182,
+       "page_exact": true
+      }
+     },
+     "all_pages_exact": true
+    },
+    "a_pruned_q1": {
+     "pages": {
+      "1": {
+       "median_ms": 1906.1,
+       "min_ms": 1632.8,
+       "rows_processed": 1216436,
+       "buffers": 2782,
+       "page_exact": true
+      },
+      "1001": {
+       "median_ms": 4073.8,
+       "min_ms": 3133.6,
+       "rows_processed": 1215436,
+       "buffers": 2782,
+       "page_exact": true
+      },
+      "3001": {
+       "median_ms": 4985.4,
+       "min_ms": 3501.1,
+       "rows_processed": 1213436,
+       "buffers": 2782,
+       "page_exact": true
+      },
+      "4901": {
+       "median_ms": 3698.6,
+       "min_ms": 2999.1,
+       "rows_processed": 1211536,
+       "buffers": 2782,
+       "page_exact": true
+      }
+     },
+     "all_pages_exact": true
+    }
+   }
+  },
+  "common": {
+   "E": 32167,
+   "forms": {
+    "a_arr": {
+     "pages": {
+      "1": {
+       "median_ms": 396.2,
+       "min_ms": 330.7,
+       "rows_processed": 241327,
+       "buffers": 1788,
+       "page_exact": true
+      },
+      "1001": {
+       "median_ms": 1098.4,
+       "min_ms": 737.7,
+       "rows_processed": 413062,
+       "buffers": 1788,
+       "page_exact": true
+      },
+      "3001": {
+       "median_ms": 1584.4,
+       "min_ms": 991.0,
+       "rows_processed": 405062,
+       "buffers": 1788,
+       "page_exact": true
+      },
+      "4901": {
+       "median_ms": 914.7,
+       "min_ms": 692.8,
+       "rows_processed": 397462,
+       "buffers": 1788,
+       "page_exact": true
+      }
+     },
+     "all_pages_exact": true
+    },
+    "a_pruned_q1": {
+     "pages": {
+      "1": {
+       "median_ms": 797.8,
+       "min_ms": 693.6,
+       "rows_processed": 543240,
+       "buffers": 1797,
+       "page_exact": true
+      },
+      "1001": {
+       "median_ms": 1045.2,
+       "min_ms": 801.0,
+       "rows_processed": 542240,
+       "buffers": 1797,
+       "page_exact": true
+      },
+      "3001": {
+       "median_ms": 909.8,
+       "min_ms": 790.0,
+       "rows_processed": 540240,
+       "buffers": 1797,
+       "page_exact": true
+      },
+      "4901": {
+       "median_ms": 1323.6,
+       "min_ms": 895.4,
+       "rows_processed": 538340,
+       "buffers": 1797,
+       "page_exact": true
+      }
+     },
+     "all_pages_exact": true
+    }
+   }
+  }
+ }
+}

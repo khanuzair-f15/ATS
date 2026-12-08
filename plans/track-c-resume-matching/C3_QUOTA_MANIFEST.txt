@@ -1,0 +1,37 @@
+Track C C3 quota-class continuation preservation manifest (JI-PROMPT-2026-12-08-07; Uzair Decision 3, 2026-12-08)
+branch (local): track-c/c3-matching-perf
+snapshot HEAD: 61b1c918c047dcaab745ab9acd3265e39d80afae
+base (local): 3d44754 (C3 preservation manifest commit; tree == pushed snapshot)
+base (remote): 49cc12f7f5af477ba9d886baf64130ce065d3dfe (track-c/c3-matching-perf HEAD, C3 preservation push, 16/16 blobs verified)
+destination (remote): track-c/c3-matching-perf @ 49cc12f7f5af477ba9d886baf64130ce065d3dfe (read back branch head+parent before pushing)
+push route: /opt/hatch/bin/github push-files (raw bytes) -> remote branch track-c/c3-matching-perf only; per-file blob equality hard stop (9/9 incl. this manifest); fresh-checkout verification; final-backend-integration and main untouched check. No push before Uzair approval of this hash-bound package.
+
+push files: 8 (+ this manifest = 9); total bytes 47525 (8 files)
+contents vs remote state: 7 new files (quota implementation, 2 test files, QUOTA_CLASS.md, bench script + PG16/PG17 evidence JSONs) + 1 modified file (.muse-github-snapshot-sync.json: records the C3 preservation push 49cc12f7, 16/16 blobs). No README updates in this continuation (c3-matching-perf/README.md unchanged vs remote).
+base compatibility: 7 new paths absent at base (new files); .muse-github-snapshot-sync.json base blob 738cf061be7846a4f9b175183a0362a8fcd4810f == remote blob at 49cc12f7 (local base tree 3d44754 == pushed tree).
+path-set lint: no .github/workflows/ paths; no __pycache__/.pyc; no untracked files in push directories (git status clean at snapshot HEAD).
+
+secret scan (content, 8 push files, 2026-12-08): patterns api-key/secret/password/token/bearer/private-key/AWS/GitHub/OpenAI/Slack tokens/credentialed DSN/service_role + high-entropy quoted assignments: 0 hits. Bench script and PG tests read DSN from JOBINDEX_DATABASE_URL env only (usage line redacted); no embedded credentials, no retained descriptions, no restricted source data (synthetic corpus only; PG tests use advisory locks only, no tables created, protected DB names refused).
+
+verification summary (C3 continuation evidence: plans/track-c-resume-matching/c3-matching-perf/QUOTA_CLASS.md):
+- Quota offline tests: 14 passed — independently re-run 2026-12-08 in this worktree (tests/skills/matching/test_quota.py, 1.49s): classification, accounting invariant (total <=2, quota <=1), concurrent-acquirer invariant, cancellation release, shape mandate, gates retained, not_frozen verdicts.
+- Quota PG tests: 2/2 passed on disposable PG16.16 (harness 127.0.0.1:55436) AND 2/2 on disposable PG17.12 (127.0.0.1:55437) — independently re-run 2026-12-08, fresh DB trackc_c3_quota_20261208 both majors: cross-connection class accounting, statement-timeout cancellation cleanup. Hosted NOT measured.
+- Ruff: clean on src/jobindex/skills/matching/quota.py + both quota test files + bench_quota_deeppage.py (independently re-run: all checks passed).
+- Mypy strict: clean on src/jobindex/skills/matching/quota.py (independently re-run: success, 1 source file).
+- Measured labels preserved (disposable PG16/PG17, 1.5-shared-CPU cell; hosted NOT measured):
+  * Deep-page cost measured: per-page rows/buffers at ranks 1/1001/3001/4901, forms A_ARR + A-pruned Q1, classes max200 + common; every measured page exact vs Python reference slice (16/16 pages x 2 majors). Per-page cost is O(E) re-scoring, flat-to-slightly-growing with depth; Gate 4 cursor design should bound it (criteria proposed in QUOTA_CLASS.md section 6).
+  * PG17 plan parity: PASS (measured) — rows identical on 15/16 page-cells (one delta 0.03%); buffers differ by a constant offset, plan-shape equivalent.
+  * Deep-page times: contended (host load 3-18 during blocks, recorded in JSONs), indicative only — not usable for gate verdicts; uncontended re-proof outstanding (Gate 4 plan in QUOTA_CLASS.md section 7).
+  * Quota numerics: NOT FROZEN (QUOTA_GATES=None; verdict() returns not_frozen, never a pass) — numerics freeze at Gate 4 from V6 hosted evidence. Standard-class median <=500 ms / p95 <=1,000 ms, 2 s statement timeout, <=2 total concurrent executions, recall/overlap thresholds: all retained untouched.
+  * Production acceptance: NOT claimed. The 200-skill quota class remains unavailable for public activation until performance gates pass (Gate 4 re-proof + V6 hosted benchmark) or Uzair approves revised product limits on V6 evidence. 200-skill times remain unproven hosted (best measured max200 median ~1,078 ms on this cell, from C3).
+- Outstanding: Gate 4 criteria freeze (rows/buffers proposal in QUOTA_CLASS.md section 5), [B-G2] joint admission contract pinning, uncontended re-proof, V6 hosted benchmark (U-06 approval), Gate 3 schema (C7 dependencies) for route wiring, dictionary activation + launch V1 (unchanged).
+
+files (path + blob SHA at snapshot HEAD 61b1c91):
+e3e72bc772ecf4c72c9cff3e76a7833a6523e90b  .muse-github-snapshot-sync.json
+4f8491ed43e9744fdd2e318b80c10b744d3322af  plans/track-c-resume-matching/c3-matching-perf/QUOTA_CLASS.md
+a9b60a084d8fc834ae645a399eafd1d7cdee3799  plans/track-c-resume-matching/c3-matching-perf/bench_quota_deeppage.py
+a3068198d6e98257276d39aaa75286578cead73e  plans/track-c-resume-matching/c3-matching-perf/bench_quota_deeppage_pg16.json
+dad6c604fa2d45d473d07f395273b23aa7bd832b  plans/track-c-resume-matching/c3-matching-perf/bench_quota_deeppage_pg17.json
+717a694e4393d77e81ecc1e7f24c46e24f8f88e2  src/jobindex/skills/matching/quota.py
+61124ee20d2a5331bc1eea90935c2ab3e495635e  tests/skills/matching/test_quota.py
+03661b55bde3673a7e05e7de05d97d12976bc0b1  tests/skills/matching/test_quota_pg.py
