@@ -6,6 +6,7 @@
 
 - `due_sources(session, now=None, limit=25)` — enabled, **validated** sources with `next_due_at <= now`, no active backoff, and health not `disabled`/`open`, ordered by refresh tier (hot → warm → cool → dormant), then due time. Candidate/rejected tenants are never scheduled: they have not passed tenant validation.
 - `enqueue_due(session, now=None, limit=25, task_kind="refresh")` — inserts one pending task per due source and returns the inserted `{source_id, task_id, run_id}` rows. The caller owns the transaction.
+- `enqueue_due_gated(session, now=None, config=None, limit=None, task_kind="refresh")` — Gate A storage policy (Track E Phase 3): reads accounted bytes + tombstone pressure without locks, caps/restricts enqueue by band (throttle 10 hot/warm, restrict 5 + onboarding paused, pause 3 closure-confirming-first), stretches deferred sources' `next_due_at` by one tier interval (estimated policy), and returns a JSON-friendly report (band, policy, inserted, deferred sources with reasons, deferred-source report). Stale accounting or tombstone over-hard degrades to the pause shape. `enqueue_due` keeps its original ungated contract.
 
 ## Idempotency
 
@@ -17,4 +18,4 @@ Enqueueing a task does **not** enable hosted extraction. Real extraction stays g
 
 ## Tests
 
-`tests/db/test_scheduler_fencing.py` (disposable PostgreSQL): due filtering/ordering, enqueue idempotency, queue claim fencing, and the gated real dispatch end to end.
+`tests/db/test_scheduler_fencing.py` (disposable PostgreSQL): due filtering/ordering, enqueue idempotency, queue claim fencing, and the gated real dispatch end to end. `tests/db/test_scheduler_gated_db.py`: Gate A band shapes, tier deferral + stretch, closure-confirming priority, onboarding pause.

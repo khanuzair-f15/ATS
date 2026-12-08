@@ -483,6 +483,13 @@ async def process_task_real(
     this task's transaction rolls back. A crash between (1) and (2)
     leaves a running task with an outcome-NULL fetch run, which the
     existing stale-task reclaim abandons before retry.
+
+    Admission (Track E Phase 3, S-1) adds two micro-transactions
+    around (2): the reservation runs in its own transaction after
+    (1) commits and before persist locks, and ``finalize_admission``
+    applies/releases the reserved-bytes delta in its own transaction
+    after (2) commits or rolls back. Neither touches claim-fenced
+    rows, so fencing semantics are unchanged.
     """
     import math
     from uuid import UUID, uuid4
@@ -492,6 +499,12 @@ async def process_task_real(
     from jobindex.db.enums import FetchOutcome, SourceHealth, TenantStatus
     from jobindex.db.ingestion import ingest_dispatch
     from jobindex.db.models import FetchRun, Source
+    from jobindex.db.retention import (
+        AdmissionContext,
+        admission_session_factory,
+        ensure_fresh_accounting,
+        finalize_admission,
+    )
 
     task_id = int(task["id"])
     source_id = str(task["source_id"])
@@ -525,6 +538,48 @@ async def process_task_real(
     # no transaction is open during the HTTP phase below.
     await session.commit()
 
+    # Track E Phase 3 (S-1): the admission reservation runs in its own
+    # short transaction through the session factory, before persist
+    # locks. fetch_run_committed=True because transaction (1) above
+    # committed the fetch_run row, so the reserve transaction can see
+    # it and the reservation records it (audit FK); with False the
+    # reservation would store fetch_run_id=NULL. The claim token
+    # fences the reservation true-up/delta/release to this claim.
+    # Factory bound to this session's bind: the engine in production
+    # (own connections; transaction (1) already committed), the shared
+    # transaction under savepoint-isolated test sessions.
+    admission_context = AdmissionContext(
+        session_factory=admission_session_factory(session),
+        worker_id=worker_id,
+        claim_token=claim_token,
+        fetch_run_committed=True,
+    )
+    # Cadence guard: reconcile once if accounting went stale so a
+    # lapsed reconciler does not defer the whole run (reserve itself
+    # stays fail-closed on stale accounting, T-S1-03).
+    await ensure_fresh_accounting(admission_context)
+
+    async def _finalize_admission(plan: Any, *, committed: bool) -> bool:
+        """Apply/release the S-1 reservation after transaction (2) resolves.
+
+        Runs in its own micro-transaction (budget row position 1, then
+        the reservation row position 8) and never touches claim-fenced
+        rows, so fencing is unchanged. A finalize failure does not
+        change the already-resolved persist outcome: the delta/release
+        are idempotent, and an unapplied delta or unreleased
+        reservation is recovered by the reservation expiry sweep and
+        ledger reconciliation (retention S-1). The outcome is flagged
+        via ``admission_finalized`` instead of misreporting the task.
+        """
+        if plan is None:
+            return True
+        try:
+            return await finalize_admission(admission_context, plan, committed=committed)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            return False
+
     result = None
     failure_detail: str | None = None
     if (
@@ -554,11 +609,18 @@ async def process_task_real(
                 rejected_before=int(payload.get("rejected_before") or 0),
                 deadline=deadline,
                 defer_finalize=True,
+                admission_context=admission_context,
             )
         except KeyError:
             failure_detail = "no_connector_registered"
         except Exception as exc:  # ingestion defect: fenced failure + retry
             await session.rollback()
+            # No admission plan handle exists on this path: ingestion
+            # returns the plan only inside IngestionResult, and a raise
+            # after reserve_admission (inside ingestion) loses it. The
+            # reservation therefore stays active until the S-1 expiry
+            # sweep releases it and ledger reconciliation absorbs the
+            # drift; do not fabricate a plan here.
             failure_detail = f"ingestion_error:{type(exc).__name__}"
         finally:
             if stack is not None:
@@ -596,117 +658,166 @@ async def process_task_real(
             )
         await queue.log_event(
             session, task_id=task_id, run_id=run_id, worker_id=worker_id,
-            event="failed", detail={"fetch_run_id": fetch_run_id, "error_detail": failure_detail},
+            event="failed",
+            detail={
+                "fetch_run_id": fetch_run_id,
+                "error_detail": failure_detail,
+                # No ingestion result: admission counts are the
+                # rolled-back effective values (any reservation made
+                # before an ingestion raise is expiry-swept, above).
+                "admission_deferred": 0,
+                "deferred_admitted": 0,
+                "deferred_expired": 0,
+                "accounting_stale": False,
+            },
         )
         await session.commit()
         return {
             "task_id": task_id, "source_id": source_id, "run_id": run_id,
             "outcome": "failure", "success": False, "jobs_found": 0,
             "duration_ms": duration_ms, "resumed": False,
+            "admission_deferred": 0,
+            "deferred_admitted": 0,
+            "deferred_expired": 0,
+            "accounting_stale": False,
+            "admission_finalized": True,
         }
 
-    if not await queue.refresh_heartbeat(session, task_id=task_id, claim_token=claim_token):
-        raise LostFence("heartbeat refresh fenced out")
-    finalized = await queue.finalize_fetch_run(
-        session,
-        fetch_run_id=fetch_run_id,
-        claim_token=claim_token,
-        outcome=str(result.outcome),
-        http_status=result.http_status,
-        error_class=str(result.error_class),
-        error_detail=result.error_detail,
-        jobs_found=result.jobs_found,
-        jobs_new=result.jobs_new,
-        jobs_updated=result.jobs_updated,
-        jobs_unchanged=result.jobs_unchanged,
-        jobs_rejected=result.jobs_rejected,
-        jobs_stale=result.jobs_stale,
-        jobs_closed=result.jobs_closed,
-        pages_fetched=result.pages_fetched,
-        pages_expected=result.pages_expected,
-        listing_complete=result.listing_complete,
-        duration_ms=duration_ms,
-        worker_id=worker_id,
-    )
-    if not finalized:
-        raise LostFence("fetch run finalize fenced out")
-
-    success = result.outcome is FetchOutcome.SUCCESS
-    resumable = result.resumable
-    backoff = backoff_seconds(attempts, DEFAULT_BACKOFF_BASE_SECONDS, DEFAULT_BACKOFF_CAP_SECONDS)
-    if result.retry_after_seconds:
-        backoff = max(backoff, math.ceil(result.retry_after_seconds))
-    await queue.update_source_after_run(
-        session, source_id, claim_token=claim_token, success=success or resumable,
-        backoff_seconds=backoff, tier_seconds=tier_seconds_for(str(source.refresh_tier)),
-    )
-
-    resumed = False
-    if success or resumable:
-        await queue.mark_task_succeeded(
-            session, task_id, claim_token=claim_token,
-            result={
-                "jobs_found": result.jobs_found,
-                "listing_complete": result.listing_complete,
-                "duration_ms": duration_ms,
-            },
+    admission_plan = result.admission_plan
+    admission_counts = {
+        "admission_deferred": result.admission_deferred,
+        "deferred_admitted": result.deferred_admitted,
+        "deferred_expired": result.deferred_expired,
+        "accounting_stale": result.accounting_stale,
+    }
+    try:
+        if not await queue.refresh_heartbeat(session, task_id=task_id, claim_token=claim_token):
+            raise LostFence("heartbeat refresh fenced out")
+        finalized = await queue.finalize_fetch_run(
+            session,
+            fetch_run_id=fetch_run_id,
+            claim_token=claim_token,
+            outcome=str(result.outcome),
+            http_status=result.http_status,
+            error_class=str(result.error_class),
+            error_detail=result.error_detail,
+            jobs_found=result.jobs_found,
+            jobs_new=result.jobs_new,
+            jobs_updated=result.jobs_updated,
+            jobs_unchanged=result.jobs_unchanged,
+            jobs_rejected=result.jobs_rejected,
+            jobs_stale=result.jobs_stale,
+            jobs_closed=result.jobs_closed,
+            pages_fetched=result.pages_fetched,
+            pages_expected=result.pages_expected,
+            listing_complete=result.listing_complete,
+            duration_ms=duration_ms,
+            worker_id=worker_id,
         )
-        if resumable:
-            # The current task is terminal now, so the one-live-per-source
-            # slot is free for the resume follow-up carrying the checkpoint.
-            follow_up = await queue.insert_pending_task_idempotent(
-                session,
-                source_id,
-                str(uuid4()),
-                {
-                    "tier": str(source.refresh_tier),
-                    "platform_key": source.platform_key,
-                    "cursor": result.next_cursor,
-                    "seen_external_ids": sorted(result.seen_external_ids),
-                    "rejected_before": int(payload.get("rejected_before") or 0)
-                    + result.jobs_rejected,
-                    "resume_of": task_id,
+        if not finalized:
+            raise LostFence("fetch run finalize fenced out")
+
+        success = result.outcome is FetchOutcome.SUCCESS
+        resumable = result.resumable
+        backoff = backoff_seconds(
+            attempts, DEFAULT_BACKOFF_BASE_SECONDS, DEFAULT_BACKOFF_CAP_SECONDS
+        )
+        if result.retry_after_seconds:
+            backoff = max(backoff, math.ceil(result.retry_after_seconds))
+        await queue.update_source_after_run(
+            session, source_id, claim_token=claim_token, success=success or resumable,
+            backoff_seconds=backoff, tier_seconds=tier_seconds_for(str(source.refresh_tier)),
+        )
+
+        resumed = False
+        if success or resumable:
+            await queue.mark_task_succeeded(
+                session, task_id, claim_token=claim_token,
+                result={
+                    "jobs_found": result.jobs_found,
+                    "listing_complete": result.listing_complete,
+                    "duration_ms": duration_ms,
+                    **admission_counts,
                 },
             )
-            resumed = follow_up is not None
-        await queue.log_event(
-            session, task_id=task_id, run_id=run_id, worker_id=worker_id,
-            event="succeeded",
-            detail={
-                "fetch_run_id": fetch_run_id,
-                "jobs_found": result.jobs_found,
-                "resumed": resumed,
-                "detail_attempted": result.detail_attempted,
-                "detail_succeeded": result.detail_succeeded,
-                "detail_failed": result.detail_failed,
-                "detail_skipped": result.detail_skipped,
-                "detail_deadline_deferred": result.detail_deadline_deferred,
-            },
-        )
-    else:
-        await queue.mark_task_failed(
-            session, task_id, claim_token=claim_token, error_detail=result.error_detail
-        )
-        retried = await queue.retry_task(session, task_id, backoff, claim_token=claim_token)
-        await queue.log_event(
-            session, task_id=task_id, run_id=run_id, worker_id=worker_id,
-            event="failed",
-            detail={
-                "fetch_run_id": fetch_run_id,
-                "error_class": str(result.error_class),
-                "error_detail": result.error_detail,
-                "retried": retried,
-                "detail_attempted": result.detail_attempted,
-                "detail_succeeded": result.detail_succeeded,
-                "detail_failed": result.detail_failed,
-                "detail_skipped": result.detail_skipped,
-                "detail_deadline_deferred": result.detail_deadline_deferred,
-            },
-        )
+            if resumable:
+                # The current task is terminal now, so the one-live-per-source
+                # slot is free for the resume follow-up carrying the checkpoint.
+                follow_up = await queue.insert_pending_task_idempotent(
+                    session,
+                    source_id,
+                    str(uuid4()),
+                    {
+                        "tier": str(source.refresh_tier),
+                        "platform_key": source.platform_key,
+                        "cursor": result.next_cursor,
+                        "seen_external_ids": sorted(result.seen_external_ids),
+                        "rejected_before": int(payload.get("rejected_before") or 0)
+                        + result.jobs_rejected,
+                        "resume_of": task_id,
+                    },
+                )
+                resumed = follow_up is not None
+            await queue.log_event(
+                session, task_id=task_id, run_id=run_id, worker_id=worker_id,
+                event="succeeded",
+                detail={
+                    "fetch_run_id": fetch_run_id,
+                    "jobs_found": result.jobs_found,
+                    "resumed": resumed,
+                    "detail_attempted": result.detail_attempted,
+                    "detail_succeeded": result.detail_succeeded,
+                    "detail_failed": result.detail_failed,
+                    "detail_skipped": result.detail_skipped,
+                    "detail_deadline_deferred": result.detail_deadline_deferred,
+                    **admission_counts,
+                },
+            )
+        else:
+            await queue.mark_task_failed(
+                session, task_id, claim_token=claim_token, error_detail=result.error_detail
+            )
+            retried = await queue.retry_task(session, task_id, backoff, claim_token=claim_token)
+            await queue.log_event(
+                session, task_id=task_id, run_id=run_id, worker_id=worker_id,
+                event="failed",
+                detail={
+                    "fetch_run_id": fetch_run_id,
+                    "error_class": str(result.error_class),
+                    "error_detail": result.error_detail,
+                    "retried": retried,
+                    "detail_attempted": result.detail_attempted,
+                    "detail_succeeded": result.detail_succeeded,
+                    "detail_failed": result.detail_failed,
+                    "detail_skipped": result.detail_skipped,
+                    "detail_deadline_deferred": result.detail_deadline_deferred,
+                    **admission_counts,
+                },
+            )
 
-    # Commit transaction (2): persist + fenced finalize become durable
-    # together; a LostFence above rolls back only this task.
-    await session.commit()
+        # Commit transaction (2): persist + fenced finalize become durable
+        # together; a LostFence above rolls back only this task.
+        await session.commit()
+    except LostFence:
+        # Roll back transaction (2) before releasing the reservation:
+        # the persist true-up holds the reservation row lock until the
+        # rollback, and the release micro-transaction must not wait on
+        # a transaction this function still owns. Fencing has already
+        # decided; the rollback discards persist + finalize together.
+        await session.rollback()
+        await _finalize_admission(admission_plan, committed=False)
+        raise
+    except Exception:
+        # Includes commit failures. If the commit actually landed, the
+        # release is a no-op on the committed reservation (state guard)
+        # and reconciliation absorbs the unapplied delta; if it rolled
+        # back, the release frees the reservation promptly.
+        await session.rollback()
+        await _finalize_admission(admission_plan, committed=False)
+        raise
+    # Transaction (2) committed: apply the reserved-bytes delta in its
+    # own micro-transaction (budget row position 1, then reservation 8).
+    admission_finalized = await _finalize_admission(admission_plan, committed=True)
     return {
         "task_id": task_id,
         "source_id": source_id,
@@ -717,6 +828,8 @@ async def process_task_real(
         "listing_complete": result.listing_complete,
         "duration_ms": duration_ms,
         "resumed": resumed,
+        **admission_counts,
+        "admission_finalized": admission_finalized,
     }
 
 
@@ -746,6 +859,27 @@ async def run_real_dispatch(
     claimed = await queue.claim_batch(session, worker_id=worker_id, batch_size=max_tasks)
     await session.commit()
 
+    # S-2 maintenance cadence (Track E Phase 3, F2): once per dispatch,
+    # cadence-gated inside run_storage_maintenance (common path is two
+    # reads). Runs after the claim commit so no claim locks are held;
+    # bounded by the remaining dispatch budget and never fatal.
+    maintenance_summary: dict[str, Any] | None = None
+    remaining = deadline - time.monotonic()
+    if remaining > 1.0:
+        try:
+            from jobindex.db.retention import (
+                admission_session_factory,
+                run_storage_maintenance,
+            )
+
+            maintenance = await run_storage_maintenance(
+                admission_session_factory(session),
+                budget_s=max(1.0, min(remaining / 2, 10.0)),
+            )
+            maintenance_summary = maintenance.summary()
+        except Exception as exc:  # maintenance never fails dispatch
+            maintenance_summary = {"error": f"{type(exc).__name__}: {exc}"}
+
     processed: list[dict[str, Any]] = []
     for task in claimed:
         if time.monotonic() >= deadline:
@@ -770,6 +904,14 @@ async def run_real_dispatch(
                     "jobs_found": 0,
                     "duration_ms": 0,
                     "resumed": False,
+                    # Persist rolled back with the lost fence (the
+                    # reservation was released in process_task_real),
+                    # so the effective admission counts are zero.
+                    "admission_deferred": 0,
+                    "deferred_admitted": 0,
+                    "deferred_expired": 0,
+                    "accounting_stale": False,
+                    "admission_finalized": True,
                 }
             )
 
@@ -789,5 +931,6 @@ async def run_real_dispatch(
         "failed": sum(1 for r in processed if not r["success"]),
         "resumed": sum(1 for r in processed if r.get("resumed")),
         "abandoned": len(reclaimed),
+        "storage_maintenance": maintenance_summary,
         "tasks": processed,
     }

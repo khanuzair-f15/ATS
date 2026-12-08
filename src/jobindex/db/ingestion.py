@@ -59,9 +59,15 @@ from jobindex.db.enums import (
 )
 from jobindex.db.models import ChangeEvent, FetchRun, Job, JobCluster, JobOccurrence, Source
 from jobindex.db.retention import (
+    AdmissionContext,
+    AdmissionPlan,
     apply_tombstone_repost,
+    expire_deferred_for_complete_listing,
     lock_rejoin_clusters,
     lookup_tombstones,
+    record_deferred_posting,
+    reserve_admission,
+    true_up_reservation,
 )
 from jobindex.db.url_policies import platform_url_policy
 from jobindex.db.url_security import validate_application_urls, validate_source_url
@@ -145,6 +151,14 @@ class IngestionResult:
     detail_failed: int = 0
     detail_skipped: int = 0
     detail_deadline_deferred: int = 0
+    # Track E Phase 3 admission/deferred accounting (S-1/S-4).
+    admission_deferred: int = 0
+    deferred_admitted: int = 0
+    deferred_expired: int = 0
+    accounting_stale: bool = False
+    admission_reservation_id: int | None = None
+    admission_persist_duration_ms: float | None = None
+    admission_plan: AdmissionPlan | None = None
 
     @property
     def resumable(self) -> bool:
@@ -162,6 +176,9 @@ class _Counters:
     closed: int = 0
     closures_deferred: int = 0
     detail_fetches: int = 0
+    admission_deferred: int = 0
+    deferred_admitted: int = 0
+    deferred_expired: int = 0
 
 
 def _audit_value(value: str | None) -> str | None:
@@ -355,6 +372,7 @@ async def ingest_listing(
     detail_budget: int = DEFAULT_DETAIL_BUDGET,
     now: datetime | None = None,
     defer_finalize: bool = False,
+    admission_context: AdmissionContext | None = None,
 ) -> IngestionResult:
     """Ingest one listing (or one resumable segment of it) for ``source``.
 
@@ -367,6 +385,12 @@ async def ingest_listing(
     unset so the queue worker can finalize it through the claim-fenced
     SQL (which requires ``outcome IS NULL``); counts are still written
     and returned.
+
+    With ``admission_context`` (Track E Phase 3), new-job admission is
+    reserved before persist locks and trued up inside the persist
+    transaction; the caller applies/releases the reservation after its
+    commit/rollback via ``finalize_admission``. Without a context the
+    legacy ungated path is preserved for direct callers/tests.
     """
     started_wall = now or datetime.now(UTC)
     started_mono = time.monotonic()
@@ -559,6 +583,15 @@ async def ingest_listing(
         session.add(run)
         await session.flush()
 
+    admission_plan: AdmissionPlan | None = None
+    if admission_context is not None and accepted:
+        admission_plan = await reserve_admission(
+            admission_context,
+            source_id=source.id,
+            fetch_run_id=run.id,
+            external_ids=[posting.external_id for posting, _verified in accepted],
+        )
+
     live_before = int(
         await session.scalar(
             select(func.count())
@@ -577,6 +610,7 @@ async def ingest_listing(
             for j in await session.scalars(
                 select(Job)
                 .where(Job.origin_source_id == source.id)
+                .order_by(Job.origin_external_id)
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
@@ -591,6 +625,7 @@ async def ingest_listing(
             for o in await session.scalars(
                 select(JobOccurrence)
                 .where(JobOccurrence.source_id == source.id)
+                .order_by(JobOccurrence.external_id)
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
@@ -619,8 +654,48 @@ async def ingest_listing(
         rejoin_canonicals = await lock_rejoin_clusters(session, tombstone_hits)
         await load_occurrences()
         assert occurrences is not None
+        ordered_accepted = accepted
+        if admission_plan is not None:
+            existing_items: list[tuple[RawPosting, bool]] = []
+            deferred_admitted_items: list[tuple[RawPosting, bool]] = []
+            brand_new_items: list[tuple[RawPosting, bool]] = []
+            deferred_items: list[tuple[RawPosting, bool]] = []
+            for item in accepted:
+                ext = item[0].external_id
+                job = jobs.get(ext)
+                occurrence = occurrences.get(ext)
+                mismatch = (job is None) != (occurrence is None) or (
+                    job is not None
+                    and occurrence is not None
+                    and occurrence.job_id != job.id
+                )
+                if mismatch or job is not None:
+                    existing_items.append(item)
+                    continue
+                decision = admission_plan.decision_for(ext, is_existing=False)
+                if decision.identity_mismatch:
+                    existing_items.append(item)
+                elif decision.admitted and decision.deferred_representation:
+                    deferred_admitted_items.append(item)
+                elif decision.admitted:
+                    brand_new_items.append(item)
+                else:
+                    deferred_items.append(item)
+            deferred_admitted_items.sort(
+                key=lambda item: (
+                    admission_plan.decision_for(
+                        item[0].external_id, is_existing=False
+                    ).first_deferred_at
+                    or datetime.max.replace(tzinfo=UTC),
+                    item[0].external_id,
+                )
+            )
+            deferred_items.sort(key=lambda item: item[0].external_id)
+            ordered_accepted = (
+                existing_items + deferred_admitted_items + brand_new_items + deferred_items
+            )
         persist_now = datetime.now(UTC)
-        for posting, verified in accepted:
+        for posting, verified in ordered_accepted:
             normalized = normalize_posting(
                 posting,
                 company_fallback=source.display_name or source.tenant_key,
@@ -633,6 +708,28 @@ async def ingest_listing(
             ):
                 counters.rejected += 1
                 continue
+            desc_hash = (
+                hashlib.sha256(normalized.description_text.encode("utf-8")).digest()
+                if normalized.description_text
+                else None
+            )
+            new_hash = _content_hash(normalized, posting)
+            if job is None and admission_plan is not None:
+                decision = admission_plan.decision_for(
+                    posting.external_id, is_existing=False
+                )
+                if not decision.admitted and not decision.identity_mismatch:
+                    await record_deferred_posting(
+                        session,
+                        plan=admission_plan,
+                        external_id=posting.external_id,
+                        content_hash=new_hash,
+                        description_hash=desc_hash,
+                        fetch_run_id=run.id,
+                        now=persist_now,
+                    )
+                    counters.admission_deferred += 1
+                    continue
             if job is None or occurrence is None:
                 hit = tombstone_hits.get(posting.external_id)
                 if hit is not None and hit.closed_evicted is not None:
@@ -655,21 +752,20 @@ async def ingest_listing(
                 )
                 session.add_all([job, occurrence])
                 if hit is not None:
-                    await apply_tombstone_repost(
+                    outcome_repost = await apply_tombstone_repost(
                         session,
                         job=job,
                         hit=hit,
                         canonical_by_cluster=rejoin_canonicals,
                         now=persist_now,
+                        content_hash=new_hash,
+                        description_hash=desc_hash,
+                        fetch_run_id=run.id,
                     )
+                    if outcome_repost.deferred_consumed:
+                        counters.deferred_admitted += 1
                 jobs[posting.external_id] = job
                 occurrences[posting.external_id] = occurrence
-            desc_hash = (
-                hashlib.sha256(normalized.description_text.encode("utf-8")).digest()
-                if normalized.description_text
-                else None
-            )
-            new_hash = _content_hash(normalized, posting)
             changed = fresh or job.content_hash != new_hash or job.status is not JobStatus.OPEN
             if not fresh and job.title != normalized.title:
                 _event(
@@ -891,7 +987,28 @@ async def ingest_listing(
         pending_events.clear()
         await session.flush()
 
+    if listing_complete:
+        counters.deferred_expired += await expire_deferred_for_complete_listing(
+            session,
+            source_id=source.id,
+            seen_external_ids=seen,
+            refresh_tier=str(source.refresh_tier),
+            now=datetime.now(UTC),
+        )
+
     await _assign_dedup(session, touched)
+
+    if admission_plan is not None:
+        trued = await true_up_reservation(
+            session,
+            admission_plan,
+            actual_new_jobs=counters.new,
+            actual_new_occurrences=counters.new,
+            actual_deferred=counters.admission_deferred,
+            accepted_count=len(accepted),
+        )
+        if not trued:
+            raise RuntimeError("admission reservation true-up fenced out")
 
     if error_class is not ErrorClass.NONE:
         outcome = (
@@ -926,6 +1043,9 @@ async def ingest_listing(
     run.jobs_rejected = counters.rejected
     run.jobs_stale = counters.stale
     run.jobs_closed = counters.closed
+    run.admission_deferred = counters.admission_deferred
+    run.deferred_admitted = counters.deferred_admitted
+    run.deferred_expired = counters.deferred_expired
     run.pages_fetched = pages_fetched
     run.pages_expected = pages_fetched if exhausted else None
     run.listing_complete = listing_complete
@@ -957,6 +1077,15 @@ async def ingest_listing(
         detail_failed=detail_counters.failed,
         detail_skipped=detail_counters.skipped,
         detail_deadline_deferred=detail_counters.deadline_deferred,
+        admission_deferred=counters.admission_deferred,
+        deferred_admitted=counters.deferred_admitted,
+        deferred_expired=counters.deferred_expired,
+        accounting_stale=bool(admission_plan.accounting_stale) if admission_plan else False,
+        admission_reservation_id=admission_plan.reservation_id if admission_plan else None,
+        admission_persist_duration_ms=(
+            admission_plan.persist_duration_ms if admission_plan else None
+        ),
+        admission_plan=admission_plan,
     )
 
 
@@ -1003,8 +1132,24 @@ async def ingest_dispatch(
             detail_budget=kwargs.get("detail_budget", DETAIL_BUDGET),
             counters=detail_counters,
         )
+        admission_plan: AdmissionPlan | None = None
+        admission_context = kwargs.get("admission_context")
         if run.listing_complete:
-            await persist_greenhouse_posts(session, source, run, posts, datetime.now(UTC))
+            if admission_context is not None and posts:
+                admission_plan = await reserve_admission(
+                    admission_context,
+                    source_id=source.id,
+                    fetch_run_id=run.id,
+                    external_ids=list(posts.keys()),
+                )
+            await persist_greenhouse_posts(
+                session,
+                source,
+                run,
+                posts,
+                datetime.now(UTC),
+                admission_plan=admission_plan,
+            )
         outcome = run.outcome or FetchOutcome.FAILURE
         if kwargs.get("defer_finalize"):
             # Leave outcome/finished_at for the worker's fenced finalize.
@@ -1038,6 +1183,15 @@ async def ingest_dispatch(
             detail_failed=detail_counters.failed,
             detail_skipped=detail_counters.skipped,
             detail_deadline_deferred=detail_counters.deadline_deferred,
+            admission_deferred=int(run.admission_deferred or 0),
+            deferred_admitted=int(run.deferred_admitted or 0),
+            deferred_expired=int(run.deferred_expired or 0),
+            accounting_stale=bool(admission_plan.accounting_stale) if admission_plan else False,
+            admission_reservation_id=admission_plan.reservation_id if admission_plan else None,
+            admission_persist_duration_ms=(
+                admission_plan.persist_duration_ms if admission_plan else None
+            ),
+            admission_plan=admission_plan,
         )
     return await ingest_listing(
         session, source=source, connector=connector, tenant=tenant, run=run, **kwargs

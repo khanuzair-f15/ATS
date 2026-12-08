@@ -294,6 +294,28 @@ async def _cleanup_source(session, source_id) -> None:
         ),
         {"sid": sid},
     )
+    # S-1/S-4 rows reference the source (reservation FK is RESTRICT):
+    # remove them and re-derive reserved_bytes from the remaining
+    # ledger so test cleanup does not leak accounting.
+    await session.execute(
+        text(
+            "DELETE FROM storage_admission_reservation "
+            "WHERE source_id = CAST(:sid AS uuid)"
+        ),
+        {"sid": sid},
+    )
+    await session.execute(
+        text("DELETE FROM job_tombstone WHERE origin_source_id = CAST(:sid AS uuid)"),
+        {"sid": sid},
+    )
+    await session.execute(
+        text(
+            "UPDATE storage_budget_state SET reserved_bytes = ("
+            "SELECT COALESCE(SUM(CASE WHEN state = 'active' THEN est_bytes "
+            "WHEN state = 'committed' THEN COALESCE(actual_bytes, est_bytes) "
+            "ELSE 0 END), 0) FROM storage_admission_reservation) WHERE id = 1"
+        )
+    )
     await session.execute(
         text("DELETE FROM fetch_run WHERE source_id = CAST(:sid AS uuid)"), {"sid": sid}
     )

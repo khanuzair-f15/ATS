@@ -40,12 +40,12 @@ import math
 import time
 from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import bindparam, text
+from sqlalchemy import Text, bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.exc import DBAPIError
@@ -129,8 +129,46 @@ GATE_A_PAUSE_BYTES = 360 * _MIB  # >360 pause new-job admissions
 EST_JOB_ROW_BYTES = 2026
 EST_TOMBSTONE_CLOSED_EVICTED_BYTES = 384
 EST_TOMBSTONE_DEFERRED_BYTES = 600
-SAFETY_FACTOR = 1.25
-CHURN_ALLOWANCE_BYTES = 128
+# Phase 3 calibration (disposable PG16, evidence phase3/calibration.json):
+# realized relation slope 4,857.9 B/posting at 2k-4k scale (job 3,964.9 +
+# occurrence 602.1 + change_event 290.8) vs the 3,625 B estimate (+34.0%
+# error); Phase 0 at-scale marginal is 3,400.0 B/job as-generated. The
+# safety factor below is re-derived so the estimate covers the at-scale
+# marginal with headroom and lands within ~6% of the small-scale slope:
+# (2,026 + 771) * 1.55 + 256 = 4,592 B/posting. Update churn measured
+# 1,849 B/update before VACUUM (dead tuples); the 256 B allowance covers
+# in-flight dead space between vacuum cycles, not permanent growth.
+SAFETY_FACTOR = 1.55
+CHURN_ALLOWANCE_BYTES = 256
+
+# Gate C merged lock order (joint review PASS WITH CHANGES,
+# 15-gatec-joint-review.md SHA 6141d455…; implementation sequenced
+# after Gates A-B, Phase 4): storage_budget_state -> retention_state
+# -> rate_domain (key order) -> rate_reservation -> job -> job_cluster
+# -> job_occurrence -> change_event -> job_tombstone ->
+# storage_admission_reservation. Phase 3 paths already respect the
+# storage subsequence (budget 1, retention 2, jobs 3, clusters 4,
+# occurrences 5, change events 6, tombstones 7, reservations 8);
+# Track B rate tables slot between retention_state and job. Gate C
+# rules carried into Phase 4: storage fail-closed defers new postings
+# (accounting_stale) while updates/closures persist and the rate slot
+# is not refunded; dispatch is not proof of claim validity at persist
+# (M28 unlocked revalidation) so the fenced true-up stays; claim-time
+# storage reads are advisory-only; rate tables join the reconciliation
+# decomposition; the cross-system deadlock test folds into the
+# combined T-S1-10/T-S3-07 test and must pass before Gate C ships.
+MERGED_LOCK_ORDER = (
+    "storage_budget_state",
+    "retention_state",
+    "rate_domain",
+    "rate_reservation",
+    "job",
+    "job_cluster",
+    "job_occurrence",
+    "change_event",
+    "job_tombstone",
+    "storage_admission_reservation",
+)
 # Skill storage reserve: 0 until the -05 schema lands, then set from the
 # Track C M18 realized measurement (interim planning 174-182 B/job +
 # 3-6 MiB fixed, estimated; never double-counted with the 161 B/job
@@ -142,7 +180,12 @@ SKILL_BYTES_PER_JOB = 0
 # closed (defers, never admits) when accounting is stale beyond
 # ACCOUNTING_STALE_AFTER_S or the reserved counter disagrees with the
 # ledger sum by more than LEDGER_DRIFT_TOLERANCE_BYTES.
-RESERVATION_TTL_S = 180
+# Phase 3 calibration: persist durations (reserve->true-up) measured
+# 0.41s/1.28s/8.10s/104.6s for listings of 10/100/1,000/5,000 postings
+# locally; hosted persist segments are bounded by the 30s function
+# ceiling + deadline reserve. TTL 300s is ~3x the largest local segment
+# and 10x the hosted ceiling.
+RESERVATION_TTL_S = 300
 RECONCILE_CADENCE_S = 300
 ACCOUNTING_STALE_AFTER_S = 900
 LEDGER_DRIFT_TOLERANCE_BYTES = 1 * _MIB
@@ -156,16 +199,14 @@ ADMISSION_STATEMENT_TIMEOUT_MS = 5000
 # count; the formula inputs are recorded per deferral in quota_snapshot.
 QUOTA_MULTIPLIERS = {"hot": 2.0, "warm": 1.0, "cool": 0.5, "dormant": 0.25}
 
-# S-2 tombstone sub-budget. W2 re-derivation (Phase 2, deliverable
-# 13b-w2-caps.md) STOPPED AND REPORTED instead of freezing these caps:
-# on the measured basis the 3-year equilibrium breaches the hard cap
-# above lambda ~115/day combined (127/day closed-only maintained shed,
-# 100/day unshed), and containing lambda=250/day would need a hard cap
-# of ~88 MiB, so the materiality gate (hard cap >40 MiB needed at
-# lambda<=250) triggered. Values below are unchanged provisionally
-# for W3 pending Uzair's option decision (13b section 7); W2 recommends
-# keeping 24/40 as trigger caps with the U-6 trigger below. Do not
-# treat them as frozen until that decision lands.
+# S-2 tombstone sub-budget. U-6 RESOLVED 2026-12-08 14:58 IST: Uzair
+# approved Option A. The caps below are FROZEN at soft 24 MiB / hard
+# 40 MiB; the 3-year tombstone horizon stands until an explicit policy
+# decision; Option D field-shedding is the authorized complementary
+# mechanism (Options B/C not adopted). W2's lambda ~115/day hard-breach
+# figure is a scenario derived from measured per-row costs, NOT
+# measured hosted traffic (hosted extraction has never run). Early
+# policy review triggers at measured lambda_hat >=100/day (below).
 # Measured basis (W1 costs above; Phase 0 job marginals 3,400 B/job
 # as-generated, 2,725.7 REINDEX): soft cap holds ~65,500 unshed
 # closed_evicted rows (~83,600 at the 300.9 B/row shed-mix average) or
@@ -183,14 +224,21 @@ TOMBSTONE_HARD_CAP_BYTES = 40 * _MIB
 PRESSURE_WATCH_FRACTION = 0.50
 PRESSURE_PRESSURE_FRACTION = 0.75
 HYSTERESIS_REARM_FRACTION = 0.65
-# U-6 early-review trigger (W2 measured basis, pending the option
-# decision above): mandatory retention review when the trailing-30d
-# measured eviction rate reaches this many tombstones/day. 100 is the
-# conservative heap-floor hard-breach threshold (unshed 3-year
-# equilibrium = 40 MiB at lambda=100/day); maintained-shed thresholds
-# are 115/day combined, 127/day closed-only. Supersedes the design's
-# lambda>=500/day estimate.
+# U-6 early-review trigger (Option A, frozen): mandatory retention
+# review when the trailing-30d measured eviction rate (lambda_hat)
+# reaches this many tombstones/day. 100 is the conservative heap-floor
+# hard-breach threshold on measured costs (unshed 3-year equilibrium =
+# 40 MiB at lambda=100/day); maintained-shed scenario thresholds are
+# 115/day combined, 127/day closed-only. These are cost scenarios, not
+# measured hosted inflow.
 U6_EARLY_REVIEW_LAMBDA_PER_DAY = 100
+# Growth-monitoring surfacing thresholds (estimated policy gates):
+# sudden growth = 7d eviction rate at/above the early-review rate and
+# at least twice the 30d rate; projected soft-cap arrival within this
+# many days surfaces a review before the band is reached.
+SUDDEN_GROWTH_MULTIPLIER = 2.0
+PROJECTED_SOFT_REVIEW_DAYS = 30.0
+PROJECTED_HARD_REVIEW_DAYS = 90.0
 # Field-shedding ages (estimated): stage 1 drops description_hash, stage 2
 # drops a dead cluster_id. Pressure band entry lowers the stage-1 age.
 # Measured realized savings (Phase 2 W1, VACUUM FULL after shed):
@@ -205,7 +253,17 @@ U6_EARLY_REVIEW_LAMBDA_PER_DAY = 100
 # band arrives before any row is shed-eligible (W2 13b section 6).
 SHED_STAGE1_AGE_DAYS = 365
 SHED_STAGE1_PRESSURE_AGE_DAYS = 180
+# F3 (E4 audit): Over-soft sheds incrementally more aggressively than
+# Pressure (design §4.3 "all eligible stages"): stage-1 age drops to
+# 90d and the stage-2 age path to 365d. Cluster-dead stage 2 is
+# age-independent at every band. Expired rows are shed-eligible at
+# any age so the F1 prune gate (expired AND shed_stage=2) is reachable.
+SHED_STAGE1_OVER_SOFT_AGE_DAYS = 90
 SHED_STAGE2_AGE_DAYS = 730
+SHED_STAGE2_OVER_SOFT_AGE_DAYS = 365
+# F1 (E4 audit): expired closed_evicted prune batching (design §1063).
+EXPIRED_PRUNE_BATCH_SIZE = 1000
+EXPIRED_PRUNE_MAX_BATCHES = 10
 
 # Horizons. Closed-job horizons and the 3-year tombstone horizon are
 # approved direction (U-10a/U-10c). The deferred horizon, vanish floor,
@@ -219,6 +277,31 @@ DEFERRED_AUDIT_RETENTION_DAYS = 30
 VANISH_MIN_AGE_HOURS = 72
 QUOTA_PULL_FORWARD_S = 3600
 OPS_RETENTION_DAYS = 30
+
+# Refresh-tier intervals (seconds) mirror cloud.worker.TIER_SECONDS / ADR
+# 0003. Retention keeps its own copy so the DB layer does not import the
+# cloud worker (which imports ingestion, which imports this module).
+REFRESH_TIER_SECONDS = {
+    "hot": 6 * 3600,
+    "warm": 12 * 3600,
+    "cool": 24 * 3600,
+    "dormant": 72 * 3600,
+}
+
+# S-2 admission tightening under tombstone pressure (estimated factor,
+# design §4.3): Pressure tightens unapproved sources only; Over soft
+# extends the same factor to approved sources. Over hard pauses new-job
+# admission outright (Gate A pause semantics).
+PRESSURE_TIGHTENING_FACTOR = 0.75
+
+# S-2 review cadence while at Pressure or above (design §4.5).
+PRESSURE_REVIEW_INTERVAL_DAYS = 30
+
+# Jobs displaced per MiB of tombstones at the REINDEX-maintained rate:
+# measured Phase 0 marginal 2,725.7 B/job ~= 385 jobs/MiB. This
+# supersedes design §4.5's 405 jobs/MiB (D2 maintained rate) on the
+# Phase 0 measured basis; the artifact states the basis it uses.
+JOBS_DISPLACED_PER_MIB_REINDEX = 385
 
 
 class TombstoneKind(StrEnum):
@@ -260,6 +343,21 @@ class RetentionTaskKind(StrEnum):
     P1_EVICT = "p1_evict"
     P2_PRUNE = "p2_prune"
     TOMBSTONE_SHED = "tombstone_shed"
+
+
+class GateABand(StrEnum):
+    NORMAL = "normal"
+    THROTTLE = "throttle"
+    RESTRICT = "restrict"
+    PAUSE = "pause"
+
+
+class PressureBand(StrEnum):
+    NORMAL = "normal"
+    WATCH = "watch"
+    PRESSURE = "pressure"
+    OVER_SOFT = "over_soft"
+    OVER_HARD = "over_hard"
 
 _TIMEOUT_SQLSTATES = frozenset({"55P03", "57014"})  # lock_not_available, query_canceled
 
@@ -584,7 +682,11 @@ async def prune_closed_job_occurrences(
         try:
             async with session_factory() as session:
                 remaining_ms = max(1, int(budget_ms - elapsed_ms))
-                stmt_ms = statement_timeout_ms if statement_timeout_ms is not None else remaining_ms
+                stmt_ms = (
+                        statement_timeout_ms
+                        if statement_timeout_ms is not None
+                        else remaining_ms
+                    )
                 await session.execute(text(f"SET LOCAL lock_timeout = {int(lock_timeout_ms)}"))
                 await session.execute(text(f"SET LOCAL statement_timeout = {int(stmt_ms)}"))
                 await session.execute(
@@ -1012,6 +1114,8 @@ class EvictReport:
     hook_errors: int = 0
     cursor: Cursor | None = None
     controller_state: dict[str, Any] = field(default_factory=dict)
+    pressure_band: PressureBand = PressureBand.NORMAL
+    deferred_sources_scheduled: int = 0
 
     @property
     def totals(self) -> dict[str, int]:
@@ -1263,6 +1367,7 @@ async def evict_closed_jobs(
     budget_s: float = DEFAULT_BUDGET_S,
     controller: BatchController | None = None,
     approved_source_ids: Collection[UUID] | None = None,
+    storage_config: AdmissionConfig | None = None,
     now: datetime | None = None,
     lock_timeout_ms: int = DEFAULT_LOCK_TIMEOUT_MS,
     statement_timeout_ms: int | None = None,
@@ -1284,7 +1389,11 @@ async def evict_closed_jobs(
 
     The run claims the ``p1_evict`` retention state; when another run
     holds a live lease this returns ``blocked`` with reason
-    ``claim_held`` and evicts nothing. The run ends when a sweep selects
+    ``claim_held`` and evicts nothing. Over the S-2 tombstone hard cap
+    eviction pauses with ``blocked_tombstone_budget`` and deletes no
+    unexpired ``closed_evicted`` row (design §4.3). A run that evicts
+    pulls ``next_due_at`` forward for sources with active deferrals
+    (S-4 quota-freeing trigger). The run ends when a sweep selects
     zero candidates (``scan_complete``) or when the budget stop rule /
     ``max_batches`` stops it (``reschedule=True``); either way the claim
     is released and a later run resumes with a fresh sweep.
@@ -1308,6 +1417,17 @@ async def evict_closed_jobs(
             approved = [UUID(str(sid)) for sid in resolved]
     else:
         approved = list(approved_source_ids)
+
+    cfg = storage_config if storage_config is not None else AdmissionConfig()
+    async with session_factory() as session:
+        pressure = await tombstone_pressure(session)
+        report.pressure_band = pressure_band(int(pressure["total_bytes"]), cfg)
+    if report.pressure_band is PressureBand.OVER_HARD:
+        report.blocked = True
+        report.blocked_reason = "blocked_tombstone_budget"
+        report.reschedule = True
+        report.elapsed_s = clock() - started
+        return report
 
     async with session_factory() as session:
         claimed = (
@@ -1346,6 +1466,15 @@ async def evict_closed_jobs(
             if controller.should_stop(elapsed_ms=elapsed_ms, budget_ms=budget_ms):
                 report.reschedule = True
                 break
+            if seq >= 1:
+                async with session_factory() as session:
+                    pressure = await tombstone_pressure(session)
+                    report.pressure_band = pressure_band(int(pressure["total_bytes"]), cfg)
+                if report.pressure_band is PressureBand.OVER_HARD:
+                    report.blocked = True
+                    report.blocked_reason = "blocked_tombstone_budget"
+                    report.reschedule = True
+                    break
             seq += 1
             outcome: _BatchOutcome | None = None
             timed_out = False
@@ -1429,6 +1558,12 @@ async def evict_closed_jobs(
         async with session_factory() as session:
             await session.execute(_RELEASE_SQL, {"token": token})
             await session.commit()
+
+    if report.totals["evicted"] > 0:
+        async with session_factory() as session:
+            scheduled = await schedule_deferred_reconsideration(session, now=now_ref)
+            await session.commit()
+        report.deferred_sources_scheduled = len(scheduled)
 
     report.elapsed_s = clock() - started
     report.cursor = cursor
@@ -1530,6 +1665,20 @@ _PRESSURE_COUNTS_SQL = text(
 _TOMBSTONE_TOTAL_BYTES_SQL = text(
     "SELECT pg_total_relation_size('job_tombstone') AS total_bytes"
 )
+_TOMBSTONE_STORAGE_SQL = text(
+    """
+    SELECT pg_total_relation_size('job_tombstone') AS physical_total_bytes,
+           pg_relation_size('job_tombstone') AS heap_bytes,
+           pg_indexes_size('job_tombstone') AS indexes_bytes,
+           pg_total_relation_size('job_tombstone')
+             - pg_relation_size('job_tombstone')
+             - pg_indexes_size('job_tombstone') AS toast_and_other_bytes,
+           coalesce((SELECT n_dead_tup FROM pg_stat_user_tables
+                     WHERE relname = 'job_tombstone'), 0) AS dead_tuples,
+           coalesce((SELECT n_live_tup FROM pg_stat_user_tables
+                     WHERE relname = 'job_tombstone'), 0) AS live_tuples
+    """
+)
 
 _METRICS_SQL = text(
     """
@@ -1557,7 +1706,14 @@ _CONSUME_QUOTA_DEFERRED_SQL = text(
     """
     UPDATE job_tombstone
     SET state = 'admitted', admitted_job_id = :job_id,
-        admitted_at = CAST(:now_ref AS timestamptz), updated_at = now()
+        admitted_at = CAST(:now_ref AS timestamptz),
+        content_hash = coalesce(CAST(:content_hash AS bytea), content_hash),
+        description_hash = CASE WHEN CAST(:has_hashes AS boolean)
+            THEN CAST(:description_hash AS bytea) ELSE description_hash END,
+        last_seen_at = CAST(:now_ref AS timestamptz),
+        last_seen_run_id = CAST(:run_id AS uuid),
+        seen_count = seen_count + 1,
+        updated_at = now()
     WHERE origin_source_id = :sid
       AND origin_external_id = :ext
       AND kind = 'quota_deferred'
@@ -1718,6 +1874,9 @@ async def apply_tombstone_repost(
     hit: TombstoneHit,
     canonical_by_cluster: Mapping[UUID, UUID],
     now: datetime,
+    content_hash: bytes | None = None,
+    description_hash: bytes | None = None,
+    fetch_run_id: UUID | None = None,
 ) -> RepostOutcome:
     """Apply a tombstone hit to a freshly created job (query 8).
 
@@ -1726,9 +1885,10 @@ async def apply_tombstone_repost(
     as a non-canonical merged member. The caller sets ``first_seen_at``
     from the hit at INSERT time (the ``job_first_seen_guard`` trigger
     forbids later UPDATEs). ``quota_deferred`` hit: fenced-consume it
-    as admitted — Phase 2 has no admission gating yet, so creating the
-    job is the admission; Phase 3 gates creation and reuses this
-    consumption. A deferred hit never supplies a cluster hint
+    as admitted (Phase 3 gates creation before this point; reaching
+    here with a deferred hit means admission granted). Fresh hashes
+    from the re-presentation update the deferred row at admission
+    (T-S4-07). A deferred hit never supplies a cluster hint
     (T-S5-02). Tombstone writes sit at lock position 7, after the
     caller's job/occurrence locks; cluster rows were locked at
     position 4 by ``lock_rejoin_clusters``.
@@ -1770,6 +1930,10 @@ async def apply_tombstone_repost(
                         "ext": hit.external_id,
                         "job_id": job.id,
                         "now_ref": now,
+                        "content_hash": content_hash,
+                        "description_hash": description_hash,
+                        "has_hashes": content_hash is not None,
+                        "run_id": fetch_run_id,
                     },
                 )
             ).first()
@@ -1837,6 +2001,38 @@ async def tombstone_pressure(session: AsyncSession) -> dict[str, Any]:
     return {"counts": counts, "total_bytes": total_bytes}
 
 
+async def tombstone_storage_breakdown(session: AsyncSession) -> dict[str, Any]:
+    """Physical vs reusable tombstone storage (U-6 reporting rule).
+
+    ``physical_total_bytes`` is pg_total_relation_size: bytes the
+    relation occupies on disk, including dead space PostgreSQL can
+    reuse internally. Field-shedding and ordinary VACUUM create
+    reusable space inside the relation; they do not by themselves
+    return bytes to the filesystem. Physically reclaimed bytes are
+    therefore reported only from a before/after physical measurement
+    around VACUUM FULL/REINDEX-class maintenance, never inferred
+    from shed row counts. Reusable bytes inside the relation are not
+    measured here (that needs pgstattuple-class inspection); dead
+    tuples are a statistics estimate, labelled as such.
+    """
+    row = (await session.execute(_TOMBSTONE_STORAGE_SQL)).one()
+    return {
+        "physical_total_bytes": {"value": int(row.physical_total_bytes), "label": "measured"},
+        "heap_bytes": {"value": int(row.heap_bytes), "label": "measured"},
+        "indexes_bytes": {"value": int(row.indexes_bytes), "label": "measured"},
+        "toast_and_other_bytes": {"value": int(row.toast_and_other_bytes), "label": "measured"},
+        "dead_tuples": {"value": int(row.dead_tuples), "label": "estimated"},
+        "live_tuples": {"value": int(row.live_tuples), "label": "estimated"},
+        "reusable_within_relation_bytes": {"value": None, "label": "not measured"},
+        "physically_reclaimed_bytes": {"value": None, "label": "not measured"},
+        "basis": (
+            "pg_total_relation_size is physical occupancy incl. reusable dead space; "
+            "shedding/VACUUM create reusable space first, physical reclaim requires "
+            "VACUUM FULL/REINDEX-class maintenance measured before/after"
+        ),
+    }
+
+
 async def tombstone_metrics(session: AsyncSession) -> list[dict[str, Any]]:
     """Tombstone counts per kind x state x shed stage (query 9)."""
     return [
@@ -1848,3 +2044,2723 @@ async def tombstone_metrics(session: AsyncSession) -> list[dict[str, Any]]:
         }
         for row in (await session.execute(_METRICS_SQL)).all()
     ]
+
+
+# --- Phase 3: S-1 admission accounting, S-4 reconsideration, S-2 pressure --
+# Design §3/§4/§6. Admission is three transactions by construction:
+# reserve (budget row lock position 1, then reservation position 8),
+# persist (existing transaction; true-up touches only the reservation
+# row at position 8), and a post-commit micro-transaction applying the
+# reserved_bytes delta (position 1 then 8). The persist transaction
+# therefore never locks position 1 while holding job locks. Callers own
+# the persist commit and must call finalize_admission() afterwards:
+# committed=True applies the delta, committed=False releases.
+
+
+@dataclass(frozen=True)
+class AdmissionConfig:
+    """S-1/S-2 calibration constants (defaults = module constants).
+
+    Admission-estimate defaults remain calibration gates until Phase
+    3/4 measurement freezes them. The tombstone caps are FROZEN by
+    U-6 Option A (Uzair, 2026-12-08 14:58 IST): soft 24 MiB / hard
+    40 MiB, 3-year horizon until explicit policy decision, Option D
+    field-shedding authorized. Cap fields remain overridable only so
+    tests/calibration can exercise bands at small scales; an override
+    does not change the production freeze.
+    """
+
+    usable_bytes: int = BUDGET_USABLE_BYTES
+    restrict_ceiling_bytes: int = GATE_A_PAUSE_BYTES
+    source_quota_bytes_override: int | None = None
+    tombstone_soft_cap_bytes: int = TOMBSTONE_SOFT_CAP_BYTES
+    tombstone_hard_cap_bytes: int = TOMBSTONE_HARD_CAP_BYTES
+    reservation_ttl_s: int = RESERVATION_TTL_S
+    accounting_stale_after_s: int = ACCOUNTING_STALE_AFTER_S
+    ledger_drift_tolerance_bytes: int = LEDGER_DRIFT_TOLERANCE_BYTES
+    safety_factor: float = SAFETY_FACTOR
+    churn_allowance_bytes: int = CHURN_ALLOWANCE_BYTES
+    job_row_bytes: int = EST_JOB_ROW_BYTES
+    occurrence_bytes: int = EST_OCC_BYTES
+    deferred_tombstone_bytes: int = EST_TOMBSTONE_DEFERRED_BYTES
+    skill_bytes_per_job: int = SKILL_BYTES_PER_JOB
+
+    def __post_init__(self) -> None:
+        if self.tombstone_soft_cap_bytes <= 0:
+            raise ValueError("tombstone soft cap must be positive")
+        if self.tombstone_hard_cap_bytes < self.tombstone_soft_cap_bytes:
+            raise ValueError("tombstone hard cap must be >= soft cap")
+        if self.reservation_ttl_s <= 0 or self.accounting_stale_after_s <= 0:
+            raise ValueError("reservation TTL / stale bound must be positive")
+        if self.usable_bytes <= 0 or self.restrict_ceiling_bytes < self.usable_bytes:
+            raise ValueError("budget ceilings must be positive and ordered")
+
+
+@dataclass(frozen=True)
+class AdmissionContext:
+    """Caller-supplied admission wiring for one persist invocation."""
+
+    session_factory: async_sessionmaker[AsyncSession]
+    worker_id: str
+    claim_token: str | None = None
+    config: AdmissionConfig = field(default_factory=AdmissionConfig)
+    # Publication-approved source ids for S-2 tightening; None resolves
+    # from the publication policy at reserve time.
+    approved_source_ids: Collection[UUID] | None = None
+    # True only when the fetch_run row is already committed and visible
+    # to the reserve transaction (worker path); otherwise the
+    # reservation records fetch_run_id=NULL (audit-only FK).
+    fetch_run_committed: bool = False
+
+
+def admission_session_factory(
+    session: AsyncSession,
+) -> async_sessionmaker[AsyncSession]:
+    """Factory for admission micro-transactions bound like ``session``.
+
+    Production binds are engines (own connections). Under
+    savepoint-isolated test sessions the bind is a connection already
+    in an outer transaction; ``create_savepoint`` keeps admission
+    commit/rollback scoped to a savepoint instead of deassociating
+    or rolling back the caller's outer transaction.
+    """
+    from sqlalchemy.ext.asyncio import AsyncConnection
+
+    if isinstance(session.bind, AsyncConnection):
+        return async_sessionmaker(
+            bind=session.bind,
+            expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
+    return async_sessionmaker(bind=session.bind, expire_on_commit=False)
+
+
+@dataclass(frozen=True)
+class AdmissionDecision:
+    external_id: str
+    admitted: bool
+    reason: DeferredReason | None = None
+    deferred_representation: bool = False
+    first_deferred_at: datetime | None = None
+    # True when job/occurrence identities disagree: persist rejects or
+    # raises exactly as before admission existed; never deferred.
+    identity_mismatch: bool = False
+
+
+@dataclass
+class AdmissionPlan:
+    """One persist invocation's admission decision + reservation."""
+
+    source_id: UUID
+    fetch_run_id: UUID | None
+    worker_id: str
+    claim_token: str | None
+    config: AdmissionConfig
+    decisions: dict[str, AdmissionDecision] = field(default_factory=dict)
+    reservation_id: int | None = None
+    epoch: int | None = None
+    accounted_before_bytes: int = 0
+    band: GateABand = GateABand.NORMAL
+    accounting_stale: bool = False
+    probe_failed: bool = False
+    est_new_jobs: int = 0
+    est_new_occurrences: int = 0
+    est_deferred: int = 0
+    est_bytes: int = 0
+    accepted_count: int = 0
+    source_retained_est_bytes: int = 0
+    source_inflight_bytes: int = 0
+    source_quota_bytes: int = 0
+    global_ceiling_bytes: int = 0
+    source_count_ms: float = 0.0
+    pressure_band: PressureBand = PressureBand.NORMAL
+    tombstone_bytes: int = 0
+    quota_snapshot: dict[str, Any] = field(default_factory=dict)
+    reserved_monotonic: float | None = None
+    persist_duration_ms: float | None = None
+    actual_new_jobs: int | None = None
+    actual_new_occurrences: int | None = None
+    actual_deferred: int | None = None
+    actual_bytes: int | None = None
+
+    def decision_for(self, external_id: str, *, is_existing: bool) -> AdmissionDecision:
+        """Admission outcome for one accepted posting.
+
+        Existing jobs (updates/reopens) are never gated. Unknown
+        identities follow the reserved decision; when the probe failed
+        (fail-closed), unknown identities defer as accounting_stale.
+        """
+        if is_existing:
+            return AdmissionDecision(external_id=external_id, admitted=True)
+        decision = self.decisions.get(external_id)
+        if decision is not None:
+            return decision
+        if self.probe_failed or self.accounting_stale:
+            return AdmissionDecision(
+                external_id=external_id,
+                admitted=False,
+                reason=DeferredReason.ACCOUNTING_STALE,
+            )
+        return AdmissionDecision(external_id=external_id, admitted=True)
+
+    @property
+    def deferred_external_ids(self) -> list[str]:
+        return [d.external_id for d in self.decisions.values() if not d.admitted
+                and not d.identity_mismatch]
+
+
+def estimate_admission_bytes(
+    *,
+    new_jobs: int,
+    new_occurrences: int,
+    deferred: int,
+    accepted_count: int,
+    config: AdmissionConfig,
+) -> int:
+    """Estimated charged bytes (design §3.4, Phase 2 measured tombstone)."""
+    raw = (
+        new_jobs * (config.job_row_bytes + config.skill_bytes_per_job)
+        + new_occurrences * config.occurrence_bytes
+        + deferred * config.deferred_tombstone_bytes
+    )
+    return math.ceil(raw * config.safety_factor) + accepted_count * config.churn_allowance_bytes
+
+
+def _admitted_marginal_bytes(config: AdmissionConfig) -> int:
+    return estimate_admission_bytes(
+        new_jobs=1, new_occurrences=1, deferred=0, accepted_count=1, config=config
+    )
+
+
+def gate_a_band(accounted_bytes: int) -> GateABand:
+    if accounted_bytes <= GATE_A_THROTTLE_BYTES:
+        return GateABand.NORMAL
+    if accounted_bytes <= GATE_A_RESTRICT_BYTES:
+        return GateABand.THROTTLE
+    if accounted_bytes <= GATE_A_PAUSE_BYTES:
+        return GateABand.RESTRICT
+    return GateABand.PAUSE
+
+
+def gate_a_ceiling(band: GateABand, tier: str, config: AdmissionConfig) -> int | None:
+    """New-job accounted ceiling for the band; None = admit no new jobs."""
+    if band in (GateABand.NORMAL, GateABand.THROTTLE):
+        return config.usable_bytes
+    if band is GateABand.RESTRICT:
+        return config.restrict_ceiling_bytes if tier == "hot" else None
+    return None
+
+
+def pressure_band(total_bytes: int, config: AdmissionConfig) -> PressureBand:
+    soft = config.tombstone_soft_cap_bytes
+    if total_bytes > config.tombstone_hard_cap_bytes:
+        return PressureBand.OVER_HARD
+    if total_bytes >= soft:
+        return PressureBand.OVER_SOFT
+    if total_bytes >= soft * PRESSURE_PRESSURE_FRACTION:
+        return PressureBand.PRESSURE
+    if total_bytes >= soft * PRESSURE_WATCH_FRACTION:
+        return PressureBand.WATCH
+    return PressureBand.NORMAL
+
+
+def pressure_tightening_factor(band: PressureBand, *, approved: bool) -> float:
+    if band is PressureBand.PRESSURE:
+        return 1.0 if approved else PRESSURE_TIGHTENING_FACTOR
+    if band is PressureBand.OVER_SOFT:
+        return PRESSURE_TIGHTENING_FACTOR
+    return 1.0
+
+
+def drift_level(drift_bytes: int, accounted_bytes: int, config: AdmissionConfig) -> str:
+    """Reconciliation drift classification (design §3.6)."""
+    magnitude = abs(drift_bytes)
+    if magnitude > DRIFT_REVIEW_BYTES or (
+        accounted_bytes > 0 and magnitude > 0.02 * accounted_bytes
+    ):
+        return "review"
+    if magnitude > DRIFT_WARN_BYTES:
+        return "warning"
+    return "silent"
+
+
+def vanish_threshold_s(tier: str) -> int:
+    """Deferred vanish floor: max(72h, 2 x refresh interval), estimated."""
+    return max(VANISH_MIN_AGE_HOURS * 3600, 2 * REFRESH_TIER_SECONDS.get(tier, 12 * 3600))
+
+
+def scheduler_enqueue_policy(
+    *,
+    accounted_bytes: int,
+    accounting_stale: bool,
+    tombstone_over_hard: bool,
+) -> dict[str, Any]:
+    """Gate A scheduler policy from accounted bytes (D2 §4, S-1 inputs).
+
+    Returns the enqueue limit cap, allowed tiers, whether closure-
+    confirming sources take priority, and whether new-source onboarding
+    is paused. Stale accounting or tombstone over-hard degrades to the
+    pause shape: closure-confirming runs (which free space via P1) and
+    hot refresh still enqueue.
+    """
+    band = gate_a_band(accounted_bytes)
+    if accounting_stale or tombstone_over_hard:
+        band = GateABand.PAUSE
+    if band is GateABand.NORMAL:
+        return {"band": band, "limit_cap": None, "allowed_tiers": None,
+                "closure_priority": False, "onboarding_paused": False}
+    if band is GateABand.THROTTLE:
+        return {"band": band, "limit_cap": 10,
+                "allowed_tiers": {"hot", "warm"},
+                "closure_priority": False, "onboarding_paused": False}
+    if band is GateABand.RESTRICT:
+        return {"band": band, "limit_cap": 5,
+                "allowed_tiers": {"hot", "warm"},
+                "closure_priority": False, "onboarding_paused": True}
+    return {"band": band, "limit_cap": 3,
+            "allowed_tiers": {"hot"},
+            "closure_priority": True, "onboarding_paused": True}
+
+
+
+_BUDGET_LOCK_SQL = text(
+    "SELECT epoch, measured_db_bytes, measured_at, relation_bytes, reserved_bytes "
+    "FROM storage_budget_state WHERE id = 1 FOR UPDATE"
+)
+_BUDGET_READ_SQL = text(
+    "SELECT epoch, measured_db_bytes, measured_at, relation_bytes, reserved_bytes, "
+    "drift_bytes, drift_at FROM storage_budget_state WHERE id = 1"
+)
+_SWEEP_EXPIRED_RESERVATIONS_SQL = text(
+    """
+    UPDATE storage_admission_reservation
+    SET state = 'expired', released_at = CAST(:now_ref AS timestamptz)
+    WHERE state = 'active' AND expires_at <= CAST(:now_ref AS timestamptz)
+    RETURNING est_bytes
+    """
+)
+# Expected reserved counter: active estimates plus committed rows at
+# their applied value (actual once the delta micro-transaction ran,
+# estimate until then). Reconciled rows are absorbed into the measured
+# size and excluded.
+_LEDGER_EXPECTED_SQL = text(
+    """
+    SELECT coalesce(sum(CASE
+        WHEN state = 'active' THEN est_bytes
+        WHEN delta_applied_at IS NOT NULL THEN actual_bytes
+        ELSE est_bytes END), 0)
+    FROM storage_admission_reservation
+    WHERE epoch = :epoch AND state IN ('active', 'committed')
+    """
+)
+# Source in-flight bytes count ACTIVE reservations only: committed
+# reservations' bytes are already represented in the source's retained
+# job/occurrence/deferred counts, so counting them again would
+# double-charge the quota. The global ledger expected sum keeps
+# committed rows until reconciliation absorbs them into measured size.
+_SOURCE_INFLIGHT_SQL = text(
+    """
+    SELECT coalesce(sum(CASE
+        WHEN state = 'active' THEN est_bytes
+        WHEN delta_applied_at IS NOT NULL THEN actual_bytes
+        ELSE est_bytes END), 0)
+    FROM storage_admission_reservation
+    WHERE epoch = :epoch AND source_id = :sid AND state = 'active'
+    """
+)
+_PROBE_JOBS_SQL = text(
+    "SELECT origin_external_id FROM job "
+    "WHERE origin_source_id = :sid AND origin_external_id IN :ids"
+).bindparams(bindparam("ids", expanding=True))
+_PROBE_OCCURRENCES_SQL = text(
+    "SELECT external_id FROM job_occurrence "
+    "WHERE source_id = :sid AND external_id IN :ids"
+).bindparams(bindparam("ids", expanding=True))
+_PROBE_DEFERRED_SQL = text(
+    """
+    SELECT origin_external_id, first_deferred_at FROM job_tombstone
+    WHERE origin_source_id = :sid AND origin_external_id IN :ids
+      AND kind = 'quota_deferred' AND state = 'active'
+    """
+).bindparams(bindparam("ids", expanding=True))
+_SOURCE_ROW_SQL = text(
+    "SELECT refresh_tier, tenant_status FROM source WHERE id = :sid"
+)
+_SOURCE_COUNTS_SQL = text(
+    """
+    SELECT
+      (SELECT count(*) FROM job WHERE origin_source_id = :sid) AS jobs,
+      (SELECT count(*) FROM job_occurrence WHERE source_id = :sid) AS occurrences,
+      (SELECT count(*) FROM job_tombstone
+        WHERE origin_source_id = :sid
+          AND kind = 'quota_deferred' AND state = 'active') AS active_deferred
+    """
+)
+_VALIDATED_WEIGHTED_SQL = text(
+    "SELECT refresh_tier, count(*) AS n FROM source "
+    "WHERE tenant_status = 'validated' GROUP BY refresh_tier"
+)
+_INSERT_RESERVATION_SQL = text(
+    """
+    INSERT INTO storage_admission_reservation (
+        source_id, fetch_run_id, worker_id, claim_token, state, epoch,
+        est_new_jobs, est_new_occurrences, est_deferred, est_bytes,
+        created_at, expires_at
+    ) VALUES (
+        :sid, :run_id, :worker_id, :claim_token, 'active', :epoch,
+        :est_jobs, :est_occ, :est_deferred, :est_bytes,
+        CAST(:now_ref AS timestamptz),
+        CAST(:now_ref AS timestamptz) + make_interval(secs => CAST(:ttl_s AS double precision))
+    )
+    RETURNING id
+    """
+)
+_ADJUST_RESERVED_SQL = text(
+    "UPDATE storage_budget_state "
+    "SET reserved_bytes = reserved_bytes + :delta, updated_at = now() WHERE id = 1"
+)
+_TRUE_UP_SQL = text(
+    """
+    UPDATE storage_admission_reservation
+    SET state = 'committed', committed_at = CAST(:now_ref AS timestamptz),
+        actual_new_jobs = :actual_jobs, actual_new_occurrences = :actual_occ,
+        actual_bytes = :actual_bytes
+    WHERE id = :rid AND state = 'active'
+      AND claim_token IS NOT DISTINCT FROM CAST(:claim_token AS text)
+    RETURNING id
+    """
+)
+_LOCK_RESERVATION_SQL = text(
+    "SELECT state, est_bytes, actual_bytes, delta_applied_at, claim_token "
+    "FROM storage_admission_reservation WHERE id = :rid FOR UPDATE"
+)
+_APPLY_DELTA_SQL = text(
+    """
+    UPDATE storage_admission_reservation
+    SET delta_applied_at = CAST(:now_ref AS timestamptz)
+    WHERE id = :rid AND state = 'committed' AND delta_applied_at IS NULL
+      AND claim_token IS NOT DISTINCT FROM CAST(:claim_token AS text)
+    RETURNING id
+    """
+)
+_RELEASE_RESERVATION_SQL = text(
+    """
+    UPDATE storage_admission_reservation
+    SET state = 'released', released_at = CAST(:now_ref AS timestamptz)
+    WHERE id = :rid AND state = 'active'
+      AND claim_token IS NOT DISTINCT FROM CAST(:claim_token AS text)
+    RETURNING id
+    """
+)
+
+
+async def _set_admission_timeouts(session: AsyncSession) -> None:
+    await session.execute(text(f"SET LOCAL lock_timeout = {ADMISSION_LOCK_TIMEOUT_MS}"))
+    await session.execute(
+        text(f"SET LOCAL statement_timeout = {ADMISSION_STATEMENT_TIMEOUT_MS}")
+    )
+    await session.execute(
+        text(f"SET LOCAL deadlock_timeout = {ADMISSION_LOCK_TIMEOUT_MS + 3000}")
+    )
+
+
+async def _resolve_approved_source_ids(
+    session: AsyncSession, context: AdmissionContext
+) -> set[UUID]:
+    if context.approved_source_ids is not None:
+        return {UUID(str(sid)) for sid in context.approved_source_ids}
+    from jobindex.db.publication_recording import load_publication_policy
+    from jobindex.db.search import resolve_approved_source_ids
+
+    policy = await load_publication_policy(session)
+    resolved = await resolve_approved_source_ids(session, policy)
+    return {UUID(str(sid)) for sid in resolved}
+
+
+def _fail_closed_plan(
+    context: AdmissionContext,
+    *,
+    source_id: UUID,
+    fetch_run_id: UUID | None,
+    external_ids: list[str],
+    existing_jobs: set[str],
+    existing_occurrences: set[str],
+    deferred: dict[str, datetime],
+    probe_failed: bool,
+) -> AdmissionPlan:
+    decisions: dict[str, AdmissionDecision] = {}
+    for ext in external_ids:
+        if ext in existing_jobs:
+            continue
+        mismatch = ext in existing_occurrences
+        decisions[ext] = AdmissionDecision(
+            external_id=ext,
+            admitted=False,
+            reason=None if mismatch else DeferredReason.ACCOUNTING_STALE,
+            deferred_representation=ext in deferred,
+            first_deferred_at=deferred.get(ext),
+            identity_mismatch=mismatch,
+        )
+    return AdmissionPlan(
+        source_id=source_id,
+        fetch_run_id=fetch_run_id,
+        worker_id=context.worker_id,
+        claim_token=context.claim_token,
+        config=context.config,
+        decisions=decisions,
+        accounting_stale=True,
+        probe_failed=probe_failed,
+        accepted_count=len(external_ids),
+    )
+
+
+async def reserve_admission(
+    context: AdmissionContext,
+    *,
+    source_id: UUID,
+    fetch_run_id: UUID | None,
+    external_ids: Collection[str],
+    now: datetime | None = None,
+    session: AsyncSession | None = None,
+) -> AdmissionPlan:
+    """Reserve admission bytes and decide the admitted set (design §3.4).
+
+    Default mode runs in its own short transaction: existence/quota
+    probes first (no locks), then the budget-row lock (position 1),
+    lazy expiry sweep, fail-closed checks, decision, reservation
+    insert (position 8) and the reserved-counter increment, then
+    commit. Fail-closed outcomes (missing/stale/corrupt accounting,
+    timeout) defer every new posting as ``accounting_stale``; updates
+    and closures are never gated by the returned plan.
+
+    With ``session`` (strategy worker), the same body runs inside a
+    savepoint of the caller's transaction: the budget lock is then
+    held until the caller's transaction resolves, which is acceptable
+    for the short, deadline-bounded strategy execution and keeps the
+    reservation atomic with the fence that owns the persist.
+    """
+    config = context.config
+    now_ref = now if now is not None else datetime.now(UTC)
+    ordered_ids = list(dict.fromkeys(external_ids))
+    if not ordered_ids:
+        return AdmissionPlan(
+            source_id=source_id,
+            fetch_run_id=fetch_run_id,
+            worker_id=context.worker_id,
+            claim_token=context.claim_token,
+            config=config,
+            accepted_count=0,
+        )
+    if session is not None:
+        savepoint = await session.begin_nested()
+        plan, rollback = await _reserve_admission_txn(
+            context, session, source_id=source_id, fetch_run_id=fetch_run_id,
+            ordered_ids=ordered_ids, now_ref=now_ref,
+        )
+        if rollback:
+            await savepoint.rollback()
+        else:
+            await savepoint.commit()
+        return plan
+    async with context.session_factory() as own_session:
+        plan, rollback = await _reserve_admission_txn(
+            context, own_session, source_id=source_id, fetch_run_id=fetch_run_id,
+            ordered_ids=ordered_ids, now_ref=now_ref,
+        )
+        if rollback:
+            await own_session.rollback()
+        else:
+            await own_session.commit()
+        return plan
+
+
+async def _reserve_admission_txn(
+    context: AdmissionContext,
+    session: AsyncSession,
+    *,
+    source_id: UUID,
+    fetch_run_id: UUID | None,
+    ordered_ids: list[str],
+    now_ref: datetime,
+) -> tuple[AdmissionPlan, bool]:
+    """Reserve body on a caller-managed session; returns (plan, rollback).
+
+    Never commits: the wrapper commits its own session or releases the
+    savepoint. ``rollback`` is True when the transaction/savepoint must
+    roll back (missing budget row, timeout) so fail-closed plans carry
+    no partial writes.
+    """
+    config = context.config
+    existing_jobs: set[str] = set()
+    existing_occurrences: set[str] = set()
+    deferred: dict[str, datetime] = {}
+    try:
+        await _set_admission_timeouts(session)
+        source_row = (
+            await session.execute(_SOURCE_ROW_SQL, {"sid": source_id})
+        ).first()
+        if source_row is None:
+            raise ValueError(f"admission source {source_id} does not exist")
+        tier = str(source_row.refresh_tier)
+        existing_jobs = set(
+            (await session.execute(
+                _PROBE_JOBS_SQL, {"sid": source_id, "ids": ordered_ids}
+            )).scalars()
+        )
+        existing_occurrences = set(
+            (await session.execute(
+                _PROBE_OCCURRENCES_SQL, {"sid": source_id, "ids": ordered_ids}
+            )).scalars()
+        )
+        deferred = {
+            row.origin_external_id: row.first_deferred_at
+            for row in (
+                await session.execute(
+                    _PROBE_DEFERRED_SQL, {"sid": source_id, "ids": ordered_ids}
+                )
+            ).all()
+        }
+        count_started = time.monotonic()
+        counts = (
+            await session.execute(_SOURCE_COUNTS_SQL, {"sid": source_id})
+        ).one()
+        source_count_ms = (time.monotonic() - count_started) * 1000.0
+        weighted = 0.0
+        for row in (await session.execute(_VALIDATED_WEIGHTED_SQL)).all():
+            weighted += QUOTA_MULTIPLIERS.get(str(row.refresh_tier), 1.0) * int(row.n)
+        approved_ids = await _resolve_approved_source_ids(session, context)
+        pressure = await tombstone_pressure(session)
+        tombstone_bytes = int(pressure["total_bytes"])
+        p_band = pressure_band(tombstone_bytes, config)
+
+        budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+        if budget is None:
+            return (
+                _fail_closed_plan(
+                    context, source_id=source_id, fetch_run_id=fetch_run_id,
+                    external_ids=ordered_ids, existing_jobs=existing_jobs,
+                    existing_occurrences=existing_occurrences, deferred=deferred,
+                    probe_failed=False,
+                ),
+                True,
+            )
+        swept = list(
+            (
+                await session.execute(
+                    _SWEEP_EXPIRED_RESERVATIONS_SQL, {"now_ref": now_ref}
+                )
+            ).scalars()
+        )
+        swept_bytes = sum(int(v) for v in swept)
+        epoch = int(budget.epoch)
+        ledger_expected = int(
+            (await session.execute(_LEDGER_EXPECTED_SQL, {"epoch": epoch})).scalar_one()
+        )
+        reserved_bytes = int(budget.reserved_bytes) - swept_bytes
+        counter_drift = abs(reserved_bytes - ledger_expected)
+        if reserved_bytes < 0:
+            # Counter corruption severe enough to violate the
+            # non-negative CHECK on decrement: repair the counter
+            # to the ledger sum so admission can fail closed
+            # cleanly instead of crashing (drift is still recorded
+            # and this admission still defers).
+            await session.execute(
+                text(
+                    "UPDATE storage_budget_state SET reserved_bytes = :v, "
+                    "updated_at = now() WHERE id = 1"
+                ),
+                {"v": ledger_expected},
+            )
+            reserved_bytes = ledger_expected
+        elif swept_bytes:
+            await session.execute(_ADJUST_RESERVED_SQL, {"delta": -swept_bytes})
+        measured_at = budget.measured_at
+        stale = (now_ref - measured_at).total_seconds() > config.accounting_stale_after_s
+        fail_closed = stale or counter_drift > config.ledger_drift_tolerance_bytes
+        accounted = int(budget.measured_db_bytes) + reserved_bytes
+        band = gate_a_band(accounted)
+        ceiling = gate_a_ceiling(band, tier, config)
+        if p_band is PressureBand.OVER_HARD:
+            ceiling = None
+        source_inflight = int(
+            (
+                await session.execute(
+                    _SOURCE_INFLIGHT_SQL, {"epoch": epoch, "sid": source_id}
+                )
+            ).scalar_one()
+        )
+        source_retained_est = (
+            int(counts.jobs) * (config.job_row_bytes + config.skill_bytes_per_job)
+            + int(counts.occurrences) * config.occurrence_bytes
+            + int(counts.active_deferred) * config.deferred_tombstone_bytes
+        )
+        multiplier = QUOTA_MULTIPLIERS.get(tier, 1.0)
+        if config.source_quota_bytes_override is not None:
+            quota = config.source_quota_bytes_override
+            base_share = quota / multiplier if multiplier else float(quota)
+        else:
+            weighted = max(weighted, multiplier)
+            base_share = config.usable_bytes / weighted
+            quota = int(base_share * multiplier)
+        tightening = pressure_tightening_factor(
+            p_band, approved=source_id in approved_ids
+        )
+        quota = int(quota * tightening)
+
+        new_ids = [ext for ext in ordered_ids if ext not in existing_jobs]
+        mismatches = {ext for ext in new_ids if ext in existing_occurrences}
+        deferred_order = sorted(
+            (ext for ext in new_ids if ext in deferred and ext not in mismatches),
+            key=lambda ext: (deferred[ext], ext),
+        )
+        brand_new = [
+            ext for ext in new_ids if ext not in deferred and ext not in mismatches
+        ]
+        marginal = _admitted_marginal_bytes(config)
+        global_available = (ceiling - accounted) if ceiling is not None else 0
+        source_available = quota - source_retained_est - source_inflight
+        decisions: dict[str, AdmissionDecision] = {}
+        admitted_est = 0
+        admitted_count = 0
+        # The Gate A ceiling and the source quota bind admitted job
+        # bytes. Deferred tombstone charges are still charged to
+        # the reservation (budget-visible in reserved_bytes) and
+        # count in future source-retained estimates, but they do
+        # not block admission: deferred writes must succeed even
+        # over the hard cap (T-S2-03), and tombstone growth is
+        # bounded by the S-2 sub-budget, not by Gate A headroom.
+        for ext in deferred_order + brand_new:
+            is_deferred = ext in deferred
+            if fail_closed:
+                decisions[ext] = AdmissionDecision(
+                    external_id=ext, admitted=False,
+                    reason=DeferredReason.ACCOUNTING_STALE,
+                    deferred_representation=is_deferred,
+                    first_deferred_at=deferred.get(ext),
+                )
+                continue
+            global_ok = ceiling is not None and admitted_est + marginal <= global_available
+            source_ok = admitted_est + marginal <= source_available
+            if global_ok and source_ok:
+                admitted_est += marginal
+                admitted_count += 1
+                decisions[ext] = AdmissionDecision(
+                    external_id=ext, admitted=True,
+                    deferred_representation=is_deferred,
+                    first_deferred_at=deferred.get(ext),
+                )
+            else:
+                reason = (
+                    DeferredReason.GLOBAL_BUDGET
+                    if (not global_ok and (source_ok or global_available <= source_available))
+                    else DeferredReason.SOURCE_QUOTA
+                )
+                decisions[ext] = AdmissionDecision(
+                    external_id=ext, admitted=False, reason=reason,
+                    deferred_representation=is_deferred,
+                    first_deferred_at=deferred.get(ext),
+                )
+        for ext in mismatches:
+            decisions[ext] = AdmissionDecision(
+                external_id=ext, admitted=False, identity_mismatch=True,
+                deferred_representation=ext in deferred,
+                first_deferred_at=deferred.get(ext),
+            )
+        deferred_count = sum(
+            1 for d in decisions.values() if not d.admitted and not d.identity_mismatch
+        )
+        est_bytes = estimate_admission_bytes(
+            new_jobs=admitted_count,
+            new_occurrences=admitted_count,
+            deferred=deferred_count,
+            accepted_count=len(ordered_ids),
+            config=config,
+        )
+        reservation_id = int(
+            (
+                await session.execute(
+                    _INSERT_RESERVATION_SQL,
+                    {
+                        "sid": source_id,
+                        "run_id": fetch_run_id if context.fetch_run_committed else None,
+                        "worker_id": context.worker_id,
+                        "claim_token": context.claim_token,
+                        "epoch": epoch,
+                        "est_jobs": admitted_count,
+                        "est_occ": admitted_count,
+                        "est_deferred": deferred_count,
+                        "est_bytes": est_bytes,
+                        "now_ref": now_ref,
+                        "ttl_s": config.reservation_ttl_s,
+                    },
+                )
+            ).scalar_one()
+        )
+        await session.execute(_ADJUST_RESERVED_SQL, {"delta": est_bytes})
+        plan = AdmissionPlan(
+            source_id=source_id,
+            fetch_run_id=fetch_run_id,
+            worker_id=context.worker_id,
+            claim_token=context.claim_token,
+            config=config,
+            decisions=decisions,
+            reservation_id=reservation_id,
+            epoch=epoch,
+            accounted_before_bytes=accounted,
+            band=band,
+            accounting_stale=fail_closed,
+            est_new_jobs=admitted_count,
+            est_new_occurrences=admitted_count,
+            est_deferred=deferred_count,
+            est_bytes=est_bytes,
+            accepted_count=len(ordered_ids),
+            source_retained_est_bytes=source_retained_est,
+            source_inflight_bytes=source_inflight,
+            source_quota_bytes=quota,
+            global_ceiling_bytes=ceiling if ceiling is not None else accounted,
+            source_count_ms=source_count_ms,
+            pressure_band=p_band,
+            tombstone_bytes=tombstone_bytes,
+            quota_snapshot={
+                "tier": tier,
+                "multiplier": multiplier,
+                "base_share_bytes": int(base_share),
+                "weighted_source_count": weighted,
+                "quota_bytes": quota,
+                "tightening_factor": tightening,
+                "approved_source": source_id in approved_ids,
+                "accounted_bytes": accounted,
+                "band": str(band),
+                "pressure_band": str(p_band),
+                "tombstone_bytes": tombstone_bytes,
+                "tombstone_caps_frozen": True,
+                "u6_option": "A",
+                "source_retained_est_bytes": source_retained_est,
+                "source_inflight_bytes": source_inflight,
+                "counter_drift_bytes": counter_drift,
+                "accounting_stale": fail_closed,
+            },
+            reserved_monotonic=time.monotonic(),
+        )
+        return plan, False
+    except DBAPIError as exc:
+        if not _is_timeout(exc):
+            raise
+        return (
+            _fail_closed_plan(
+                context, source_id=source_id, fetch_run_id=fetch_run_id,
+                external_ids=ordered_ids, existing_jobs=existing_jobs,
+                existing_occurrences=existing_occurrences, deferred=deferred,
+                probe_failed=not existing_jobs and not existing_occurrences and not deferred,
+            ),
+            True,
+        )
+
+
+
+async def true_up_reservation(
+    session: AsyncSession,
+    plan: AdmissionPlan,
+    *,
+    actual_new_jobs: int,
+    actual_new_occurrences: int,
+    actual_deferred: int,
+    accepted_count: int,
+    now: datetime | None = None,
+) -> bool:
+    """Fenced exactly-once true-up inside the persist transaction.
+
+    Touches only the reservation row (lock position 8). Returns False
+    when the reservation is no longer active (expired/released/already
+    trued up) or the claim token does not match; persist integration
+    treats False as a persist abort so unaccounted jobs never commit.
+    """
+    if plan.reservation_id is None:
+        return True
+    now_ref = now if now is not None else datetime.now(UTC)
+    actual_bytes = estimate_admission_bytes(
+        new_jobs=actual_new_jobs,
+        new_occurrences=actual_new_occurrences,
+        deferred=actual_deferred,
+        accepted_count=accepted_count,
+        config=plan.config,
+    )
+    row = (
+        await session.execute(
+            _TRUE_UP_SQL,
+            {
+                "rid": plan.reservation_id,
+                "claim_token": plan.claim_token,
+                "now_ref": now_ref,
+                "actual_jobs": actual_new_jobs,
+                "actual_occ": actual_new_occurrences,
+                "actual_bytes": actual_bytes,
+            },
+        )
+    ).first()
+    if row is None:
+        return False
+    plan.actual_new_jobs = actual_new_jobs
+    plan.actual_new_occurrences = actual_new_occurrences
+    plan.actual_deferred = actual_deferred
+    plan.actual_bytes = actual_bytes
+    if plan.reserved_monotonic is not None:
+        plan.persist_duration_ms = (time.monotonic() - plan.reserved_monotonic) * 1000.0
+    return True
+
+
+async def apply_reservation_delta(
+    context: AdmissionContext, plan: AdmissionPlan, *, now: datetime | None = None
+) -> bool:
+    """Post-commit micro-transaction: apply actual-est to reserved_bytes.
+
+    Idempotent via ``delta_applied_at``; locks budget (1) then the
+    reservation (8). Returns True when the delta is applied or was
+    already applied/absorbed by reconciliation.
+    """
+    if plan.reservation_id is None:
+        return True
+    now_ref = now if now is not None else datetime.now(UTC)
+    async with context.session_factory() as session:
+        await _set_admission_timeouts(session)
+        await session.execute(_BUDGET_LOCK_SQL)
+        row = (
+            await session.execute(_LOCK_RESERVATION_SQL, {"rid": plan.reservation_id})
+        ).first()
+        if row is None:
+            await session.rollback()
+            return False
+        if row.delta_applied_at is not None or row.state == "reconciled":
+            await session.commit()
+            return True
+        if row.state != "committed":
+            await session.rollback()
+            return False
+        applied = (
+            await session.execute(
+                _APPLY_DELTA_SQL,
+                {"rid": plan.reservation_id, "claim_token": plan.claim_token,
+                 "now_ref": now_ref},
+            )
+        ).first()
+        if applied is None:
+            await session.rollback()
+            return False
+        delta = int(row.actual_bytes) - int(row.est_bytes)
+        if delta:
+            await session.execute(_ADJUST_RESERVED_SQL, {"delta": delta})
+        await session.commit()
+        return True
+
+
+async def release_reservation(
+    context: AdmissionContext, plan: AdmissionPlan, *, now: datetime | None = None
+) -> bool:
+    """Release an active reservation after a persist rollback/failure."""
+    if plan.reservation_id is None:
+        return True
+    now_ref = now if now is not None else datetime.now(UTC)
+    async with context.session_factory() as session:
+        await _set_admission_timeouts(session)
+        await session.execute(_BUDGET_LOCK_SQL)
+        row = (
+            await session.execute(_LOCK_RESERVATION_SQL, {"rid": plan.reservation_id})
+        ).first()
+        if row is None or row.state != "active":
+            await session.rollback()
+            return row is not None and row.state in ("released", "expired")
+        released = (
+            await session.execute(
+                _RELEASE_RESERVATION_SQL,
+                {"rid": plan.reservation_id, "claim_token": plan.claim_token,
+                 "now_ref": now_ref},
+            )
+        ).first()
+        if released is None:
+            await session.rollback()
+            return False
+        await session.execute(_ADJUST_RESERVED_SQL, {"delta": -int(row.est_bytes)})
+        await session.commit()
+        return True
+
+
+async def ensure_fresh_accounting(
+    context: AdmissionContext,
+    *,
+    now: datetime | None = None,
+    session: AsyncSession | None = None,
+) -> bool:
+    """Reconcile once when accounting is stale; True when fresh after.
+
+    Worker entry points call this before ingestion so a lapsed
+    reconciliation cadence self-heals (epoch reset, design §3.6)
+    instead of deferring a whole run. Direct reserve_admission calls
+    keep the fail-closed stale semantics (T-S1-03): this helper is an
+    operational cadence guard, not an admission bypass. A missing
+    budget row stays fail-closed (returns False; reserve defers).
+    """
+    now_ref = now if now is not None else datetime.now(UTC)
+    if session is not None:
+        budget = (await session.execute(_BUDGET_READ_SQL)).first()
+    else:
+        async with context.session_factory() as own_session:
+            budget = (await own_session.execute(_BUDGET_READ_SQL)).first()
+    if budget is None:
+        return False
+    stale = (now_ref - budget.measured_at).total_seconds() > context.config.accounting_stale_after_s
+    if not stale:
+        return True
+    await reconcile_storage_budget(
+        context.session_factory, config=context.config, now=now_ref, session=session
+    )
+    return True
+
+
+async def finalize_admission(
+    context: AdmissionContext,
+    plan: AdmissionPlan,
+    *,
+    committed: bool,
+    now: datetime | None = None,
+) -> bool:
+    """Caller hook after the persist transaction resolves."""
+    if committed:
+        return await apply_reservation_delta(context, plan, now=now)
+    return await release_reservation(context, plan, now=now)
+
+
+# --- S-4 deferred lifecycle (design §6) -------------------------------------
+
+_RECORD_DEFERRED_SQL = text(
+    """
+    INSERT INTO job_tombstone (
+        origin_source_id, origin_external_id, kind, state,
+        content_hash, description_hash,
+        first_deferred_at, last_seen_at, last_seen_run_id, seen_count,
+        deferred_reason, quota_snapshot, expires_at
+    ) VALUES (
+        :sid, :ext, 'quota_deferred', 'active',
+        :content_hash, :description_hash,
+        CAST(:now_ref AS timestamptz), CAST(:now_ref AS timestamptz),
+        CAST(:run_id AS uuid), 1,
+        :reason, CAST(:quota_snapshot AS jsonb),
+        CAST(:now_ref AS timestamptz)
+            + make_interval(days => CAST(:horizon_days AS integer))
+    )
+    ON CONFLICT (origin_source_id, origin_external_id, kind) DO UPDATE SET
+        state = 'active',
+        content_hash = EXCLUDED.content_hash,
+        description_hash = EXCLUDED.description_hash,
+        first_deferred_at = CASE WHEN job_tombstone.state = 'active'
+            THEN job_tombstone.first_deferred_at ELSE EXCLUDED.first_deferred_at END,
+        last_seen_at = EXCLUDED.last_seen_at,
+        last_seen_run_id = EXCLUDED.last_seen_run_id,
+        seen_count = CASE WHEN job_tombstone.state = 'active'
+            THEN job_tombstone.seen_count + 1 ELSE 1 END,
+        deferred_reason = EXCLUDED.deferred_reason,
+        quota_snapshot = EXCLUDED.quota_snapshot,
+        admitted_job_id = NULL,
+        admitted_at = NULL,
+        cluster_id = NULL,
+        expires_at = EXCLUDED.expires_at,
+        updated_at = now()
+    RETURNING origin_external_id
+    """
+)
+
+_EXPIRE_VANISH_SQL = text(
+    """
+    UPDATE job_tombstone
+    SET state = 'expired', updated_at = now()
+    WHERE origin_source_id = :sid
+      AND kind = 'quota_deferred'
+      AND state = 'active'
+      AND NOT (origin_external_id = ANY(CAST(:seen AS text[])))
+      AND last_seen_at < CAST(:now_ref AS timestamptz)
+          - make_interval(secs => CAST(:threshold_s AS double precision))
+    RETURNING origin_external_id
+    """
+).bindparams(bindparam("seen", type_=ARRAY(Text())))
+
+_SCHEDULE_DEFERRED_ALL_SQL = text(
+    """
+    UPDATE source
+    SET next_due_at = LEAST(next_due_at, CAST(:due AS timestamptz))
+    WHERE EXISTS (
+        SELECT 1 FROM job_tombstone t
+        WHERE t.origin_source_id = source.id
+          AND t.kind = 'quota_deferred' AND t.state = 'active'
+    )
+    RETURNING id
+    """
+)
+_SCHEDULE_DEFERRED_SOME_SQL = text(
+    """
+    UPDATE source
+    SET next_due_at = LEAST(next_due_at, CAST(:due AS timestamptz))
+    WHERE id IN :ids
+      AND EXISTS (
+        SELECT 1 FROM job_tombstone t
+        WHERE t.origin_source_id = source.id
+          AND t.kind = 'quota_deferred' AND t.state = 'active'
+      )
+    RETURNING id
+    """
+).bindparams(bindparam("ids", expanding=True))
+
+_DEFERRED_REPORT_SQL = text(
+    """
+    SELECT origin_source_id, deferred_reason, count(*) AS n,
+           min(first_deferred_at) AS oldest_first_deferred_at
+    FROM job_tombstone
+    WHERE kind = 'quota_deferred' AND state = 'active'
+    GROUP BY origin_source_id, deferred_reason
+    ORDER BY origin_source_id, deferred_reason
+    """
+)
+
+
+async def record_deferred_posting(
+    session: AsyncSession,
+    *,
+    plan: AdmissionPlan,
+    external_id: str,
+    content_hash: bytes,
+    description_hash: bytes | None,
+    fetch_run_id: UUID | None,
+    now: datetime,
+) -> None:
+    """Write/refresh the quota_deferred tombstone for a denied posting.
+
+    Runs inside the persist transaction at lock position 7. A denied
+    re-presentation of an evicted identity writes only this row; the
+    closed_evicted row is untouched (T-S4-08). Re-deferral preserves
+    first_deferred_at (oldest-first fairness) and refreshes the
+    reason/snapshot/horizon.
+    """
+    decision = plan.decision_for(external_id, is_existing=False)
+    reason = decision.reason or DeferredReason.GLOBAL_BUDGET
+    snapshot = dict(plan.quota_snapshot)
+    snapshot["deferred_reason"] = str(reason)
+    await session.execute(
+        _RECORD_DEFERRED_SQL,
+        {
+            "sid": plan.source_id,
+            "ext": external_id,
+            "content_hash": content_hash,
+            "description_hash": description_hash,
+            "now_ref": now,
+            "run_id": fetch_run_id,
+            "reason": str(reason),
+            "quota_snapshot": _json_dumps(snapshot),
+            "horizon_days": DEFERRED_HORIZON_DAYS,
+        },
+    )
+
+
+def _json_dumps(value: dict[str, Any]) -> str:
+    import json
+
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+
+
+async def expire_deferred_for_complete_listing(
+    session: AsyncSession,
+    *,
+    source_id: UUID,
+    seen_external_ids: Collection[str],
+    refresh_tier: str,
+    now: datetime,
+) -> int:
+    """Vanish-rule expiry on a complete listing (design §6.4).
+
+    Callers invoke this only for provably complete listings; absence
+    from an incomplete listing expires nothing (T-S4-03). Returns the
+    number expired in this run (fetch_run deferred_expired counter).
+    """
+    rows = list(
+        (
+            await session.execute(
+                _EXPIRE_VANISH_SQL,
+                {
+                    "sid": source_id,
+                    "seen": list(seen_external_ids),
+                    "now_ref": now,
+                    "threshold_s": vanish_threshold_s(refresh_tier),
+                },
+            )
+        ).scalars()
+    )
+    return len(rows)
+
+
+async def schedule_deferred_reconsideration(
+    session: AsyncSession,
+    *,
+    source_ids: Collection[UUID] | None = None,
+    now: datetime | None = None,
+) -> list[UUID]:
+    """Pull next_due_at forward for sources with active deferrals.
+
+    Quota-freeing events (eviction commit, reconciliation reset, quota
+    increase) schedule reconsideration; they never admit directly —
+    admission requires re-presentation with fresh content (T-S4-04).
+    """
+    now_ref = now if now is not None else datetime.now(UTC)
+    due = now_ref + timedelta(seconds=QUOTA_PULL_FORWARD_S)
+    if source_ids is None:
+        rows = list((await session.execute(_SCHEDULE_DEFERRED_ALL_SQL, {"due": due})).scalars())
+    else:
+        ids = list(source_ids)
+        if not ids:
+            return []
+        rows = list(
+            (await session.execute(_SCHEDULE_DEFERRED_SOME_SQL, {"due": due, "ids": ids})).scalars()
+        )
+    return [UUID(str(row)) for row in rows]
+
+
+async def deferred_source_report(
+    session: AsyncSession, *, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Active deferrals by source x reason for batch artifacts (S-4 §6.5)."""
+    now_ref = now if now is not None else datetime.now(UTC)
+    report: list[dict[str, Any]] = []
+    for row in (await session.execute(_DEFERRED_REPORT_SQL)).all():
+        oldest = row.oldest_first_deferred_at
+        report.append(
+            {
+                "source_id": str(row.origin_source_id),
+                "deferred_reason": row.deferred_reason,
+                "active_deferred": int(row.n),
+                "oldest_first_deferred_at": oldest.isoformat() if oldest else None,
+                "oldest_deferred_age_s": (
+                    (now_ref - oldest).total_seconds() if oldest else None
+                ),
+            }
+        )
+    return report
+
+
+# --- S-2 pressure operation + reconciliation (design §4, §3.6) -------------
+
+_RELATION_NAMES = (
+    "job",
+    "job_occurrence",
+    "job_cluster",
+    "job_tombstone",
+    "storage_admission_reservation",
+    "serverless_task_queue",
+    "serverless_execution_log",
+    "fetch_run",
+    "change_event",
+)
+_DB_SIZE_SQL = text("SELECT pg_database_size(current_database())")
+_RELATION_SIZES_SQL = text(
+    """
+    SELECT relname, pg_total_relation_size(oid) AS bytes
+    FROM pg_class
+    WHERE relnamespace = 'public'::regnamespace AND relname = ANY(CAST(:names AS text[]))
+    """
+).bindparams(bindparam("names", type_=ARRAY(Text())))
+_RECONCILE_COMMITTED_SQL = text(
+    """
+    UPDATE storage_admission_reservation
+    SET state = 'reconciled',
+        delta_applied_at = coalesce(delta_applied_at, CAST(:now_ref AS timestamptz))
+    WHERE epoch = :epoch AND state = 'committed'
+    RETURNING id
+    """
+)
+_CARRY_ACTIVE_SQL = text(
+    "UPDATE storage_admission_reservation SET epoch = :new_epoch "
+    "WHERE epoch = :epoch AND state = 'active' RETURNING id"
+)
+_PRUNE_RESERVATIONS_SQL = text(
+    """
+    DELETE FROM storage_admission_reservation
+    WHERE state IN ('reconciled', 'released', 'expired')
+      AND coalesce(released_at, committed_at, created_at)
+          < CAST(:now_ref AS timestamptz) - make_interval(days => CAST(:days AS integer))
+    RETURNING id
+    """
+)
+_PRUNE_DEFERRED_AUDIT_SQL = text(
+    """
+    DELETE FROM job_tombstone
+    WHERE kind = 'quota_deferred'
+      AND ((state = 'admitted' AND admitted_at < CAST(:cutoff AS timestamptz))
+           OR (state = 'expired' AND updated_at < CAST(:cutoff AS timestamptz)))
+    RETURNING origin_external_id
+    """
+)
+_UPDATE_BUDGET_RECONCILED_SQL = text(
+    """
+    UPDATE storage_budget_state
+    SET epoch = :new_epoch, measured_db_bytes = :measured,
+        measured_at = CAST(:now_ref AS timestamptz),
+        relation_bytes = CAST(:relation_bytes AS jsonb),
+        reserved_bytes = :reserved, drift_bytes = :drift,
+        drift_at = CAST(:now_ref AS timestamptz), updated_at = now()
+    WHERE id = 1
+    """
+)
+_AGE_BUCKET_SQL = text(
+    """
+    SELECT kind, state, shed_stage,
+      CASE
+        WHEN coalesce(closure_evidence_at, first_deferred_at, created_at)
+             >= CAST(:now_ref AS timestamptz) - interval '90 days' THEN '0-90d'
+        WHEN coalesce(closure_evidence_at, first_deferred_at, created_at)
+             >= CAST(:now_ref AS timestamptz) - interval '365 days' THEN '90-365d'
+        WHEN coalesce(closure_evidence_at, first_deferred_at, created_at)
+             >= CAST(:now_ref AS timestamptz) - interval '2 years' THEN '1-2y'
+        WHEN coalesce(closure_evidence_at, first_deferred_at, created_at)
+             >= CAST(:now_ref AS timestamptz) - interval '3 years' THEN '2-3y'
+        ELSE '>3y' END AS age_bucket,
+      count(*) AS n
+    FROM job_tombstone
+    GROUP BY kind, state, shed_stage, age_bucket
+    ORDER BY kind, state, shed_stage, age_bucket
+    """
+)
+_RATES_SQL = text(
+    """
+    SELECT
+      (SELECT count(*) FROM job_tombstone
+        WHERE kind = 'closed_evicted'
+          AND created_at >= CAST(:now_ref AS timestamptz) - interval '30 days')
+        AS evictions_30d,
+      (SELECT count(*) FROM job_tombstone
+        WHERE kind = 'closed_evicted'
+          AND created_at >= CAST(:now_ref AS timestamptz) - interval '7 days')
+        AS evictions_7d,
+      (SELECT count(*) FROM job_tombstone
+        WHERE kind = 'quota_deferred'
+          AND created_at >= CAST(:now_ref AS timestamptz) - interval '30 days')
+        AS deferred_created_30d,
+      (SELECT count(*) FROM job_tombstone
+        WHERE kind = 'quota_deferred'
+          AND created_at >= CAST(:now_ref AS timestamptz) - interval '7 days')
+        AS deferred_created_7d,
+      (SELECT count(*) FROM job_tombstone
+        WHERE kind = 'closed_evicted' AND state = 'admitted'
+          AND admitted_at >= CAST(:now_ref AS timestamptz) - interval '30 days')
+        AS reposts_30d,
+      (SELECT count(*) FROM job_tombstone t
+        WHERE t.kind = 'closed_evicted' AND t.state = 'admitted'
+          AND t.admitted_at >= CAST(:now_ref AS timestamptz) - interval '30 days'
+          AND t.cluster_id IS NOT NULL
+          AND EXISTS (SELECT 1 FROM job j WHERE j.cluster_id = t.cluster_id
+                      AND j.status IN ('open', 'stale')))
+        AS reposts_rejoined_30d
+    """
+)
+
+_PRESSURE_RANK = {
+    PressureBand.NORMAL: 0,
+    PressureBand.WATCH: 1,
+    PressureBand.PRESSURE: 2,
+    PressureBand.OVER_SOFT: 3,
+    PressureBand.OVER_HARD: 4,
+}
+
+
+@dataclass(frozen=True)
+class PressureEvaluation:
+    band: PressureBand
+    tombstone_bytes: int
+    artifact_due: bool
+    trigger: str | None
+    next_state: dict[str, Any]
+    eviction_paused: bool
+    admission_paused: bool
+    lambda_hat_per_day: float | None = None
+    lambda_7d_per_day: float | None = None
+    growth_bytes_per_day: float | None = None
+    projected_days_to_soft: float | None = None
+    projected_days_to_hard: float | None = None
+    sudden_growth: bool = False
+
+
+def _projected_days_to_cap(
+    tombstone_bytes: int, cap_bytes: int, growth_bytes_per_day: float | None
+) -> float | None:
+    if tombstone_bytes >= cap_bytes:
+        return 0.0
+    if growth_bytes_per_day is None or growth_bytes_per_day <= 0:
+        return None
+    return (cap_bytes - tombstone_bytes) / growth_bytes_per_day
+
+
+def evaluate_pressure_transition(
+    *,
+    tombstone_bytes: int,
+    config: AdmissionConfig,
+    previous_state: Mapping[str, Any] | None,
+    now: datetime,
+    drift_breach: bool = False,
+    lambda_hat_per_day: float | None = None,
+    lambda_7d_per_day: float | None = None,
+    growth_bytes_per_day: float | None = None,
+) -> PressureEvaluation:
+    """Pure S-2 band/hysteresis + growth-monitoring evaluation (§4.3/§4.5).
+
+    One artifact per genuine band crossing: a threshold fires once,
+    then re-arms only after bytes fall below 65% of that threshold.
+    Monthly artifacts while at Pressure or above; drift breach always
+    triggers. U-6 Option A growth surfacing: measured lambda_hat at or
+    above 100/day, sudden 7d growth, or projected soft/hard arrival
+    inside the review windows triggers a review before critical bands.
+    Horizon values are never changed here (T-S2-06); unexpired
+    closed_evicted rows are never deleted to meet the caps.
+    """
+    band = pressure_band(tombstone_bytes, config)
+    prev = dict(previous_state or {})
+    armed = dict(prev.get("armed") or {})
+    thresholds = {
+        "watch": config.tombstone_soft_cap_bytes * PRESSURE_WATCH_FRACTION,
+        "pressure": config.tombstone_soft_cap_bytes * PRESSURE_PRESSURE_FRACTION,
+        "over_soft": float(config.tombstone_soft_cap_bytes),
+        "over_hard": float(config.tombstone_hard_cap_bytes),
+    }
+    for name, threshold in thresholds.items():
+        if tombstone_bytes < threshold * HYSTERESIS_REARM_FRACTION:
+            armed[name] = True
+        armed.setdefault(name, True)
+    projected_soft = _projected_days_to_cap(
+        tombstone_bytes, config.tombstone_soft_cap_bytes, growth_bytes_per_day
+    )
+    projected_hard = _projected_days_to_cap(
+        tombstone_bytes, config.tombstone_hard_cap_bytes, growth_bytes_per_day
+    )
+    sudden = bool(
+        lambda_hat_per_day is not None
+        and lambda_7d_per_day is not None
+        and lambda_7d_per_day >= U6_EARLY_REVIEW_LAMBDA_PER_DAY
+        and lambda_7d_per_day >= SUDDEN_GROWTH_MULTIPLIER * max(lambda_hat_per_day, 0.0)
+        and lambda_7d_per_day > lambda_hat_per_day
+    )
+    # Growth-trigger hysteresis: re-arm only after the signal clears
+    # the same 65% re-arm fraction used for band thresholds.
+    if lambda_hat_per_day is None or lambda_hat_per_day < (
+        U6_EARLY_REVIEW_LAMBDA_PER_DAY * HYSTERESIS_REARM_FRACTION
+    ):
+        armed["early_review_lambda"] = True
+    if not sudden:
+        armed["sudden_growth"] = True
+    if projected_soft is None or projected_soft > (
+        PROJECTED_SOFT_REVIEW_DAYS / HYSTERESIS_REARM_FRACTION
+    ):
+        armed["projected_soft"] = True
+    if projected_hard is None or projected_hard > (
+        PROJECTED_HARD_REVIEW_DAYS / HYSTERESIS_REARM_FRACTION
+    ):
+        armed["projected_hard"] = True
+    for key in ("early_review_lambda", "sudden_growth", "projected_soft", "projected_hard"):
+        armed.setdefault(key, True)
+    trigger: str | None = None
+    band_key = str(band)
+    if drift_breach:
+        trigger = "drift_breach"
+    elif band is PressureBand.OVER_HARD and armed.get(band_key, True):
+        trigger = f"band_entry:{band_key}"
+        armed[band_key] = False
+    elif (
+        lambda_hat_per_day is not None
+        and lambda_hat_per_day >= U6_EARLY_REVIEW_LAMBDA_PER_DAY
+        and armed.get("early_review_lambda", True)
+    ):
+        trigger = "early_review_lambda"
+        armed["early_review_lambda"] = False
+    elif sudden and armed.get("sudden_growth", True):
+        trigger = "sudden_growth"
+        armed["sudden_growth"] = False
+    elif (
+        projected_soft is not None
+        and 0 < projected_soft <= PROJECTED_SOFT_REVIEW_DAYS
+        and armed.get("projected_soft", True)
+    ):
+        trigger = "projected_soft_cap"
+        armed["projected_soft"] = False
+    elif (
+        projected_hard is not None
+        and 0 < projected_hard <= PROJECTED_HARD_REVIEW_DAYS
+        and armed.get("projected_hard", True)
+    ):
+        trigger = "projected_hard_cap"
+        armed["projected_hard"] = False
+    elif band in (PressureBand.WATCH, PressureBand.PRESSURE,
+                  PressureBand.OVER_SOFT, PressureBand.OVER_HARD) and armed.get(band_key, True):
+        trigger = f"band_entry:{band_key}"
+        armed[band_key] = False
+    last_artifact_at = prev.get("last_artifact_at")
+    if trigger is None and _PRESSURE_RANK[band] >= _PRESSURE_RANK[PressureBand.PRESSURE]:
+        if last_artifact_at is None:
+            trigger = "monthly_pressure"
+        else:
+            last = datetime.fromisoformat(str(last_artifact_at))
+            if (now - last).days >= PRESSURE_REVIEW_INTERVAL_DAYS:
+                trigger = "monthly_pressure"
+    next_state = {
+        "last_band": band_key,
+        "armed": armed,
+        "last_artifact_at": now.isoformat() if trigger else last_artifact_at,
+        "last_artifact_band": band_key if trigger else prev.get("last_artifact_band"),
+        "last_trigger": trigger or prev.get("last_trigger"),
+        "caps_frozen": True,
+        "u6_option": "A",
+        "early_review_lambda_per_day": U6_EARLY_REVIEW_LAMBDA_PER_DAY,
+        "soft_cap_bytes": config.tombstone_soft_cap_bytes,
+        "hard_cap_bytes": config.tombstone_hard_cap_bytes,
+        "last_lambda_hat_per_day": lambda_hat_per_day,
+        "last_lambda_7d_per_day": lambda_7d_per_day,
+        "last_growth_bytes_per_day": growth_bytes_per_day,
+        "last_projected_days_to_soft": projected_soft,
+        "last_projected_days_to_hard": projected_hard,
+        "last_sudden_growth": sudden,
+    }
+    return PressureEvaluation(
+        band=band,
+        tombstone_bytes=tombstone_bytes,
+        artifact_due=trigger is not None,
+        trigger=trigger,
+        next_state=next_state,
+        eviction_paused=band is PressureBand.OVER_HARD,
+        admission_paused=band is PressureBand.OVER_HARD,
+        lambda_hat_per_day=lambda_hat_per_day,
+        lambda_7d_per_day=lambda_7d_per_day,
+        growth_bytes_per_day=growth_bytes_per_day,
+        projected_days_to_soft=projected_soft,
+        projected_days_to_hard=projected_hard,
+        sudden_growth=sudden,
+    )
+
+
+async def tombstone_growth_metrics(
+    session: AsyncSession, *, now: datetime
+) -> dict[str, Any]:
+    """Realized tombstone inflow/growth metrics for U-6 monitoring.
+
+    lambda_hat is the trailing-30d closed_evicted creation rate
+    measured in this database. It is not hosted traffic evidence:
+    hosted extraction has never run, so hosted lambda remains not
+    measured. Growth bytes/day is estimated from measured Phase 2
+    per-row costs applied to trailing creation rates.
+    """
+    rates = (await session.execute(_RATES_SQL, {"now_ref": now})).one()
+    evictions_30d = int(rates.evictions_30d)
+    evictions_7d = int(rates.evictions_7d)
+    deferred_30d = int(rates.deferred_created_30d)
+    deferred_7d = int(rates.deferred_created_7d)
+    lambda_hat = evictions_30d / 30.0
+    lambda_7d = evictions_7d / 7.0
+    growth_30d = (
+        lambda_hat * EST_TOMBSTONE_CLOSED_EVICTED_BYTES
+        + (deferred_30d / 30.0) * EST_TOMBSTONE_DEFERRED_BYTES
+    )
+    growth_7d = (
+        lambda_7d * EST_TOMBSTONE_CLOSED_EVICTED_BYTES
+        + (deferred_7d / 7.0) * EST_TOMBSTONE_DEFERRED_BYTES
+    )
+    return {
+        "evictions_30d": evictions_30d,
+        "evictions_7d": evictions_7d,
+        "deferred_created_30d": deferred_30d,
+        "deferred_created_7d": deferred_7d,
+        "lambda_hat_per_day": lambda_hat,
+        "lambda_7d_per_day": lambda_7d,
+        "growth_bytes_per_day": growth_30d,
+        "growth_bytes_per_day_7d": growth_7d,
+        "reposts_30d": int(rates.reposts_30d),
+        "reposts_rejoined_30d": int(rates.reposts_rejoined_30d),
+    }
+
+
+def _append_artifact_history(
+    relation_bytes: dict[str, Any], artifact: dict[str, Any]
+) -> None:
+    """Append-only review-artifact record (F2 sink, design §4.5).
+
+    Artifacts persist in relation_bytes._s2.artifact_history inside
+    the same transaction that evaluates pressure; each record carries
+    the full artifact plus a pending decision slot a later review
+    decision appends to. (A dedicated table needs a migration window;
+    0026 is Track B's reservation.)
+    """
+    s2 = relation_bytes.setdefault("_s2", {})
+    history = s2.setdefault("artifact_history", [])
+    history.append(
+        {
+            "generated_at": artifact["generated_at"],
+            "trigger": artifact["trigger"],
+            "pressure_band": artifact["pressure_band"],
+            "artifact": artifact,
+            "decision": None,
+        }
+    )
+
+
+async def build_retention_review_artifact(
+    session: AsyncSession,
+    *,
+    config: AdmissionConfig,
+    evaluation: PressureEvaluation,
+    now: datetime,
+    drift_bytes: int | None = None,
+    closed_evicted_pruned: int = 0,
+) -> dict[str, Any]:
+    """Retention-review artifact contents (design §4.5, T-S2-05).
+
+    Every number is read back from the database at generation time or
+    labelled estimated / not measured. The decision block starts
+    pending: horizon changes require a recorded review decision and
+    are never applied by this function.
+    """
+    pressure = await tombstone_pressure(session)
+    counts = {
+        f"{kind}|{state}": n for (kind, state), n in pressure["counts"].items()
+    }
+    age_rows = [
+        {
+            "kind": row.kind, "state": row.state,
+            "shed_stage": int(row.shed_stage), "age_bucket": row.age_bucket,
+            "count": int(row.n),
+        }
+        for row in (await session.execute(_AGE_BUCKET_SQL, {"now_ref": now})).all()
+    ]
+    growth = await tombstone_growth_metrics(session, now=now)
+    storage_space = await tombstone_storage_breakdown(session)
+    shed_unreclaimed = int(
+        (
+            await session.execute(
+                text(
+                    "SELECT COALESCE(SUM(est_bytes_reclaimed), 0) "
+                    "FROM retention_batch_log WHERE task_kind = 'tombstone_shed'"
+                )
+            )
+        ).scalar_one()
+    )
+    eviction_rate = float(growth["lambda_hat_per_day"])
+    repost_rate = int(growth["reposts_30d"]) / 30.0
+    rejoined_rate = int(growth["reposts_rejoined_30d"]) / 30.0
+    total = int(pressure["total_bytes"])
+    closed_active = counts.get("closed_evicted|active", 0)
+    bytes_per_closed = (
+        EST_TOMBSTONE_CLOSED_EVICTED_BYTES
+    )
+    growth_per_day = float(growth["growth_bytes_per_day"])
+    growth_7d_per_day = float(growth["growth_bytes_per_day_7d"])
+
+    def days_to_hard(horizon_years: float, shed_factor: float) -> float | None:
+        # Equilibrium under a horizon: rate x horizon x bytes/row.
+        equilibrium = eviction_rate * 365.0 * horizon_years * bytes_per_closed * shed_factor
+        if equilibrium <= config.tombstone_hard_cap_bytes:
+            return None  # never reaches hard cap at this rate (estimated)
+        if growth_per_day <= 0:
+            return None
+        return max(0.0, (config.tombstone_hard_cap_bytes - total) / growth_per_day)
+
+    mib = total / _MIB
+    return {
+        "generated_at": now.isoformat(),
+        "trigger": evaluation.trigger,
+        "pressure_band": str(evaluation.band),
+        "caps": {
+            "soft_cap_bytes": config.tombstone_soft_cap_bytes,
+            "hard_cap_bytes": config.tombstone_hard_cap_bytes,
+            "frozen": True,
+            "u6_status": "resolved Option A (Uzair, 2026-12-08 14:58 IST)",
+            "horizon_years": TOMBSTONE_HORIZON_YEARS,
+            "early_review_lambda_per_day": U6_EARLY_REVIEW_LAMBDA_PER_DAY,
+        },
+        "tombstone_bytes": {"value": total, "label": "measured"},
+        "storage_space": storage_space,
+        "expired_prune": {
+            "closed_evicted_pruned_this_run": {
+                "value": closed_evicted_pruned, "label": "measured"
+            },
+            "gate": "state='expired' AND shed_stage=2 only; unexpired rows untouchable",
+        },
+        "shed_unreclaimed": {
+            "est_reusable_bytes": {"value": shed_unreclaimed, "label": "estimated"},
+            "basis": (
+                "sum of shed batch-log est_bytes_reclaimed (Phase 2 measured "
+                "post-maintenance savings); becomes physically reclaimed only "
+                "after VACUUM FULL/REINDEX-class maintenance"
+            ),
+            "physically_reclaimed_bytes": {"value": None, "label": "not measured"},
+        },
+        "growth_monitoring": {
+            "lambda_hat_per_day": {"value": eviction_rate, "label": "measured"},
+            "lambda_7d_per_day": {
+                "value": float(growth["lambda_7d_per_day"]), "label": "measured"
+            },
+            "deferred_created_per_day_30d": {
+                "value": int(growth["deferred_created_30d"]) / 30.0, "label": "measured"
+            },
+            "growth_bytes_per_day_30d": {"value": growth_per_day, "label": "estimated"},
+            "growth_bytes_per_day_7d": {"value": growth_7d_per_day, "label": "estimated"},
+            "projected_days_to_soft_sustained": {
+                "value": _projected_days_to_cap(
+                    total, config.tombstone_soft_cap_bytes, growth_per_day
+                ),
+                "label": "estimated",
+            },
+            "projected_days_to_soft_recent": {
+                "value": _projected_days_to_cap(
+                    total, config.tombstone_soft_cap_bytes, growth_7d_per_day
+                ),
+                "label": "estimated",
+            },
+            "projected_days_to_hard_sustained": {
+                "value": _projected_days_to_cap(
+                    total, config.tombstone_hard_cap_bytes, growth_per_day
+                ),
+                "label": "estimated",
+            },
+            "projected_days_to_hard_recent": {
+                "value": _projected_days_to_cap(
+                    total, config.tombstone_hard_cap_bytes, growth_7d_per_day
+                ),
+                "label": "estimated",
+            },
+            "sudden_growth": {"value": evaluation.sudden_growth, "label": "estimated"},
+            "early_review_lambda_per_day": U6_EARLY_REVIEW_LAMBDA_PER_DAY,
+            "breach_scenario_label": (
+                "lambda ~115/day hard-breach is a scenario on measured per-row costs, "
+                "not measured hosted traffic; hosted lambda is not measured"
+            ),
+            "hosted_lambda": {"value": None, "label": "not measured"},
+        },
+        "counts_by_kind_state": {"value": counts, "label": "measured"},
+        "counts_by_kind_state_shed_age": {"value": age_rows, "label": "measured"},
+        "eviction_rate_per_day": {"value": eviction_rate, "label": "measured"},
+        "repost_rate_per_day": {"value": repost_rate, "label": "measured"},
+        "repost_rejoined_live_cluster_per_day": {
+            "value": rejoined_rate, "label": "estimated",
+            "basis": "admitted closed_evicted rows whose cluster currently has a live job",
+        },
+        "projected_days_to_hard_cap": {
+            "current_horizons": {"value": days_to_hard(3.0, 1.0), "label": "estimated"},
+            "tombstone_horizon_1y": {"value": days_to_hard(1.0, 1.0), "label": "estimated"},
+            "tombstone_horizon_180d": {"value": days_to_hard(0.5, 1.0), "label": "estimated"},
+            "with_shedding": {"value": days_to_hard(3.0, 0.78), "label": "estimated"},
+            "without_shedding": {"value": days_to_hard(3.0, 1.0), "label": "estimated"},
+            "basis": (
+                "trailing-30d eviction rate x measured closed_evicted B/row; "
+                "shed factor 0.78 from Phase 2 age-mix average"
+            ),
+        },
+        "duplicate_cluster_incidents": {"value": None, "label": "not measured"},
+        "jobs_displaced": {
+            "tombstone_mib": mib,
+            "jobs_per_mib": JOBS_DISPLACED_PER_MIB_REINDEX,
+            "jobs_displaced": mib * JOBS_DISPLACED_PER_MIB_REINDEX,
+            "label": "estimated",
+            "basis": "Phase 0 REINDEX-maintained marginal 2,725.7 B/job",
+        },
+        "drift_bytes": {
+            "value": drift_bytes,
+            "label": "measured" if drift_bytes is not None else "not measured",
+        },
+        "closed_active_count": closed_active,
+        "recommendation": {
+            "action": (
+                "Frozen caps reached: explicit policy review of the 3-year horizon "
+                "(Option D shedding continues; unexpired closed_evicted rows "
+                "are never auto-deleted)"
+                if evaluation.band in (PressureBand.OVER_SOFT, PressureBand.OVER_HARD)
+                else "Continue automatic field-shedding/admission tightening; no horizon change"
+            ),
+            "accept_consequences": (
+                "Horizon decision prices closure-history retention against "
+                "displaced jobs with measured rates"
+            ),
+            "reject_consequences": (
+                "Pressure persists; over hard cap eviction and new-job admission "
+                "pause while deferred writes continue"
+            ),
+        },
+        "u6_caps_decision": {
+            "status": "resolved", "option": "A",
+            "decided_by": "Uzair", "decided_at": "2026-12-08T14:58:00+05:30",
+        },
+        "decision": {"status": "pending", "decided_by": None, "decided_at": None},
+        "horizon_values_changed": False,
+    }
+
+
+@dataclass
+class ReconciliationResult:
+    epoch_before: int
+    epoch_after: int
+    measured_db_bytes: int
+    accounted_before_bytes: int
+    accounted_after_bytes: int
+    drift_bytes: int
+    drift_level: str
+    counter_disagreement_bytes: int
+    reserved_before_bytes: int
+    reserved_after_bytes: int
+    expired_reservations: int
+    reconciled_reservations: int
+    carried_active_reservations: int
+    pruned_reservations: int
+    deferred_expired: int
+    deferred_pruned: int
+    closed_evicted_pruned: int
+    relation_bytes: dict[str, Any]
+    pressure: PressureEvaluation
+    artifact: dict[str, Any] | None
+    scheduled_source_ids: list[UUID]
+    freed_bytes: int
+
+
+async def reconcile_storage_budget(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    config: AdmissionConfig | None = None,
+    now: datetime | None = None,
+    session: AsyncSession | None = None,
+) -> ReconciliationResult:
+    """Gate A size-cache reconciliation (design §3.6).
+
+    One short transaction: budget lock (1), expiry sweep, physical
+    measurement, drift computation, epoch reset (committed ->
+    reconciled, active carried), counter self-heal to the ledger sum,
+    S-2 pressure evaluation + artifact on trigger, deferred horizon
+    expiry/pruning, and pull-forward scheduling when the reset frees
+    accounted bytes. With ``session``, the body runs in a savepoint
+    of the caller's transaction (strategy worker cadence guard).
+    """
+    cfg = config if config is not None else AdmissionConfig()
+    now_ref = now if now is not None else datetime.now(UTC)
+    if session is not None:
+        savepoint = await session.begin_nested()
+        try:
+            result = await _reconcile_txn(session, cfg=cfg, now_ref=now_ref)
+        except BaseException:
+            await savepoint.rollback()
+            raise
+        await savepoint.commit()
+        return result
+    async with session_factory() as own_session:
+        result = await _reconcile_txn(own_session, cfg=cfg, now_ref=now_ref)
+        await own_session.commit()
+        return result
+
+
+async def _reconcile_txn(
+    session: AsyncSession,
+    *,
+    cfg: AdmissionConfig,
+    now_ref: datetime,
+) -> ReconciliationResult:
+    """Reconciliation body on a caller-managed session (no commit)."""
+    await _set_admission_timeouts(session)
+    budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+    if budget is None:
+        raise RuntimeError("storage_budget_state singleton row is missing")
+    epoch_before = int(budget.epoch)
+    swept = list(
+        (await session.execute(_SWEEP_EXPIRED_RESERVATIONS_SQL, {"now_ref": now_ref})).scalars()
+    )
+    ledger_expected = int(
+        (await session.execute(_LEDGER_EXPECTED_SQL, {"epoch": epoch_before})).scalar_one()
+    )
+    reserved_counter_after_sweep = int(budget.reserved_bytes) - sum(int(v) for v in swept)
+    counter_disagreement = reserved_counter_after_sweep - ledger_expected
+    accounted_before = int(budget.measured_db_bytes) + ledger_expected
+    measured = int((await session.execute(_DB_SIZE_SQL)).scalar_one())
+    relation_sizes = {
+        row.relname: int(row.bytes)
+        for row in (
+            await session.execute(_RELATION_SIZES_SQL, {"names": list(_RELATION_NAMES)})
+        ).all()
+    }
+    drift = measured - accounted_before
+    level = drift_level(drift, accounted_before, cfg)
+    # Tombstone lifecycle at position 7 before reservation updates (8).
+    deferred_expired = await expire_tombstones(
+        session, kind=TombstoneKind.QUOTA_DEFERRED, now=now_ref
+    )
+    await expire_tombstones(session, kind=TombstoneKind.CLOSED_EVICTED, now=now_ref)
+    cutoff = now_ref - timedelta(days=DEFERRED_AUDIT_RETENTION_DAYS)
+    deferred_pruned = len(
+        list((await session.execute(_PRUNE_DEFERRED_AUDIT_SQL, {"cutoff": cutoff})).scalars())
+    )
+    closed_evicted_pruned = await prune_expired_closed_evicted(session)
+    tombstone_bytes = relation_sizes.get("job_tombstone", 0)
+    relation_bytes: dict[str, Any] = dict(relation_sizes)
+    previous_s2: dict[str, Any] = {}
+    if isinstance(budget.relation_bytes, dict):
+        previous_s2 = budget.relation_bytes.get("_s2") or {}
+    growth = await tombstone_growth_metrics(session, now=now_ref)
+    evaluation = evaluate_pressure_transition(
+        tombstone_bytes=tombstone_bytes,
+        config=cfg,
+        previous_state=previous_s2,
+        now=now_ref,
+        drift_breach=(level == "review"),
+        lambda_hat_per_day=growth["lambda_hat_per_day"],
+        lambda_7d_per_day=growth["lambda_7d_per_day"],
+        growth_bytes_per_day=growth["growth_bytes_per_day"],
+    )
+    relation_bytes["_s2"] = evaluation.next_state
+    epoch_after = epoch_before + 1
+    reconciled = len(
+        list(
+            (
+                await session.execute(
+                    _RECONCILE_COMMITTED_SQL,
+                    {"epoch": epoch_before, "now_ref": now_ref},
+                )
+            ).scalars()
+        )
+    )
+    carried = len(
+        list(
+            (
+                await session.execute(
+                    _CARRY_ACTIVE_SQL,
+                    {"epoch": epoch_before, "new_epoch": epoch_after},
+                )
+            ).scalars()
+        )
+    )
+    reserved_after = int(
+        (await session.execute(_LEDGER_EXPECTED_SQL, {"epoch": epoch_after})).scalar_one()
+    )
+    pruned = len(
+        list(
+            (
+                await session.execute(
+                    _PRUNE_RESERVATIONS_SQL,
+                    {"now_ref": now_ref, "days": OPS_RETENTION_DAYS},
+                )
+            ).scalars()
+        )
+    )
+    artifact = None
+    if evaluation.artifact_due:
+        artifact = await build_retention_review_artifact(
+            session, config=cfg, evaluation=evaluation, now=now_ref,
+            drift_bytes=drift, closed_evicted_pruned=closed_evicted_pruned,
+        )
+        _append_artifact_history(relation_bytes, artifact)
+    await session.execute(
+        _UPDATE_BUDGET_RECONCILED_SQL,
+        {
+            "new_epoch": epoch_after,
+            "measured": measured,
+            "now_ref": now_ref,
+            "relation_bytes": _json_dumps(relation_bytes),
+            "reserved": reserved_after,
+            "drift": drift,
+        },
+    )
+    accounted_after = measured + reserved_after
+    freed = accounted_before - accounted_after
+    scheduled: list[UUID] = []
+    if freed > 0:
+        scheduled = await schedule_deferred_reconsideration(session, now=now_ref)
+    return ReconciliationResult(
+        epoch_before=epoch_before,
+        epoch_after=epoch_after,
+        measured_db_bytes=measured,
+        accounted_before_bytes=accounted_before,
+        accounted_after_bytes=accounted_after,
+        drift_bytes=drift,
+        drift_level=level,
+        counter_disagreement_bytes=counter_disagreement,
+        reserved_before_bytes=int(budget.reserved_bytes),
+        reserved_after_bytes=reserved_after,
+        expired_reservations=len(swept),
+        reconciled_reservations=reconciled,
+        carried_active_reservations=carried,
+        pruned_reservations=pruned,
+        deferred_expired=deferred_expired,
+        deferred_pruned=deferred_pruned,
+        closed_evicted_pruned=closed_evicted_pruned,
+        relation_bytes=relation_bytes,
+        pressure=evaluation,
+        artifact=artifact,
+        scheduled_source_ids=scheduled,
+        freed_bytes=freed,
+    )
+
+
+
+
+async def evaluate_tombstone_pressure(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    config: AdmissionConfig | None = None,
+    now: datetime | None = None,
+    drift_breach: bool = False,
+) -> tuple[PressureEvaluation, dict[str, Any] | None]:
+    """Evaluate S-2 pressure without a full reconciliation epoch reset.
+
+    Updates the hysteresis state stored in relation_bytes._s2 and
+    returns the review artifact when a trigger fires.
+    """
+    cfg = config if config is not None else AdmissionConfig()
+    now_ref = now if now is not None else datetime.now(UTC)
+    async with session_factory() as session:
+        await _set_admission_timeouts(session)
+        budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+        if budget is None:
+            raise RuntimeError("storage_budget_state singleton row is missing")
+        pressure = await tombstone_pressure(session)
+        previous: dict[str, Any] = {}
+        relation_bytes: dict[str, Any] = {}
+        if isinstance(budget.relation_bytes, dict):
+            relation_bytes = dict(budget.relation_bytes)
+            previous = relation_bytes.get("_s2") or {}
+        growth = await tombstone_growth_metrics(session, now=now_ref)
+        evaluation = evaluate_pressure_transition(
+            tombstone_bytes=int(pressure["total_bytes"]),
+            config=cfg,
+            previous_state=previous,
+            now=now_ref,
+            drift_breach=drift_breach,
+            lambda_hat_per_day=growth["lambda_hat_per_day"],
+            lambda_7d_per_day=growth["lambda_7d_per_day"],
+            growth_bytes_per_day=growth["growth_bytes_per_day"],
+        )
+        relation_bytes["_s2"] = evaluation.next_state
+        relation_bytes["job_tombstone"] = int(pressure["total_bytes"])
+        artifact = None
+        if evaluation.artifact_due:
+            artifact = await build_retention_review_artifact(
+                session, config=cfg, evaluation=evaluation, now=now_ref
+            )
+            _append_artifact_history(relation_bytes, artifact)
+        await session.execute(
+            text(
+                "UPDATE storage_budget_state SET relation_bytes = CAST(:rb AS jsonb), "
+                "updated_at = now() WHERE id = 1"
+            ),
+            {"rb": _json_dumps(relation_bytes)},
+        )
+        await session.commit()
+        return evaluation, artifact
+
+
+# --- S-2 field-shedding job (design §4.4, S-3 controller reused) -----------
+
+_SHED_CLAIM_SQL = text(
+    """
+    UPDATE retention_state
+    SET run_id = :run_id, claim_token = :token, claimed_at = :now_ref,
+        lease_until = CAST(:now_ref AS timestamptz)
+            + make_interval(secs => CAST(:lease_s AS double precision)),
+        cursor_at = NULL, cursor_id = NULL, batch_seq = 0,
+        run_started_at = :now_ref, updated_at = now()
+    WHERE task_kind = 'tombstone_shed'
+      AND (lease_until IS NULL OR lease_until <= CAST(:now_ref AS timestamptz))
+    RETURNING batch_size, pause_ms, consecutive_clean, ewma_ms_per_row
+    """
+)
+_SHED_STATE_LOCK_SQL = text(
+    "SELECT claim_token FROM retention_state WHERE task_kind = 'tombstone_shed' FOR UPDATE"
+)
+_SHED_STATE_UPDATE_SQL = text(
+    """
+    UPDATE retention_state
+    SET batch_size = :batch_size, pause_ms = :pause_ms,
+        consecutive_clean = :consecutive_clean,
+        ewma_ms_per_row = :ewma_ms_per_row, batch_seq = :batch_seq,
+        lease_until = now() + make_interval(secs => CAST(:lease_s AS double precision)),
+        updated_at = now()
+    WHERE task_kind = 'tombstone_shed' AND claim_token = :token
+    """
+)
+_SHED_RELEASE_SQL = text(
+    """
+    UPDATE retention_state
+    SET run_id = NULL, claim_token = NULL, lease_until = NULL, updated_at = now()
+    WHERE task_kind = 'tombstone_shed' AND claim_token = :token
+    """
+)
+_SHED_CANDIDATES_SQL = text(
+    """
+    SELECT origin_source_id, origin_external_id, cluster_id, shed_stage, state,
+           description_hash IS NOT NULL AS has_description_hash,
+           created_at <= CAST(:now_ref AS timestamptz)
+               - make_interval(days => CAST(:stage2_age_days AS integer)) AS stage2_age_ok,
+           cluster_id IS NOT NULL AND NOT EXISTS (
+               SELECT 1 FROM job j WHERE j.cluster_id = job_tombstone.cluster_id
+                 AND j.status IN ('open', 'stale')) AS cluster_dead
+    FROM job_tombstone
+    WHERE kind = 'closed_evicted' AND state IN ('active', 'expired')
+      AND shed_stage < 2
+      AND (
+        state = 'expired'
+        OR (description_hash IS NOT NULL
+         AND created_at <= CAST(:now_ref AS timestamptz)
+             - make_interval(days => CAST(:stage1_age_days AS integer)))
+        OR (cluster_id IS NOT NULL
+            AND (created_at <= CAST(:now_ref AS timestamptz)
+                    - make_interval(days => CAST(:stage2_age_days AS integer))
+                 OR NOT EXISTS (
+                     SELECT 1 FROM job j WHERE j.cluster_id = job_tombstone.cluster_id
+                       AND j.status IN ('open', 'stale'))))
+      )
+    ORDER BY created_at, origin_source_id, origin_external_id
+    LIMIT :batch_size
+    """
+)
+_SHED_LOCK_CLUSTERS_SQL = text(
+    "SELECT id FROM job_cluster WHERE id IN :cids ORDER BY id FOR UPDATE"
+).bindparams(bindparam("cids", expanding=True))
+_SHED_STAGE1_SQL = text(
+    """
+    UPDATE job_tombstone
+    SET description_hash = NULL, shed_stage = 1,
+        shed_at = CAST(:now_ref AS timestamptz), updated_at = now()
+    WHERE origin_source_id = :sid AND origin_external_id = :ext
+      AND kind = 'closed_evicted' AND state IN ('active', 'expired')
+      AND shed_stage = 0 AND description_hash IS NOT NULL
+    RETURNING origin_external_id
+    """
+)
+_SHED_STAGE2_SQL = text(
+    """
+    UPDATE job_tombstone
+    SET description_hash = NULL, cluster_id = NULL, shed_stage = 2,
+        shed_at = CAST(:now_ref AS timestamptz), updated_at = now()
+    WHERE origin_source_id = :sid AND origin_external_id = :ext
+      AND kind = 'closed_evicted' AND state IN ('active', 'expired')
+      AND shed_stage < 2
+      AND (state = 'expired'
+           OR (cluster_id IS NOT NULL
+               AND (created_at <= CAST(:now_ref AS timestamptz)
+                       - make_interval(days => CAST(:stage2_age_days AS integer))
+                    OR NOT EXISTS (
+                        SELECT 1 FROM job j
+                        WHERE j.cluster_id = job_tombstone.cluster_id
+                          AND j.status IN ('open', 'stale')))))
+    RETURNING origin_external_id
+    """
+)
+_SHED_BATCH_LOG_SQL = text(
+    """
+    INSERT INTO retention_batch_log (
+        task_kind, run_id, batch_seq, batch_size_before, batch_size_after,
+        rows_selected, rows_locked, skipped_locked, skipped_reopened,
+        evicted, promotions, tombstones_written, clusters_deleted,
+        duration_ms, lock_wait_ms, lock_timeouts, pause_ms,
+        ewma_ms_per_row, est_bytes_reclaimed, dead_tuples_job
+    ) VALUES (
+        'tombstone_shed', :run_id, :batch_seq, :size_before, :size_after,
+        :rows_selected, :rows_locked, :skipped_locked, 0,
+        0, 0, :tombstones_written, 0,
+        :duration_ms, :lock_wait_ms, :lock_timeouts, :pause_ms,
+        :ewma_ms_per_row, :est_bytes_reclaimed, NULL
+    )
+    """
+)
+
+# Phase 2 W1 measured savings after VACUUM FULL. Reporting rule
+# (U-6): shedding first creates reusable space inside the relation;
+# these per-row savings become physically reclaimed bytes only after
+# VACUUM FULL/REINDEX-class maintenance. est_bytes_reclaimed below is
+# therefore an estimated maintenance-realized figure, never a claim
+# that the shed transaction itself returned bytes to the filesystem.
+SHED_STAGE1_SAVING_BYTES = 99
+SHED_STAGE2_ADDITIONAL_SAVING_BYTES = 52
+
+
+def shed_age_thresholds(band: PressureBand) -> tuple[int, int]:
+    """(stage1_age_days, stage2_age_days) for a pressure band (F3)."""
+    if _PRESSURE_RANK[band] >= _PRESSURE_RANK[PressureBand.OVER_SOFT]:
+        return SHED_STAGE1_OVER_SOFT_AGE_DAYS, SHED_STAGE2_OVER_SOFT_AGE_DAYS
+    if _PRESSURE_RANK[band] >= _PRESSURE_RANK[PressureBand.PRESSURE]:
+        return SHED_STAGE1_PRESSURE_AGE_DAYS, SHED_STAGE2_AGE_DAYS
+    return SHED_STAGE1_AGE_DAYS, SHED_STAGE2_AGE_DAYS
+
+
+# F1: batched prune of expired closed_evicted rows (design §1063).
+# The predicate is expiry-gated exactly like _EXPIRE_CLOSED_EVICTED_SQL
+# plus shed_stage = 2: unexpired rows are untouchable at any pressure.
+_PRUNE_EXPIRED_CLOSED_EVICTED_SQL = text(
+    """
+    DELETE FROM job_tombstone
+    WHERE (origin_source_id, origin_external_id, kind) IN (
+        SELECT origin_source_id, origin_external_id, kind
+        FROM job_tombstone
+        WHERE kind = 'closed_evicted' AND state = 'expired'
+          AND shed_stage = 2
+        ORDER BY expires_at, origin_source_id, origin_external_id
+        LIMIT :batch_size
+    )
+    RETURNING origin_external_id
+    """
+)
+
+
+async def prune_expired_closed_evicted(
+    session: AsyncSession,
+    *,
+    batch_size: int = EXPIRED_PRUNE_BATCH_SIZE,
+    max_batches: int = EXPIRED_PRUNE_MAX_BATCHES,
+) -> int:
+    """Prune expired+shed closed_evicted rows in bounded batches (F1).
+
+    Runs inside the caller's transaction (reconcile, position 7).
+    Returns rows pruned; a full final batch means more remain for the
+    next cadence run.
+    """
+    pruned = 0
+    for _ in range(max_batches):
+        batch = list(
+            (
+                await session.execute(
+                    _PRUNE_EXPIRED_CLOSED_EVICTED_SQL, {"batch_size": batch_size}
+                )
+            ).scalars()
+        )
+        pruned += len(batch)
+        if len(batch) < batch_size:
+            break
+    return pruned
+
+
+@dataclass
+class ShedReport:
+    batches: list[dict[str, Any]] = field(default_factory=list)
+    elapsed_s: float = 0.0
+    reschedule: bool = False
+    scan_complete: bool = False
+    blocked: bool = False
+    blocked_reason: str | None = None
+    pressure_band: PressureBand = PressureBand.NORMAL
+    controller_state: dict[str, Any] = field(default_factory=dict)
+    # Physical reclaim is measured only around maintenance; a shed run
+    # alone creates reusable space, so this stays None (not measured).
+    physically_reclaimed_bytes: int | None = None
+
+    @property
+    def totals(self) -> dict[str, int]:
+        keys = ("rows_selected", "shed_stage1", "shed_stage2", "est_bytes_reclaimed")
+        totals = {key: sum(int(b[key]) for b in self.batches) for key in keys}
+        totals["est_reusable_bytes"] = totals["est_bytes_reclaimed"]
+        totals["batches"] = len(self.batches)
+        return totals
+
+
+async def shed_tombstone_fields(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    config: AdmissionConfig | None = None,
+    budget_s: float = DEFAULT_BUDGET_S,
+    controller: BatchController | None = None,
+    now: datetime | None = None,
+    lock_timeout_ms: int = DEFAULT_LOCK_TIMEOUT_MS,
+    statement_timeout_ms: int | None = None,
+    max_batches: int | None = None,
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> ShedReport:
+    """Shed closed_evicted payload fields in adaptive batches (§4.4).
+
+    Stage 1 drops description_hash (age-gated; Pressure entry lowers
+    the age), stage 2 drops a dead cluster_id. Identity, kind and
+    closure-evidence fields are never shed. Progress is by
+    eligibility: shed rows leave the candidate set, so an interrupted
+    run resumes by re-deriving candidates. Shedding creates reusable
+    space inside the relation; physical reclaim is realized only after
+    VACUUM FULL/REINDEX-class maintenance and is not claimed here.
+    est_bytes_reclaimed/est_reusable_bytes are estimated on the Phase
+    2 measured post-maintenance savings.
+    """
+    cfg = config if config is not None else AdmissionConfig()
+    report = ShedReport()
+    budget_ms = budget_s * 1000.0
+    started = clock()
+    now_ref = now if now is not None else datetime.now(UTC)
+    run_id = uuid4()
+    token = uuid4().hex
+    async with session_factory() as session:
+        pressure = await tombstone_pressure(session)
+        report.pressure_band = pressure_band(int(pressure["total_bytes"]), cfg)
+        claimed = (
+            await session.execute(
+                _SHED_CLAIM_SQL,
+                {"run_id": run_id, "token": token, "now_ref": now_ref,
+                 "lease_s": EVICT_LEASE_S},
+            )
+        ).first()
+        await session.commit()
+    if claimed is None:
+        report.blocked = True
+        report.blocked_reason = "claim_held"
+        report.elapsed_s = clock() - started
+        return report
+    if controller is None:
+        controller = BatchController(
+            batch_size=int(claimed.batch_size),
+            pause_ms=int(claimed.pause_ms),
+            consecutive_clean=int(claimed.consecutive_clean),
+            ewma_ms_per_row=claimed.ewma_ms_per_row,
+        )
+    stage1_age, stage2_age = shed_age_thresholds(report.pressure_band)
+    seq = 0
+    try:
+        while True:
+            if max_batches is not None and seq >= max_batches:
+                report.reschedule = True
+                break
+            elapsed_ms = (clock() - started) * 1000.0
+            if controller.should_stop(elapsed_ms=elapsed_ms, budget_ms=budget_ms):
+                report.reschedule = True
+                break
+            seq += 1
+            size_before = controller.batch_size
+            batch_started = clock()
+            timed_out = False
+            stats: dict[str, Any] | None = None
+            try:
+                async with session_factory() as session:
+                    remaining_ms = max(1, int(budget_ms - elapsed_ms))
+                    stmt_ms = (
+                        statement_timeout_ms
+                        if statement_timeout_ms is not None
+                        else remaining_ms
+                    )
+                    await session.execute(text(f"SET LOCAL lock_timeout = {int(lock_timeout_ms)}"))
+                    await session.execute(text(f"SET LOCAL statement_timeout = {int(stmt_ms)}"))
+                    await session.execute(
+                        text(f"SET LOCAL deadlock_timeout = {int(lock_timeout_ms) + 3000}")
+                    )
+                    held = (await session.execute(_SHED_STATE_LOCK_SQL)).scalar_one_or_none()
+                    if held != token:
+                        raise RuntimeError("tombstone_shed claim lost mid-run")
+                    candidates = (
+                        await session.execute(
+                            _SHED_CANDIDATES_SQL,
+                            {
+                                "now_ref": now_ref,
+                                "stage1_age_days": stage1_age,
+                                "stage2_age_days": stage2_age,
+                                "batch_size": size_before,
+                            },
+                        )
+                    ).all()
+                    if not candidates:
+                        report.scan_complete = True
+                        break
+                    cids = sorted({row.cluster_id for row in candidates if row.cluster_id})
+                    if cids:
+                        await session.execute(_SHED_LOCK_CLUSTERS_SQL, {"cids": cids})
+                    stage1 = 0
+                    stage2 = 0
+                    for row in candidates:
+                        params = {
+                            "sid": row.origin_source_id,
+                            "ext": row.origin_external_id,
+                            "now_ref": now_ref,
+                        }
+                        if row.state == "expired" or (
+                            row.cluster_id is not None
+                            and (row.cluster_dead or row.stage2_age_ok)
+                        ):
+                            done = (
+                                await session.execute(
+                                    _SHED_STAGE2_SQL,
+                                    {**params, "stage2_age_days": stage2_age},
+                                )
+                            ).first()
+                            if done is not None:
+                                stage2 += 1
+                                continue
+                        if row.has_description_hash:
+                            done = (
+                                await session.execute(_SHED_STAGE1_SQL, params)
+                            ).first()
+                            if done is not None:
+                                stage1 += 1
+                    _, lock_wait_ms = await _lock_wait_sample(session)
+                    duration_ms = (clock() - batch_started) * 1000.0
+                    controller.observe(
+                        duration_ms=duration_ms,
+                        rows_selected=len(candidates),
+                        lock_wait_ms=float(lock_wait_ms),
+                    )
+                    est_reclaimed = (
+                        stage1 * SHED_STAGE1_SAVING_BYTES
+                        + stage2 * (SHED_STAGE1_SAVING_BYTES + SHED_STAGE2_ADDITIONAL_SAVING_BYTES)
+                    )
+                    stats = {
+                        "batch_seq": seq,
+                        "batch_size_before": size_before,
+                        "batch_size_after": controller.batch_size,
+                        "rows_selected": len(candidates),
+                        "rows_locked": stage1 + stage2,
+                        "skipped_locked": len(candidates) - stage1 - stage2,
+                        "shed_stage1": stage1,
+                        "shed_stage2": stage2,
+                        "duration_ms": round(duration_ms),
+                        "lock_wait_ms": int(lock_wait_ms),
+                        "lock_timeouts": 0,
+                        "pause_ms": controller.pause_ms,
+                        "ewma_ms_per_row": controller.ewma_ms_per_row,
+                        "est_bytes_reclaimed": est_reclaimed,
+                        "est_reusable_bytes": est_reclaimed,
+                        "physically_reclaimed_bytes": None,
+                        "timed_out": False,
+                    }
+                    await session.execute(
+                        _SHED_BATCH_LOG_SQL,
+                        {
+                            "run_id": run_id, "batch_seq": seq,
+                            "size_before": size_before,
+                            "size_after": controller.batch_size,
+                            "rows_selected": len(candidates),
+                            "rows_locked": stage1 + stage2,
+                            "skipped_locked": len(candidates) - stage1 - stage2,
+                            "tombstones_written": stage1 + stage2,
+                            "duration_ms": round(duration_ms),
+                            "lock_wait_ms": int(lock_wait_ms),
+                            "lock_timeouts": 0,
+                            "pause_ms": controller.pause_ms,
+                            "ewma_ms_per_row": controller.ewma_ms_per_row,
+                            "est_bytes_reclaimed": est_reclaimed,
+                        },
+                    )
+                    await session.execute(
+                        _SHED_STATE_UPDATE_SQL,
+                        {
+                            "batch_size": controller.batch_size,
+                            "pause_ms": controller.pause_ms,
+                            "consecutive_clean": controller.consecutive_clean,
+                            "ewma_ms_per_row": controller.ewma_ms_per_row,
+                            "batch_seq": seq, "lease_s": EVICT_LEASE_S, "token": token,
+                        },
+                    )
+                    await session.commit()
+            except DBAPIError as exc:
+                if not _is_timeout(exc):
+                    raise
+                timed_out = True
+                seq -= 1
+            duration_ms = (clock() - batch_started) * 1000.0
+            if timed_out:
+                controller.observe(
+                    duration_ms=duration_ms, rows_selected=0,
+                    lock_wait_ms=float(lock_timeout_ms), timed_out=True,
+                )
+                report.batches.append(
+                    {
+                        "batch_seq": seq + 1,
+                        "batch_size_before": controller.batch_size,
+                        "batch_size_after": controller.batch_size,
+                        "rows_selected": 0, "rows_locked": 0, "skipped_locked": 0,
+                        "shed_stage1": 0, "shed_stage2": 0,
+                        "duration_ms": round(duration_ms),
+                        "lock_wait_ms": int(lock_timeout_ms), "lock_timeouts": 1,
+                        "pause_ms": controller.pause_ms,
+                        "ewma_ms_per_row": controller.ewma_ms_per_row,
+                        "est_bytes_reclaimed": 0, "est_reusable_bytes": 0,
+                        "physically_reclaimed_bytes": None, "timed_out": True,
+                    }
+                )
+            elif stats is not None:
+                stats["duration_ms"] = round(duration_ms)
+                report.batches.append(stats)
+            if max_batches is not None and seq >= max_batches:
+                report.reschedule = True
+                break
+            await sleep(controller.pause_ms / 1000.0)
+    finally:
+        async with session_factory() as session:
+            await session.execute(_SHED_RELEASE_SQL, {"token": token})
+            await session.commit()
+    report.elapsed_s = clock() - started
+    report.controller_state = controller.state()
+    return report
+
+
+async def trigger_calibration_inputs(
+    session: AsyncSession,
+) -> dict[str, Any]:
+    """Inputs trigger finalization still needs (Phase 4, not frozen here).
+
+    Records exactly what Track C's M18 handoff and Track B's Gate 2B
+    state-cost report must supply, alongside the locally measured
+    values available now. Trigger constants (T-S1 320 MiB / T-S2
+    360 MiB bands) are not frozen by Phase 3.
+    """
+    budget = (await session.execute(_BUDGET_READ_SQL)).first()
+    totals = (
+        await session.execute(
+            text(
+                """
+                SELECT
+                  (SELECT count(*) FROM job) AS jobs,
+                  (SELECT count(*) FROM job_occurrence) AS occurrences,
+                  (SELECT count(*) FROM source
+                    WHERE tenant_status = 'validated') AS validated_sources,
+                  (SELECT count(*) FROM job_tombstone
+                    WHERE kind = 'quota_deferred' AND state = 'active') AS active_deferred,
+                  (SELECT count(*) FROM job_tombstone
+                    WHERE kind = 'closed_evicted' AND state = 'active') AS active_closed_evicted
+                """
+            )
+        )
+    ).one()
+    pressure = await tombstone_pressure(session)
+    return {
+        "measured_local": {
+            "accounted_bytes": (
+                int(budget.measured_db_bytes) + int(budget.reserved_bytes)
+                if budget is not None else None
+            ),
+            "epoch": int(budget.epoch) if budget is not None else None,
+            "jobs": int(totals.jobs),
+            "occurrences": int(totals.occurrences),
+            "validated_sources": int(totals.validated_sources),
+            "active_deferred": int(totals.active_deferred),
+            "active_closed_evicted": int(totals.active_closed_evicted),
+            "tombstone_bytes": int(pressure["total_bytes"]),
+            "label": "measured (disposable local database)",
+        },
+        "required_from_track_c_m18": [
+            "realized skill bytes per job (production-shape, replaces interim "
+            "174-182 B/job + 3-6 MiB fixed estimate)",
+            "skill dictionary fixed overhead bytes at production vocabulary size",
+            "skill storage growth per admission at 8,000-10,000 tenant cardinalities",
+            "promotion-triggered skill recompute write amplification (bytes per promotion)",
+        ],
+        "track_b_gate2b_dep_e_s5": {
+            "status": "received (disposable PG16/17 measured; hosted not measured)",
+            "limiter_state_beta_mib": 0.547,
+            "tenants_8000": {
+                "state_mib": 7.44,
+                "jobs_displaced": "2,294-2,861",
+                "label": "measured (disposable)",
+            },
+            "tenants_10000": {
+                "state_mib": 9.28,
+                "jobs_displaced": "2,862-3,570",
+                "label": "measured (disposable)",
+            },
+            "shared_host_10000": {
+                "state_mib": 5.2,
+                "label": "estimated (realistic shared-host)",
+            },
+            "trigger_input_range_mib_at_10000": "5.2-9.28",
+            "one_mib_target": (
+                "infeasible at scale; do not freeze trigger constants "
+                "assuming 1 MiB"
+            ),
+            "budget_disposition": (
+                "accepted (Uzair, 2026-12-08 15:43 IST): limiter "
+                "reservation 9.28 MiB conservative provisional @10k "
+                "tenants; reconcile vs integrated measurements later; "
+                "avoid double-counting limiter storage already in "
+                "measured DB consumption; projections account growth/"
+                "index/expiration/cleanup/churn"
+            ),
+            "provisional_reservation_mib_at_10000": 9.28,
+            "thresholds_unchanged": (
+                "400 MiB budget, T-S1 320 MiB, T-S2 360 MiB, tombstone "
+                "24/40 MiB, U-6 Option A, D-2 ceilings — no threshold "
+                "relaxed to accommodate limiter growth"
+            ),
+            "gate2_code": "complete locally (7648b3b); B4-G2 preserved at 02bec4d0",
+            "migration": (
+                "authored down_revision 0024; renumbers after 0025 at "
+                "integration reservation"
+            ),
+            "gate_c": (
+                "B4-G2 preserved at 02bec4d0; joint fencing review "
+                "can be scheduled when B calls it; no Gate C code "
+                "before joint review passes"
+            ),
+            "still_required": [
+                "staged-persistence in-flight bytes per concurrent persist "
+                "(feeds S-1 reservation sizing)",
+                "enrichment follow-up state bytes per deferred posting "
+                "(contract-sensitive S-4 seam)",
+                "integrated-measurement reconciliation of the 9.28 MiB "
+                "provisional reservation (no double-count vs measured "
+                "DB consumption)",
+            ],
+        },
+        "not_measured": [
+            "production inflow lambda and closure rate L (hosted extraction has never run)",
+            "hosted quota accounting for WAL/backups against the 400 MiB budget",
+            "production row widths (synthetic widths understate; safety factor "
+            "covers until drift recalibration)",
+        ],
+        "u6_caps": {
+            "status": "frozen Option A (Uzair, 2026-12-08 14:58 IST)",
+            "soft_cap_bytes": TOMBSTONE_SOFT_CAP_BYTES,
+            "hard_cap_bytes": TOMBSTONE_HARD_CAP_BYTES,
+            "early_review_lambda_per_day": U6_EARLY_REVIEW_LAMBDA_PER_DAY,
+            "horizon_years": TOMBSTONE_HORIZON_YEARS,
+            "breach_scenario_label": (
+                "lambda ~115/day is a scenario on measured costs, "
+                "not measured hosted traffic"
+            ),
+        },
+        "phase4_decision4_inputs": [
+            "reconcile the 36 pre-existing offline failures against the green "
+            "S1 baseline with cause evidence (not mere classification)",
+            "combined deadlock-freedom test T-S1-10/T-S3-07 across admission, "
+            "eviction, shedding and persist lock paths",
+            "audit-history implications of P1 change_event capture-and-delete "
+            "plus authorization verification before permanent adoption",
+        ],
+        "trigger_constants_frozen": False,
+    }
+
+
+# --- S-2 maintenance cadence (F2: production caller for the automatic
+# responses). The real worker invokes this once per dispatch; it is
+# cadence-gated so the common path is one budget read + one pressure
+# read. Order: shed (expired rows become prune-eligible) -> reconcile
+# (epoch reset, expiry, F1 prune, artifact + history sink) -> evict
+# (self-gates on the hard cap). Each operation keeps its own claim /
+# transaction discipline; failures surface in the report, never as a
+# dispatch failure.
+@dataclass
+class MaintenanceReport:
+    ran: bool = False
+    skipped_reason: str | None = None
+    pressure_band: PressureBand = PressureBand.NORMAL
+    shed: ShedReport | None = None
+    reconciliation: ReconciliationResult | None = None
+    closed_evicted_pruned_total: int = 0
+    eviction: EvictReport | None = None
+    errors: list[str] = field(default_factory=list)
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "ran": self.ran,
+            "skipped_reason": self.skipped_reason,
+            "pressure_band": str(self.pressure_band),
+            "shed_totals": self.shed.totals if self.shed is not None else None,
+            "closed_evicted_pruned": self.closed_evicted_pruned_total,
+            "artifact_trigger": (
+                self.reconciliation.pressure.trigger
+                if self.reconciliation is not None else None
+            ),
+            "eviction_blocked": (
+                self.eviction.blocked_reason if self.eviction is not None else None
+            ),
+            "evicted": (
+                self.eviction.totals.get("evicted")
+                if self.eviction is not None else None
+            ),
+            "errors": self.errors,
+        }
+
+
+async def run_storage_maintenance(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    config: AdmissionConfig | None = None,
+    now: datetime | None = None,
+    budget_s: float = DEFAULT_BUDGET_S,
+    force: bool = False,
+) -> MaintenanceReport:
+    """Cadence-gated S-1/S-2 maintenance (F2 wiring).
+
+    Runs when the reconciliation cadence has elapsed
+    (``RECONCILE_CADENCE_S``) or pressure is at/above Pressure;
+    otherwise returns a skipped report. Shed runs at Pressure+ (and
+    whenever expired rows await the F1 prune gate), reconcile always
+    runs when maintenance runs, eviction always runs (it pauses
+    itself over the hard cap).
+    """
+    cfg = config if config is not None else AdmissionConfig()
+    now_ref = now if now is not None else datetime.now(UTC)
+    report = MaintenanceReport()
+    async with session_factory() as session:
+        budget = (await session.execute(_BUDGET_READ_SQL)).first()
+        if budget is None:
+            report.skipped_reason = "budget_missing"
+            return report
+        measured_at = budget.measured_at
+        pressure = await tombstone_pressure(session)
+        expired_pending = int(
+            (
+                await session.execute(
+                    text(
+                        "SELECT count(*) FROM job_tombstone "
+                        "WHERE kind = 'closed_evicted' AND shed_stage < 2 "
+                        "AND (state = 'expired' OR expires_at <= CAST(:now_ref AS timestamptz))"
+                    ),
+                    {"now_ref": now_ref},
+                )
+            ).scalar_one()
+        )
+    band = pressure_band(int(pressure["total_bytes"]), cfg)
+    report.pressure_band = band
+    cadence_due = (
+        measured_at is None
+        or (now_ref - measured_at).total_seconds() >= RECONCILE_CADENCE_S
+    )
+    pressure_due = _PRESSURE_RANK[band] >= _PRESSURE_RANK[PressureBand.PRESSURE]
+    if not force and not cadence_due and not pressure_due and expired_pending == 0:
+        report.skipped_reason = "cadence_not_due"
+        return report
+    report.ran = True
+    # Reconcile first: its expiry sweep moves past-horizon rows to
+    # state='expired', which is what makes them shed-eligible for the
+    # F1 prune gate. Shed then lifts them to stage 2, and a second
+    # reconcile prunes them and records the final artifact.
+    try:
+        report.reconciliation = await reconcile_storage_budget(
+            session_factory, config=cfg, now=now_ref
+        )
+        report.closed_evicted_pruned_total += (
+            report.reconciliation.closed_evicted_pruned
+        )
+        report.pressure_band = report.reconciliation.pressure.band
+    except Exception as exc:
+        report.errors.append(f"reconcile: {type(exc).__name__}: {exc}")
+    async with session_factory() as session:
+        expired_pending = int(
+            (
+                await session.execute(
+                    text(
+                        "SELECT count(*) FROM job_tombstone "
+                        "WHERE kind = 'closed_evicted' AND state = 'expired' "
+                        "AND shed_stage < 2"
+                    )
+                )
+            ).scalar_one()
+        )
+    pressure_due = _PRESSURE_RANK[report.pressure_band] >= _PRESSURE_RANK[
+        PressureBand.PRESSURE
+    ]
+    if pressure_due or expired_pending > 0:
+        try:
+            report.shed = await shed_tombstone_fields(
+                session_factory, config=cfg, budget_s=budget_s, now=now_ref
+            )
+        except Exception as exc:  # maintenance never fails dispatch
+            report.errors.append(f"shed: {type(exc).__name__}: {exc}")
+        if report.shed is not None and not report.shed.blocked:
+            try:
+                report.reconciliation = await reconcile_storage_budget(
+                    session_factory, config=cfg, now=now_ref
+                )
+                report.closed_evicted_pruned_total += (
+                    report.reconciliation.closed_evicted_pruned
+                )
+                report.pressure_band = report.reconciliation.pressure.band
+            except Exception as exc:
+                report.errors.append(f"reconcile: {type(exc).__name__}: {exc}")
+    try:
+        report.eviction = await evict_closed_jobs(
+            session_factory, budget_s=budget_s, storage_config=cfg, now=now_ref
+        )
+    except Exception as exc:
+        report.errors.append(f"evict: {type(exc).__name__}: {exc}")
+    return report

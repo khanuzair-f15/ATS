@@ -268,8 +268,8 @@ async def test_failure_after_job_flush_cannot_publish_inventory(
     replies.append(listing())
     original = worker.persist_greenhouse_posts
 
-    async def fail(*args):
-        await original(*args)
+    async def fail(*args, **kwargs):
+        await original(*args, **kwargs)
         await args[0].flush()
         if interrupt:
             raise worker.LostClaim("interrupted")
@@ -560,8 +560,8 @@ async def test_lease_expires_at_final_fence(db_session, monkeypatch, replies, ca
     await db_session.commit()
     original = worker.persist_greenhouse_posts
 
-    async def expire(session, *args):
-        await original(session, *args)
+    async def expire(session, *args, **kwargs):
+        await original(session, *args, **kwargs)
         await session.flush()
         await session.execute(
             text("""UPDATE platform SET strategy_lease_until=clock_timestamp()

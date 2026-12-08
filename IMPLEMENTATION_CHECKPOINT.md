@@ -1465,3 +1465,91 @@ execution, estimator calibration (T-S1-08), T-S1/T-S4/T-S2-01/
 03/05/06, `retention_evict` worker wiring; U-6 option decision
 (A–D) gates cap freezing. Phase 4: reconciliation + full
 T-S3-07. No hosted change; activation prerequisites unchanged.
+
+## §43 — Track E Phase 3: Gates A–B (S-1 admission, S-4 deferral, S-2 pressure) (2026-12-08, JI-PROMPT-2026-12-08-02)
+
+**Phase 3 gate PASS.** S-1 admission accounting operates on the 0025
+tables: reserve-before-write (probes → budget lock position 1 →
+reservation position 8), fenced exactly-once true-up, idempotent
+post-commit delta, fail-closed on >900 s stale accounting or >1 MiB
+counter drift (new postings defer `accounting_stale`; updates,
+closures and reopens never gated). Reconciliation resets the epoch
+against `pg_database_size` with drift levels silent ≤2 MiB /
+warning 2–8 / review >8 MiB or >2%. Calibration (disposable PG16,
+evidence `phase3/`): realized slope **4,857.856 B/posting** measured
+(+34.0% vs the 3,625 estimate); re-derived `SAFETY_FACTOR` 1.55,
+churn allowance 256 B, marginal estimate **4,592 B/posting**
+(deferred-only 1,186 B); persist durations 0.41/1.28/8.10/104.6 s
+@10/100/1k/5k → `RESERVATION_TTL_S` 300; drift detection 0.0% error
+on the clean run (first run superseded); per-source count cost
+6.607 ms index-forced @13,110 jobs. Hosted λ/persist/widths not
+measured.
+
+**S-4 (Gate B).** Denied new postings write `quota_deferred`
+tombstones and remain in the seen set; reconsideration only on
+re-presentation in the accepted set (operative rule; completeness
+gates absence-based vanish expiry/closures only — supersession of
+the task's "complete listing" wording recorded in file 14).
+Exactly-once admission via `job_origin_identity` + fenced consume,
+oldest-first per source; vanish expiry at `max(72h, 2×tier)`;
+`fetch_run` counters written at persist. Identity mismatches never
+defer. B enrichment contract seams flagged (final at B Gate 4):
+admission order vs staged persistence, deferred enrichment
+eligibility, TTL vs persist deadline.
+
+**S-2 (U-6 Option A frozen).** Caps soft 24 MiB / hard 40 MiB
+frozen (Uzair 14:58 IST); five bands; automatic responses =
+field-shedding + admission tightening only; hard cap pauses
+eviction and new-job admission (deferred writes succeed);
+unexpired `closed_evicted` never deleted. Growth monitoring:
+λ̂≥100/day early review, sudden-growth and projected
+time-to-soft/hard triggers, 65% re-arm; λ≈115/day labelled
+measured-cost scenario, not hosted traffic. Physical vs reusable
+distinguished (shed-unreclaimed estimated from batch logs;
+physically reclaimed not measured). E4 audit findings closed
+in-phase: F1 expired prune (`state='expired' AND shed_stage=2`,
+batched, artifact counts), F2 maintenance cadence
+(`run_storage_maintenance` per real dispatch; artifacts persist
+append-only in `relation_bytes._s2.artifact_history`), F3
+Over-soft shed increment (90/365 d) + unreclaimed figure. Gate A
+scheduler `enqueue_due_gated` wired; ungated contract preserved.
+
+**Gate C / cross-track.** Joint review PASS WITH CHANGES (file 15);
+`MERGED_LOCK_ORDER` codified; no Gate C code in Phase 3. DEP-E-S5
+disposition accepted: limiter reservation **9.28 MiB provisional
+@10k** (range 5.2 estimated–9.28 measured; beta 0.547 measured),
+thresholds unchanged, no double-count vs integrated measurement.
+B5 `b9ba477` landed locally (0026 RLS parity; PG17/down_revision
+at integration). Phase 4 per file 20: G1 constants freeze (labels
+with values), G2 combined deadlock T-S1-10/T-S3-07 cross-system
+(file 19; request B5 hooks H1–H9 at G2 start; must pass before
+Gate C ships), G3 Gate C integration (rate tables in
+reconciliation decomposition; claim-time storage read
+advisory-only), G4 invariants + F1 verification, G5 trigger
+finalization (M18-gated). Decision-4: 36-failure item closed by
+E5 (pre-existing proven; sanitize NO_PROXY for local offline
+runs); `test_s3_06_budget_stop_rule` fake-clock hardening added
+to Phase 4; `change_event` capture-and-delete audit/authorization
+item remains.
+
+**Verification.** PG16 fresh-DB affected+Phase 3 run 170 passed /
+2 failed, both rerun-pass on fresh DB (schema seed epoch state;
+s3_06 flake per E2/E3); reconciliation 5/5 fresh; PG17 subset
+31/31 fresh (schema, pressure, reconciliation, T-S1-01/05,
+T-S4-01×2); schema parity 19/19; Ruff/Mypy clean. Full-suite run
+345/349 under shared-VM load 12–16: scale timing 64.8 s vs 60 s
+ceiling at HEAD vs 61.2 s at baseline `652bc22` same conditions —
+contention, no E-introduced regression evidenced (E2/E3: quiet
+rerun required before any regression claim; S1 is the timing
+authority at integration). DB collection **339** (302 + 37; S1
+guard operator patch cumulative 247→339 at Phase 5). Push #4
+requested (base `33240db2` on `-e1`); no hosted change.
+
+**Resume.** Branch `ji-2026-12-08-02-storage-retention` at the
+Phase 3 HEAD in file 14 §7. Harnesses: PG16
+`harness/pg16-phase3-resume` :55436 (16.16, binaries
+`~/workspace/pg16root` with `LD_LIBRARY_PATH`, run as `pguser`,
+socket `/tmp/tracke-pg16-run`), PG17 `harness/pg17-phase3-resume`
+:55437 (17.12, `/usr/lib/postgresql/17`, socket
+`/tmp/tracke-pg17-run`); both left stopped. Phase 4 entry: push
+#4 landed + blob-verified, then file 20 §0.

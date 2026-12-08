@@ -31,6 +31,13 @@ from jobindex.connectors.strategy_greenhouse import reviewed_capabilities
 from jobindex.db.enums import ErrorClass, FetchOutcome, SourceHealth, TenantStatus
 from jobindex.db.greenhouse_ingestion import persist_greenhouse_posts, validate_greenhouse_posts
 from jobindex.db.models import FetchRun, Platform, Source
+from jobindex.db.retention import (
+    AdmissionContext,
+    admission_session_factory,
+    ensure_fresh_accounting,
+    finalize_admission,
+    reserve_admission,
+)
 
 EXECUTION_SECONDS = 8
 RECORD_SECONDS = 2
@@ -212,9 +219,49 @@ def _error(reason: Reason) -> ErrorClass:
     return ErrorClass.TRANSIENT
 
 
+async def _finalize_admission(admission: dict[str, Any], *, committed: bool) -> bool:
+    """Apply/release the S-1 reservation after the execution tx resolves.
+
+    Runs in its own micro-transaction (budget row position 1, then
+    reservation position 8) only after the execution transaction has
+    committed or rolled back, so the persist true-up's reservation
+    row lock is already released and claim fencing is untouched. A
+    finalize failure leaves the idempotent delta/release to the
+    reservation expiry sweep and ledger reconciliation (retention
+    S-1); it must not mask the execution outcome, notably LostClaim.
+    """
+    plan = admission.get("plan")
+    if plan is None:
+        return True
+    try:
+        finalized = await finalize_admission(admission["context"], plan, committed=committed)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        diag.event("admission.finalize", "failed", exc=exc, reason="finalize_failed")
+        return False
+    diag.event(
+        "admission.finalize",
+        "completed" if finalized else "failed",
+        reason="applied" if committed else "released",
+    )
+    return finalized
+
+
 async def _finish(
-    session: AsyncSession, worker: str, task: dict[str, Any], run_id: str
+    session: AsyncSession,
+    worker: str,
+    task: dict[str, Any],
+    run_id: str,
+    admission: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    # ``admission`` is the caller's holder for the S-1 reservation:
+    # _finish records context/plan/persisted in it so _dispatch can
+    # finalize after the execution transaction resolves, including on
+    # LostClaim paths where _finish itself raises. Direct callers may
+    # omit it; the reservation then relies on expiry/reconciliation.
+    if admission is None:
+        admission = {}
     await _limits(session)
     db_now = await diag.measured("finish.initial_fence", _fence(session, task, run_id, worker))
     started = time.monotonic()
@@ -298,6 +345,45 @@ async def _finish(
                         raise ValueError("Rejected strategy inventory")
                     run.outcome, run.listing_complete = FetchOutcome.SUCCESS, True
                     run.jobs_found, run.pages_fetched, run.pages_expected = len(posts), 1, 1
+                    # Track E Phase 3 (S-1): reserve admission in its
+                    # own short transaction after inventory validation
+                    # and before persist locks. fetch_run_committed is
+                    # True: the dispatch "admission" transaction
+                    # committed the fetch_run row (via _reserve) before
+                    # this execution transaction began, so the reserve
+                    # transaction can see it and the reservation
+                    # records it. Lock interaction: this session holds
+                    # NO KEY UPDATE fence locks on source and fetch_run
+                    # (see _fence); the reservation insert's FK checks
+                    # take KEY SHARE on those rows, which does not
+                    # conflict with NO KEY UPDATE, the budget-row lock
+                    # (position 1) is not held by this transaction, and
+                    # the reserve transaction commits before persist
+                    # takes job locks. The persist true-up touches the
+                    # reservation row (position 8) last.
+                    admission_context = AdmissionContext(
+                        session_factory=admission_session_factory(session),
+                        worker_id=worker,
+                        claim_token=str(task["claim_token"]),
+                        fetch_run_committed=True,
+                    )
+                    # Reserve runs in a savepoint of this execution
+                    # transaction (session=...): a second session on
+                    # the same connection would interleave with the
+                    # execution session's transaction management.
+                    await ensure_fresh_accounting(admission_context, session=session)
+                    admission_plan = await diag.measured(
+                        "finish.reserve_admission",
+                        reserve_admission(
+                            admission_context,
+                            source_id=source.id,
+                            fetch_run_id=run.id,
+                            external_ids=list(posts.keys()),
+                            session=session,
+                        ),
+                    )
+                    admission["context"] = admission_context
+                    admission["plan"] = admission_plan
                     await diag.measured(
                         "finish.persist_greenhouse_posts",
                         persist_greenhouse_posts(
@@ -306,6 +392,7 @@ async def _finish(
                             run,
                             posts,
                             db_now + timedelta(seconds=time.monotonic() - started),
+                            admission_plan=admission_plan,
                         ),
                     )
                     await diag.measured("finish.flush", session.flush())
@@ -322,8 +409,14 @@ async def _finish(
                 await diag.measured("finish.refresh", session.refresh(run))
                 checkpoint = None
                 health, reason, error = Health.UNAVAILABLE, "ingestion_failed", ErrorClass.TRANSIENT
+                # The savepoint rollback undid the persist (including
+                # any reservation true-up); _dispatch releases the
+                # reservation after this execution transaction commits
+                # the ingestion_failed outcome.
+                admission["persisted"] = False
             else:
                 error = ErrorClass.NONE
+                admission["persisted"] = True
     # Recheck after HTTP and all job mutations. A failed fence rolls back this entire transaction.
     diag.event("finalization", "started")
     finished = await diag.measured("finish.final_fence", _fence(session, task, run_id, worker))
@@ -337,6 +430,16 @@ async def _finish(
     platform.strategy_token = platform.strategy_lease_until = None
     if checkpoint is not None:
         source.strategy_checkpoint = checkpoint
+    # Admission counts come from the fetch_run counters written by
+    # persist (refreshed back to the rolled-back values on the
+    # ingestion_failed path); accounting_stale is plan-level.
+    plan_for_counts = admission.get("plan")
+    admission_counts = {
+        "admission_deferred": int(run.admission_deferred or 0),
+        "deferred_admitted": int(run.deferred_admitted or 0),
+        "deferred_expired": int(run.deferred_expired or 0),
+        "accounting_stale": bool(plan_for_counts.accounting_stale) if plan_for_counts else False,
+    }
     evidence = {
         "config_version": CONFIG_VERSION,
         "fetch_run_id": run_id,
@@ -351,6 +454,8 @@ async def _finish(
         "next_retry_at": report.next_retry_at if report else None,
         "request_after": finished.timestamp() + (target.interval if target else 0),
         "probe_after": dict(report.probe_after) if report else {},
+        **admission_counts,
+        "admission_reservation_id": plan_for_counts.reservation_id if plan_for_counts else None,
     }
     if reason == "ingestion_failed":
         prior = source.strategy_status or {}
@@ -427,6 +532,7 @@ async def _finish(
         "success": success,
         "retried": retried,
         "reason": reason,
+        **admission_counts,
     }
 
 
@@ -555,15 +661,24 @@ async def _dispatch(session: AsyncSession, worker_id: str, trace: diag.Trace) ->
         task, run_id = reservation
         diag.identify(task["id"], task["attempts"], task["run_id"], run_id)
         started = time.monotonic()
+        # S-1 reservation holder: _finish records context/plan/
+        # persisted here so finalize can run after the execution
+        # transaction resolves, including when _finish raises.
+        admission: dict[str, Any] = {}
         try:
             async with asyncio.timeout_at(deadline):
                 async with diag.transaction(session, "execution"):
                     await diag.measured("execution.acquire", session.connection())
                     result = await diag.measured(
-                        "dispatch.finish", _finish(session, worker_id, task, run_id), db=False
+                        "dispatch.finish",
+                        _finish(session, worker_id, task, run_id, admission),
+                        db=False,
                     )
         except LostClaim as exc:
             diag.event("execution", "lost_fence", exc=exc, reason="lost_claim")
+            # Execution transaction rolled back (true-up undone):
+            # release the reservation before propagating the fence loss.
+            await _finalize_admission(admission, committed=False)
             raise
         except Exception as exc:
             # The extraction transaction (including job changes) has rolled back.
@@ -576,6 +691,11 @@ async def _dispatch(session: AsyncSession, worker_id: str, trace: diag.Trace) ->
                 else "worker_unexpected_error"
             )
             diag.event("execution", "failed", exc=exc, reason=reason)
+            # Execution transaction rolled back (or its commit outcome
+            # is unknown, in which case the release is a state-guarded
+            # no-op on a committed reservation): release before the
+            # recorder publishes the failure.
+            admission_finalized = await _finalize_admission(admission, committed=False)
             failed_stage = trace.failed_stage or "execution.commit"
             trace.deadline = asyncio.get_running_loop().time() + RECORD_SECONDS
             diag.event("recorder", "started")
@@ -596,13 +716,30 @@ async def _dispatch(session: AsyncSession, worker_id: str, trace: diag.Trace) ->
                 diag.event("recorder", code, exc=recorder_exc, reason=code)
                 raise
             diag.event("recorder", "completed")
+            admission_plan = admission.get("plan")
             result = {
                 "task_id": task["id"],
                 "fetch_run_id": run_id,
                 "reason": reason,
                 "success": False,
                 "retried": retry,
+                # Persist rolled back with the execution transaction,
+                # so the effective admission counts are zero.
+                "admission_deferred": 0,
+                "deferred_admitted": 0,
+                "deferred_expired": 0,
+                "accounting_stale": (
+                    bool(admission_plan.accounting_stale) if admission_plan else False
+                ),
+                "admission_finalized": admission_finalized,
             }
+        else:
+            # Execution transaction committed. Apply the delta only
+            # when the persist savepoint succeeded; an
+            # ingestion_failed commit releases the reservation.
+            result["admission_finalized"] = await _finalize_admission(
+                admission, committed=bool(admission.get("persisted"))
+            )
         diag.event("task", "succeeded" if result["success"] else "failed", reason=result["reason"])
         results.append(result)
     successes = sum(r["success"] for r in results)
