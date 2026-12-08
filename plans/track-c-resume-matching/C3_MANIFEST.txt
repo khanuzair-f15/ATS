@@ -1,0 +1,42 @@
+Track C C3 preservation manifest (JI-PROMPT-2026-12-08-07)
+branch (local): track-c/c3-matching-perf
+snapshot HEAD: e1aae33e24dcc6d0e37975d421463217d787b428
+base (local): 2b996019c04c004f94397c718972a52c93a937c0
+base (remote): a274dce4d2cc0f2280c9d5253c9b254f7ed195ee (track-c/resume-matching-05 HEAD, verified 2026-12-08 via list_commits; local 2b99601 per its commit message)
+destination (remote): track-c/c3-matching-perf (does not exist yet; create from a274dce4d2cc0f2280c9d5253c9b254f7ed195ee, read back branch head+parent before pushing)
+push route: /opt/hatch/bin/github push-files (raw bytes) -> remote branch track-c/c3-matching-perf only; per-file blob equality hard stop (16/16 incl. this manifest); fresh-checkout verification; final-backend-integration and main untouched check. No push before Uzair approval of this hash-bound package.
+
+push files: 15 (+ this manifest = 16); total bytes 148053 (15 files)
+base compatibility: src/jobindex/skills/matching/shapes.py base blob bfd6b0eaa4508ea6075c9174f4b70c21a55a7230 == remote blob at a274dce4 (verified via get_file_contents); other 14 paths absent at base (new files).
+path-set lint: no .github/workflows/ paths; no __pycache__/.pyc; bench/proto run logs (bench_run.log, bench_run2.log, proto_run.log) are untracked/ignored and excluded.
+
+secret scan (content, 15 push files, 2026-12-08): patterns api-key/secret/password/token/bearer/private-key/AWS/GitHub/OpenAI/Slack tokens/credentialed DSN/service_role + high-entropy quoted assignments: 0 hits. Bench scripts read DSN from JOBINDEX_DATABASE_URL env only; no embedded credentials, no retained descriptions, no restricted source data (synthetic corpus only).
+
+verification summary (C3 evidence: plans/track-c-resume-matching/c3-matching-perf/C3_REPORT.md):
+- Shape tests: 19 passed (existing shape suite + test_shapes_b2g.py) — coordinator-measured; independently re-run 2026-12-08 in this worktree: 19 passed in 158.91s (PYTHONPATH=src, disposable venv).
+- Ruff: clean on src/jobindex/skills/matching/shapes.py + tests/skills/matching/test_shapes_b2g.py (independently re-run: all checks passed). Disclosure: plans bench/proto evidence scripts carry 21 Ruff findings (import order, E501) — evidence scripts, not production code; C3_REPORT claims Ruff clean on src/tests only.
+- Mypy strict: clean on src/jobindex/skills/matching/shapes.py (independently re-run: success, 1 source file).
+- Measured labels preserved (disposable PG 16.16, 1.5-shared-CPU cell; hosted NOT measured):
+  * Shape A exactness at broader candidate sets: PASS (measured).
+  * M21 rows defect fix: PASS (measured); frozen Shape B common rows marginal fail (+0.8%) disclosed in C3_REPORT.
+  * Frozen Shape B FAILS mixed10 (ovl 0.605, R@500 0.818) and max200 floors — thresholds untouched; B2g guarded wide pre-rank + A-pruned exact form measured as replacements (routing: E<=20,000 exact forms; B2g floors pass on E>20,000 multi-skill classes, both seeds).
+  * 200-skill worst case: NOT RESOLVED on this cell — best measured max200 median ~1,078 ms / p95 1,275 ms vs binding median <=500 / p95 <=1,000 ms; separate 200-skill quota class proposed for Gate 4 decision (hosted V6 decides); alternative: cap standard-class skills at 100 (product decision). Do not report 200-skill as passed.
+  * Interference/timeout: measured under contended label; uncontended re-proof outstanding.
+- Outstanding production acceptance (not passed): 200-skill time targets (quota decision), hosted V6, Gate 4 criteria freeze for new forms, uncontended interference re-proof, dictionary activation + launch V1 (unchanged from milestone 2 record).
+
+files (path + blob SHA at snapshot HEAD e1aae33):
+dd71233772bc204afbc563a5de45138e2f97d26b  plans/track-c-resume-matching/c3-matching-perf/C3_REPORT.md
+eb4df628140f7cf92292e1a9ccc6567ca2feee8d  plans/track-c-resume-matching/c3-matching-perf/README.md
+465be005d710f55e309730f82450219cd770ca27  plans/track-c-resume-matching/c3-matching-perf/bench_c3.py
+1f8383d7a6be58d301ed024dffad43df00b07deb  plans/track-c-resume-matching/c3-matching-perf/bench_c3_results.json
+0c5b42a3f0f6fda9caa923fdf725878f8fe77955  plans/track-c-resume-matching/c3-matching-perf/bench_pruned.py
+717474889726c1017109a7a855f14be75b2e36c6  plans/track-c-resume-matching/c3-matching-perf/bench_pruned_results.json
+3727c1fe46c774cbbbab6bc90a441ffa698fd672  plans/track-c-resume-matching/c3-matching-perf/bench_timing_focus.json
+d7c2ed95467923c37651683d91e89f7497649f6b  plans/track-c-resume-matching/c3-matching-perf/proto_guarded.py
+589eeda094816cc654b77c938c2d976321d3a4c8  plans/track-c-resume-matching/c3-matching-perf/proto_guarded_results.json
+a9e6f2364b9c56cd039a9c21905386df19150517  plans/track-c-resume-matching/c3-matching-perf/proto_prerank.py
+2446c84f012f19ddd4b3d3cbd331dbc5320f6c84  plans/track-c-resume-matching/c3-matching-perf/proto_pruned.py
+b85d38066897802282a0fb4ee8a62f29a2339ea6  plans/track-c-resume-matching/c3-matching-perf/proto_pruned_results.json
+4101ee3d6d307f1178c9ae11e5ebeddfd91699ef  plans/track-c-resume-matching/c3-matching-perf/proto_results.json
+0894cf065325385e3b2e1aacff84be4457f726c7  src/jobindex/skills/matching/shapes.py
+937a7a32c640730c86ed6ef102ea96c1c413552f  tests/skills/matching/test_shapes_b2g.py

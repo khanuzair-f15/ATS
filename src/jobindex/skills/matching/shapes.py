@@ -228,6 +228,93 @@ def shape_b(corpus: Corpus, user_skills: tuple[int, ...], cap: int = CAP) -> lis
     return [k.job_id for k in keys]
 
 
+# C3 guarded wide pre-rank (Shape B2g). Frozen Shape B fails the accepted
+# floors on mixed10/max200-class queries (overlap-count boundary drops
+# high-weight matches). B2g widens the pre-rank pool and guards rare
+# high-weight skills whose holders overlap-count ties would drop:
+# pool = overlap-top-WIDTH  UNION  rare-skill holders top-RARE_POOL_CAP
+# by (rare matched weight DESC, sort_at DESC NULLS LAST, id ASC),
+# rare = df < RARE_DF_FRACTION * N. Exact rescore, cap. Measured on the
+# frozen corpus (C3): passes every accepted floor on all W1 + broader
+# classes, both seeds; conditional like Shape B (Gate 4/5 re-proof
+# required before production use).
+B2G_WIDTH = 20_000
+B2G_RARE_DF_FRACTION = 0.02
+B2G_RARE_POOL_CAP = 5000
+
+
+def shape_b2g(
+    corpus: Corpus,
+    user_skills: tuple[int, ...],
+    cap: int = CAP,
+    width: int = B2G_WIDTH,
+) -> list[int]:
+    """Shape B2g: guarded wide overlap pre-rank, exact rescore, cap."""
+    user_set = frozenset(user_skills)
+    user_w = _user_weight(corpus, user_skills)
+    candidates = _candidates(corpus, user_set)
+
+    def pre_rank_key(job: Job) -> tuple[int, int, float, int]:
+        overlap = sum(1 for sid in job.skill_ids if sid in user_set)
+        probe = MatchKey(score=overlap, sort_at=job.sort_at, job_id=job.job_id)
+        return sort_key(probe)
+
+    ranked = sorted(candidates, key=pre_rank_key)
+    pool: dict[int, Job] = {j.job_id: j for j in ranked[:width]}
+    threshold = B2G_RARE_DF_FRACTION * corpus.n_eligible
+    rare_set = frozenset(s for s in user_skills if corpus.df.get(s, 0) < threshold)
+    if rare_set:
+        holders = [j for j in candidates if not rare_set.isdisjoint(j.skill_ids)]
+
+        def rare_key(job: Job) -> tuple[int, int, float, int]:
+            rare_mw = sum(corpus.weight(sid) for sid in job.skill_ids if sid in rare_set)
+            probe = MatchKey(score=rare_mw, sort_at=job.sort_at, job_id=job.job_id)
+            return sort_key(probe)
+
+        holders.sort(key=rare_key)
+        for j in holders[:B2G_RARE_POOL_CAP]:
+            pool[j.job_id] = j
+    keys = _scored_keys(corpus, list(pool.values()), user_set, user_w)
+    keys.sort(key=sort_key)
+    return [k.job_id for k in keys[:cap]]
+
+
+@dataclass(frozen=True)
+class B2gMetrics:
+    candidates: int
+    bounded: bool
+    r20: float
+    r100: float
+    r500: float
+    seq_overlap: float
+
+    @property
+    def passes(self) -> bool:
+        return (
+            self.r20 >= THRESHOLD_R20
+            and self.r100 >= THRESHOLD_R100
+            and self.r500 >= THRESHOLD_R500
+            and self.seq_overlap >= THRESHOLD_OVERLAP
+        )
+
+
+def b2g_metrics(corpus: Corpus, user_skills: tuple[int, ...], cap: int = CAP) -> B2gMetrics:
+    """Compute Shape B2g metrics for one query class against the reference."""
+    reference = reference_uncapped(corpus, user_skills)
+    e = len(reference)
+    got = shape_b2g(corpus, user_skills, cap)
+    denom = min(cap, e)
+    overlap = (len(set(got) & set(reference[:cap])) / denom) if denom else 1.0
+    return B2gMetrics(
+        candidates=e,
+        bounded=e > cap,
+        r20=_recall_at(20, got, reference, e),
+        r100=_recall_at(100, got, reference, e),
+        r500=_recall_at(500, got, reference, e),
+        seq_overlap=overlap,
+    )
+
+
 @dataclass(frozen=True)
 class ClassMetrics:
     candidates: int

@@ -1,0 +1,997 @@
+{
+ "environment": {
+  "label": "Python reference on frozen synthetic corpus; hosted not measured",
+  "loadavg_start": [
+   12.09,
+   13.9,
+   9.41
+  ],
+  "width_b_wide": 20000,
+  "thresholds": {
+   "r20": 0.95,
+   "r100": 0.9,
+   "r500": 0.85,
+   "overlap": 0.75
+  },
+  "loadavg_end": [
+   21.92,
+   17.18,
+   11.63
+  ]
+ },
+ "seeds": [
+  {
+   "seed": 20261208,
+   "n_eligible": 112448,
+   "classes": {
+    "common": {
+     "n_skills": 3,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 32167,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8542,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 32167,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 32167,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8542,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 32167,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.2386,
+      "passes": false
+     }
+    },
+    "mixed10": {
+     "n_skills": 10,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 8943,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 0.818,
+      "seq_overlap": 0.605,
+      "passes": false
+     },
+     "b_wide": {
+      "candidates": 8943,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 8943,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.9544,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 8943,
+      "bounded": true,
+      "r20": 0.95,
+      "r100": 0.97,
+      "r500": 0.702,
+      "seq_overlap": 0.501,
+      "passes": false
+     }
+    },
+    "rare": {
+     "n_skills": 3,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 336,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 336,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 336,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 336,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     }
+    },
+    "single": {
+     "n_skills": 1,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 28214,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8018,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 28214,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 28214,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8018,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 28214,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8018,
+      "passes": true
+     }
+    },
+    "max200": {
+     "n_skills": 200,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 103230,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.6086,
+      "passes": false
+     },
+     "b_wide": {
+      "candidates": 103230,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 103230,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.9972,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 103230,
+      "bounded": true,
+      "r20": 0.1,
+      "r100": 0.05,
+      "r500": 0.024,
+      "seq_overlap": 0.0276,
+      "passes": false
+     }
+    },
+    "common5": {
+     "n_skills": 5,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 34005,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 34005,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 34005,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 34005,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.1668,
+      "passes": false
+     }
+    },
+    "common20": {
+     "n_skills": 20,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 37792,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.9618,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 37792,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 37792,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.9984,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 37792,
+      "bounded": true,
+      "r20": 0.8,
+      "r100": 0.63,
+      "r500": 0.35,
+      "seq_overlap": 0.106,
+      "passes": false
+     }
+    },
+    "mixed20": {
+     "n_skills": 20,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 12447,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 0.94,
+      "seq_overlap": 0.472,
+      "passes": false
+     },
+     "b_wide": {
+      "candidates": 12447,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 12447,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.9596,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 12447,
+      "bounded": true,
+      "r20": 0.85,
+      "r100": 0.84,
+      "r500": 0.62,
+      "seq_overlap": 0.4698,
+      "passes": false
+     }
+    },
+    "rare10": {
+     "n_skills": 10,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 1113,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 1113,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 1113,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 1113,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     }
+    },
+    "single_rare": {
+     "n_skills": 1,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 112,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 112,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 112,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 112,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     }
+    },
+    "max200b": {
+     "n_skills": 200,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 89972,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.815,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 89972,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 89972,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.9944,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 89972,
+      "bounded": true,
+      "r20": 0.0,
+      "r100": 0.03,
+      "r500": 0.028,
+      "seq_overlap": 0.0356,
+      "passes": false
+     }
+    },
+    "common_rare_pair": {
+     "n_skills": 2,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 28308,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 0.34,
+      "r500": 0.848,
+      "seq_overlap": 0.803,
+      "passes": false
+     },
+     "b_wide": {
+      "candidates": 28308,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 0.81,
+      "r500": 0.952,
+      "seq_overlap": 0.9952,
+      "passes": false
+     },
+     "b_mw": {
+      "candidates": 28308,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.804,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 28308,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.4228,
+      "passes": false
+     }
+    }
+   }
+  },
+  {
+   "seed": 20261209,
+   "n_eligible": 112442,
+   "classes": {
+    "common": {
+     "n_skills": 3,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 31928,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8526,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 31928,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 31928,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8526,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 31928,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.2514,
+      "passes": false
+     }
+    },
+    "mixed10": {
+     "n_skills": 10,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 9007,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 0.88,
+      "seq_overlap": 0.5928,
+      "passes": false
+     },
+     "b_wide": {
+      "candidates": 9007,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 9007,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.96,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 9007,
+      "bounded": true,
+      "r20": 0.85,
+      "r100": 0.92,
+      "r500": 0.682,
+      "seq_overlap": 0.4842,
+      "passes": false
+     }
+    },
+    "rare": {
+     "n_skills": 3,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 336,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 336,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 336,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 336,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     }
+    },
+    "single": {
+     "n_skills": 1,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 28120,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8206,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 28120,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 28120,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8206,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 28120,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8206,
+      "passes": true
+     }
+    },
+    "max200": {
+     "n_skills": 200,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 103144,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.6196,
+      "passes": false
+     },
+     "b_wide": {
+      "candidates": 103144,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 103144,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.9982,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 103144,
+      "bounded": true,
+      "r20": 0.05,
+      "r100": 0.01,
+      "r500": 0.034,
+      "seq_overlap": 0.0324,
+      "passes": false
+     }
+    },
+    "common5": {
+     "n_skills": 5,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 33715,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 33715,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 33715,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 33715,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.1654,
+      "passes": false
+     }
+    },
+    "common20": {
+     "n_skills": 20,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 37399,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.9502,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 37399,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 37399,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.997,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 37399,
+      "bounded": true,
+      "r20": 0.65,
+      "r100": 0.42,
+      "r500": 0.334,
+      "seq_overlap": 0.1078,
+      "passes": false
+     }
+    },
+    "mixed20": {
+     "n_skills": 20,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 12552,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 0.968,
+      "seq_overlap": 0.482,
+      "passes": false
+     },
+     "b_wide": {
+      "candidates": 12552,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 12552,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.9592,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 12552,
+      "bounded": true,
+      "r20": 0.85,
+      "r100": 0.86,
+      "r500": 0.63,
+      "seq_overlap": 0.4936,
+      "passes": false
+     }
+    },
+    "rare10": {
+     "n_skills": 10,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 1114,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 1114,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 1114,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 1114,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     }
+    },
+    "single_rare": {
+     "n_skills": 1,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 112,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 112,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 112,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 112,
+      "bounded": false,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     }
+    },
+    "max200b": {
+     "n_skills": 200,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 89957,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.8052,
+      "passes": true
+     },
+     "b_wide": {
+      "candidates": 89957,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 1.0,
+      "passes": true
+     },
+     "b_mw": {
+      "candidates": 89957,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.9964,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 89957,
+      "bounded": true,
+      "r20": 0.1,
+      "r100": 0.1,
+      "r500": 0.048,
+      "seq_overlap": 0.0384,
+      "passes": false
+     }
+    },
+    "common_rare_pair": {
+     "n_skills": 2,
+     "a_prefix_exact": true,
+     "b": {
+      "candidates": 28216,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 0.31,
+      "r500": 0.842,
+      "seq_overlap": 0.8226,
+      "passes": false
+     },
+     "b_wide": {
+      "candidates": 28216,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 0.82,
+      "r500": 0.952,
+      "seq_overlap": 0.9952,
+      "passes": false
+     },
+     "b_mw": {
+      "candidates": 28216,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.826,
+      "passes": true
+     },
+     "b_strat": {
+      "candidates": 28216,
+      "bounded": true,
+      "r20": 1.0,
+      "r100": 1.0,
+      "r500": 1.0,
+      "seq_overlap": 0.4412,
+      "passes": false
+     }
+    }
+   }
+  }
+ ],
+ "elapsed_s": 241.0
+}

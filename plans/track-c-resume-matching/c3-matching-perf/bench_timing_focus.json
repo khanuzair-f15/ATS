@@ -1,0 +1,257 @@
+{
+ "w2/max200/a_w1": {
+  "median": 2766.4,
+  "p95": 3302.4,
+  "min": 2146.1,
+  "exact": true
+ },
+ "w2/max200/a_arr": {
+  "median": 2012.1,
+  "p95": 2511.2,
+  "min": 1624.3,
+  "exact": true
+ },
+ "w2/max200/b_wide": {
+  "median": 2130.4,
+  "p95": 2787.9,
+  "min": 1882.3,
+  "exact": true
+ },
+ "w2/max200/a_pruned": {
+  "median": 2590.5,
+  "p95": 2820.1,
+  "min": 1917.9,
+  "exact": true,
+  "proof": {
+   "q1_ms": 2410.2,
+   "s5": 324,
+   "bound": 301,
+   "o_excl": 5,
+   "proven": true
+  }
+ },
+ "w2/max200b/a_w1": {
+  "median": 1786.9,
+  "p95": 2310.4,
+  "min": 1315.0,
+  "exact": true
+ },
+ "w2/max200b/a_arr": {
+  "median": 1133.2,
+  "p95": 1632.4,
+  "min": 643.0,
+  "exact": true
+ },
+ "w2/max200b/b_wide": {
+  "median": 1095.1,
+  "p95": 1401.9,
+  "min": 716.5,
+  "exact": true
+ },
+ "w2/max200b/a_pruned": {
+  "median": 793.8,
+  "p95": 1361.1,
+  "min": 715.0,
+  "exact": true,
+  "proof": {
+   "q1_ms": 770.6,
+   "s5": 284,
+   "bound": 231,
+   "o_excl": 4,
+   "proven": true
+  }
+ },
+ "w2/common/a_w1": {
+  "median": 197.5,
+  "p95": 763.1,
+  "min": 132.8,
+  "exact": true
+ },
+ "w2/common/a_arr": {
+  "median": 137.1,
+  "p95": 185.3,
+  "min": 114.4,
+  "exact": true
+ },
+ "w2/common/b_wide": {
+  "median": 179.1,
+  "p95": 258.4,
+  "min": 138.8,
+  "exact": true
+ },
+ "w2/common/a_pruned": {
+  "median": 202.2,
+  "p95": 349.2,
+  "min": 184.1,
+  "exact": true,
+  "proof": {
+   "q1_ms": 196.7,
+   "s5": 10000,
+   "bound": 3878,
+   "o_excl": 1,
+   "proven": true
+  }
+ },
+ "w2/single/a_w1": {
+  "median": 159.0,
+  "p95": 203.3,
+  "min": 122.2,
+  "exact": true
+ },
+ "w2/single/a_arr": {
+  "median": 132.5,
+  "p95": 306.4,
+  "min": 101.3,
+  "exact": true
+ },
+ "w2/single/b_wide": {
+  "median": 129.9,
+  "p95": 181.7,
+  "min": 108.5,
+  "exact": true
+ },
+ "w2/single/a_pruned": {
+  "median": 409.4,
+  "p95": 571.5,
+  "min": 346.3,
+  "exact": true,
+  "proof": {
+   "q1_ms": 297.5,
+   "s5": 10000,
+   "bound": 10000,
+   "o_excl": 1,
+   "proven": false,
+   "q2_ms": 194.6
+  }
+ },
+ "w4/max200/a_w1": {
+  "median": 2021.3,
+  "p95": 2191.3,
+  "min": 1267.9,
+  "exact": true
+ },
+ "w4/max200/a_arr": {
+  "median": 1085.8,
+  "p95": 1478.8,
+  "min": 990.5,
+  "exact": true
+ },
+ "w4/max200/b_wide": {
+  "median": 1078.5,
+  "p95": 1274.8,
+  "min": 985.5,
+  "exact": true
+ },
+ "w4/max200/a_pruned": {
+  "median": 1576.2,
+  "p95": 2397.0,
+  "min": 1309.3,
+  "exact": true,
+  "proof": {
+   "q1_ms": 1812.6,
+   "s5": 324,
+   "bound": 301,
+   "o_excl": 5,
+   "proven": true
+  }
+ },
+ "w4/max200b/a_w1": {
+  "median": 2009.8,
+  "p95": 2928.0,
+  "min": 1374.8,
+  "exact": true
+ },
+ "w4/max200b/a_arr": {
+  "median": 1176.1,
+  "p95": 1606.1,
+  "min": 999.9,
+  "exact": true
+ },
+ "w4/max200b/b_wide": {
+  "median": 1101.9,
+  "p95": 1433.8,
+  "min": 1011.0,
+  "exact": true
+ },
+ "w4/max200b/a_pruned": {
+  "median": 1630.1,
+  "p95": 2503.2,
+  "min": 1131.3,
+  "exact": true,
+  "proof": {
+   "q1_ms": 2503.2,
+   "s5": 284,
+   "bound": 231,
+   "o_excl": 4,
+   "proven": true
+  }
+ },
+ "w4/common/a_w1": {
+  "median": 399.6,
+  "p95": 708.6,
+  "min": 311.2,
+  "exact": true
+ },
+ "w4/common/a_arr": {
+  "median": 400.6,
+  "p95": 665.2,
+  "min": 299.2,
+  "exact": true
+ },
+ "w4/common/b_wide": {
+  "median": 355.2,
+  "p95": 537.7,
+  "min": 238.8,
+  "exact": true
+ },
+ "w4/common/a_pruned": {
+  "median": 276.9,
+  "p95": 358.4,
+  "min": 208.6,
+  "exact": true,
+  "proof": {
+   "q1_ms": 221.0,
+   "s5": 10000,
+   "bound": 3878,
+   "o_excl": 1,
+   "proven": true
+  }
+ },
+ "w4/single/a_w1": {
+  "median": 98.3,
+  "p95": 161.4,
+  "min": 94.6,
+  "exact": true
+ },
+ "w4/single/a_arr": {
+  "median": 108.3,
+  "p95": 158.8,
+  "min": 99.0,
+  "exact": true
+ },
+ "w4/single/b_wide": {
+  "median": 168.3,
+  "p95": 380.3,
+  "min": 117.1,
+  "exact": true
+ },
+ "w4/single/a_pruned": {
+  "median": 286.4,
+  "p95": 559.9,
+  "min": 242.9,
+  "exact": true,
+  "proof": {
+   "q1_ms": 184.5,
+   "s5": 10000,
+   "bound": 10000,
+   "o_excl": 1,
+   "proven": false,
+   "q2_ms": 102.2
+  }
+ },
+ "loadavg": [
+  3.07,
+  4.1,
+  5.34
+ ]
+}

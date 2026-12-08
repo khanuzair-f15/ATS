@@ -1,0 +1,451 @@
+{
+ "environment": {
+  "label": "disposable PG16 harness 127.0.0.1:55436; hosted not measured",
+  "loadavg_start": [
+   5.71,
+   5.08,
+   6.96
+  ],
+  "runs": 9,
+  "width": 20000,
+  "loadavg_end": [
+   1.05,
+   2.91,
+   5.52
+  ]
+ },
+ "classes": {
+  "max200": {
+   "candidates": 103230,
+   "loadavg_before": [
+    5.71,
+    5.08,
+    6.96
+   ],
+   "forms": {
+    "a_w1": {
+     "median_ms": 2534.3,
+     "p95_ms": 3396.5,
+     "min_ms": 1865.3,
+     "exact_prefix": true,
+     "rows_processed": 2051333,
+     "buffers": 3459
+    },
+    "b_wide": {
+     "median_ms": 2318.9,
+     "p95_ms": 2812.5,
+     "min_ms": 1974.8,
+     "exact_prefix": true,
+     "rows_processed": 1133687,
+     "buffers": 3459
+    },
+    "a_arr": {
+     "median_ms": 2419.3,
+     "p95_ms": 3135.4,
+     "min_ms": 1911.4,
+     "exact_prefix": true,
+     "rows_processed": 836245,
+     "buffers": 2859
+    },
+    "a_pruned": {
+     "median_ms": 3491.4,
+     "p95_ms": 3692.8,
+     "min_ms": 2421.5,
+     "exact_prefix": true,
+     "proof": {
+      "q1_ms": 2421.5,
+      "s5": 324,
+      "bound": 301,
+      "o_excl": 5,
+      "proven": true
+     },
+     "rows_processed": 1423382,
+     "buffers": 3459
+    }
+   },
+   "loadavg_after": [
+    2.54,
+    4.39,
+    6.5
+   ]
+  },
+  "max200b": {
+   "candidates": 89972,
+   "loadavg_before": [
+    2.54,
+    4.39,
+    6.5
+   ],
+   "forms": {
+    "a_w1": {
+     "median_ms": 2271.5,
+     "p95_ms": 2608.0,
+     "min_ms": 2003.0,
+     "exact_prefix": true,
+     "rows_processed": 1501200,
+     "buffers": 3431
+    },
+    "b_wide": {
+     "median_ms": 1826.3,
+     "p95_ms": 2526.4,
+     "min_ms": 1532.0,
+     "exact_prefix": true,
+     "rows_processed": 893793,
+     "buffers": 3431
+    },
+    "a_arr": {
+     "median_ms": 2027.0,
+     "p95_ms": 2577.8,
+     "min_ms": 1824.6,
+     "exact_prefix": true,
+     "rows_processed": 640209,
+     "buffers": 2831
+    },
+    "a_pruned": {
+     "median_ms": 2105.4,
+     "p95_ms": 3087.5,
+     "min_ms": 1799.4,
+     "exact_prefix": true,
+     "proof": {
+      "q1_ms": 1903.9,
+      "s5": 284,
+      "bound": 231,
+      "o_excl": 4,
+      "proven": true
+     },
+     "rows_processed": 1143714,
+     "buffers": 3431
+    }
+   },
+   "loadavg_after": [
+    1.57,
+    3.57,
+    6.0
+   ]
+  },
+  "common": {
+   "candidates": 32167,
+   "loadavg_before": [
+    1.57,
+    3.57,
+    6.0
+   ],
+   "forms": {
+    "a_w1": {
+     "median_ms": 404.1,
+     "p95_ms": 702.9,
+     "min_ms": 309.2,
+     "exact_prefix": true,
+     "rows_processed": 432165,
+     "buffers": 1821
+    },
+    "b_wide": {
+     "median_ms": 552.3,
+     "p95_ms": 731.5,
+     "min_ms": 420.9,
+     "exact_prefix": true,
+     "rows_processed": 460491,
+     "buffers": 1821
+    },
+    "a_arr": {
+     "median_ms": 282.8,
+     "p95_ms": 503.5,
+     "min_ms": 203.2,
+     "exact_prefix": true,
+     "rows_processed": 203013,
+     "buffers": 1812
+    },
+    "a_pruned": {
+     "median_ms": 555.2,
+     "p95_ms": 885.6,
+     "min_ms": 327.1,
+     "exact_prefix": true,
+     "proof": {
+      "q1_ms": 555.2,
+      "s5": 10000,
+      "bound": 3878,
+      "o_excl": 1,
+      "proven": true
+     },
+     "rows_processed": 536997,
+     "buffers": 1821
+    }
+   },
+   "loadavg_after": [
+    2.26,
+    3.59,
+    5.95
+   ]
+  },
+  "common20": {
+   "candidates": 37792,
+   "loadavg_before": [
+    2.26,
+    3.59,
+    5.95
+   ],
+   "forms": {
+    "a_w1": {
+     "median_ms": 509.2,
+     "p95_ms": 602.8,
+     "min_ms": 465.3,
+     "exact_prefix": true,
+     "rows_processed": 687934,
+     "buffers": 1972
+    },
+    "b_wide": {
+     "median_ms": 471.1,
+     "p95_ms": 689.3,
+     "min_ms": 403.4,
+     "exact_prefix": true,
+     "rows_processed": 709005,
+     "buffers": 1972
+    },
+    "a_arr": {
+     "median_ms": 323.2,
+     "p95_ms": 485.6,
+     "min_ms": 300.3,
+     "exact_prefix": true,
+     "rows_processed": 274589,
+     "buffers": 1912
+    },
+    "a_pruned": {
+     "median_ms": 586.9,
+     "p95_ms": 636.7,
+     "min_ms": 495.6,
+     "exact_prefix": true,
+     "proof": {
+      "q1_ms": 586.9,
+      "s5": 2003,
+      "bound": 1492,
+      "o_excl": 2,
+      "proven": true
+     },
+     "rows_processed": 802386,
+     "buffers": 1972
+    }
+   },
+   "loadavg_after": [
+    1.95,
+    3.41,
+    5.83
+   ]
+  },
+  "common5": {
+   "candidates": 34005,
+   "loadavg_before": [
+    1.95,
+    3.41,
+    5.83
+   ],
+   "forms": {
+    "a_w1": {
+     "median_ms": 360.2,
+     "p95_ms": 483.7,
+     "min_ms": 300.2,
+     "exact_prefix": true,
+     "rows_processed": 544250,
+     "buffers": 1843
+    },
+    "b_wide": {
+     "median_ms": 518.5,
+     "p95_ms": 1004.1,
+     "min_ms": 315.8,
+     "exact_prefix": true,
+     "rows_processed": 561407,
+     "buffers": 1843
+    },
+    "a_arr": {
+     "median_ms": 394.0,
+     "p95_ms": 447.9,
+     "min_ms": 233.4,
+     "exact_prefix": true,
+     "rows_processed": 248050,
+     "buffers": 1828
+    },
+    "a_pruned": {
+     "median_ms": 792.5,
+     "p95_ms": 1060.0,
+     "min_ms": 596.1,
+     "exact_prefix": true,
+     "proof": {
+      "q1_ms": 881.3,
+      "s5": 10000,
+      "bound": 5132,
+      "o_excl": 2,
+      "proven": true
+     },
+     "rows_processed": 643427,
+     "buffers": 1843
+    }
+   },
+   "loadavg_after": [
+    1.53,
+    3.22,
+    5.71
+   ]
+  },
+  "single": {
+   "candidates": 28214,
+   "loadavg_before": [
+    1.53,
+    3.22,
+    5.71
+   ],
+   "forms": {
+    "a_w1": {
+     "median_ms": 299.7,
+     "p95_ms": 403.9,
+     "min_ms": 207.4,
+     "exact_prefix": true,
+     "rows_processed": 263933,
+     "buffers": 1796
+    },
+    "b_wide": {
+     "median_ms": 301.0,
+     "p95_ms": 783.5,
+     "min_ms": 226.9,
+     "exact_prefix": true,
+     "rows_processed": 274650,
+     "buffers": 1796
+    },
+    "a_arr": {
+     "median_ms": 288.5,
+     "p95_ms": 370.9,
+     "min_ms": 206.3,
+     "exact_prefix": true,
+     "rows_processed": 151077,
+     "buffers": 1793
+    },
+    "a_pruned": {
+     "median_ms": 587.0,
+     "p95_ms": 694.4,
+     "min_ms": 344.8,
+     "exact_prefix": true,
+     "proof": {
+      "q1_ms": 238.4,
+      "s5": 10000,
+      "bound": 10000,
+      "o_excl": 1,
+      "proven": false,
+      "q2_ms": 141.6
+     },
+     "rows_processed": 339297,
+     "buffers": 1796
+    }
+   },
+   "loadavg_after": [
+    1.09,
+    3.01,
+    5.59
+   ]
+  },
+  "common_rare_pair": {
+   "candidates": 28308,
+   "loadavg_before": [
+    1.09,
+    3.01,
+    5.59
+   ],
+   "forms": {
+    "a_w1": {
+     "median_ms": 159.5,
+     "p95_ms": 186.6,
+     "min_ms": 127.7,
+     "exact_prefix": true,
+     "rows_processed": 264836,
+     "buffers": 1805
+    },
+    "b_wide": {
+     "median_ms": 192.6,
+     "p95_ms": 284.9,
+     "min_ms": 153.4,
+     "exact_prefix": false,
+     "rows_processed": 275007,
+     "buffers": 1805
+    },
+    "a_arr": {
+     "median_ms": 158.5,
+     "p95_ms": 201.3,
+     "min_ms": 123.3,
+     "exact_prefix": true,
+     "rows_processed": 151549,
+     "buffers": 1799
+    },
+    "a_pruned": {
+     "median_ms": 452.3,
+     "p95_ms": 608.9,
+     "min_ms": 382.8,
+     "exact_prefix": true,
+     "proof": {
+      "q1_ms": 228.0,
+      "s5": 1669,
+      "bound": 8330,
+      "o_excl": 1,
+      "proven": false,
+      "q2_ms": 167.9
+     },
+     "rows_processed": 339936,
+     "buffers": 1805
+    }
+   },
+   "loadavg_after": [
+    1.15,
+    2.96,
+    5.55
+   ]
+  },
+  "mixed10": {
+   "candidates": 8943,
+   "loadavg_before": [
+    1.15,
+    2.96,
+    5.55
+   ],
+   "forms": {
+    "a_w1": {
+     "median_ms": 78.1,
+     "p95_ms": 97.6,
+     "min_ms": 43.5,
+     "exact_prefix": true,
+     "rows_processed": 91499,
+     "buffers": 1862
+    },
+    "b_wide": {
+     "median_ms": 93.1,
+     "p95_ms": 104.7,
+     "min_ms": 55.8,
+     "exact_prefix": true,
+     "rows_processed": 118655,
+     "buffers": 1862
+    },
+    "a_arr": {
+     "median_ms": 84.2,
+     "p95_ms": 105.9,
+     "min_ms": 48.0,
+     "exact_prefix": true,
+     "rows_processed": 54740,
+     "buffers": 1832
+    },
+    "a_pruned": {
+     "median_ms": 95.8,
+     "p95_ms": 127.2,
+     "min_ms": 92.7,
+     "exact_prefix": true,
+     "proof": {
+      "q1_ms": 114.7,
+      "proven": true,
+      "degenerate": true
+     },
+     "rows_processed": 136545,
+     "buffers": 1862
+    }
+   },
+   "loadavg_after": [
+    1.05,
+    2.91,
+    5.52
+   ]
+  }
+ }
+}

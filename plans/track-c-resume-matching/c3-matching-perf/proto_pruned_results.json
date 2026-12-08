@@ -1,0 +1,496 @@
+{
+ "environment": {
+  "label": "Python reference, frozen synthetic corpus; hosted not measured",
+  "loadavg_start": [
+   8.01,
+   7.5,
+   8.76
+  ],
+  "loadavg_end": [
+   5.61,
+   6.97,
+   8.51
+  ]
+ },
+ "seeds": [
+  {
+   "seed": 20261208,
+   "classes": {
+    "common": {
+     "w20000": {
+      "width": 20000,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 10000,
+      "bound": 3878,
+      "o_excl": 1,
+      "exact": true
+     },
+     "w10000": {
+      "width": 20000,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 10000,
+      "bound": 3878,
+      "o_excl": 1,
+      "exact": true
+     },
+     "candidates": 32167
+    },
+    "mixed10": {
+     "w20000": {
+      "width": 8943,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 8943,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 8943
+    },
+    "rare": {
+     "w20000": {
+      "width": 336,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 336,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 336
+    },
+    "single": {
+     "w20000": {
+      "width": 28214,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 28214,
+      "rounds": 3,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 28214
+    },
+    "max200": {
+     "w20000": {
+      "width": 20000,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 324,
+      "bound": 301,
+      "o_excl": 5,
+      "exact": true
+     },
+     "w10000": {
+      "width": 20000,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 324,
+      "bound": 301,
+      "o_excl": 5,
+      "exact": true
+     },
+     "candidates": 103230
+    },
+    "common5": {
+     "w20000": {
+      "width": 20000,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 10000,
+      "bound": 5132,
+      "o_excl": 2,
+      "exact": true
+     },
+     "w10000": {
+      "width": 20000,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 10000,
+      "bound": 5132,
+      "o_excl": 2,
+      "exact": true
+     },
+     "candidates": 34005
+    },
+    "common20": {
+     "w20000": {
+      "width": 20000,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 2003,
+      "bound": 1492,
+      "o_excl": 2,
+      "exact": true
+     },
+     "w10000": {
+      "width": 20000,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 2003,
+      "bound": 1492,
+      "o_excl": 2,
+      "exact": true
+     },
+     "candidates": 37792
+    },
+    "mixed20": {
+     "w20000": {
+      "width": 12447,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 12447,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 12447
+    },
+    "rare10": {
+     "w20000": {
+      "width": 1113,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 1113,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 1113
+    },
+    "single_rare": {
+     "w20000": {
+      "width": 112,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 112,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 112
+    },
+    "max200b": {
+     "w20000": {
+      "width": 20000,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 284,
+      "bound": 231,
+      "o_excl": 4,
+      "exact": true
+     },
+     "w10000": {
+      "width": 20000,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 284,
+      "bound": 231,
+      "o_excl": 4,
+      "exact": true
+     },
+     "candidates": 89972
+    },
+    "common_rare_pair": {
+     "w20000": {
+      "width": 28308,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 28308,
+      "rounds": 3,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 28308
+    }
+   }
+  },
+  {
+   "seed": 20261209,
+   "classes": {
+    "common": {
+     "w20000": {
+      "width": 20000,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 10000,
+      "bound": 3884,
+      "o_excl": 1,
+      "exact": true
+     },
+     "w10000": {
+      "width": 20000,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 10000,
+      "bound": 3884,
+      "o_excl": 1,
+      "exact": true
+     },
+     "candidates": 31928
+    },
+    "mixed10": {
+     "w20000": {
+      "width": 9007,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 9007,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 9007
+    },
+    "rare": {
+     "w20000": {
+      "width": 336,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 336,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 336
+    },
+    "single": {
+     "w20000": {
+      "width": 28120,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 28120,
+      "rounds": 3,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 28120
+    },
+    "max200": {
+     "w20000": {
+      "width": 20000,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 322,
+      "bound": 303,
+      "o_excl": 5,
+      "exact": true
+     },
+     "w10000": {
+      "width": 20000,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 322,
+      "bound": 303,
+      "o_excl": 5,
+      "exact": true
+     },
+     "candidates": 103144
+    },
+    "common5": {
+     "w20000": {
+      "width": 20000,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 10000,
+      "bound": 5109,
+      "o_excl": 2,
+      "exact": true
+     },
+     "w10000": {
+      "width": 20000,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 10000,
+      "bound": 5109,
+      "o_excl": 2,
+      "exact": true
+     },
+     "candidates": 33715
+    },
+    "common20": {
+     "w20000": {
+      "width": 20000,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 1910,
+      "bound": 1501,
+      "o_excl": 2,
+      "exact": true
+     },
+     "w10000": {
+      "width": 20000,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 1910,
+      "bound": 1501,
+      "o_excl": 2,
+      "exact": true
+     },
+     "candidates": 37399
+    },
+    "mixed20": {
+     "w20000": {
+      "width": 12552,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 12552,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 12552
+    },
+    "rare10": {
+     "w20000": {
+      "width": 1114,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 1114,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 1114
+    },
+    "single_rare": {
+     "w20000": {
+      "width": 112,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 112,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 112
+    },
+    "max200b": {
+     "w20000": {
+      "width": 20000,
+      "rounds": 1,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 284,
+      "bound": 231,
+      "o_excl": 4,
+      "exact": true
+     },
+     "w10000": {
+      "width": 20000,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": false,
+      "s5": 284,
+      "bound": 231,
+      "o_excl": 4,
+      "exact": true
+     },
+     "candidates": 89957
+    },
+    "common_rare_pair": {
+     "w20000": {
+      "width": 28216,
+      "rounds": 2,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "w10000": {
+      "width": 28216,
+      "rounds": 3,
+      "proven": true,
+      "degenerate_full": true,
+      "exact": true
+     },
+     "candidates": 28216
+    }
+   }
+  }
+ ],
+ "elapsed_s": 57.1
+}
