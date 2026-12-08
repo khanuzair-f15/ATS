@@ -7,28 +7,36 @@ answers one JSON object ``{"filterGroups": {...}, "jobAdDetails": [...],
 "jobOpeningMetadata": {...}}`` carrying the whole board, full ad bodies
 included, in a single response (2.87 MB for the verified iren tenant).
 The tenant ``Referer: https://{tenant}.careers.hibob.com/jobs`` header is
-load-bearing — without it the endpoint answers HTTP 401 (INFERRED,
-third-party CDP capture) — so it is sent on every request through the
+load-bearing — without it the endpoint answers HTTP 401 (measured both
+ways by the D8 probe, 2026-12-08) — so it is sent on every request through the
 context's per-request headers and asserted by test. ``public_read`` cannot
 carry it (the context strips custom headers on public reads), so this
 connector uses the header-carrying GET path with redirects left unfollowed
 and classifies the status itself.
 
-Completeness is WINDOWED: no total-count oracle was recorded for this
-endpoint, so absence from one response must never close a job. A
-well-formed empty ``jobAdDetails`` array is a valid empty listing page,
-but it is not closure evidence. ``jobAdDetails`` inner field names were
-not captured by the truncated 2026-12-07 sample (only the top-level keys
-and ``filterGroups`` facets are VERIFIED); the consumed names below follow
-the spec's INFERRED mapping (official-API analogue) and are pinned by the
-schema-drift contract tests so the coordinator's bounded live verification
-can confirm or correct them. Fields the spec does not prove (posted date,
-salary) are left null rather than guessed. The ``workspaceTypes`` facet
-serverIds (``hybrid``/``remote``/``on_site``) are VERIFIED; a per-ad
-``workspaceType`` outside that enum is a parse error, and an absent one
-maps to ``remote_raw=None``, never to onsite. HiBob publishes no rate
-limit for this endpoint; ``ConnectorContext`` already classifies HTTP 429
-and honours ``Retry-After``.
+Completeness is WINDOWED: no total-count oracle exists in this payload
+(measured 2026-12-08), so absence from one response must never close a
+job. A well-formed empty ``jobAdDetails`` array is a valid empty listing
+page, but it is not closure evidence.
+
+Field names were pinned live by the D8 probe on 2026-12-08 (tenant
+``iren``, 312 ads; evidence
+``remaining67-wave1b-2026-12-08/probe-hibob/PROBE_EVIDENCE.md``): the
+per-ad enum lives in ``workspaceTypeId`` (serverIds
+``hybrid``/``remote``/``on_site``), while ``workspaceType`` carries
+display strings (``Hybrid``/``Remote``/``On site``) — reading the
+display field failed 312/312 ads. A ``workspaceTypeId`` outside the
+enum is a parse error; an absent one maps to ``remote_raw=None``,
+never to onsite. ``publishedAt`` (ISO-8601 Z, 312/312) is adopted as
+``posted_at_raw``; ``applyUrl`` is absent live (0/312), so the
+constructed ``/jobs/{id}`` URL is the apply route. Description bodies
+are listing-inline — measured: all 312 ads carry full inline blocks
+and ``fetch_detail`` is a no-op — superseding the interim
+detail-required treatment (DEP-C-16: ``description_availability``
+listing-inline, ``detail_fetch_route`` none, ``detail_budget_class``
+none). Salary fields (``payTransparency*``) stay unmapped. HiBob
+publishes no rate limit for this endpoint; ``ConnectorContext``
+already classifies HTTP 429 and honours ``Retry-After``.
 """
 
 from __future__ import annotations
@@ -134,11 +142,13 @@ def _description(job: dict[str, Any]) -> str:
 
 
 def _remote_raw(job: dict[str, Any]) -> str | None:
-    value = job.get("workspaceType")
+    # Measured 2026-12-08: the enum is workspaceTypeId; workspaceType is
+    # a display string ("Hybrid"/"Remote"/"On site") and must not be read.
+    value = job.get("workspaceTypeId")
     if value is None:
         return None
     if not isinstance(value, str) or value not in _WORKSPACE:
-        raise ConnectorParseError("Invalid HiBob workspaceType")
+        raise ConnectorParseError("Invalid HiBob workspaceTypeId")
     return _WORKSPACE[value]
 
 
@@ -185,7 +195,8 @@ class HiBobConnector:
             apply_urls=(apply_url or jobs_url,),
             description_html=_description(job),
             location_raw=_text(job.get("site")),
-            posted_at_raw=None,
+            # publishedAt measured 312/312 live (ISO-8601 Z).
+            posted_at_raw=_text(job.get("publishedAt")),
             company_raw=None,
             employment_type_raw=_text(job.get("employmentType")),
             remote_raw=_remote_raw(job),

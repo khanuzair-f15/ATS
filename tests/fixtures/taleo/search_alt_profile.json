@@ -1,0 +1,6 @@
+{"pagingData": {"currentPageNo": 1, "pageSize": 25, "totalCount": 1},
+ "requisitionList": [
+  {"jobId": "9101", "contestNo": "201", "hotJob": false,
+   "column": ["Canada-Ontario-Toronto", "Nurse Practitioner", "2026-12-01", "Full-time"],
+   "linkedColumn": 1, "locationsColumns": [0]}
+ ]}

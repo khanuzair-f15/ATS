@@ -75,6 +75,30 @@ async def test_decompression_bomb_rejected():
         await ctx.get("https://example.com/jobs", operation="test.list")
 
 
+async def test_gzip_response_round_trips_without_double_decode():
+    # Regression (D8 probes, measured live): _send_bounded rebuilds the
+    # response from aiter_bytes() output, which is already decompressed;
+    # retaining Content-Encoding made httpx decode again and raise
+    # DecodingError on every gzip upstream.
+    body = b'{"jobs": []}'
+    payload = gzip.compress(body)
+    ctx = _context(
+        lambda request: httpx.Response(
+            200,
+            content=payload,
+            headers={
+                "Content-Encoding": "gzip",
+                "Content-Length": str(len(payload)),
+            },
+            request=request,
+        )
+    )
+    response = await ctx.get("https://example.com/jobs", operation="test.list")
+    assert response.content == body
+    assert "content-encoding" not in response.headers
+    assert response.headers["content-length"] == str(len(body))
+
+
 async def test_declared_content_length_over_wire_cap_rejected():
     ctx = _context(
         lambda request: httpx.Response(

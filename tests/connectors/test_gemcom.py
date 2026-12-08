@@ -1,10 +1,11 @@
 """Sanitized discovery fixtures and MockTransport only. No public board calls.
 
-Gem's REST shape is documented; its GraphQL query documents are spec-derived
-(operation/field names from the 2026-12-07 discovery), so these contract
-tests pin every consumed field on both surfaces. The unknown-slug REST
-behaviour is unverified in discovery: the named-gap tests below pin that no
-error shape is ever read as an empty board.
+Gem's REST shape is documented; its GraphQL documents were corrected live
+by the D8 probe on 2026-12-08 (``$boardId: String!`` with the vanity slug
+value; the spec-derived ``ID!`` form returns HTTP 400). These contract
+tests pin the corrected documents and every consumed field on both
+surfaces. Unknown-slug behaviour is measured (REST 404, GraphQL null
+board): no error shape is ever read as an empty board.
 """
 
 import json
@@ -21,7 +22,14 @@ from jobindex.connectors.context import (
     RateLimitConfig,
     classify_error,
 )
-from jobindex.connectors.gem import GemConnector, GemPosting, discover_board
+from jobindex.connectors.gem import (
+    _BOARD_QUERY,
+    _DETAIL_QUERY,
+    _LIST_QUERY,
+    GemConnector,
+    GemPosting,
+    discover_board,
+)
 from jobindex.db.enums import RemoteStatus, TransportClass
 from jobindex.normalize import normalize_posting
 
@@ -182,6 +190,45 @@ async def test_mapping_cross_check_and_detail(transport):
     ]
 
 
+def test_graphql_documents_pin_corrected_board_id_type():
+    # Measured live 2026-12-08 (D8 Packet 2): boardId is String! and
+    # takes the vanity slug; ID! + GraphQL board id returns HTTP 400.
+    assert "$boardId: String!" in _LIST_QUERY
+    assert "$boardId: String!" in _DETAIL_QUERY
+    assert "ID!" not in _LIST_QUERY and "ID!" not in _DETAIL_QUERY
+    assert "$vanityUrlPath: String!" in _BOARD_QUERY
+
+
+async def test_graphql_variables_carry_slug_not_board_id(transport):
+    operations_seen = []
+
+    def handle(request):
+        if str(request.url) == REST:
+            return httpx.Response(200, content=_fixture("gem_board.json"))
+        operations = json.loads(request.content)
+        operations_seen.extend(operations)
+        name = operations[0]["operationName"]
+        body = {
+            "JobBoardExternal": "graphql_board.json",
+            "JobBoardList": "graphql_count_3.json",
+            "ExternalJobPosting": "graphql_detail.json",
+        }[name]
+        return httpx.Response(200, content=_fixture(body))
+
+    connector, tenant, client = transport(handle)
+    async with client:
+        page = await connector.list_page(tenant)
+        await connector.fetch_detail(tenant, page.postings[0])
+    by_name = {op["operationName"]: op for op in operations_seen}
+    # Board lookup resolves the GraphQL id (fixture: OatsJobBoard:1), but
+    # count + detail must send the slug — never the resolved board id.
+    assert by_name["JobBoardExternal"]["variables"] == {"vanityUrlPath": "gem"}
+    assert by_name["JobBoardList"]["variables"] == {"boardId": "gem"}
+    assert by_name["ExternalJobPosting"]["variables"]["boardId"] == "gem"
+    assert by_name["JobBoardList"]["query"] == _LIST_QUERY
+    assert by_name["ExternalJobPosting"]["query"] == _DETAIL_QUERY
+
+
 async def test_count_mismatch_is_incomplete_but_upserts(transport):
     connector, tenant, client = transport(
         _board_handler(_fixture("gem_board.json"), count="graphql_count_2.json")
@@ -202,7 +249,8 @@ async def test_graphql_transport_failure_leaves_count_unknown(transport):
         page = await connector.list_page(tenant)
         assert len(page.postings) == 3 and page.total_expected is None
         assert page.postings[0].company_raw is None
-    # The GraphQL POST is never retried (read-only semantics unverified).
+    # The GraphQL POST is single-attempt (D08-03: post_read_only stays
+    # False until the coordinator records the flip after B review).
     assert [c for c in calls if c[0] == "POST"] == [("POST", GQL)]
 
 

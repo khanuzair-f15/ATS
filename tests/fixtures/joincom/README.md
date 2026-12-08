@@ -13,13 +13,19 @@ a page-size assumption. `empty.json`, `graphql_errors.json` and
 `graphql_partial.json` (data + errors) are synthetic in the same shape.
 
 `company_page.html`, `company_page_other_tenant.html` and
-`detail_page.html` are synthetic derivatives: the 2026-12-07 HTML
-samples were truncated at ~4 KB (document head only), so the embedded
-JSON bodies were not captured. Their shape (`__NEXT_DATA__` JSON with a
-company `{id, slug, name}` object / job `{id, idParam, descriptionHtml}`
-object) follows the spec's verified description of the pages
-(companyId read from embedded JSON; description in embedded JSON,
-INFERRED field names). Employer description text is synthetic.
+`detail_page.html` are derivatives of the shapes measured live by the
+D8 probe on 2026-12-08 (evidence
+`integration/evidence/remaining67-wave1b-2026-12-08/probe-join/PROBE_EVIDENCE.md`):
+JSON in `script#island-page-data` as
+`pageData.company{id, domain, name, isPublic, url}` (no `slug` key;
+tenant validation keys on `domain == slug` corroborated by the
+canonical link / JSON-LD Organization URL) and
+`pageData.job{id, idParam, description, salaryAmountFrom,
+salaryAmountTo, salaryFrequency, …}`. The earlier synthetic
+`__NEXT_DATA__` derivatives encoded the wrong shapes and were replaced.
+Employer description text and the populated salary amounts are
+synthetic (live amounts were null on the probed job; the populated
+shape is pinned defensively).
 
-Dated captures document the 2026-12-07 payload shape only; they do not
-establish current vacancy status.
+Dated captures document the payload shape only; they do not establish
+current vacancy status.

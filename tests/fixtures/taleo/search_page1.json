@@ -1,0 +1,9 @@
+{"pagingData": {"currentPageNo": 1, "pageSize": 25, "totalCount": 2},
+ "requisitionList": [
+  {"jobId": "9001", "contestNo": "101", "hotJob": false,
+   "column": ["Senior Planner", "[\"United States-California-San Francisco\"]", "Dec 6, 2026"],
+   "linkedColumn": 0, "locationsColumns": [1]},
+  {"jobId": "9002", "contestNo": "102", "hotJob": true,
+   "column": ["Field Engineer", "[\"United States-Texas-Austin\", \"United States-Texas-Dallas\"]", "Dec 5, 2026"],
+   "linkedColumn": 0, "locationsColumns": [1]}
+ ]}

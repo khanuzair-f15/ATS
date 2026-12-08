@@ -1033,9 +1033,16 @@ class ConnectorContext:
                 chunks.append(chunk)
         finally:
             await response.aclose()
+        # aiter_bytes() already decoded the body; carrying the wire
+        # Content-Encoding/Content-Length onto the rebuilt response makes
+        # httpx decode a second time (DecodingError on gzip upstreams,
+        # measured live by the D8 probes). Strip both.
+        headers = httpx.Headers(response.headers)
+        headers.pop("content-encoding", None)
+        headers.pop("content-length", None)
         return httpx.Response(
             response.status_code,
-            headers=response.headers,
+            headers=headers,
             content=b"".join(chunks),
             request=request,
             extensions=response.extensions,

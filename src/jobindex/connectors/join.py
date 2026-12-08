@@ -18,18 +18,31 @@ null / non-ONLINE / closed row), pageCount and rowCount must stay
 constant across pages, and the final page proves
 ``unique_open + skipped == rowCount == items_seen``. GraphQL ``errors``
 (including partial ``data`` + ``errors``) is incomplete extraction and
-closes nothing. Descriptions are not populated by the GraphQL selection
-(INFERRED: ``descriptionHtml`` null via GraphQL), so ``fetch_detail``
-reads the server-rendered job page's embedded JSON (operation
+closes nothing. Descriptions are not populated by the GraphQL selection,
+so ``fetch_detail`` reads the job page's embedded JSON (operation
 ``join.detail``).
+
+D8 probe corrections (measured live 2026-12-08, evidence
+``remaining67-wave1b-2026-12-08/probe-join/PROBE_EVIDENCE.md``): the
+input type is ``PublicJobsQueryInput!`` (``PublicJobsInput!`` is
+rejected live); the company page carries JSON in
+``script#island-page-data`` as ``pageData.company{id, domain, name}``
+— there is no ``slug`` key, so tenant validation keys on
+``company.domain == slug`` corroborated by the canonical link /
+JSON-LD Organization URL; the job page's ``pageData.job`` carries
+``description`` plus ``salaryAmountFrom``/``salaryAmountTo``/
+``salaryFrequency``. GraphQL idParams are canonical (island idParams
+can be stale and 301-redirect).
 
 POST posture (WS-F review, binding): only the fixed ``query`` operation
 below is ever sent; variables travel JSON-encoded in the request body,
-never interpolated into the query document. Read-only semantics are not
-yet live-verified, so the POST is single-attempt
-(``post_read_only=False``) until the coordinator's M10 verification
-records otherwise. No credentials ride the POST: client credential
-headers are stripped and the cookie jar cleared before sending.
+never interpolated into the query document. The probe's deliberate
+identical repeat returned a byte-identical body (read-only evidence
+pass-grade), but per D08-03 the POST stays single-attempt
+(``post_read_only=False``) until the coordinator records the flip
+approval on the corrected document. No credentials ride the POST:
+client credential headers are stripped and the cookie jar cleared
+before sending.
 """
 
 from __future__ import annotations
@@ -56,7 +69,9 @@ MAX_PAGES = 1000
 # operation type (``query``) and the selected fields; variables are passed
 # separately as JSON, never interpolated into this document.
 QUERY = (
-    "query PublicJobs($input: PublicJobsInput!) { "
+    # Input type renamed upstream: PublicJobsInput! is rejected live
+    # (measured 2026-12-08, D8 Packet 3); PublicJobsQueryInput! is current.
+    "query PublicJobs($input: PublicJobsQueryInput!) { "
     "publicJobs(input: $input) { "
     "items { id idParam title createdAt closedAt status workplaceType "
     "remoteType city { cityName countryName } country { name } } "
@@ -95,6 +110,65 @@ def _text(value: object) -> str | None:
     if not isinstance(value, str):
         raise ConnectorParseError("Expected JOIN text field")
     return value.strip() or None
+
+
+def _url_slug(value: object) -> str | None:
+    """Tenant slug named by a JOIN company/job URL, else None."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return discover_company(value).tenant_key
+    except ValueError:
+        return None
+
+
+def _canonical_slug(content: bytes) -> str | None:
+    """Slug named by the page's canonical link, else None."""
+    try:
+        tree = html.fromstring(content)
+    except Exception:  # lxml raises several parse error types
+        return None
+    check_tree_bounds(tree)
+    for link in tree.iter("link"):
+        if "canonical" in (link.get("rel") or "").lower().split():
+            return _url_slug(link.get("href"))
+    return None
+
+
+def _salary_raw(job: dict[str, Any]) -> str | None:
+    """Measured salary mapping: salaryAmountFrom/To + salaryFrequency.
+
+    Amounts were null on the probed job (2026-12-08), so the populated
+    shape is pinned defensively: numeric, non-negative, from <= to;
+    anything else is schema drift, never a guessed salary.
+    """
+
+    def amount(name: str) -> float | None:
+        value = job.get(name)
+        if value is None:
+            return None
+        if type(value) not in (int, float) or value < 0:
+            raise ConnectorParseError(f"Invalid JOIN {name}")
+        return float(value)
+
+    low = amount("salaryAmountFrom")
+    high = amount("salaryAmountTo")
+    if low is None and high is None:
+        return None
+    if low is not None and high is not None and low > high:
+        raise ConnectorParseError("Invalid JOIN salary range")
+    frequency = _text(job.get("salaryFrequency"))
+
+    def fmt(value: float) -> str:
+        return str(int(value)) if value.is_integer() else str(value)
+
+    if low is not None and high is not None and low != high:
+        text = f"{fmt(low)}-{fmt(high)}"
+    else:
+        single = low if low is not None else high
+        assert single is not None  # both-None returned above
+        text = fmt(single)
+    return f"{text} {frequency}" if frequency else text
 
 
 def _embedded_dicts(content: bytes) -> list[dict[str, Any]]:
@@ -152,7 +226,14 @@ class JoinConnector:
         return slug
 
     async def _company(self, slug: str) -> tuple[int, str | None]:
-        """Resolve + validate the numeric companyId for ``slug`` (cached)."""
+        """Resolve + validate the numeric companyId for ``slug`` (cached).
+
+        Measured live 2026-12-08 (D8 Packet 3): the company page's
+        ``pageData.company`` carries ``domain == slug`` and no ``slug``
+        key. Accept the company by domain (``slug`` kept as an alternate
+        key), require exactly one candidate, and corroborate the slug
+        against the page's canonical link or JSON-LD Organization URL.
+        """
         cached = self._companies.get(slug)
         if cached is not None:
             return cached
@@ -160,14 +241,19 @@ class JoinConnector:
             f"{COMPANY_URL}/{slug}", operation="join.company", public_read=True
         )
         response.raise_for_status()
+        dicts = _embedded_dicts(response.content)
         candidates: dict[int, str | None] = {}
-        for node in _embedded_dicts(response.content):
-            if node.get("slug") != slug:
+        for node in dicts:
+            if node.get("domain") != slug and node.get("slug") != slug:
                 continue
             company_id = node.get("companyId", node.get("id"))
             if type(company_id) is int and company_id > 0:
                 candidates[company_id] = _text(node.get("name"))
-        if len(candidates) != 1:
+        corroborated = _canonical_slug(response.content) == slug or any(
+            node.get("@type") == "Organization" and _url_slug(node.get("url")) == slug
+            for node in dicts
+        )
+        if len(candidates) != 1 or not corroborated:
             # Unknown slug, another tenant's page, or drifted page shape:
             # never an empty board.
             raise ConnectorParseError("JOIN company page did not validate tenant slug")
@@ -362,10 +448,9 @@ class JoinConnector:
         description = job.get("descriptionHtml", job.get("description"))
         if not isinstance(description, str) or not description.strip():
             raise ConnectorParseError("JOIN detail page carries no description")
-        salary = job.get("salaryText", job.get("salary"))
         return replace(
             posting,
             description_html=description,
-            salary_raw=salary.strip() if isinstance(salary, str) and salary.strip() else None,
+            salary_raw=_salary_raw(job),
             raw={**posting.raw, **job},
         )

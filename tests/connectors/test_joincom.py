@@ -15,7 +15,13 @@ from jobindex.connectors.context import (
     RateLimitConfig,
     classify_error,
 )
-from jobindex.connectors.join import QUERY, JoinConnector, JoinPosting, discover_company
+from jobindex.connectors.join import (
+    QUERY,
+    JoinConnector,
+    JoinPosting,
+    _salary_raw,
+    discover_company,
+)
 from jobindex.db.enums import RemoteStatus, TransportClass
 from jobindex.normalize import normalize_posting
 
@@ -64,6 +70,10 @@ def test_query_document_contract():
     # Only a GraphQL `query` operation is ever sent (WS-F binding rule).
     assert QUERY.startswith("query ")
     assert "mutation" not in QUERY and "subscription" not in QUERY
+    # Input type renamed upstream (measured live 2026-12-08, D8 Packet 3):
+    # PublicJobsInput! is rejected; PublicJobsQueryInput! is current.
+    assert "$input: PublicJobsQueryInput!" in QUERY
+    assert "PublicJobsInput!" not in QUERY
     for field in ("publicJobs", "items", "idParam", "pageInfo", "pageCount", "rowCount"):
         assert field in QUERY
     # Variables are placeholders, never tenant values interpolated in.
@@ -188,6 +198,43 @@ async def test_multi_page_rowcount_oracle_with_closed_skip(transport):
     assert [c for c in calls if c[0] == "GET"] == [("GET", f"https://join.com/companies/{SLUG}")]
 
 
+@pytest.mark.parametrize(
+    "job,expected",
+    [
+        # Live-measured null case (2026-12-08): amounts null, frequency set.
+        ({"salaryAmountFrom": None, "salaryAmountTo": None, "salaryFrequency": "PER_YEAR"}, None),
+        ({}, None),
+        (
+            {"salaryAmountFrom": 60000, "salaryAmountTo": 80000, "salaryFrequency": "PER_YEAR"},
+            "60000-80000 PER_YEAR",
+        ),
+        ({"salaryAmountFrom": 60000, "salaryFrequency": "PER_YEAR"}, "60000 PER_YEAR"),
+        ({"salaryAmountTo": 80000}, "80000"),
+        (
+            {"salaryAmountFrom": 5000, "salaryAmountTo": 5000, "salaryFrequency": "PER_MONTH"},
+            "5000 PER_MONTH",
+        ),
+    ],
+)
+def test_salary_mapping(job, expected):
+    assert _salary_raw(job) == expected
+
+
+@pytest.mark.parametrize(
+    "job",
+    [
+        {"salaryAmountFrom": "60000"},
+        {"salaryAmountFrom": True},
+        {"salaryAmountFrom": -1},
+        {"salaryAmountFrom": 90000, "salaryAmountTo": 80000},
+        {"salaryAmountFrom": 60000, "salaryFrequency": 12},
+    ],
+)
+def test_salary_mapping_rejects_drift(job):
+    with pytest.raises(ConnectorParseError):
+        _salary_raw(job)
+
+
 async def test_empty_board_is_valid_complete_listing(transport):
     calls = []
     empty = json.loads((FIX / "empty.json").read_text())
@@ -203,6 +250,35 @@ async def test_invalid_slug_is_not_an_empty_board(transport):
     connector, tenant, client = transport(
         board_handler({1: listing}, calls, company_fixture="company_page_other_tenant.html")
     )
+    async with client:
+        with pytest.raises(ConnectorParseError):
+            await connector.list_page(tenant)
+    assert [c for c in calls if c[0] == "POST"] == []
+
+
+async def test_domain_match_without_corroboration_is_rejected(transport):
+    # Measured rule (2026-12-08): company.domain == slug is necessary but
+    # not sufficient — the canonical link / JSON-LD Organization URL must
+    # corroborate the slug. Here both name another tenant.
+    calls = []
+    listing = json.loads((FIX / "listing.json").read_text())
+    page_html = (
+        (FIX / "company_page.html")
+        .read_bytes()
+        .replace(
+            b"https://join.com/companies/saxenhammer-co1",
+            b"https://join.com/companies/other-tenant",
+        )
+    )
+    handler = board_handler({1: listing}, calls)
+
+    def handle(request):
+        if request.method == "GET" and request.url.path == f"/companies/{SLUG}":
+            calls.append((request.method, str(request.url)))
+            return httpx.Response(200, content=page_html)
+        return handler(request)
+
+    connector, tenant, client = transport(handle)
     async with client:
         with pytest.raises(ConnectorParseError):
             await connector.list_page(tenant)
@@ -333,7 +409,8 @@ async def test_detail_identity_checked(transport):
         detailed = await connector.fetch_detail(tenant, post)
         assert detailed.external_id == post.external_id
         assert detailed.description_html == "<p>Synthetic description for fixture use.</p>"
-        assert detailed.salary_raw == "EUR 60000 per year"
+        # Measured mapping: salaryAmountFrom/To + salaryFrequency.
+        assert detailed.salary_raw == "60000-80000 PER_YEAR"
         assert detailed.raw["id"] == 15030769
         assert detailed.location_raw == post.location_raw
     assert ("GET", f"https://join.com/companies/{SLUG}/17010212-analyst-m-und-a-m-w-d") in calls

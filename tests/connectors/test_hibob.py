@@ -1,8 +1,9 @@
 """Sanitized fixtures and MockTransport only. No public board calls.
 
-The 2026-12-07 iren capture was truncated before ``jobAdDetails``, so the
-listing fixture's inner field names follow the spec's INFERRED mapping;
-these tests pin that consumed contract for live verification to confirm.
+Inner ad field names were pinned live by the D8 probe on 2026-12-08
+(tenant iren, 312 ads): the workspace enum is ``workspaceTypeId``,
+``workspaceType`` is a display string, ``publishedAt`` is present
+312/312, ``applyUrl`` absent. These tests pin that measured contract.
 """
 
 import json
@@ -24,7 +25,7 @@ from jobindex.db.enums import TransportClass
 
 FIX = Path(__file__).parents[1] / "fixtures" / "hibob"
 BASE = "https://iren.careers.hibob.com/jobs"
-ID0 = "11111111-2222-4333-8444-555555555555"
+ID0 = "4aa244ca-dadd-4b27-a7b6-186ebf07b2ea"
 
 
 @pytest.mark.parametrize(
@@ -118,20 +119,24 @@ async def test_listing_mapping_referer_and_windowed(transport):
             "iren",
             "source-iren",
         )
-        assert post.title == "Cloud Engineer"
+        assert post.title == "Senior Master Data Manager"
         assert post.source_url == f"https://iren.careers.hibob.com/jobs/{ID0}"
+        # applyUrl is absent live (0/312): the constructed URL is the route.
         assert post.apply_urls == (post.source_url,)
-        assert post.description_html == (
-            "<p>Synthetic fixture description.</p>\n"
-            "<p>Synthetic fixture responsibilities.</p>\n"
-            "<p>Synthetic fixture requirements.</p>\n"
-            "<p>Synthetic fixture benefits.</p>"
+        ad0 = listing["jobAdDetails"][0]
+        assert post.description_html == "\n".join(
+            ad0[key]
+            for key in ("description", "responsibilities", "requirements", "benefits")
+            if ad0.get(key)
         )
         assert post.location_raw == "San Francisco, California"
+        # Enum read from workspaceTypeId ("hybrid"), not the display
+        # string in workspaceType ("Hybrid") — measured 2026-12-08.
         assert post.remote_raw == "hybrid"
         assert post.employment_type_raw == "Regular Employee"
-        # Posted date and salary are unproven for this endpoint: stay null.
-        assert post.posted_at_raw is None and post.salary_raw is None
+        # publishedAt measured 312/312 live; salary stays unmapped.
+        assert post.posted_at_raw == "2026-10-30T23:56:56.291092Z"
+        assert post.salary_raw is None
         assert post.company_raw is None
         assert post.raw == listing["jobAdDetails"][0]
         # Detail bodies are inline: same object, no second request.
@@ -150,6 +155,26 @@ async def test_constructed_apply_url_and_remote(transport):
         )
         assert post.remote_raw == "remote"
         assert post.description_html == "<p>Synthetic fixture description two.</p>"
+
+
+async def test_absent_workspace_type_id_maps_to_none_not_onsite(transport):
+    # Only the display string present: the enum source is absent, so the
+    # remote marker stays None — never guessed from "On site".
+    data = {
+        "jobAdDetails": [
+            {
+                "id": ID0,
+                "title": "X",
+                "description": "x",
+                "workspaceType": "On site",
+            }
+        ]
+    }
+    connector, tenant, client = transport(lambda r: httpx.Response(200, json=data))
+    async with client:
+        post = (await connector.list_page(tenant)).postings[0]
+        assert post.remote_raw is None
+        assert post.posted_at_raw is None
 
 
 async def test_empty_listing_is_valid_but_not_closure_evidence(transport):
@@ -203,7 +228,19 @@ async def test_tenant_isolation_and_cursor(transport):
         {"jobAdDetails": [{"id": ID0, "title": "X", "description": 42}]},
         {
             "jobAdDetails": [
-                {"id": ID0, "title": "X", "description": "x", "workspaceType": "sometimes"}
+                {"id": ID0, "title": "X", "description": "x", "workspaceTypeId": "sometimes"}
+            ]
+        },
+        {
+            # The display string must never be accepted as the enum:
+            # workspaceTypeId carries serverIds only (measured 2026-12-08).
+            "jobAdDetails": [
+                {"id": ID0, "title": "X", "description": "x", "workspaceTypeId": "Hybrid"}
+            ]
+        },
+        {
+            "jobAdDetails": [
+                {"id": ID0, "title": "X", "description": "x", "publishedAt": 42}
             ]
         },
         {

@@ -26,6 +26,16 @@ total change, or premature empty page is incomplete and closes
 nothing. A board with ``<total>0</total>`` and no jobs is a valid
 complete empty listing.
 
+Terminating-window shape (measured live 2026-12-08, D8 Packet 4,
+defect D8-E1): the live empty terminating window omits ``<start>``
+and ``<end>`` entirely (173-byte response: status + total only).
+An empty window with absent start/end is accepted as an empty
+window when status is success and ``<total>`` is valid; the loop
+treats it as terminating-probe-satisfied only when
+``total == len(collected)`` and keeps the premature-empty error
+otherwise. FULL-capable status requires this proof on a real board
+(D08-02); demo-only evidence caps at DOCUMENTED.
+
 Field honesty: the search payload carries no employment type, no
 remote marker, and no updated-at, so those stay null. ``salary`` is
 a bare value with no currency or period evidence, so it is kept as
@@ -233,9 +243,14 @@ class EJobSiteConnector:
         if head.get("status") != "success":
             raise ConnectorParseError("eJobSite search did not report success")
         total = _int_field(head, "total")
+        jobs = [_fields(child) for child in root if _localname(child.tag) == "job"]
+        if not jobs and "start" not in head and "end" not in head:
+            # Live terminating window (D8-E1, measured 2026-12-08): the
+            # server omits <start>/<end> on an empty window. Accept it
+            # as an empty window (sentinel 0/0); <total> stays required.
+            return total, 0, 0, jobs, response.status_code
         start = _int_field(head, "start")
         end = _int_field(head, "end")
-        jobs = [_fields(child) for child in root if _localname(child.tag) == "job"]
         if jobs and not (1 <= start <= end and len(jobs) == end - start + 1):
             raise ConnectorParseError("eJobSite paging window does not match its jobs")
         return total, start, end, jobs, response.status_code
@@ -262,15 +277,17 @@ class EJobSiteConnector:
                     new_ids += 1
             if len(collected) > total:
                 raise ConnectorParseError("eJobSite collected more jobs than the total")
+            if not jobs:
+                if total == len(collected):
+                    break  # terminating probe satisfied (incl. total=0 boards)
+                raise ConnectorParseError(
+                    "eJobSite returned an empty page before the total was collected"
+                )
             if end >= total:
                 if new_ids == 0:
                     break  # terminating probe at start=end returned zero new ids
                 start_index = end  # probe once more at start=end
                 continue
-            if not jobs:
-                raise ConnectorParseError(
-                    "eJobSite returned an empty page before the total was collected"
-                )
             if end <= start_index:
                 raise ConnectorParseError("eJobSite paging window did not advance")
             start_index = end

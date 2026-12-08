@@ -25,16 +25,25 @@ hiding behind the REST result. A zero-length REST array is a legitimately
 empty board only when the GraphQL board lookup confirms the board exists
 with zero postings; a null board is an invalid tenant, never an empty board.
 
-Named gaps (contract tests pin current behavior): the REST behaviour for an
-unknown slug was not probed in discovery, so any non-200 answer propagates
-as an HTTP error and any 200 non-array body is a parse error — neither is
-ever read as an empty board. The exact GraphQL query documents are
-spec-derived (operation and field names from discovery; the listing GraphQL
-capture timed out), and the GraphQL POST's read-only semantics are
-UNVERIFIED: every POST here runs with ``post_read_only=False`` and is never
-retried, pending the coordinator's WS-F POST-path review. Salary exists
-only as GraphQL ``compensationHtml`` text and is carried verbatim in
-``salary_raw``; it is never parsed into structured pay.
+D8 probe corrections (measured live 2026-12-08, evidence
+``remaining67-wave1b-2026-12-08/probe-gem/PROBE_EVIDENCE.md``): the
+boardId-bearing operations take ``$boardId: String!`` with the vanity
+slug as its value — the spec-derived ``ID!`` + GraphQL board id form
+returns HTTP 400 live (masked server error). The board lookup
+(``JobBoardExternal``) remains the company source and the null-board
+invalid-tenant gate (T1: REST unknown slug answers 404, never
+200-empty; GraphQL answers ``jobBoardExternal: null``), and must run
+before any empty-board recording because a slug-keyed list for an
+unknown slug would return an empty list. Any non-200 REST answer
+propagates as an HTTP error and any 200 non-array body is a parse
+error — neither is ever read as an empty board. The probe's
+idempotence pair (identical count + id-set hash, no session state)
+supports read-only semantics for the corrected documents, but per
+D08-03 every POST here still runs with ``post_read_only=False``
+(single-attempt, never retried) until the coordinator records the
+WS-F flip decision after Track B limiter-surface review. Salary
+exists only as GraphQL ``compensationHtml`` text and is carried
+verbatim in ``salary_raw``; it is never parsed into structured pay.
 """
 
 from __future__ import annotations
@@ -84,12 +93,14 @@ _BOARD_QUERY = (
     "query JobBoardExternal($vanityUrlPath: String!) "
     "{ jobBoardExternal(vanityUrlPath: $vanityUrlPath) { id teamDisplayName } }"
 )
+# Measured live 2026-12-08 (D8 Packet 2): boardId is String! and takes
+# the vanity slug value; ID! with the GraphQL board id returns HTTP 400.
 _LIST_QUERY = (
-    "query JobBoardList($boardId: ID!) "
+    "query JobBoardList($boardId: String!) "
     "{ oatsExternalJobPostings(boardId: $boardId) { jobPostings { id } } }"
 )
 _DETAIL_QUERY = (
-    "query ExternalJobPosting($boardId: ID!, $extId: String!) "
+    "query ExternalJobPosting($boardId: String!, $extId: String!) "
     "{ oatsExternalJobPosting(boardId: $boardId, extId: $extId) "
     "{ id title descriptionHtml compensationHtml firstPublishedTsSec } }"
 )
@@ -231,7 +242,7 @@ class GemConnector:
         )
 
     async def _graphql(self, operations: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """One GraphQL batch POST, never retried (read-only semantics unverified)."""
+        """One GraphQL batch POST, single-attempt (D08-03: flip pending)."""
         response = await self.context.request(
             "POST",
             GRAPHQL_API,
@@ -283,13 +294,14 @@ class GemConnector:
         self._board_cache[slug] = resolved
         return resolved
 
-    async def _graphql_count(self, board_id: str) -> int:
+    async def _graphql_count(self, slug: str) -> int:
+        # boardId takes the vanity slug value (measured 2026-12-08).
         [data] = await self._graphql(
             [
                 {
                     "operationName": "JobBoardList",
                     "query": _LIST_QUERY,
-                    "variables": {"boardId": board_id},
+                    "variables": {"boardId": slug},
                 }
             ]
         )
@@ -332,8 +344,10 @@ class GemConnector:
         total_expected: int | None = None
         company: str | None = None
         try:
-            board_id, company = await self._board(slug)
-            total_expected = await self._graphql_count(board_id)
+            # Board lookup first: company source + null-board T1 gate. The
+            # count itself is slug-keyed (measured 2026-12-08).
+            _board_id, company = await self._board(slug)
+            total_expected = await self._graphql_count(slug)
         except _BoardNotFound:
             raise
         except httpx.HTTPError:
@@ -366,13 +380,15 @@ class GemConnector:
             or not _EXT_ID.fullmatch(posting.ext_id)
         ):
             raise ValueError("Gem detail requires a posting of this source")
-        board_id, _company = await self._board(slug)
+        # Board lookup keeps the null-board T1 gate; the detail itself is
+        # slug-keyed (measured 2026-12-08).
+        _board_id, _company = await self._board(slug)
         [data] = await self._graphql(
             [
                 {
                     "operationName": "ExternalJobPosting",
                     "query": _DETAIL_QUERY,
-                    "variables": {"boardId": board_id, "extId": posting.ext_id},
+                    "variables": {"boardId": slug, "extId": posting.ext_id},
                 }
             ]
         )

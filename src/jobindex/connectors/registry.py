@@ -31,12 +31,14 @@ from jobindex.connectors.jobkit import JobKitConnector
 from jobindex.connectors.join import JoinConnector
 from jobindex.connectors.leverco import LeverConnector
 from jobindex.connectors.manatal import ManatalConnector
+from jobindex.connectors.oracle import OracleConnector
 from jobindex.connectors.personio import PersonioConnector
 from jobindex.connectors.pinpoint import PinpointConnector
 from jobindex.connectors.polymer import PolymerConnector
 from jobindex.connectors.recruitee import RecruiteeConnector
 from jobindex.connectors.rippling import RipplingConnector
 from jobindex.connectors.smartrecruiters import SmartRecruitersConnector
+from jobindex.connectors.taleo import TaleoConnector
 from jobindex.connectors.trakstar import TrakstarConnector
 from jobindex.connectors.ultipro import UltiProConnector
 from jobindex.connectors.workable import WorkableConnector
@@ -179,6 +181,8 @@ _registry.register("ultipro", UltiProConnector)
 _registry.register("zohorecruit", ZohoRecruitConnector)
 _registry.register("csod", CSODConnector)
 _registry.register("workday", WorkdayConnector)
+_registry.register("oraclerecruiting", OracleConnector)
+_registry.register("taleo", TaleoConnector)
 
 
 def get_registry() -> ConnectorRegistry:

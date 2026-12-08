@@ -162,6 +162,62 @@ async def test_empty_board_is_valid_complete_listing(transport):
         assert page.postings == () and page.is_last and page.total_expected == 0
 
 
+async def test_windowed_empty_probe_variant_still_terminates(transport):
+    # Second case (D8-E1): an empty window that does carry <start>/<end>
+    # (synthetic variant) still satisfies the terminating probe.
+    calls = []
+    connector, tenant, client = transport(
+        _search(calls, {0: "search_all.xml", 3: "search_probe_empty_windowed.xml"})
+    )
+    async with client:
+        page = await connector.list_page(tenant)
+        assert page.total_expected == 3 and len(page.postings) == 3
+    assert calls == [0, 3]
+
+
+async def test_live_shape_empty_window_before_total_is_premature(transport):
+    # Live empty-window shape (absent start/end) with total > collected
+    # stays a premature-empty error, never a silent completion.
+    body = (
+        b'<?xml version="1.0" encoding="iso-8859-1"?>\n<jobs>\n'
+        b"<status>success</status>\n<total>5</total>\n</jobs>\n"
+    )
+
+    def handle(request):
+        form = parse_qs(request.content.decode())
+        if int(form["start_index"][0]) == 0:
+            return httpx.Response(200, content=(FIX / "search_short.xml").read_bytes())
+        return httpx.Response(200, content=body)
+
+    connector, tenant, client = transport(handle)
+    async with client:
+        with pytest.raises(ConnectorParseError, match="empty page"):
+            await connector.list_page(tenant)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        # Absent start/end does not waive the required <total>.
+        b"<jobs><status>success</status></jobs>",
+        # Jobs present but window elements absent: still drift.
+        (
+            b"<jobs><status>success</status><total>1</total>"
+            b"<job><jobID>8138</jobID><title>X</title>"
+            b"<url>https://ejobsitesoftware.com/jobboard_demo/mobile/8138/X.html</url>"
+            b"</job></jobs>"
+        ),
+        # Partial window (start present, end absent) is drift, not empty.
+        b"<jobs><status>success</status><total>0</total><start>0</start></jobs>",
+    ],
+)
+async def test_empty_window_shape_violations_raise_parse_error(transport, body):
+    connector, tenant, client = transport(lambda r: httpx.Response(200, content=body))
+    async with client:
+        with pytest.raises(ConnectorParseError):
+            await connector.list_page(tenant)
+
+
 async def test_short_collection_is_incomplete(transport):
     connector, tenant, client = transport(
         _search([], {0: "search_short.xml", 2: "search_probe_short.xml"})
