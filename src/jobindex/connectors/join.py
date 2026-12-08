@@ -38,9 +38,11 @@ POST posture (WS-F review, binding): only the fixed ``query`` operation
 below is ever sent; variables travel JSON-encoded in the request body,
 never interpolated into the query document. The probe's deliberate
 identical repeat returned a byte-identical body (read-only evidence
-pass-grade), but per D08-03 the POST stays single-attempt
-(``post_read_only=False``) until the coordinator records the flip
-approval on the corrected document. No credentials ride the POST:
+pass-grade). WS-F flip recorded by the coordinator 2026-12-08 after
+Track B limiter-surface review and the confirmation re-probe: the
+POST runs with ``post_read_only=True``; retries re-enter limiter
+admission with a fresh reservation per attempt. No credentials ride
+the POST:
 client credential headers are stripped and the cookie jar cleared
 before sending.
 """
@@ -335,7 +337,7 @@ class JoinConnector:
         response = await self.context.post(
             GRAPHQL_URL,
             operation="join.list",
-            post_read_only=False,
+            post_read_only=True,
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             json={
                 "query": QUERY,

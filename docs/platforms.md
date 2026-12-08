@@ -79,7 +79,7 @@ evidence reason (see `docs/coverage.md`).
 | 7 | Breezy HR | ATS | C1 | S7 | `{co}.breezy.hr/json` | none | 1 | L | implemented |
 | 8 | CareerPlug | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 9 | Comeet | ATS | C1 | S7 | `comeet.co/careers-api/2.0/company/{uid}/positions` | token | 1 | M | implemented |
-| 10 | CSOD | ATS | C2 | S10 | tenant `/ux/...` + internal services JSON; probe required | none | 1 + pages + N | H | outstanding |
+| 10 | CSOD | ATS | C2 | S10 | tenant `/ux/...` + internal services JSON; probe required | none | 1 + pages + N | H | implemented |
 | 11 | Dayforce | ATS | C2 | S11 | tenant career-site JSON/XHR → detail | none | 1 + pages + N | H | outstanding |
 | 12 | Deel | ATS | C2 | S8 | `{co}.deel.com` embedded JSON → detail | none | 1 + N | M | outstanding |
 | 13 | Dover | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
@@ -102,7 +102,7 @@ evidence reason (see `docs/coverage.md`).
 | 30 | Kula.ai | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 31 | Lever.co | ATS | C1 | S7 | `api.lever.co/v0/postings/{site}?mode=json` | none | 1 | L | implemented |
 | 32 | Manatal | ATS | C1 | S7 | `api.manatal.com/open/v3/career-page/{org}/jobs/` | none | 1 | M | implemented |
-| 33 | Oracle Recruiting | ATS | C2 | S10 | `/hcmRestApi/resources/latest/recruitingCEJobRequisitions` finder → detail | none | 1 + pages + N | M | outstanding |
+| 33 | Oracle Recruiting | ATS | C2 | S10 | `/hcmRestApi/resources/latest/recruitingCEJobRequisitions` finder → detail | none | 1 + pages + N | M | implemented |
 | 34 | PageUp | ATS | C3 | S13 | `{host}/jobs` HTML listing → detail | none | 1 + pages + N | H | outstanding |
 | 35 | Paradox | ATS | C3 | S13 | tenant career-site HTML listing → detail; probe required | none | 1 + pages + N | H | outstanding |
 | 36 | Paycom | ATS | C2 | S11 | `{co}.paycomonline.net/v4/ats/web.php/jobs` JSON/XHR → detail | none | 1 + pages + N | M | outstanding |
@@ -119,15 +119,15 @@ evidence reason (see `docs/coverage.md`).
 | 47 | SAP SuccessFactors | ATS | C2 | S10 | careers-site search → RMK job JSON → detail | none | 1 + pages + N | H | outstanding |
 | 48 | SmartRecruiters | ATS | C1 | S7 | `api.smartrecruiters.com/v1/companies/{co}/postings` → detail | none | 1 + N/pages | L | implemented |
 | 49 | talentReef | ATS | C3 | S13 | `{co}.talentreef.com` HTML listing → detail | none | 1 + pages + N | H | outstanding |
-| 50 | Taleo | ATS | C2 | S10 | `{tenant}.taleo.net/careersection/{site}/jobsearch.ftl` → REST job JSON; TBE/TEE variants probe per tenant | none | 1 + pages + N | H | outstanding |
+| 50 | Taleo | ATS | C2 | S10 | `{tenant}.taleo.net/careersection/{site}/jobsearch.ftl` → REST job JSON; TBE/TEE variants probe per tenant | none | 1 + pages + N | H | implemented |
 | 51 | Teamtailor | ATS | C2 | S8 | public careers site embedded JSON → detail; documented API is token-gated | none | 1 + N | M | outstanding |
 | 52 | Trakstar | ATS | C3 | S13 | `{co}.hire.trakstar.com` HTML listing → detail | none | 1 + pages + N | H | implemented |
 | 53 | TriNet | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 54 | UltiPro | ATS | C2 | S11 | `recruiting.ultipro.com/{co}/JobBoard/.../LoadSearchResults` POST → detail | none | 1 + pages + N | M | outstanding |
+| 54 | UltiPro | ATS | C2 | S11 | `recruiting.ultipro.com/{co}/JobBoard/.../LoadSearchResults` POST → detail | none | 1 + pages + N | M | implemented |
 | 55 | WeRecruit | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 56 | Workable | ATS | C1 | S7 | `apply.workable.com/api/v1/widget/accounts/{sub}?details=true` | none | 1 | L | implemented |
-| 57 | Workday | ATS | C2 | S10 | `POST {host}/wday/cxs/{tenant}/{site}/jobs` → `.../job/{path}` | none | 1 + pages + N | M | outstanding |
-| 58 | Zoho Recruit | ATS | C2 | S8 | careers-portal XHR JSON → detail | none | 1 + pages + N | M | outstanding |
+| 57 | Workday | ATS | C2 | S10 | `POST {host}/wday/cxs/{tenant}/{site}/jobs` → `.../job/{path}` | none | 1 + pages + N | M | implemented |
+| 58 | Zoho Recruit | ATS | C2 | S8 | careers-portal XHR JSON → detail | none | 1 + pages + N | M | implemented |
 
 **Distribution:** C1 = 11, C2 = 21, C3 = 26. (C4 is the board table.)
 

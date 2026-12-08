@@ -440,7 +440,7 @@ async def test_detail_mismatch_and_isolation(transport):
 @pytest.mark.parametrize(
     "status,kind", [(500, "transient"), (429, "rate_limited"), (403, "blocked")]
 )
-async def test_post_is_single_attempt(transport, status, kind):
+async def test_post_retries_after_ws_f_flip(transport, status, kind):
     calls = []
 
     def handle(request):
@@ -454,5 +454,8 @@ async def test_post_is_single_attempt(transport, status, kind):
         with pytest.raises(httpx.HTTPError) as exc:
             await connector.list_page(tenant)
         assert classify_error(exc.value).value == kind
-    # post_read_only=False: exactly one POST attempt despite max_attempts=2.
-    assert calls == ["GET", "POST"]
+    # WS-F flip recorded 2026-12-08: post_read_only=True, so retryable
+    # failures retry once under max_attempts=2 (fresh admission per
+    # attempt); 403 blocked stays terminal and is never retried.
+    expected = ["GET", "POST"] if status == 403 else ["GET", "POST", "POST"]
+    assert calls == expected

@@ -38,10 +38,12 @@ unknown slug would return an empty list. Any non-200 REST answer
 propagates as an HTTP error and any 200 non-array body is a parse
 error — neither is ever read as an empty board. The probe's
 idempotence pair (identical count + id-set hash, no session state)
-supports read-only semantics for the corrected documents, but per
-D08-03 every POST here still runs with ``post_read_only=False``
-(single-attempt, never retried) until the coordinator records the
-WS-F flip decision after Track B limiter-surface review. Salary
+supports read-only semantics for the corrected documents. WS-F flip
+recorded by the coordinator 2026-12-08 after Track B limiter-surface
+review and the confirmation re-probe (two independent idempotence
+pairs): every POST here runs with ``post_read_only=True``; retries
+re-enter limiter admission with a fresh reservation per attempt.
+Salary
 exists only as GraphQL ``compensationHtml`` text and is carried
 verbatim in ``salary_raw``; it is never parsed into structured pay.
 """
@@ -242,12 +244,12 @@ class GemConnector:
         )
 
     async def _graphql(self, operations: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """One GraphQL batch POST, single-attempt (D08-03: flip pending)."""
+        """One GraphQL batch POST (WS-F flip recorded 2026-12-08)."""
         response = await self.context.request(
             "POST",
             GRAPHQL_API,
             operation="gem.graphql",
-            post_read_only=False,
+            post_read_only=True,
             json=operations,
             headers={"Origin": "https://jobs.gem.com"},
         )

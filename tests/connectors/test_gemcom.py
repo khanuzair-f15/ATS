@@ -249,9 +249,9 @@ async def test_graphql_transport_failure_leaves_count_unknown(transport):
         page = await connector.list_page(tenant)
         assert len(page.postings) == 3 and page.total_expected is None
         assert page.postings[0].company_raw is None
-    # The GraphQL POST is single-attempt (D08-03: post_read_only stays
-    # False until the coordinator records the flip after B review).
-    assert [c for c in calls if c[0] == "POST"] == [("POST", GQL)]
+    # WS-F flip recorded 2026-12-08: post_read_only=True, so the failed
+    # POST retries once under max_attempts=2 (fresh admission per attempt).
+    assert [c for c in calls if c[0] == "POST"] == [("POST", GQL), ("POST", GQL)]
 
 
 async def test_graphql_schema_drift_fails_loudly(transport):
