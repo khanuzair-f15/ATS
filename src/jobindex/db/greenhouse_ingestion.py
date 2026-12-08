@@ -49,6 +49,11 @@ from jobindex.db.enums import (
     TenantStatus,
 )
 from jobindex.db.models import ChangeEvent, FetchRun, Job, JobOccurrence, Source
+from jobindex.db.retention import (
+    apply_tombstone_repost,
+    lock_rejoin_clusters,
+    lookup_tombstones,
+)
 from jobindex.normalize import NormalizedPosting, normalize_posting
 
 
@@ -203,6 +208,15 @@ async def persist_greenhouse_posts(
             .execution_options(populate_existing=True)
         )
     }
+    # Tombstone lookup for unknown identities (retention §7.4): jobs are
+    # locked (position 3); rejoin clusters lock next (position 4),
+    # before occurrence locks (position 5).
+    tombstone_hits = await lookup_tombstones(
+        session,
+        source_id=source.id,
+        external_ids=[key for key in posts if key not in jobs],
+    )
+    rejoin_canonicals = await lock_rejoin_clusters(session, tombstone_hits)
     occurrences = {
         o.external_id: o
         for o in await session.scalars(
@@ -221,9 +235,28 @@ async def persist_greenhouse_posts(
         ):
             raise ValueError("Existing posting identities disagree")
         if job is None or occurrence is None:
-            job = Job(id=uuid4(), origin_source_id=source.id, origin_external_id=key)
+            hit = tombstone_hits.get(key)
+            if hit is not None and hit.closed_evicted is not None:
+                # Repost of an evicted identity: restore first_seen_at
+                # at INSERT (the guard trigger forbids UPDATE).
+                job = Job(
+                    id=uuid4(),
+                    origin_source_id=source.id,
+                    origin_external_id=key,
+                    first_seen_at=hit.closed_evicted.first_seen_at,
+                )
+            else:
+                job = Job(id=uuid4(), origin_source_id=source.id, origin_external_id=key)
             occurrence = JobOccurrence(id=uuid4(), job=job, source_id=source.id, external_id=key)
             session.add_all([job, occurrence])
+            if hit is not None:
+                await apply_tombstone_repost(
+                    session,
+                    job=job,
+                    hit=hit,
+                    canonical_by_cluster=rejoin_canonicals,
+                    now=now,
+                )
         company = post.company_name or source.display_name or source.tenant_key
         published = _published(post)
         normalized = _normalized(post, company)

@@ -397,6 +397,9 @@ the one case invariant 3 exists to cover.
 | `jobs_updated` | `int not null default 0` | |
 | `jobs_stale` | `int not null default 0` | |
 | `jobs_closed` | `int not null default 0` | |
+| `admission_deferred` | `int not null default 0` | postings deferred by S-1 admission control (migration 0025) |
+| `deferred_admitted` | `int not null default 0` | deferred postings admitted on re-presentation (migration 0025) |
+| `deferred_expired` | `int not null default 0` | deferred postings expired by vanish rule / horizon (migration 0025) |
 | `pages_fetched` / `pages_expected` | `int` | |
 | `listing_complete` | `boolean not null default false` | **the only closure gate** |
 | `duration_ms` | `int` | |
@@ -693,3 +696,178 @@ recorded_at DESC, id DESC)` serves latest-decision lookups.
 
 Migration 0022 is prepared and disposable-DB tested locally; applying it to
 the hosted project requires separate approval.
+
+## 16. `storage_budget_state` — S-1 admission accounting singleton (migration 0025)
+
+One row (`id = 1`): the reconciled database size at the current epoch start
+plus the maintained counter of bytes charged since that measurement, so
+`accounted_bytes = measured_db_bytes + reserved_bytes`. Admission
+transactions lock this row `FOR UPDATE` (lock position 1 of the safeguards
+design's global lock ordering), serializing admission decisions. Seeded by
+migration 0025 with epoch 1 and an in-migration `pg_database_size`
+measurement taken after the 0025 tables exist.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `smallint not null` | primary key, CHECK `id = 1` (singleton) |
+| `epoch` | `bigint not null default 1` | reconciliation epoch, CHECK `>= 1` |
+| `measured_db_bytes` | `bigint not null` | `pg_database_size` at epoch start, CHECK `>= 0` |
+| `measured_at` | `timestamptz not null` | when `measured_db_bytes` was measured |
+| `relation_bytes` | `jsonb not null default '{}'` | per-relation `pg_total_relation_size` at reconcile |
+| `reserved_bytes` | `bigint not null default 0` | charged bytes not yet absorbed into a measurement, CHECK `>= 0` |
+| `drift_bytes` | `bigint not null default 0` | last reconciliation drift (measured − accounted), signed |
+| `drift_at` | `timestamptz` | when drift was last recorded |
+| `updated_at` | `timestamptz not null default now()` | |
+
+## 17. `storage_admission_reservation` — S-1 reservation ledger (migration 0025)
+
+One row per admission reservation: estimated bytes charged before persist,
+trued up exactly once by the persist transaction (fenced `state = 'active'`
+transition), with the `reserved_bytes` delta applied post-commit under the
+`delta_applied_at` guard. Expiry is the backstop for workers that die
+between reserve and persist. `committed_at` is set for both `committed` and
+`reconciled` (reconciliation re-labels old-epoch committed rows);
+`released_at` for both `released` and `expired` (the expiry sweep stamps
+it). Indexes: `reservation_active_expiry (expires_at) WHERE state =
+'active'`, `reservation_source_state (source_id, state)`,
+`reservation_epoch_state (epoch, state)`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `bigint not null generated always as identity` | primary key |
+| `source_id` | `uuid not null references source(id)` | admission is per source persist |
+| `fetch_run_id` | `uuid references fetch_run(id)` | run that reserved, SET NULL on delete |
+| `worker_id` | `text not null` | reserving worker |
+| `claim_token` | `text` | queue fencing token; true-up/release must match it |
+| `state` | `text not null` | `active`/`committed`/`released`/`expired`/`reconciled` (CHECK) |
+| `epoch` | `bigint not null` | budget epoch at reserve time, CHECK `>= 1` |
+| `est_new_jobs` | `integer not null` | CHECK `>= 0` |
+| `est_new_occurrences` | `integer not null` | CHECK `>= 0` |
+| `est_deferred` | `integer not null default 0` | postings this admission deferred, CHECK `>= 0` |
+| `est_bytes` | `bigint not null` | charged estimate, CHECK `>= 0` |
+| `actual_new_jobs` | `integer` | trued-up count, CHECK `>= 0` |
+| `actual_new_occurrences` | `integer` | trued-up count, CHECK `>= 0` |
+| `actual_bytes` | `bigint` | trued-up bytes, required once committed (CHECK) |
+| `created_at` | `timestamptz not null default now()` | |
+| `expires_at` | `timestamptz not null` | CHECK `expires_at > created_at` |
+| `committed_at` | `timestamptz` | set iff state is `committed`/`reconciled` (CHECK) |
+| `delta_applied_at` | `timestamptz` | post-commit counter delta applied; committed states only (CHECK) |
+| `released_at` | `timestamptz` | set iff state is `released`/`expired` (CHECK) |
+
+## 18. `job_tombstone` — S-5 tombstone kinds (migration 0025)
+
+One row per `(origin_source_id, origin_external_id, kind)`; an identity may
+hold both kinds at once and kinds are never merged. `closed_evicted` was a
+job row: closure evidence kind/timestamp, `was_canonical` and
+`first_seen_at` are required, deferral fields are forbidden, horizon is
+3 years then field-shed. `quota_deferred` never was a job row: closure
+evidence is forbidden, deferred reason + quota snapshot are required, and
+rows are never shed (`shed_stage = 0`). `cluster_id` and `admitted_job_id`
+deliberately have no FK — both are historical references whose targets may
+legitimately be deleted. Shed consistency is constraint-enforced (stage 1
+⇒ `description_hash` null; stage 2 ⇒ `cluster_id` null). Every query over
+this table names its kind predicate. Indexes: `tombstone_deferred_queue
+(origin_source_id, first_deferred_at) WHERE kind = 'quota_deferred' AND
+state = 'active'`, `tombstone_expiry (expires_at) WHERE state = 'active'`,
+`tombstone_cluster (cluster_id) WHERE kind = 'closed_evicted' AND
+cluster_id IS NOT NULL`, `tombstone_kind_state (kind, state)`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `origin_source_id` | `uuid not null references source(id)` | primary key part |
+| `origin_external_id` | `text not null` | primary key part |
+| `kind` | `text not null` | primary key part; `closed_evicted`/`quota_deferred` (CHECK) |
+| `state` | `text not null default 'active'` | `active`/`admitted`/`expired` (CHECK) |
+| `content_hash` | `bytea not null` | posting content hash at eviction/deferral |
+| `description_hash` | `bytea` | shed at stage 1 (`closed_evicted` only) |
+| `cluster_id` | `uuid` | historical cluster, no FK; shed at stage 2 |
+| `was_canonical` | `boolean` | required for `closed_evicted`, forbidden for `quota_deferred` (CHECK) |
+| `closure_evidence_kind` | `closure_evidence` | reuses the job evidence enum; kind-conditional (CHECK) |
+| `closure_evidence_at` | `timestamptz` | kind-conditional (CHECK) |
+| `first_seen_at` | `timestamptz` | the job's first-seen time; required for `closed_evicted` (CHECK) |
+| `change_event_count` | `integer` | forbidden for `quota_deferred` (CHECK), CHECK `>= 0` |
+| `last_change_at` | `timestamptz` | last change event time before eviction |
+| `first_deferred_at` | `timestamptz` | `quota_deferred` only (CHECK) |
+| `last_seen_at` | `timestamptz` | `quota_deferred` only (CHECK) |
+| `last_seen_run_id` | `uuid references fetch_run(id)` | run that last saw the deferred posting, SET NULL |
+| `seen_count` | `integer not null default 0` | CHECK `>= 0` |
+| `deferred_reason` | `text` | `source_quota`/`global_budget`/`accounting_stale` (CHECK) |
+| `quota_snapshot` | `jsonb` | quota inputs at denial; required for `quota_deferred` (CHECK) |
+| `admitted_job_id` | `uuid` | historical link, no FK; required once admitted (CHECK) |
+| `admitted_at` | `timestamptz` | set iff state is `admitted` (CHECK) |
+| `expires_at` | `timestamptz not null` | CHECK `expires_at > created_at` |
+| `shed_stage` | `smallint not null default 0` | 0/1/2 (CHECK); always 0 for `quota_deferred` |
+| `shed_at` | `timestamptz` | when the current shed stage was applied |
+| `created_at` | `timestamptz not null default now()` | |
+| `updated_at` | `timestamptz not null default now()` | |
+
+## 19. `retention_state` — S-3 run claim + controller state (migration 0025)
+
+One row per retention task kind (`p1_evict`/`p2_prune`/`tombstone_shed`):
+the singleton claim for that kind's runs, its keyset cursor, the persisted
+adaptive-controller state, and the horizon snapshot taken at run start so a
+mid-run policy change cannot shift the sweep. Seeded unclaimed by migration
+0025; horizons stay null until a run snapshots them. Controller bounds are
+constraint-enforced (`batch_size` 25–1000, `pause_ms` 100–30000).
+
+| Column | Type | Notes |
+|---|---|---|
+| `task_kind` | `text not null` | primary key; `p1_evict`/`p2_prune`/`tombstone_shed` (CHECK) |
+| `run_id` | `uuid` | current run; null iff unclaimed (CHECK pair with `claim_token`) |
+| `claim_token` | `text` | queue fencing token for the current run |
+| `claimed_at` | `timestamptz` | |
+| `lease_until` | `timestamptz` | claim lease expiry |
+| `cursor_at` | `timestamptz` | keyset cursor timestamp |
+| `cursor_id` | `uuid` | keyset cursor id |
+| `batch_size` | `integer not null default 50` | CHECK 25–1000 |
+| `ewma_ms_per_row` | `double precision` | CHECK `> 0`; null before the first batch |
+| `pause_ms` | `integer not null default 250` | CHECK 100–30000 |
+| `consecutive_clean` | `integer not null default 0` | CHECK `>= 0` |
+| `batch_seq` | `bigint not null default 0` | batches committed by the current run, CHECK `>= 0` |
+| `horizon_approved_days` | `integer` | run-start snapshot, CHECK `> 0` |
+| `horizon_unapproved_days` | `integer` | run-start snapshot, CHECK `> 0` |
+| `run_started_at` | `timestamptz` | |
+| `updated_at` | `timestamptz not null default now()` | |
+
+## 20. `retention_batch_log` — S-3 per-batch telemetry (migration 0025)
+
+One row per retention batch, written inside the batch transaction so
+telemetry and cursor advance commit atomically; retained 30 days (U-10e).
+`est_bytes_reclaimed` is an estimate (evicted × measured marginal);
+realized reclaim happens only after VACUUM. `UNIQUE (run_id, batch_seq)`
+makes batch telemetry exactly-once per run.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `bigint not null generated always as identity` | primary key |
+| `task_kind` | `text not null` | `p1_evict`/`p2_prune`/`tombstone_shed` (CHECK) |
+| `run_id` | `uuid not null` | |
+| `batch_seq` | `bigint not null` | CHECK `>= 0`; unique with `run_id` |
+| `cursor_before_at` | `timestamptz` | |
+| `cursor_before_id` | `uuid` | |
+| `cursor_after_at` | `timestamptz` | |
+| `cursor_after_id` | `uuid` | |
+| `batch_size_before` | `integer not null` | controller size entering the batch |
+| `batch_size_after` | `integer not null` | controller size after observing the batch |
+| `rows_selected` | `integer not null default 0` | |
+| `rows_locked` | `integer not null default 0` | |
+| `skipped_locked` | `integer not null default 0` | candidates skipped by SKIP LOCKED |
+| `skipped_reopened` | `integer not null default 0` | candidates spared by a concurrent reopen |
+| `evicted` | `integer not null default 0` | |
+| `promotions` | `integer not null default 0` | canonical promotions materialized |
+| `tombstones_written` | `integer not null default 0` | |
+| `clusters_deleted` | `integer not null default 0` | |
+| `duration_ms` | `integer not null` | CHECK `>= 0`; includes commit-time trigger cost |
+| `lock_wait_ms` | `integer not null default 0` | sampled lock-wait signal (estimated) |
+| `lock_timeouts` | `integer not null default 0` | |
+| `pause_ms` | `integer not null default 0` | inter-batch pause after this batch |
+| `ewma_ms_per_row` | `double precision` | controller EWMA after this batch |
+| `est_bytes_reclaimed` | `bigint not null default 0` | estimated; realized only after VACUUM |
+| `dead_tuples_job` | `bigint` | `pg_stat_user_tables.n_dead_tup` sample for `job` |
+| `created_at` | `timestamptz not null default now()` | |
+
+Migration 0025 is prepared and disposable-DB tested locally; applying it to
+the hosted project requires separate approval. RLS is enabled with no
+policies on all five tables and privileges are revoked from
+PUBLIC/`anon`/`authenticated`/`search_reader` (migrations 0021/0022
+posture).

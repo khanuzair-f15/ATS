@@ -19,8 +19,21 @@ tests/db/
 │                         # db_session (savepoint isolation), db_session_commit
 ├── test_search.py        # @pytest.mark.db — search repository integration
 ├── test_api_routes.py    # @pytest.mark.db — HTTP route integration tests for /v1/*
-├── test_index_parity_db.py # @pytest.mark.db — ORM vs pg_index catalog parity (job/job_occurrence)
-└── test_platform_seed.py # @pytest.mark.db — row-for-row seed verification
+├── test_w117_promotion_gate.py # W1-W17 validators on a promotion corpus (Phase 2 W5)
+├── test_retention_p2.py  # P2 occurrence pruning + S-3 controller (Phase 1)
+├── test_retention_eviction.py # P1 eviction + promotion (Phase 2 W3)
+├── test_tombstone_rejoin.py   # tombstone lookup/repost rejoin (Phase 2 W3)
+├── test_storage_schema_db.py  # migration 0025 catalog parity + S-5 constraints (W1)
+├── test_index_parity_db.py # @pytest.mark.db — ORM vs pg_index catalog parity
+├── test_invariants.py    # cross-table invariant sweeps
+├── test_platform_seed.py # @pytest.mark.db — row-for-row seed verification
+├── test_coverage_sync.py # coverage registry vs platform seed
+├── test_publication_recording_db.py # append-only publication records (0022)
+├── test_ingestion_generic.py / test_greenhouse_*.py # ingestion paths
+├── test_cloud_queue.py / test_scheduler_fencing.py / test_strategy_worker.py
+├── test_benchmark_generator.py # S4 dataset generator guards
+├── test_diagnostics.py / test_monitoring.py / test_perf_deadline.py
+└── test_rate_limiter_db.py # Postgres rate-limiter bucket (0021)
 ```
 
 **Fixtures** (conftest.py):
@@ -125,6 +138,15 @@ This creates the `search_reader` role with `search_reader` password, grants `CON
   required DB test is skipped (see `.github/workflows/s1-postgresql-verification.yml`).
 
 **Change History**:
+- 2026-12-08 (JI-PROMPT-2026-12-08-02 Phase 2): tree refreshed to the actual
+  file set. Storage-retention DB tests added across Phase 1-2:
+  `test_retention_p2.py`, `test_storage_schema_db.py` (migration 0025),
+  `test_retention_eviction.py`, `test_tombstone_rejoin.py`, and
+  `test_w117_promotion_gate.py` (W5: every W1-W17 benchmark validator run
+  through the public routes on a corpus exercising P1 promotion; gates the
+  D2 +509 visible-jobs result-set change accepted under U-10b). DB
+  collection 302 at Phase 2 closeout (S1 guard operator patch 247 -> 302
+  owed at Phase 5).
 - 2026-11-28 (S4-C1.2): Added `tests/db/README.md` (folder documentation policy).
   Split search seeding (write-capable `db_session_commit`) from search operations
   (restricted read-only `search_session`) so tests exercise the `search_reader`

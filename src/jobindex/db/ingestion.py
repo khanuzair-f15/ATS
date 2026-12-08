@@ -58,6 +58,11 @@ from jobindex.db.enums import (
     VerificationStatus,
 )
 from jobindex.db.models import ChangeEvent, FetchRun, Job, JobCluster, JobOccurrence, Source
+from jobindex.db.retention import (
+    apply_tombstone_repost,
+    lock_rejoin_clusters,
+    lookup_tombstones,
+)
 from jobindex.db.url_policies import platform_url_policy
 from jobindex.db.url_security import validate_application_urls, validate_source_url
 from jobindex.dedup import CanonicalCandidate, blocking_key, choose_canonical, is_duplicate
@@ -563,8 +568,8 @@ async def ingest_listing(
         or 0
     )
 
-    async def load_existing() -> None:
-        nonlocal jobs, occurrences
+    async def load_jobs() -> None:
+        nonlocal jobs
         if jobs is not None:
             return
         jobs = {
@@ -576,6 +581,11 @@ async def ingest_listing(
                 .execution_options(populate_existing=True)
             )
         }
+
+    async def load_occurrences() -> None:
+        nonlocal occurrences
+        if occurrences is not None:
+            return
         occurrences = {
             o.external_id: o
             for o in await session.scalars(
@@ -586,10 +596,29 @@ async def ingest_listing(
             )
         }
 
+    async def load_existing() -> None:
+        await load_jobs()
+        await load_occurrences()
+
     seen.update(posting.external_id for posting, _verified in accepted)
     if accepted:
-        await load_existing()
-        assert jobs is not None and occurrences is not None
+        await load_jobs()
+        assert jobs is not None
+        # Tombstone lookup for unknown identities (retention §7.4):
+        # jobs are locked (position 3); rejoin clusters lock next
+        # (position 4), before occurrence locks (position 5).
+        tombstone_hits = await lookup_tombstones(
+            session,
+            source_id=source.id,
+            external_ids=[
+                posting.external_id
+                for posting, _verified in accepted
+                if posting.external_id not in jobs
+            ],
+        )
+        rejoin_canonicals = await lock_rejoin_clusters(session, tombstone_hits)
+        await load_occurrences()
+        assert occurrences is not None
         persist_now = datetime.now(UTC)
         for posting, verified in accepted:
             normalized = normalize_posting(
@@ -605,15 +634,34 @@ async def ingest_listing(
                 counters.rejected += 1
                 continue
             if job is None or occurrence is None:
-                job = Job(
-                    id=uuid4(),
-                    origin_source_id=source.id,
-                    origin_external_id=posting.external_id,
-                )
+                hit = tombstone_hits.get(posting.external_id)
+                if hit is not None and hit.closed_evicted is not None:
+                    # Repost of an evicted identity: restore first_seen_at
+                    # at INSERT (the guard trigger forbids UPDATE).
+                    job = Job(
+                        id=uuid4(),
+                        origin_source_id=source.id,
+                        origin_external_id=posting.external_id,
+                        first_seen_at=hit.closed_evicted.first_seen_at,
+                    )
+                else:
+                    job = Job(
+                        id=uuid4(),
+                        origin_source_id=source.id,
+                        origin_external_id=posting.external_id,
+                    )
                 occurrence = JobOccurrence(
                     id=uuid4(), job=job, source_id=source.id, external_id=posting.external_id
                 )
                 session.add_all([job, occurrence])
+                if hit is not None:
+                    await apply_tombstone_repost(
+                        session,
+                        job=job,
+                        hit=hit,
+                        canonical_by_cluster=rejoin_canonicals,
+                        now=persist_now,
+                    )
                 jobs[posting.external_id] = job
                 occurrences[posting.external_id] = occurrence
             desc_hash = (

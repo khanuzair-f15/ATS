@@ -7,9 +7,14 @@ from jobindex.db.models import (
     Job,
     JobCluster,
     JobOccurrence,
+    JobTombstone,
     Platform,
     PublicationApprovalRecord,
+    RetentionBatchLog,
+    RetentionState,
     Source,
+    StorageAdmissionReservation,
+    StorageBudgetState,
 )
 
 __all__ = [
@@ -19,7 +24,12 @@ __all__ = [
     "Job",
     "JobCluster",
     "JobOccurrence",
+    "JobTombstone",
     "Platform",
     "PublicationApprovalRecord",
+    "RetentionBatchLog",
+    "RetentionState",
     "Source",
+    "StorageAdmissionReservation",
+    "StorageBudgetState",
 ]

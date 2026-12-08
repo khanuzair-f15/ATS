@@ -22,11 +22,14 @@ from sqlalchemy import (
     CheckConstraint,
     Computed,
     DateTime,
+    Float,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     LargeBinary,
     Numeric,
+    SmallInteger,
     Text,
     UniqueConstraint,
     func,
@@ -510,6 +513,18 @@ class FetchRun(Base):
     jobs_updated: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     jobs_stale: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     jobs_closed: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    # S-4 admission surfacing (migration 0025): postings deferred by S-1
+    # admission control, deferred postings admitted on re-presentation,
+    # and deferred postings expired (vanish rule / horizon) in this run.
+    admission_deferred: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    deferred_admitted: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    deferred_expired: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
     pages_fetched: Mapped[int | None] = mapped_column(Integer)
     pages_expected: Mapped[int | None] = mapped_column(Integer)
     listing_complete: Mapped[bool] = mapped_column(
@@ -521,6 +536,9 @@ class FetchRun(Base):
     __table_args__ = (
         UniqueConstraint("queue_id", "attempt", name="uq_fetch_run_queue_attempt"),
         CheckConstraint("attempt > 0", name="positive_attempt"),
+        CheckConstraint("admission_deferred >= 0", name="admission_deferred_nonnegative"),
+        CheckConstraint("deferred_admitted >= 0", name="deferred_admitted_nonnegative"),
+        CheckConstraint("deferred_expired >= 0", name="deferred_expired_nonnegative"),
         Index("fetch_run_source_time", "source_id", text("started_at DESC")),
         Index(
             "fetch_run_failures",
@@ -626,13 +644,354 @@ class PublicationApprovalRecord(Base):
     )
 
 
+class StorageBudgetState(Base):
+    """Singleton S-1 admission-accounting state (migration 0025).
+
+    ``accounted_bytes = measured_db_bytes + reserved_bytes``: the measured
+    size at the current epoch start plus bytes charged since that
+    measurement. The single row (``id = 1``) is the admission serializer:
+    admission transactions lock it ``FOR UPDATE`` (lock position 1 of the
+    safeguards design's global lock ordering). Seeded by migration 0025
+    with epoch 1 and an in-migration ``pg_database_size`` measurement.
+    """
+
+    __tablename__ = "storage_budget_state"
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    epoch: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("1"))
+    measured_db_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    relation_bytes: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    reserved_bytes: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default=text("0")
+    )
+    drift_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    drift_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = updated_at()
+
+    __table_args__ = (
+        CheckConstraint("id = 1", name="singleton"),
+        CheckConstraint("epoch >= 1", name="epoch_positive"),
+        CheckConstraint("measured_db_bytes >= 0", name="measured_nonnegative"),
+        CheckConstraint("reserved_bytes >= 0", name="reserved_nonnegative"),
+    )
+
+
+class StorageAdmissionReservation(Base):
+    """S-1 reservation ledger row for one in-flight admission (0025).
+
+    Admission charges estimated bytes against ``storage_budget_state``
+    before persist; the persist transaction trues the reservation up
+    exactly once (fenced ``state = 'active'`` transition) and a post-commit
+    micro-transaction applies the ``reserved_bytes`` delta, guarded by
+    ``delta_applied_at``. ``committed_at`` is set for both ``committed``
+    and ``reconciled`` (reconciliation re-labels old-epoch committed
+    rows); ``released_at`` for both ``released`` and ``expired`` (the
+    expiry sweep stamps it). Expired reservations are the backstop for
+    workers that die between reserve and persist.
+    """
+
+    __tablename__ = "storage_admission_reservation"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("source.id", ondelete="RESTRICT"), nullable=False
+    )
+    fetch_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("fetch_run.id", ondelete="SET NULL")
+    )
+    worker_id: Mapped[str] = mapped_column(Text, nullable=False)
+    claim_token: Mapped[str | None] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(Text, nullable=False)
+    epoch: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    est_new_jobs: Mapped[int] = mapped_column(Integer, nullable=False)
+    est_new_occurrences: Mapped[int] = mapped_column(Integer, nullable=False)
+    est_deferred: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    est_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    actual_new_jobs: Mapped[int | None] = mapped_column(Integer)
+    actual_new_occurrences: Mapped[int | None] = mapped_column(Integer)
+    actual_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = created_at()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    committed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delta_applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('active', 'committed', 'released', 'expired', 'reconciled')",
+            name="state_known",
+        ),
+        CheckConstraint("epoch >= 1", name="epoch_positive"),
+        CheckConstraint("est_new_jobs >= 0", name="est_new_jobs_nonnegative"),
+        CheckConstraint("est_new_occurrences >= 0", name="est_new_occurrences_nonneg"),
+        CheckConstraint("est_deferred >= 0", name="est_deferred_nonnegative"),
+        CheckConstraint("est_bytes >= 0", name="est_bytes_nonnegative"),
+        CheckConstraint("actual_new_jobs >= 0", name="actual_new_jobs_nonnegative"),
+        CheckConstraint("actual_new_occurrences >= 0", name="actual_new_occurrences_nonneg"),
+        CheckConstraint("actual_bytes >= 0", name="actual_bytes_nonnegative"),
+        CheckConstraint("expires_at > created_at", name="expiry_after_creation"),
+        CheckConstraint(
+            "(state IN ('committed', 'reconciled')) = (committed_at IS NOT NULL)",
+            name="committed_pair",
+        ),
+        CheckConstraint(
+            "(state IN ('released', 'expired')) = (released_at IS NOT NULL)",
+            name="released_pair",
+        ),
+        CheckConstraint(
+            "state NOT IN ('committed', 'reconciled') OR actual_bytes IS NOT NULL",
+            name="committed_requires_actual",
+        ),
+        CheckConstraint(
+            "delta_applied_at IS NULL OR state IN ('committed', 'reconciled')",
+            name="delta_requires_committed",
+        ),
+        Index(
+            "reservation_active_expiry",
+            "expires_at",
+            postgresql_where=text("state = 'active'"),
+        ),
+        Index("reservation_source_state", "source_id", "state"),
+        Index("reservation_epoch_state", "epoch", "state"),
+    )
+
+
+class JobTombstone(Base):
+    """S-5 tombstone: one row per (origin identity, kind) (migration 0025).
+
+    Two kinds, never conflated: ``closed_evicted`` (was a job row; closure
+    evidence kind/timestamp, ``was_canonical`` and ``first_seen_at``
+    required, deferral fields forbidden, 3-year horizon then field-shed)
+    and ``quota_deferred`` (never a job row; closure evidence forbidden,
+    deferred reason + quota snapshot required, never shed). An identity
+    may hold both rows at once. ``cluster_id`` and ``admitted_job_id``
+    deliberately have no FK: both are historical references whose targets
+    may legitimately be deleted. Every query over this table must name
+    its kind predicate (safeguards design §7.4).
+    """
+
+    __tablename__ = "job_tombstone"
+
+    origin_source_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("source.id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    origin_external_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text, primary_key=True)
+    state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'active'"))
+    content_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    description_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
+    cluster_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    was_canonical: Mapped[bool | None] = mapped_column(Boolean)
+    closure_evidence_kind: Mapped[ClosureEvidence | None] = mapped_column(
+        _enum(ClosureEvidence, "closure_evidence"), nullable=True
+    )
+    closure_evidence_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    change_event_count: Mapped[int | None] = mapped_column(Integer)
+    last_change_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_deferred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_seen_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("fetch_run.id", ondelete="SET NULL")
+    )
+    seen_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    deferred_reason: Mapped[str | None] = mapped_column(Text)
+    quota_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    admitted_job_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    admitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    shed_stage: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"))
+    shed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = created_at()
+    updated_at: Mapped[datetime] = updated_at()
+
+    __table_args__ = (
+        CheckConstraint("kind IN ('closed_evicted', 'quota_deferred')", name="kind_known"),
+        CheckConstraint("state IN ('active', 'admitted', 'expired')", name="state_known"),
+        CheckConstraint(
+            "deferred_reason IN ('source_quota', 'global_budget', 'accounting_stale')",
+            name="deferred_reason_known",
+        ),
+        CheckConstraint("change_event_count >= 0", name="change_event_count_nonnegative"),
+        CheckConstraint("seen_count >= 0", name="seen_count_nonnegative"),
+        CheckConstraint("shed_stage IN (0, 1, 2)", name="shed_stage_known"),
+        CheckConstraint("expires_at > created_at", name="expires_after_created"),
+        CheckConstraint("(state = 'admitted') = (admitted_at IS NOT NULL)", name="admitted_pair"),
+        CheckConstraint(
+            "state <> 'admitted' OR admitted_job_id IS NOT NULL",
+            name="admitted_requires_job",
+        ),
+        CheckConstraint(
+            "kind <> 'closed_evicted' OR ("
+            "closure_evidence_kind IS NOT NULL"
+            " AND closure_evidence_at IS NOT NULL"
+            " AND was_canonical IS NOT NULL"
+            " AND first_seen_at IS NOT NULL"
+            " AND deferred_reason IS NULL"
+            " AND first_deferred_at IS NULL"
+            " AND last_seen_at IS NULL"
+            " AND quota_snapshot IS NULL)",
+            name="closed_evicted_fields",
+        ),
+        CheckConstraint(
+            "kind <> 'quota_deferred' OR ("
+            "closure_evidence_kind IS NULL"
+            " AND closure_evidence_at IS NULL"
+            " AND was_canonical IS NULL"
+            " AND change_event_count IS NULL"
+            " AND deferred_reason IS NOT NULL"
+            " AND first_deferred_at IS NOT NULL"
+            " AND last_seen_at IS NOT NULL"
+            " AND quota_snapshot IS NOT NULL"
+            " AND shed_stage = 0)",
+            name="quota_deferred_fields",
+        ),
+        CheckConstraint(
+            "shed_stage <> 1 OR description_hash IS NULL",
+            name="shed_stage1_drops_description",
+        ),
+        CheckConstraint(
+            "shed_stage <> 2 OR cluster_id IS NULL",
+            name="shed_stage2_drops_cluster",
+        ),
+        Index(
+            "tombstone_deferred_queue",
+            "origin_source_id",
+            "first_deferred_at",
+            postgresql_where=text("kind = 'quota_deferred' AND state = 'active'"),
+        ),
+        Index(
+            "tombstone_expiry",
+            "expires_at",
+            postgresql_where=text("state = 'active'"),
+        ),
+        Index(
+            "tombstone_cluster",
+            "cluster_id",
+            postgresql_where=text("kind = 'closed_evicted' AND cluster_id IS NOT NULL"),
+        ),
+        Index("tombstone_kind_state", "kind", "state"),
+    )
+
+
+class RetentionState(Base):
+    """S-3 retention run claim + adaptive controller state (migration 0025).
+
+    One row per task kind (``p1_evict``/``p2_prune``/``tombstone_shed``):
+    the singleton claim for that kind's runs, its keyset cursor, the
+    persisted controller state (batch size, EWMA, pause), and the horizon
+    snapshot taken at run start so a mid-run policy change cannot shift
+    the sweep. Seeded unclaimed by migration 0025; horizons stay NULL
+    until a run snapshots them.
+    """
+
+    __tablename__ = "retention_state"
+
+    task_kind: Mapped[str] = mapped_column(Text, primary_key=True)
+    run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    claim_token: Mapped[str | None] = mapped_column(Text)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cursor_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cursor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    batch_size: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("50"))
+    ewma_ms_per_row: Mapped[float | None] = mapped_column(Float)
+    pause_ms: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("250"))
+    consecutive_clean: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    batch_seq: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    horizon_approved_days: Mapped[int | None] = mapped_column(Integer)
+    horizon_unapproved_days: Mapped[int | None] = mapped_column(Integer)
+    run_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = updated_at()
+
+    __table_args__ = (
+        CheckConstraint(
+            "task_kind IN ('p1_evict', 'p2_prune', 'tombstone_shed')",
+            name="task_kind_known",
+        ),
+        CheckConstraint("batch_size BETWEEN 25 AND 1000", name="batch_size_bounds"),
+        CheckConstraint("ewma_ms_per_row > 0", name="ewma_positive"),
+        CheckConstraint("pause_ms BETWEEN 100 AND 30000", name="pause_bounds"),
+        CheckConstraint("consecutive_clean >= 0", name="consecutive_clean_nonnegative"),
+        CheckConstraint("batch_seq >= 0", name="batch_seq_nonnegative"),
+        CheckConstraint("horizon_approved_days > 0", name="horizon_approved_positive"),
+        CheckConstraint("horizon_unapproved_days > 0", name="horizon_unapproved_positive"),
+        CheckConstraint("(run_id IS NULL) = (claim_token IS NULL)", name="claim_pair"),
+    )
+
+
+class RetentionBatchLog(Base):
+    """S-3 per-batch retention telemetry (migration 0025, 30d retention).
+
+    One row per batch, written inside the batch transaction so telemetry
+    and cursor advance commit atomically. ``est_bytes_reclaimed`` is an
+    estimate (evicted x measured marginal); realized reclaim happens only
+    after VACUUM and is reported separately by maintenance rehearsals.
+    """
+
+    __tablename__ = "retention_batch_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    task_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    batch_seq: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    cursor_before_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cursor_before_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    cursor_after_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cursor_after_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    batch_size_before: Mapped[int] = mapped_column(Integer, nullable=False)
+    batch_size_after: Mapped[int] = mapped_column(Integer, nullable=False)
+    rows_selected: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    rows_locked: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    skipped_locked: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    skipped_reopened: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    evicted: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    promotions: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    tombstones_written: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    clusters_deleted: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    lock_wait_ms: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    lock_timeouts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    pause_ms: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    ewma_ms_per_row: Mapped[float | None] = mapped_column(Float)
+    est_bytes_reclaimed: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default=text("0")
+    )
+    dead_tuples_job: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = created_at()
+
+    __table_args__ = (
+        UniqueConstraint("run_id", "batch_seq", name="uq_retention_batch_log_run_id"),
+        CheckConstraint(
+            "task_kind IN ('p1_evict', 'p2_prune', 'tombstone_shed')",
+            name="task_kind_known",
+        ),
+        CheckConstraint("batch_seq >= 0", name="batch_seq_nonnegative"),
+        CheckConstraint("duration_ms >= 0", name="duration_nonnegative"),
+    )
+
+
 __all__ = [
     "ChangeEvent",
     "FetchRun",
     "Job",
     "JobCluster",
     "JobOccurrence",
+    "JobTombstone",
     "Platform",
     "PublicationApprovalRecord",
+    "RetentionBatchLog",
+    "RetentionState",
     "Source",
+    "StorageAdmissionReservation",
+    "StorageBudgetState",
 ]

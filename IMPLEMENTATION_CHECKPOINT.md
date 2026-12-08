@@ -1299,3 +1299,169 @@ Q00–Q23 S4 batch, to which Phase 0 storage work does not map.
 No push (Phase 5 queue), no migration 0025 yet (Phase 2), no
 hosted change. Next: Phase 1 (P2 + U-09 rehearsal) on brief
 extension.
+
+## §41 — Track E Phase 1: S-3 controller + P2 pruning + U-09 rehearsal (2026-12-08, JI-PROMPT-2026-12-08-02)
+
+Section numbering: §38 (Track C) and §39 (Track F draft) are
+claimed outside this branch; this entry takes §41 by content.
+Phase 1 is schema-free (no migration; `retention_state` /
+`retention_batch_log` persistence lands with 0025 in Phase 2,
+`down_revision = "0024_s7_coverage"` reserved).
+
+Implementation (`2ba189e`, tests `d427f7d`, README `1e31084`):
+`src/jobindex/db/retention.py` — `BatchController` (init 50,
+bounds [25,1000], target 2,000 ms, pause 250 ms bounds
+[100,30000], EWMA α=0.3, shrink-fast/grow-slow per safeguards
+design §5.3; constants are estimated calibration gates),
+`prune_closed_job_occurrences` (P2: non-live occurrences of
+closed jobs only; stale/open kept; keyset cursor advanced only
+after commit; duration measured including COMMIT; job-row locks
+`FOR UPDATE` by id after occurrence `SKIP LOCKED` selection;
+delete predicate rechecks closed+non-live so reopen races are
+safe), `invariant_sweep`. Deviation recorded: `change_event.
+occurrence_id` is unlinked (NULL) for the deletable set before
+DELETE — FK RESTRICT makes bare deletes fail on real data; job-
+level audit preserved; Phase 2 reviewers to ratify explicitly.
+Controller state/telemetry are in-process/in-report in Phase 1.
+
+Tests: T-S3-01…08 PASS (15 offline controller tests; 11 DB
+tests on real-commit fixtures, disposable PG16 @0024):
+adaptation under held locks, bounds, resume-after-interruption
+(zero partial deletes), reopen race, timeout rollback+halve,
+budget stop rule, deadlock freedom (`pg_stat_database.deadlocks`
+unchanged), per-batch invariant sweep. Verification: PG16
+102 passed (retention+invariants+search), PG17 11 passed
+(retention); DB collection re-measured **258** (247+11; S1
+guard operator patch 247→258 owed at Phase 5, workflows not
+edited); Ruff/Mypy clean.
+
+U-09 rehearsal (disposable PG16, 125K seed 20261128; evidence
+`evidence/storage-retention-2026-12-08/phase1/`): 19,792/19,792
+eligible pruned both runs, 0 skipped/timeouts, invariant sweeps
+identical pre/post (visible_core 69,822). Reclaim decomposition:
+DELETE 0 B, plain VACUUM 0 B, VACUUM FULL sole return —
+maintained −11.141 MiB (590.2 B/row); as-generated −33.805 MiB
+occ / −33.055 MiB DB (1,791 B/row incl. index bloat; D2
+−33.98 MiB reproduced within 0.5%). Per-batch timing measured
+(D2 gap closed): 31 batches, wall 16.1 s maintained / 24.7 s
+as-generated, median batch 428/540 ms, EWMA 0.507/0.852
+ms/row; MAX 1000 is the binding constraint, 2,000 ms target
+never binds at P2 row cost (shared constants kept; P1 needs
+conservative init). 125K as-generated 434.93 MiB still FAILs
+400 MiB (P2 alone insufficient, as D2 found). Recovery note:
+first rehearsal attempt was killed by a VM restart drain;
+recovered from recorded state (p0backup clone preserved Phase 0
+state; PG 16.16 reinstalled; harness ran on 55442 after the
+identity guard caught sibling occupancy of 55436).
+
+D-2 (U-2 closed 2026-12-08): ceilings 7,900/8,400/7,300/11,200,
+≤200 B/job + ≤8 MiB fixed accepted; C's corpus-shrink model
+governs band purposes (E's 7,322–8,542 estimator superseded for
+bands, disclosed-biased); interim reserve stands until M18;
+trigger finalization waits M18 + Track B Gate 2B. Phase 1 gate
+PASS. Preservation: E push #1 landed `cad1a35d` on remote
+branch `ji-2026-12-08-02-storage-retention-e1`; Phase 1 snapshot
+(push #2) goes through Track A's serialized queue onto that
+branch. Next: Phase 2 (0025 + P1 + tombstone lookup + W1–W17)
+on brief extension. No hosted change.
+
+## §42 — Track E Phase 2: 0025 + P1/tombstone lookup + W1–W17 gate (2026-12-08, JI-PROMPT-2026-12-08-02)
+
+Phase 2 lands in four workstreams on `56ea0e3` (W1 `80c0b99`…
+`11fbeaa`, W2 `7e72f1c`, W3 `f5ae863`…`d59d3aa`, W5 closeout
+commits below). Hosted remains at 0021, extraction disabled, zero
+publication approvals; no hosted migration, push, or S4 dispatch.
+Evidence: deliverables 13a–13d (Track E consolidation dir),
+`evidence/storage-retention-2026-12-08/phase2-w{1,3,5}/`.
+
+**0025 (W1).** Five storage tables (`storage_budget_state`
+singleton seeded in-migration epoch 1, `storage_reservation` incl.
+`delta_applied_at`, `job_tombstone`, `retention_state`,
+`retention_batch_log`) + 3 `fetch_run` counters, RLS no-policies,
+revokes per 0021/0022; ORM + definition-level parity (offline 19 +
+DB 16 + index parity); explicit-revision upgrade/downgrade/
+re-upgrade PASS on disposable PG16.16 + PG17.12. Five named design
+deviations (reservation pair CHECKs cover reconciled/expired,
+quota snapshot required, redundant batch-log index omitted,
+per-kind retention seeds, two 63-byte constraint names shortened).
+Measured per-row costs (PG16, 10k rows/kind): `closed_evicted`
+384.2 B/row, `quota_deferred` 599.7 B/row; shed savings after
+VACUUM FULL 99.1 + 51.6 B/row (stage-1 heap-only 21.3). Constants
+`EST_TOMBSTONE_CLOSED_EVICTED_BYTES=384`,
+`EST_TOMBSTONE_DEFERRED_BYTES=600`.
+
+**W2 stop-and-report (caps NOT frozen).** S-2 re-derivation on W1
+measured costs triggers the calibration gate: 3-year equilibrium
+at λ=250/day is 78.6 MiB closed-only / 87.1 MiB combined
+(estimated arithmetic on measured inputs; λ itself not measured),
+2.0–2.2× the 40 MiB hard cap; hard-cap breach threshold λ≈115/day
+combined (design's λ≥500 premise superseded). Caps stay 24/40 MiB
+provisional; options A (keep as triggers, U-6 at measured λ̂≥100,
+decide at first Pressure review — W2 recommendation), B (raise to
+≈53/88 MiB), C (shorten horizon), D (shed-first) tabled for Uzair
+(13b §7). No cap value changed; W3 implemented against 24/40.
+
+**P1 + lookup (W3).** `evict_closed_jobs`: closed jobs past
+source-tiered horizons (approved 90d / unapproved 30d, U-10a) via
+publication policy, fenced `p1_evict` claim (900 s lease), S-3
+controller persisted, batch txn in §2.1 lock order, promotion
+(live-first, earliest `first_seen_at`, lowest id) materialized
+before demotion, `closed_evicted` tombstones (expiry closure+3y),
+fully-evicted cluster deletion, `CanonicalChange` hook
+(DEP-E-I7). Tombstone lookup/rejoin at both ingestion paths
+(generic + Greenhouse): kind-predicated probes, exactly-once
+consumption, `first_seen_at` restore, cluster rejoin as merged
+member; 9 never-conflate queries implemented + lint-tested.
+change_event decision: P2 unlinking ratified; P1 captures
+count/last-change into the tombstone and deletes the evicted
+jobs' change events (unlinking alone cannot satisfy the NOT NULL
+`job_id` FK RESTRICT — evidence test). Partial, honestly: reopen
+race covered by SKIP LOCKED + recheck-predicate evidence, not a
+deterministic mid-batch interleaving; full T-S3-07 lock-ordering
+with reconciliation is Phase 4. S-2 hard-cap pause seam
+(`blocked_tombstone_budget` at claim time) deliberately left to
+Phase 3 with W2's pressure responses.
+
+**W1–W17 gate (W5) — PASS, +509 accepted.** Frozen candidate =
+HEAD at 0025 on disposable PG16.16 (55445) + PG17.12 (55437).
+New `tests/db/test_w117_promotion_gate.py` builds a
+benchmark-contract corpus (65 publicly visible baseline; 3
+promotion clusters whose closed canonicals hide live members;
+invalid-URL, unapproved-source, salary/remote/location/platform
+controls), runs every W1–W17 workload through the public routes
+applying the real `run_benchmark` validators, evicts (5 evictions,
+3 promotions), and re-runs all 17: every validator passes
+pre- and post-eviction; visible 65 → 68 (delta == promotions);
+each promoted member appears exactly once in every applicable
+walk; evicted canonicals 404; no duplicates/skips; cursor chains
+terminate exactly at exhaustion; unapproved source never
+visible; zero-eviction invariance test proves result sets are
+byte-identical when nothing is evictable. Gate tests PASS on
+PG16 + PG17; benchmark-offline 55/55; `tests/db/test_search.py`
+37/37 within the full DB run. The D2 +509 result-set change
+(visible-core 69,822 → 70,331 at 125K synthetic, measured by D2)
+is therefore accepted under U-10b at correctness-validator
+strength. Latency acceptance (CAPACITY §7.4 p95 <300 ms at
+scale) remains NOT MEASURED — §7 benchmark under its own
+approval; S4 not dispatched. Scale caveat: pagination depth
+exercised to exhaustion at gate-corpus scale (14 pages at
+limit 5), not 50 pages at 125K.
+
+**Regression.** Full `tests/db` on PG16 @0025: **302 passed / 0 failed**.
+PG17 affected suites (gate + eviction + rejoin + P2 +
+storage-schema + search): **92 passed / 0 failed**. Offline
+suite vs `56ea0e3`: failure set **identical** (36 pre-existing
+connector-retry failures, node-id diff empty; passed 1,401 vs
+1,398 baseline, +3 W1 parity tests). Ruff/Mypy clean. DB
+collection 300 → 302 (W5 gate tests); S1 guard operator patch
+owed at Phase 5 is now 247 → 302 cumulative (workflows
+untouched). Phase 2 gate PASS. Push #3 (snapshot vs `56ea0e3`)
+requested via Track A's serialized queue; manifest in 13d §5.
+
+**Remaining Phase 3 scope.** S-1 admission gate (serializer +
+reservation ledger, Gate A/B, quota_deferred creation), S-2
+pressure responses incl. hard-cap eviction pause + shed
+execution, estimator calibration (T-S1-08), T-S1/T-S4/T-S2-01/
+03/05/06, `retention_evict` worker wiring; U-6 option decision
+(A–D) gates cap freezing. Phase 4: reconciliation + full
+T-S3-07. No hosted change; activation prerequisites unchanged.

@@ -82,3 +82,10 @@ Key measured results (50K jobs, smoke mode, dedicated API port):
     offline tests, 0 failures; database snapshot equality before/after both
     runs; Ruff, Mypy (baseline parity) and `git diff --check` clean.
   - Q27 (2026-12-04): Benchmark measurement correctness repaired (Q26-R04): inclusive percentiles always within the observed sample range, actual `max_in_flight` recorded per row, raw samples/statuses preserved, `acceptance_eligible` labelling separates smoke from acceptance measurements. Q22–Q26 runner smoke p95s (exclusive method, n=3) are superseded as functional evidence only. Full-suite regression at Q27: 811 tests passed with real PostgreSQL; acceptance gate (p95 <300 ms, conc1+8, 500K) remains NOT MET in the cloud VM and hosted NOT MEASURED — Session B pending separate authorization.
+  - Track E Phase 2 W5 (2026-12-08, JI-PROMPT-2026-12-08-02): the 17 workload
+    correctness validators were rerun through the public routes on a frozen
+    0025 candidate whose corpus exercises P1 promotion
+    (`tests/db/test_w117_promotion_gate.py`); all 17 passed, gating the D2
+    +509 visible-jobs result-set change (U-10b). Latency acceptance
+    (p95 <300 ms at scale) remains NOT MEASURED — correctness evidence only,
+    no S4 dispatch.

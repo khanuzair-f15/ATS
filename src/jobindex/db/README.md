@@ -12,7 +12,7 @@
 - Publication policy allowlist (`publication_policy.py`)
 - Search repository read operations (`search.py`)
 - Source-specific URL security validation (`url_security.py`)
-- Storage retention: S-3 adaptive batch controller + P2 closed-job occurrence pruning (`retention.py`, JI-PROMPT-2026-12-08-02 Phase 1; schema-free — `retention_state`/`retention_batch_log` persistence lands with migration 0025 in Phase 2)
+- Storage retention: S-3 adaptive batch controller + P2 closed-job occurrence pruning + P1 closed-job eviction with canonical promotion, `closed_evicted` tombstones, tombstone lookup/repost rejoin at both ingestion paths, and the DEP-E-I7 canonical-change hook + S-1/S-2/S-4/S-5 constants and kind enums (`retention.py`, JI-PROMPT-2026-12-08-02 Phases 1–2; migration 0025 landed the storage schema — `storage_budget_state`, `storage_admission_reservation`, `job_tombstone`, `retention_state`, `retention_batch_log` + `fetch_run` admission counters — with ORM models and definition-level parity tests; P1 persists its claim/cursor/controller state in `retention_state` with `retention_batch_log` telemetry, P2 state remains in-memory)
 
 **Architecture**:
 ```
@@ -20,12 +20,12 @@ src/jobindex/db/
 ├── __init__.py       # Exports Base, all models
 ├── base.py           # DeclarativeBase, naming convention, column helpers
 ├── enums.py          # 14 StrEnum classes matching PostgreSQL enums
-├── models.py         # 7 table models (Platform, Source, Job, JobCluster, JobOccurrence, FetchRun, ChangeEvent)
+├── models.py         # Table models: 7 S1 (Platform, Source, Job, JobCluster, JobOccurrence, FetchRun, ChangeEvent) + PublicationApprovalRecord (0022) + 5 storage-retention (0025)
 ├── session.py        # Async engine, session factory, health check (operational path)
 ├── search_session.py # Independent read-only search engine/session (bounded pool, statement timeout, pgbouncer-safe, read-only REPEATABLE READ transactions, shared-deadline retry helper)
 ├── publication_policy.py # Deny-by-default publication allowlist (independently testable)
 ├── search.py         # Repository-level read operations for search (keyword, salary, cursor, visibility, URL validation)
-├── retention.py      # S-3 adaptive batch controller + P2 closed-job non-live occurrence pruning + invariant sweep (JI-PROMPT-2026-12-08-02 Phase 1)
+├── retention.py      # S-3 adaptive batch controller + P2 occurrence pruning + P1 eviction/promotion + tombstone lookup/rejoin + invariant sweep + S-1/S-2/S-4/S-5 storage constants & kind enums (JI-PROMPT-2026-12-08-02 Phases 1–2)
 └── url_security.py   # Source-specific URL security validation (HTTPS required, approved hosts, no deceptive suffixes)
 ```
 
@@ -43,8 +43,13 @@ src/jobindex/db/
 | `job` | One row per ingested posting (pre-dedup) | PK `id`, `UNIQUE(origin_source_id, origin_external_id)`, generated `sort_at`, `search_tsv`, `search_tsv_approved` |
 | `job_cluster` | Dedup cluster authority | PK `id`, `UNIQUE(canonical_job_id) REFERENCES job(id)` |
 | `job_occurrence` | Where a posting was seen (pruned only for closed jobs' non-live rows by P2 retention) | PK `id`, `UNIQUE(source_id, external_id)`, `is_live` guarded by deferred trigger |
-| `fetch_run` | Audit of every fetch attempt | PK `id`, `listing_complete` = only closure gate |
+| `fetch_run` | Audit of every fetch attempt | PK `id`, `listing_complete` = only closure gate; S-4 admission counters `admission_deferred`/`deferred_admitted`/`deferred_expired` (0025) |
 | `change_event` | Audit log of field changes | PK `id`, `UNIQUE(occurrence_id, field, new_value, fetch_run_id)` |
+| `storage_budget_state` | S-1 admission-accounting singleton (0025) | PK `id` CHECK `id = 1`, epoch + measured/reserved bytes |
+| `storage_admission_reservation` | S-1 in-flight admission ledger (0025) | identity PK, fenced true-up, `delta_applied_at` guard |
+| `job_tombstone` | S-5 tombstones, two kinds never conflated (0025) | PK `(origin_source_id, origin_external_id, kind)`, kind-conditional CHECKs, no FK on `cluster_id`/`admitted_job_id` |
+| `retention_state` | S-3 run claim + controller state per task kind (0025) | PK `task_kind`, batch bounds 25–1000, keyset cursor |
+| `retention_batch_log` | S-3 per-batch telemetry (0025) | identity PK, `UNIQUE(run_id, batch_seq)` |
 
 **Circular FK Resolution** (`job` ↔ `job_cluster`):
 1. `job` created with `cluster_id` (no FK yet)
