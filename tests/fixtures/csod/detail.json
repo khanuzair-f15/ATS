@@ -1,0 +1,10 @@
+{
+ "status": 200,
+ "timestamp": "2026-12-08T00:00:00Z",
+ "data": {
+  "displayTitle": "Fixture Role 0",
+  "externalDescription": "Synthetic detail description.",
+  "ref": "/requisitions/1000",
+  "requisitionStatusId": 1
+ }
+}

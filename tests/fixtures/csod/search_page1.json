@@ -1,0 +1,47 @@
+{
+ "status": "Success",
+ "data": {
+  "totalCount": 3,
+  "requisitions": [
+   {
+    "requisitionId": 1000,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 0",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 0."
+   },
+   {
+    "requisitionId": 1001,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 1",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 1."
+   },
+   {
+    "requisitionId": 1002,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 2",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 2."
+   }
+  ]
+ }
+}

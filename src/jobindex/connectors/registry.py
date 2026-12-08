@@ -19,6 +19,7 @@ from jobindex.connectors.base import Connector
 from jobindex.connectors.breezyhr import BreezyConnector
 from jobindex.connectors.comeet import ComeetConnector
 from jobindex.connectors.context import ConnectorContext
+from jobindex.connectors.csod import CSODConnector
 from jobindex.connectors.eightfold import EightfoldConnector
 from jobindex.connectors.ejobsite import EJobSiteConnector
 from jobindex.connectors.gem import GemConnector
@@ -175,6 +176,7 @@ _registry.register("wpjobmanager", WpJobManagerConnector)
 # live verification deferred, closures disabled).
 _registry.register("ultipro", UltiProConnector)
 _registry.register("zohorecruit", ZohoRecruitConnector)
+_registry.register("csod", CSODConnector)
 
 
 def get_registry() -> ConnectorRegistry:
