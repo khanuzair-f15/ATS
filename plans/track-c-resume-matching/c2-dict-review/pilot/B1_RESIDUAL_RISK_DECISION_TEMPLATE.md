@@ -15,8 +15,9 @@ proof of correctness.
 | Population N / sample n | 32,109 / 600 |
 | Total defects (adjudicated) | ______ |
 | Critical defects (reject) | ______ (all resolved: Y/N ______) |
-| Pooled 95% Clopper–Pearson UCB | ______ % (gate ≤1%: PASS/FAIL) |
+| Design-weighted 95% UCB (freeze v2, Korn–Graubard floored) | ______ % (gate ≤1%: PASS/FAIL) |
 | Stratified defect estimate | ______ % |
+| Pooled 95% Clopper–Pearson UCB (reported only, not the gate) | ______ % |
 | Overall κ (5-way, pre-adjudication) | ______ (gate ≥0.60: PASS/FAIL) |
 | Per-stratum κ / defect rates | attached: ______ |
 | Strata not measured (κ<0.60 or support<30) | ______ |
