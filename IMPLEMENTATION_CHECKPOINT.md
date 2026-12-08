@@ -1900,3 +1900,18 @@ then Gate 4 enrichment.
 - Gate 2B WAL acceptance supported locally; integrated + hosted
   acceptance outstanding. Original 600 B bound + replacement
   rationale preserved in gate2b-wal/REPORT.md §2.3.
+
+### 39.19 Track E B14 deadlock re-verification PASS (2026-12-08)
+
+- E re-ran cross-system deadlock rows vs preserved B14 4bf5cd04
+  (identity proven by blob equality): 10/10 PG16+PG17, deadlock
+  counters 0, exactly-once/fencing invariants hold with advisory
+  locks at the merged-order position. Gate C G2 shipping gate
+  satisfied against B14. Caveat recorded: E test chain
+  0029-on-0027 vs remote 0029-on-0028, schema diff-proven
+  identical; full-chain verification at integration reservation.
+- Gate 2B status: WAL bounds PASS locally, strict spacing PASS
+  locally (PG16+PG17), storage disposition integrated
+  (DEP-E-S5), Decision 5 verifications PASS. Remaining for
+  PERF-2026-12-07-06 closure: integrated Step 6 verification +
+  hosted re-measurement (activation phase).
