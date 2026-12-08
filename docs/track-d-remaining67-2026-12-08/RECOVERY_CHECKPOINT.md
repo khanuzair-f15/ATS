@@ -138,3 +138,21 @@ ee70065d. Implementation coordinator: main chat.
   not measured), Track E `1e31084` clean, Track C `a2333f6`, Track F
   `cd45fc9`. Consolidated A–F record:
   `consolidated-recovery-2026-12-08/CONSOLIDATED_RECOVERY_CHECKPOINT.md`.
+
+## Wave 1b recovery state (2026-12-09)
+
+- Branch `ji-2026-12-08-03-remaining67`: remote head `e5ef6463`,
+  local head `b63b922` (+ checkpoint docs commit pending this
+  update). Bulk blob verification 52/52 at `e5ef6463`
+  (verify_tree.py, cached tree `trees/e5ef6463….json`).
+- Coverage 33/78 implemented. Persistable blocked on
+  DEP-D-2026-12-08-01 until Step 6.
+- Resume: Step 6 packet
+  `integration/evidence/step6-integration-packet-2026-12-09/STEP6_PACKET.md`;
+  Wave 2 packet
+  `integration/evidence/wave2-prompt-prep-2026-12-09/WAVE2_PROMPT_PACKET.md`.
+  Neither executes without Uzair approval (central integration
+  separately gated; Wave 2 implementation gated on
+  JI-PROMPT-2026-12-09-01 approval).
+- GitHub ops per JI-PROMPT-2026-12-09-01: reads via call-read-tool,
+  bulk verify_tree.py, one push-files per milestone.

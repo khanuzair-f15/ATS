@@ -1269,3 +1269,37 @@ Approved by Uzair 2026-12-08 01:59 IST (review `jobindex-remaining67-review-2026
 **Milestones 2–3 — families + integration VERIFIED (2026-12-08, local).** All 15 connectors implemented (families A–F; first slice BambooHR + WP Job Manager + ApplicantPro/iSolvedHire shared core with independent acceptance and in-slice ApplicantPro contract/drift tests). Family suites (coordinator re-ran): A 140, B 125, C 207, D 141, E 185 (136+49), F 82 passed. Coordinator integration: registry (15 keys, disabled-by-default), URL policies for 12 fixed-host platforms; the 3 multi-instance board engines (wpjobmanager, jobkit, ejobsitesoftwarecom) intentionally have no platform policy yet — tenant-host policy resolution is an ingestion-template change (M11 zero-edit rule for `db/ingestion.py`), ingestion fail-closes (`no_url_policy`), DB tests prove fail-closed default + persistence under a tenant-host policy. Platform keys reconciled to seed keys (gemcom, eightfoldai, ejobsitesoftwarecom, joincom). `docs/platforms.md` 15 rows → implemented; coverage 26 implemented / 52 outstanding. Parametrized DB tests `tests/db/test_connector_ingestion.py`: **30/30 passed** (coordinator re-verified on disposable PG16). DB collection re-measured: **277** (247 + 30). Coverage migration `0026_wave1a_coverage` (provisional number; reparent/renumber at integration against the landed head after Track E 0025) verified upgrade/downgrade/re-upgrade with explicit revisions on disposable PG16 (15/15 rows each direction); PG17 local check NOT MEASURED (binaries unavailable in VM during the run; S1 CI matrix covers PG17). M10 bounded live verification (43 requests, robots-first): **11 live-verified** (bamboohr, rippling, eightfoldai both engines, hirehive, polymer, trakstar, wpjobmanager, jobkit, applicantpro, isolvedhire, adp — GET route re-verified live, WS-F POST premise not measured), **4 DOCUMENTED** (hibob 401-without-Referer, gemcom GraphQL POST unprobed, ejobsitesoftwarecom POST unprobed, joincom GraphQL POST unprobed) with unblock paths recorded. Benchmark: Eightfold 250-job re-walk 3.36 s, ApplicantPro 2,000-job reconcile 0.87 s (fixtures; live timing NOT MEASURED). Ruff clean; Mypy strict clean on full `src` (76 files). Offline regression: 2,240 passed + 1 pre-existing failure (`test_deployment_entrypoint_rejects_local_opt_in`, fails identically on pin-derived tree in this VM; S1 CI at pin green — environmental, not a Wave 1a regression). Context fix: non-public send path now raises on error statuses inside the retry loop (429/5xx engage shared retry policy). Evidence: `integration/evidence/remaining67-wave1a-2026-12-08/` (family-a…f, live-verification, wave-end). **Continuation:** Step 6 integration onto the landed S1-green head after A -07 → B B1 → E #1 queue (re-read remote HEAD; checkpoint section renumbers after §40, expect §41+; migration reparent/renumber per landing order); one cumulative operator guard patch carrying measured DB count **277**; stop at operator-push gate. Wave 1b decision ask recorded in the Step 7 handoff.
 
 **Wave-end verification (Step 5) measured:** DB suite 276 passed / 1 failed (scale-test timing bound under shared-VM load; passes standalone; bound unchanged from S1-green pin). Offline regression 2,240 passed + 1 pre-existing environmental failure (identical on pin-derived tree). Milestone push (local `d01bb67`, 178-file manifest SHA-256 `c3eff19d…`) approval card expired before Uzair answered — push NOT performed; re-request required. Step 6 integration blocked on the A -07 → B B1 → E #1 queue (remote `final-backend-integration` checkpoint still ends §35 at last read). Operator guard patch prepared (247→277, measured) in wave evidence. **Continuation:** (1) re-request milestone push approval → push dedicated branch → verify 178 blobs; (2) when A/B/E land, serialize integration onto the landed head (renumber checkpoint section after landed §40+, reparent/renumber migration per landing order, re-measure DB collection incl. E conftest); (3) operator pushes guard patch; S1 dispatch is Uzair's UI action; no S4.
+
+**Wave 1b — JI-PROMPT-2026-12-08-08 COMPLETE + PRESERVED (2026-12-09).**
+Seven enterprise connectors implemented: CSOD live-verified; Workday
+live-verified FULL (facet proof 2,655 distinct == frozen total);
+Oracle listing live-verified (flat FULL pass; facet FULL at >10k
+scale partial/not measured — live drift consumed the 150-request
+ceiling; detail pass CX_1 / fail CX resets — listing, detail,
+completeness, persistence and integration verdicts maintained
+separately); Phenom live-verified FULL (Mastercard 480, Allianz
+1,724; U-D9 downstream identity matching verified live, host-alone
+never links, both occurrences preserved); Taleo live-verified
+(sitemap-union 2,180); Zoho Recruit + UltiPro DOCUMENTED
+fixture-verified (U-D3). Coverage 33 implemented / 45 outstanding of
+78. D8 probes measured drift on HiBob/Gem/JOIN/eJobSite plus the
+shared `_send_bounded` gzip double-decode defect (fixed at 8039f3d
+with regression test `test_gzip_response_round_trips_without_double_decode`;
+single shared seam verified across all connectors 2026-12-09).
+Corrections landed; confirmation re-probes: HiBob live-verified
+WINDOWED (listing-inline measured), Gem live-verified WINDOWED, JOIN
+live-verified FULL, eJobSite defects D8-E1/E2/E3 closed — no real
+board located within the authorized research scope (not proof that
+no real board exists), DOCUMENTED retained per D08-02. WS-F flips
+recorded 2026-12-08 after Track B limiter review (Gem/JOIN
+`post_read_only=True`). Preservation: branch
+`ji-2026-12-08-03-remaining67` remote `e5ef6463`, local `b63b922`;
+bulk blob verification 52/52 matched (verify_tree.py read path,
+JI-PROMPT-2026-12-09-01); sync record entry 7. Persistable remains
+blocked by DEP-D-2026-12-08-01 until Step 6. Step 6 central
+integration packet: `integration/evidence/step6-integration-packet-2026-12-09/`;
+Wave 2 prompt packet JI-PROMPT-2026-12-09-01:
+`integration/evidence/wave2-prompt-prep-2026-12-09/` (preparation
+only; implementation gated on Uzair approval). **Continuation:**
+Step 6 per packet gates G1–G18 after central integration approval;
+Wave 2 implementation only after JI-PROMPT-2026-12-09-01 approval.
