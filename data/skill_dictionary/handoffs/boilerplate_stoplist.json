@@ -1,0 +1,138 @@
+{
+ "owner": "T1 dictionary build; behaviour owned by T2 extractor",
+ "phrases": [
+  {
+   "category": "equal_opportunity",
+   "phrase": "equal opportunity employer"
+  },
+  {
+   "category": "equal_opportunity",
+   "phrase": "equal employment opportunity"
+  },
+  {
+   "category": "equal_opportunity",
+   "phrase": "we are an equal opportunity"
+  },
+  {
+   "category": "equal_opportunity",
+   "phrase": "without regard to race"
+  },
+  {
+   "category": "equal_opportunity",
+   "phrase": "affirmative action"
+  },
+  {
+   "category": "equal_opportunity",
+   "phrase": "reasonable accommodation"
+  },
+  {
+   "category": "benefits_legal",
+   "phrase": "benefits include"
+  },
+  {
+   "category": "benefits_legal",
+   "phrase": "competitive salary"
+  },
+  {
+   "category": "benefits_legal",
+   "phrase": "health insurance"
+  },
+  {
+   "category": "benefits_legal",
+   "phrase": "401(k)"
+  },
+  {
+   "category": "benefits_legal",
+   "phrase": "paid time off"
+  },
+  {
+   "category": "benefits_legal",
+   "phrase": "dental insurance"
+  },
+  {
+   "category": "benefits_legal",
+   "phrase": "vision insurance"
+  },
+  {
+   "category": "benefits_legal",
+   "phrase": "retirement plan"
+  },
+  {
+   "category": "benefits_legal",
+   "phrase": "stock options"
+  },
+  {
+   "category": "company_boilerplate",
+   "phrase": "about us"
+  },
+  {
+   "category": "company_boilerplate",
+   "phrase": "about the company"
+  },
+  {
+   "category": "company_boilerplate",
+   "phrase": "our company"
+  },
+  {
+   "category": "company_boilerplate",
+   "phrase": "who we are"
+  },
+  {
+   "category": "company_boilerplate",
+   "phrase": "our mission"
+  },
+  {
+   "category": "company_boilerplate",
+   "phrase": "join our team"
+  },
+  {
+   "category": "company_boilerplate",
+   "phrase": "fast-paced environment"
+  },
+  {
+   "category": "company_boilerplate",
+   "phrase": "dynamic team"
+  },
+  {
+   "category": "company_boilerplate",
+   "phrase": "great place to work"
+  },
+  {
+   "category": "process_boilerplate",
+   "phrase": "apply now"
+  },
+  {
+   "category": "process_boilerplate",
+   "phrase": "how to apply"
+  },
+  {
+   "category": "process_boilerplate",
+   "phrase": "job description"
+  },
+  {
+   "category": "process_boilerplate",
+   "phrase": "responsibilities include"
+  },
+  {
+   "category": "process_boilerplate",
+   "phrase": "duties include"
+  },
+  {
+   "category": "process_boilerplate",
+   "phrase": "the ideal candidate"
+  },
+  {
+   "category": "process_boilerplate",
+   "phrase": "we are looking for"
+  },
+  {
+   "category": "process_boilerplate",
+   "phrase": "position summary"
+  },
+  {
+   "category": "process_boilerplate",
+   "phrase": "job summary"
+  }
+ ],
+ "version": 1
+}

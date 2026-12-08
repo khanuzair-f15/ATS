@@ -1,0 +1,30 @@
+{
+ "contract": "A skill mention inside a negation scope does not emit evidence.",
+ "cues": [
+  "no experience with",
+  "no experience in",
+  "no prior experience",
+  "not required",
+  "not a requirement",
+  "no requirement",
+  "without",
+  "not needed",
+  "not necessary",
+  "no knowledge of",
+  "not expected",
+  "not mandatory",
+  "no background in",
+  "isn't required",
+  "is not required",
+  "not essential",
+  "no formal",
+  "no specific",
+  "does not require",
+  "do not require",
+  "no need for",
+  "not a must",
+  "not required to have"
+ ],
+ "owner": "T1 dictionary build; scope rules owned by T2 extractor",
+ "version": 1
+}
