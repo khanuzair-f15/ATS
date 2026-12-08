@@ -1638,3 +1638,33 @@ then Gate 4 enrichment.
   re-measurement outstanding before acceptance; M28 — no maximum
   race window claimed). Evidence: gate2b-spacing/ADDENDUM_FIX
   `c80b5845…`, post-fix results `e215971d…`.
+
+### 39.8 B4 vendor quota research + B6 preservation (2026-12-08)
+
+- B6 (strict-spacing fix) preservation LANDED `94e43bce…` (9/9 blobs).
+- B4 research complete (REPORT `6bc10e82…`, CSV `e1730080…`): route-
+  aware classes verified-official 6, documented-official 39,
+  assumed 1, not-found 32. Central finding: numeric limits found
+  govern authenticated APIs; public extraction routes are
+  robots-governed per host/board or unpublished — 0.5 RPS default has
+  no official evidence on unverified routes (remains an initial
+  conservative default pending U-03/publication, not evidence).
+- Safety flags: csod Crawl-delay 10 (encoding 0.1/10s correct);
+  jobiqo/talenetic boards Crawl-delay 10 (per-board robots read
+  required before activation; platform default must never override);
+  trakstar 100/5min per IP (cap ≤100/5min per egress IP until jsapi
+  applicability confirmed — Track D Wave 1a encoding required);
+  conditional: freshteam Trial 10/min, icims 10,000/day, jobvite
+  500/day (encoding matches), kulaai 1,000/hr conservative (official
+  conflict unresolved), sapsuccessfactors 25/min, taleo 25,000/day,
+  zohorecruit Free 5,000 credits/day, eightfoldai 20/min
+  customer-API-only, personio 20/60s recruiting-only (not an
+  extraction cap), ashby 15/min report-only. Cautions: jazzhr 4.0 =
+  keyed-API ceiling, zero headroom (route-aware domain split
+  candidate B8 with Track D route declarations); leverco 1.0 sits on
+  documented floor (zero margin); smartrecruiters per-credential
+  scope (encoding conservative); teamtailor feed ≤3 polls/day;
+  recruitee 2027-02-10 token deadline; polymer throttling confirmed,
+  numeric unpublished (priority clarification).
+- Clarification requirements drafted for 71 platforms; none sent
+  (sending needs U-03 approval). No defaults changed by research.
