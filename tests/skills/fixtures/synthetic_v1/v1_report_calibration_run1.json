@@ -1,0 +1,478 @@
+{
+  "engine_version": "t2-1",
+  "evidence_label": "simulated (synthetic)",
+  "exit_code": 0,
+  "harness_version": "t2-harness-1",
+  "kappa": 1.0,
+  "kappa_label": "synthetic gold: kappa=1.0 by construction",
+  "launch_v1_status": "not measured (no permitted real captures; M23 0 classes)",
+  "metrics": [
+    {
+      "ci95": [
+        0.9988,
+        1.0
+      ],
+      "denominator": 3271,
+      "floor": 0.85,
+      "gold_instances": 2776,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "overall_precision",
+      "numerator": 3271,
+      "predicted_instances": 3271,
+      "reason": "",
+      "support_postings": 764,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9988,
+        1.0
+      ],
+      "denominator": 3271,
+      "floor": 0.75,
+      "gold_instances": 2776,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "overall_recall",
+      "numerator": 3271,
+      "predicted_instances": 3271,
+      "reason": "",
+      "support_postings": 764,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9988,
+        1.0
+      ],
+      "denominator": 3271,
+      "floor": 0.9,
+      "gold_instances": 2776,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "boilerplate_precision",
+      "numerator": 3271,
+      "predicted_instances": 3271,
+      "reason": "",
+      "support_postings": 764,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.0,
+        0.0012
+      ],
+      "denominator": 3271,
+      "floor": 0.1,
+      "gold_instances": 2776,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "boilerplate_fp_rate",
+      "numerator": 0,
+      "predicted_instances": 3271,
+      "reason": "",
+      "support_postings": 764,
+      "upper_bound": true,
+      "value": 0.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.0,
+        0.0047
+      ],
+      "denominator": 809,
+      "floor": 0.1,
+      "gold_instances": 692,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "boilerplate_fp_rate[board_a]",
+      "numerator": 0,
+      "predicted_instances": 809,
+      "reason": "",
+      "support_postings": 188,
+      "upper_bound": true,
+      "value": 0.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.0,
+        0.005
+      ],
+      "denominator": 769,
+      "floor": 0.1,
+      "gold_instances": 646,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "boilerplate_fp_rate[board_b]",
+      "numerator": 0,
+      "predicted_instances": 769,
+      "reason": "",
+      "support_postings": 182,
+      "upper_bound": true,
+      "value": 0.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.0,
+        0.0046
+      ],
+      "denominator": 837,
+      "floor": 0.1,
+      "gold_instances": 714,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "boilerplate_fp_rate[board_c]",
+      "numerator": 0,
+      "predicted_instances": 837,
+      "reason": "",
+      "support_postings": 193,
+      "upper_bound": true,
+      "value": 0.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.0,
+        0.0045
+      ],
+      "denominator": 856,
+      "floor": 0.1,
+      "gold_instances": 724,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "boilerplate_fp_rate[board_d]",
+      "numerator": 0,
+      "predicted_instances": 856,
+      "reason": "",
+      "support_postings": 201,
+      "upper_bound": true,
+      "value": 0.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9709,
+        1.0
+      ],
+      "denominator": 128,
+      "floor": 0.9,
+      "gold_instances": 128,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "negation_suppression",
+      "numerator": 128,
+      "predicted_instances": 383,
+      "reason": "",
+      "support_postings": 97,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9417,
+        1.0
+      ],
+      "denominator": 62,
+      "floor": 0.9,
+      "gold_instances": 62,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "ambiguity[c]_precision",
+      "numerator": 62,
+      "predicted_instances": 62,
+      "reason": "",
+      "support_postings": 118,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9417,
+        1.0
+      ],
+      "denominator": 62,
+      "floor": 0.7,
+      "gold_instances": 62,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "ambiguity[c]_recall",
+      "numerator": 62,
+      "predicted_instances": 62,
+      "reason": "",
+      "support_postings": 118,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9417,
+        1.0
+      ],
+      "denominator": 62,
+      "floor": 0.9,
+      "gold_instances": 62,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "ambiguity[go]_precision",
+      "numerator": 62,
+      "predicted_instances": 62,
+      "reason": "",
+      "support_postings": 118,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9417,
+        1.0
+      ],
+      "denominator": 62,
+      "floor": 0.7,
+      "gold_instances": 62,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "ambiguity[go]_recall",
+      "numerator": 62,
+      "predicted_instances": 62,
+      "reason": "",
+      "support_postings": 118,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9525,
+        1.0
+      ],
+      "denominator": 77,
+      "floor": 0.9,
+      "gold_instances": 76,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "ambiguity[java]_precision",
+      "numerator": 77,
+      "predicted_instances": 77,
+      "reason": "",
+      "support_postings": 117,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9525,
+        1.0
+      ],
+      "denominator": 77,
+      "floor": 0.7,
+      "gold_instances": 76,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "ambiguity[java]_recall",
+      "numerator": 77,
+      "predicted_instances": 77,
+      "reason": "",
+      "support_postings": 117,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9434,
+        1.0
+      ],
+      "denominator": 64,
+      "floor": 0.9,
+      "gold_instances": 64,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "ambiguity[r]_precision",
+      "numerator": 64,
+      "predicted_instances": 64,
+      "reason": "",
+      "support_postings": 116,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9434,
+        1.0
+      ],
+      "denominator": 64,
+      "floor": 0.7,
+      "gold_instances": 64,
+      "kappa": 1.0,
+      "min_postings": 30,
+      "name": "ambiguity[r]_recall",
+      "numerator": 64,
+      "predicted_instances": 64,
+      "reason": "",
+      "support_postings": 116,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.977,
+        1.0
+      ],
+      "denominator": 163,
+      "floor": 0.8,
+      "gold_instances": 144,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "multilingual[de]_precision",
+      "numerator": 163,
+      "predicted_instances": 163,
+      "reason": "",
+      "support_postings": 36,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.977,
+        1.0
+      ],
+      "denominator": 163,
+      "floor": 0.6,
+      "gold_instances": 144,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "multilingual[de]_recall",
+      "numerator": 163,
+      "predicted_instances": 163,
+      "reason": "",
+      "support_postings": 36,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": null,
+      "denominator": 1,
+      "floor": 15.0,
+      "gold_instances": 144,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "en_parity_gap_precision[de]",
+      "numerator": 0,
+      "predicted_instances": 163,
+      "reason": "",
+      "support_postings": 36,
+      "upper_bound": true,
+      "value": 0.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": null,
+      "denominator": 1,
+      "floor": 15.0,
+      "gold_instances": 144,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "en_parity_gap_recall[de]",
+      "numerator": 0,
+      "predicted_instances": 163,
+      "reason": "",
+      "support_postings": 36,
+      "upper_bound": true,
+      "value": 0.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9766,
+        1.0
+      ],
+      "denominator": 160,
+      "floor": 0.8,
+      "gold_instances": 144,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "multilingual[nl]_precision",
+      "numerator": 160,
+      "predicted_instances": 160,
+      "reason": "",
+      "support_postings": 36,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": [
+        0.9766,
+        1.0
+      ],
+      "denominator": 160,
+      "floor": 0.6,
+      "gold_instances": 144,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "multilingual[nl]_recall",
+      "numerator": 160,
+      "predicted_instances": 160,
+      "reason": "",
+      "support_postings": 36,
+      "upper_bound": false,
+      "value": 1.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": null,
+      "denominator": 1,
+      "floor": 15.0,
+      "gold_instances": 144,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "en_parity_gap_precision[nl]",
+      "numerator": 0,
+      "predicted_instances": 160,
+      "reason": "",
+      "support_postings": 36,
+      "upper_bound": true,
+      "value": 0.0,
+      "verdict": "pass"
+    },
+    {
+      "ci95": null,
+      "denominator": 1,
+      "floor": 15.0,
+      "gold_instances": 144,
+      "kappa": 1.0,
+      "min_postings": 20,
+      "name": "en_parity_gap_recall[nl]",
+      "numerator": 0,
+      "predicted_instances": 160,
+      "reason": "",
+      "support_postings": 36,
+      "upper_bound": true,
+      "value": 0.0,
+      "verdict": "pass"
+    }
+  ],
+  "postings": 764,
+  "skills_in_dictionary": 40,
+  "split": "calibration",
+  "threshold_table_version": "v1-accepted-2026-12-08"
+}
