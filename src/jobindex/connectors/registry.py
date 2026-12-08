@@ -40,6 +40,7 @@ from jobindex.connectors.trakstar import TrakstarConnector
 from jobindex.connectors.ultipro import UltiProConnector
 from jobindex.connectors.workable import WorkableConnector
 from jobindex.connectors.wpjobmanager import WpJobManagerConnector
+from jobindex.connectors.zohorecruit import ZohoRecruitConnector
 
 ConnectorFactory = Callable[[ConnectorContext], Connector]
 ConnectorDecorator = Callable[[ConnectorFactory], ConnectorFactory]
@@ -173,6 +174,7 @@ _registry.register("wpjobmanager", WpJobManagerConnector)
 # only, disabled-by-default; ultipro is DOCUMENTED (U-D3: fixture-only,
 # live verification deferred, closures disabled).
 _registry.register("ultipro", UltiProConnector)
+_registry.register("zohorecruit", ZohoRecruitConnector)
 
 
 def get_registry() -> ConnectorRegistry:
