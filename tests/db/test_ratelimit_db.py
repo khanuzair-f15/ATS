@@ -540,3 +540,34 @@ async def test_limiter_tables_rls_and_role_denial(limiter_env) -> None:
                     )
                 ).scalar_one()
                 assert granted is False, (role, table)
+
+
+@pytest.mark.asyncio
+async def test_strict_spacing_send_margin_hold(limiter_env) -> None:
+    """Gate 2B spacing fix: sends on strict min-spacing domains are
+    held until dispatch_mark + margin, absorbing mark-to-send lag
+    differentials (gate2b-spacing evidence)."""
+    from jobindex.cloud.ratelimit import strict_send_margin_s
+
+    assert strict_send_margin_s(None) == 0.0
+    assert strict_send_margin_s(1.0) == 0.1
+    assert strict_send_margin_s(10.0) == 0.25
+    factory = limiter_env
+    limiter = PgRateLimiter(
+        factory, source_id=str(uuid.uuid4()), platform_key="testplat"
+    )
+    await limiter.ensure_domains(
+        [
+            DomainConfig(
+                key="host:api.example.com",
+                kind="host",
+                rate_rps=100.0,
+                burst=100,
+                min_spacing_s=1.0,
+            )
+        ]
+    )
+    async with limiter.acquire(URL) as permit:
+        assert permit.dispatch_mark is not None
+        held = (datetime.now(UTC) - permit.dispatch_mark).total_seconds()
+        assert held >= 0.08  # 100 ms margin, 20 ms tolerance

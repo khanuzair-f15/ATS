@@ -197,6 +197,26 @@ class _Permit:
     expires_at: datetime
     domain_keys: list[str]
     stats: LimiterStats = field(default_factory=LimiterStats)
+    dispatch_mark: datetime | None = None
+    send_margin_s: float = 0.0
+
+
+def strict_send_margin_s(max_min_spacing_s: float | None) -> float:
+    """Dispatch-only send margin for strict minimum-spacing domains.
+
+    Gate 2B spacing evidence (gate2b-spacing/REPORT.md): reservation
+    marks are spaced >= nominal, but receive gap = mark gap +
+    mark-to-send lag differential, shrinking gaps by up to 66 ms
+    locally (worst 0.9336 s at 1.0 s nominal). Holding the send until
+    mark + margin makes the differential negligible when the margin
+    exceeds it; >=100 ms for 1 s domains per the experiment. Sized
+    from local measurements; hosted re-measurement required before
+    strict-spacing acceptance (M28: no guaranteed maximum race window
+    is claimed from measurements alone).
+    """
+    if max_min_spacing_s is None:
+        return 0.0
+    return min(0.25, max(0.1, 0.1 * float(max_min_spacing_s)))
 
 
 def _avail(t: datetime, tokens: float, updated_at: datetime, rate: float, burst: int) -> float:
@@ -606,6 +626,21 @@ class PgRateLimiter:
                     ),
                     {"keys": permit.domain_keys},
                 )
+                # Record the dispatch mark so acquire() can enforce the
+                # strict-spacing send margin (Gate 2B spacing evidence:
+                # receive gap = mark gap + mark-to-send lag differential;
+                # a dispatch-only margin absorbs the differential).
+                # Margin derives from the DB rows (authoritative), not
+                # the caller's configs.
+                permit.dispatch_mark = (
+                    await session.execute(text("SELECT clock_timestamp()"))
+                ).scalar_one()
+                permit.send_margin_s = strict_send_margin_s(
+                    max(
+                        (float(r["min_spacing_s"]) for r in rows if r["min_spacing_s"]),
+                        default=None,
+                    )
+                )
         self.stats.transactions += 1
         self.stats.dispatches += 1
         return "dispatch"
@@ -616,9 +651,17 @@ class PgRateLimiter:
                 # Global lock order: domains (key order) before reservation.
                 await session.execute(_LOCK_DOMAINS_SQL, {"keys": permit.domain_keys})
                 if dispatched:
+                    # Post-send anchoring (Gate 2B spacing): re-stamp
+                    # last_dispatch_at at send completion so the next
+                    # worker's spacing floor anchors on the actual
+                    # send, not the pre-send mark. Combined with the
+                    # dispatch-only margin (covers the in-flight
+                    # window), observed gaps stay >= nominal whenever
+                    # the predecessor has finished.
                     await session.execute(
                         text(
-                            "UPDATE rate_domain SET inflight = GREATEST(inflight - 1, 0) "
+                            "UPDATE rate_domain SET inflight = GREATEST(inflight - 1, 0), "
+                            "last_dispatch_at = clock_timestamp() "
                             "WHERE domain_key = ANY(CAST(:keys AS text[]))"
                         ),
                         {"keys": permit.domain_keys},
@@ -668,8 +711,23 @@ class PgRateLimiter:
                     raise DeadlineExceeded("rate-limit wait exceeds deadline")
                 await asyncio.sleep(wait)  # no connection held (M18)
             dispatched = False
+            # Deadline pre-check uses the margin cap (0.25 s) when the
+            # configs indicate a strict-spacing domain; the exact
+            # margin derives from DB rows at revalidation time.
+            margin_cap_s = (
+                0.25
+                if any(c.min_spacing_s for c in configs)
+                else 0.0
+            )
             try:
                 while True:
+                    # Do not stamp a dispatch mark whose margin wait
+                    # would cross the deadline; re-reserve instead.
+                    if (
+                        deadline is not None
+                        and time.monotonic() + margin_cap_s > deadline
+                    ):
+                        break
                     verdict = await self._revalidate(permit)
                     if verdict == "dispatch":
                         dispatched = True
@@ -688,6 +746,17 @@ class PgRateLimiter:
                     if deadline is not None and time.monotonic() >= deadline:
                         raise DeadlineExceeded("rate-limit re-reserve exceeds deadline")
                     continue
+                if permit.send_margin_s > 0 and permit.dispatch_mark is not None:
+                    # Hold the send until mark + margin (connection-free)
+                    # so mark-to-send lag differentials cannot shrink
+                    # the observed gap below nominal spacing.
+                    hold = (
+                        permit.dispatch_mark
+                        + timedelta(seconds=permit.send_margin_s)
+                        - datetime.now(UTC)
+                    ).total_seconds()
+                    if hold > 0:
+                        await asyncio.sleep(hold)
                 yield permit
                 return
             finally:

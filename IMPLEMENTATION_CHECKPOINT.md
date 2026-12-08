@@ -1619,3 +1619,22 @@ then Gate 4 enrichment.
 - Gate C implementation unblocks on this contract; cross-system
   deadlock test (E Phase 4, merged order) must pass before Gate C
   ships. DB collection now 263 (262+1); S1 guard stays 247.
+
+### 39.7 Strict transport-spacing: FAIL → fix verified locally (2026-12-08)
+
+- B2 verification (gate2b-spacing/REPORT.md `7ebc1ecf…`): admission
+  correctness PASS everywhere; measured HTTP pacing FAIL — 10/132
+  receive gaps below 1.0 s nominal (worst 0.9336 s); mechanism:
+  receive gap = mark gap + mark-to-send lag differential.
+- Fix (B6): dispatch-only send margin (DB-row derived,
+  min(0.25, max(0.1, 0.1·spacing)) s) + post-send anchoring
+  (`_finish` re-stamps `last_dispatch_at`). Margin alone insufficient
+  under load (min 0.7889 s); combined: 0 violations across scenarios
+  1/1b/3/4/5/6/7 (min gaps 1.153–10.4084 s; load up to 16.5).
+  Trade-off: strict-domain throughput couples to response time
+  (gaps 1.2–1.6 s @1.0 s nominal). DB tests 17/17 PG16.
+- Classification: strict spacing now locally verified on disposable
+  PG16 (PG17 spot-check pre-fix; post-fix PG17 + hosted
+  re-measurement outstanding before acceptance; M28 — no maximum
+  race window claimed). Evidence: gate2b-spacing/ADDENDUM_FIX
+  `c80b5845…`, post-fix results `e215971d…`.
