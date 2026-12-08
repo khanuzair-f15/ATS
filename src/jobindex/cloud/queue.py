@@ -12,9 +12,10 @@ transitions, which keeps this module easy to test with a mocked session.
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import text
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 __all__ = [
@@ -23,6 +24,7 @@ __all__ = [
     "create_fetch_run_started",
     "finalize_fetch_run",
     "insert_pending_task",
+    "insert_pending_task_idempotent",
     "log_event",
     "mark_task_failed",
     "mark_task_succeeded",
@@ -41,7 +43,13 @@ STRATEGY_KIND = "strategy_refresh"
 
 def _claim_sql(*, strategy: bool = False) -> str:
     joins = ""
-    condition = "AND q2.task_kind <> 'strategy_refresh'"
+    # Enrichment follow-ups claim through their own fairness-ordered
+    # claim (cloud/enrichment.py); the listing claim must not take
+    # them, and must not claim a source with any running task (the
+    # one-running-per-source index arbitrates M5 across kinds).
+    condition = """AND q2.task_kind NOT IN ('strategy_refresh', 'enrichment_followup')
+              AND NOT EXISTS (SELECT 1 FROM serverless_task_queue r
+                              WHERE r.source_id = q2.source_id AND r.state = 'running')"""
     locks = "FOR UPDATE OF q2 SKIP LOCKED"
     if strategy:
         joins = "JOIN source s2 ON s2.id=q2.source_id JOIN platform p ON p.key=s2.platform_key"
@@ -67,8 +75,8 @@ def _claim_sql(*, strategy: bool = False) -> str:
         SET state = 'running',
             claim_token = gen_random_uuid(),
             claimed_by = :worker_id,
-            claimed_at = now(),
-            heartbeat_at = now(),
+            claimed_at = clock_timestamp(),
+            heartbeat_at = clock_timestamp(),
             attempts = q.attempts + 1
         WHERE q.id IN (
             SELECT q2.id
@@ -119,6 +127,8 @@ FINALIZE_FETCH_RUN_SQL = text(
         jobs_found = :jobs_found,
         jobs_new = :jobs_new,
         jobs_updated = :jobs_updated,
+        jobs_unchanged = :jobs_unchanged,
+        jobs_rejected = :jobs_rejected,
         jobs_stale = :jobs_stale,
         jobs_closed = :jobs_closed,
         pages_fetched = :pages_fetched,
@@ -208,10 +218,26 @@ RETRY_TASK_SQL = text(
     """
 )
 
+RETRY_TASK_FENCED_SQL = text(
+    """
+    UPDATE serverless_task_queue
+    SET state = 'pending',
+        claimed_by = NULL,
+        claimed_at = NULL,
+        heartbeat_at = NULL,
+        next_claim_at = now() + (:backoff_seconds * interval '1 second')
+    WHERE id = :task_id
+      AND state = 'failed'
+      AND claim_token = :claim_token
+      AND attempts < max_attempts
+    RETURNING id
+    """
+)
+
 REFRESH_HEARTBEAT_SQL = text(
     """
     UPDATE serverless_task_queue
-    SET heartbeat_at = now()
+    SET heartbeat_at = clock_timestamp()
     WHERE id = :task_id
       AND state = 'running'
       AND claim_token = :claim_token
@@ -280,13 +306,6 @@ INSERT_PENDING_TASK_SQL = text(
     """
 )
 
-LOG_EVENT_SQL = text(
-    """
-    INSERT INTO serverless_execution_log (task_id, run_id, worker_id, event, detail)
-    VALUES (:task_id, :run_id, :worker_id, :event, :detail)
-    """
-)
-
 
 # ---------------------------------------------------------------------------
 # Thin async wrappers
@@ -347,6 +366,8 @@ async def finalize_fetch_run(
     jobs_found: int = 0,
     jobs_new: int = 0,
     jobs_updated: int = 0,
+    jobs_unchanged: int = 0,
+    jobs_rejected: int = 0,
     jobs_stale: int = 0,
     jobs_closed: int = 0,
     pages_fetched: int | None = None,
@@ -354,13 +375,16 @@ async def finalize_fetch_run(
     listing_complete: bool = False,
     duration_ms: int | None = None,
     worker_id: str,
-) -> None:
+) -> bool:
     """Finalize the fetch_run row created at claim/start.
 
     Fenced by ``claim_token`` so a stale/reclaimed worker cannot overwrite
-    another worker's completed run.
+    another worker's completed run. Returns True when the row was
+    finalized, False when the fence rejected the write (lease lost or
+    run already finalized) so callers can stop instead of publishing
+    results they no longer own.
     """
-    await session.execute(
+    result = await session.execute(
         FINALIZE_FETCH_RUN_SQL,
         {
             "fetch_run_id": fetch_run_id,
@@ -372,6 +396,8 @@ async def finalize_fetch_run(
             "jobs_found": jobs_found,
             "jobs_new": jobs_new,
             "jobs_updated": jobs_updated,
+            "jobs_unchanged": jobs_unchanged,
+            "jobs_rejected": jobs_rejected,
             "jobs_stale": jobs_stale,
             "jobs_closed": jobs_closed,
             "pages_fetched": pages_fetched,
@@ -381,6 +407,7 @@ async def finalize_fetch_run(
             "worker_id": worker_id,
         },
     )
+    return result.mappings().first() is not None
 
 
 async def update_source_after_run(
@@ -391,13 +418,14 @@ async def update_source_after_run(
     success: bool,
     backoff_seconds: int,
     tier_seconds: int,
-) -> None:
+) -> bool:
     """Update source health, backoff, and next-due scheduling after a run.
 
     Fenced by ``claim_token`` so a stale/reclaimed worker cannot corrupt
-    source state after its lease expires.
+    source state after its lease expires. Returns True when the update
+    landed, False when the fence rejected it.
     """
-    await session.execute(
+    result = await session.execute(
         UPDATE_SOURCE_AFTER_RUN_SQL,
         {
             "source_id": source_id,
@@ -407,6 +435,7 @@ async def update_source_after_run(
             "tier_seconds": tier_seconds,
         },
     )
+    return bool(cast(CursorResult[Any], result).rowcount)
 
 
 async def mark_task_succeeded(
@@ -414,12 +443,13 @@ async def mark_task_succeeded(
     task_id: int,
     claim_token: str,
     result: dict[str, Any] | None = None,
-) -> None:
+) -> bool:
     """Mark a claimed task as succeeded, persisting its result.
 
     Fenced by ``claim_token`` so a stale/reclaimed worker cannot overwrite.
+    Returns True when the transition landed, False when fenced out.
     """
-    await session.execute(
+    executed = await session.execute(
         MARK_TASK_SUCCEEDED_SQL,
         {
             "task_id": task_id,
@@ -427,6 +457,7 @@ async def mark_task_succeeded(
             "result": json.dumps(result or {}),
         },
     )
+    return bool(cast(CursorResult[Any], executed).rowcount)
 
 
 async def mark_task_failed(
@@ -434,28 +465,46 @@ async def mark_task_failed(
     task_id: int,
     claim_token: str,
     error_detail: str | None = None,
-) -> None:
+) -> bool:
     """Mark a claimed task as failed, persisting the error detail.
 
     Fenced by ``claim_token`` so a stale/reclaimed worker cannot overwrite.
+    Returns True when the transition landed, False when fenced out.
     """
-    await session.execute(
+    executed = await session.execute(
         MARK_TASK_FAILED_SQL,
         {"task_id": task_id, "claim_token": claim_token, "error_detail": error_detail},
     )
+    return bool(cast(CursorResult[Any], executed).rowcount)
 
 
 async def retry_task(
-    session: AsyncSession, task_id: int, backoff_seconds: int
+    session: AsyncSession,
+    task_id: int,
+    backoff_seconds: int,
+    *,
+    claim_token: str | None = None,
 ) -> bool:
     """Return a failed task to pending with backoff, if attempts remain.
 
-    Returns True when the task was re-scheduled for retry.
+    Returns True when the task was re-scheduled for retry. When
+    ``claim_token`` is given the transition is additionally fenced on
+    it, so only the worker that failed the task can reschedule it.
     """
-    result = await session.execute(
-        RETRY_TASK_SQL,
-        {"task_id": task_id, "backoff_seconds": backoff_seconds},
-    )
+    if claim_token is None:
+        result = await session.execute(
+            RETRY_TASK_SQL,
+            {"task_id": task_id, "backoff_seconds": backoff_seconds},
+        )
+    else:
+        result = await session.execute(
+            RETRY_TASK_FENCED_SQL,
+            {
+                "task_id": task_id,
+                "backoff_seconds": backoff_seconds,
+                "claim_token": claim_token,
+            },
+        )
     return result.mappings().first() is not None
 
 
@@ -537,3 +586,38 @@ async def insert_pending_task(
     if row is None:  # pragma: no cover - INSERT ... RETURNING always yields a row
         raise RuntimeError("task INSERT RETURNING produced no row")
     return int(row["id"])
+
+
+INSERT_PENDING_TASK_IDEMPOTENT_SQL = text(
+    """
+    INSERT INTO serverless_task_queue (source_id, run_id, task_kind, payload, next_claim_at)
+    VALUES (:source_id, :run_id, 'refresh', :payload, now())
+    ON CONFLICT (source_id) WHERE state IN ('pending', 'running')
+        AND task_kind = 'refresh' DO NOTHING
+    RETURNING id
+    """
+)
+
+
+async def insert_pending_task_idempotent(
+    session: AsyncSession,
+    source_id: str,
+    run_id: str,
+    payload: dict[str, Any],
+) -> int | None:
+    """Insert one pending task unless the source already has a live task.
+
+    Returns the new task id, or None when a pending/running task already
+    exists for the source (the one-live-per-source index arbitrates).
+    Used for resumable-extraction follow-ups and scheduler enqueue.
+    """
+    result = await session.execute(
+        INSERT_PENDING_TASK_IDEMPOTENT_SQL,
+        {
+            "source_id": source_id,
+            "run_id": run_id,
+            "payload": json.dumps(payload),
+        },
+    )
+    row = result.mappings().first()
+    return int(row["id"]) if row is not None else None

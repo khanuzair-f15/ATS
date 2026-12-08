@@ -212,15 +212,10 @@ class Job(Base):
     title: Mapped[str] = mapped_column(Text, nullable=False)
     company: Mapped[str] = mapped_column(Text, nullable=False)
     company_normalized: Mapped[str] = mapped_column(Text, nullable=False)
-    company_domain: Mapped[str | None] = mapped_column(Text)
-    apply_host: Mapped[str | None] = mapped_column(Text)
-    description_html: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
-    description_text: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
     content_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    description_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
     city_raw: Mapped[str | None] = mapped_column(Text)
-    city_key: Mapped[str | None] = mapped_column(Text)
     region_raw: Mapped[str | None] = mapped_column(Text)
-    region_key: Mapped[str | None] = mapped_column(Text)
     country_code: Mapped[str | None] = mapped_column(Text)
     location_raw: Mapped[str | None] = mapped_column(Text)
     remote_status: Mapped[RemoteStatus] = mapped_column(
@@ -235,7 +230,6 @@ class Job(Base):
     salary_period: Mapped[SalaryPeriod] = mapped_column(
         _enum(SalaryPeriod, "salary_period"), nullable=False, server_default=text("'unknown'")
     )
-    salary_raw: Mapped[str | None] = mapped_column(Text)
     salary_is_estimated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
@@ -270,7 +264,26 @@ class Job(Base):
         Computed("coalesce(posted_at, first_seen_at)", persisted=True),
         nullable=False,
     )
-    search_tsv: Mapped[str] = mapped_column(TSVECTOR, Computed(SEARCH_TSV_SQL, persisted=True))
+    # Approved-field-only full-text vector (excludes description_text). Mirrors
+    # migration 0010's stored generated column so public search can use the
+    # matching GIN index instead of recomputing to_tsvector per candidate (P08/P22).
+    search_tsv_approved: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "to_tsvector('english', "
+            "coalesce(title, '') || ' ' || coalesce(company, '') || ' ' || "
+            "coalesce(company_normalized, '') || ' ' || coalesce(city_raw, '') || ' ' || "
+            "coalesce(region_raw, '') || ' ' || coalesce(country_code, '') || ' ' || "
+            "coalesce(location_raw, ''))",
+            persisted=True,
+        ),
+    )
+    # Parent-row live-occurrence counter, maintained atomically by the deferred
+    # liveness trigger (migration 0011) to prevent write skew under REPEATABLE READ
+    # (P12). Zero means no live occurrences; open jobs must keep it >= 1.
+    live_occurrence_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 
@@ -319,17 +332,116 @@ class Job(Base):
             unique=True,
             postgresql_where=text("is_canonical AND cluster_id IS NOT NULL"),
         ),
-        Index("job_open_liveness", "id", postgresql_where=text("status = 'open'")),
+        # Migration 0017: predicate tightened to open AND canonical.
+        Index(
+            "job_open_liveness",
+            "id",
+            postgresql_where=text("status = 'open' AND is_canonical"),
+        ),
         Index("job_salary_floor", "salary_min", postgresql_where=text("salary_min IS NOT NULL")),
-        Index("job_sort", "sort_at", postgresql_where=text("is_canonical")),
+        Index(
+            "job_sort",
+            text("sort_at DESC"),
+            text("id DESC"),
+            postgresql_where=text("is_canonical"),
+        ),
         Index(
             "job_remote_type",
             "remote_status",
             "employment_type",
             postgresql_where=text("status = 'open'"),
         ),
-        Index("job_status_sort", "status", text("sort_at DESC"), "id"),
+        Index("job_status_sort", "status", text("sort_at DESC"), text("id DESC")),
+        # Migration 0010: full approved-vector GIN; 0017 adds the partial
+        # open-canonical GIN below for selective relevance ranking.
+        Index("job_search_tsv_approved_gin", "search_tsv_approved", postgresql_using="gin"),
+        Index(
+            "job_search_open_canonical_gin",
+            "search_tsv_approved",
+            postgresql_using="gin",
+            postgresql_where=text("status = 'open' AND is_canonical"),
+        ),
+        Index(
+            "job_company_trgm",
+            "company_normalized",
+            postgresql_using="gin",
+            postgresql_ops={"company_normalized": "gin_trgm_ops"},
+        ),
+        # Migration 0001: expression carries gin_trgm_ops; the text below is
+        # PostgreSQL's normalized rendering of that expression so metadata
+        # matches the catalog form (autogenerate compares it literally).
+        Index(
+            "job_location_trgm",
+            text("((COALESCE(city_raw, ''::text) || ' '::text) || COALESCE(region_raw, ''::text))"),
+            postgresql_using="gin",
+            postgresql_ops={
+                "((COALESCE(city_raw, ''::text) || ' '::text) "
+                "|| COALESCE(region_raw, ''::text))": "gin_trgm_ops"
+            },
+        ),
+        # S4-D repair Stage E: index the raw trigram OR branches of the keyword
+        # predicate (job_location_trgm/job_company_trgm cover other columns).
+        Index(
+            "job_keyword_location_trgm",
+            "location_raw",
+            postgresql_using="gin",
+            postgresql_ops={"location_raw": "gin_trgm_ops"},
+        ),
+        Index(
+            "job_keyword_company_trgm",
+            "company",
+            postgresql_using="gin",
+            postgresql_ops={"company": "gin_trgm_ops"},
+        ),
+        # S4-D repair Stage D: non-canonical cluster-member lookups.
+        Index(
+            "job_cluster_members",
+            "cluster_id",
+            postgresql_where=text("is_canonical = false AND cluster_id IS NOT NULL"),
+        ),
+        # Q14 (2026-12-03): combined-filter workload — folds remote_status +
+        # employment_type equality into the sort-order scan (migration 0019,
+        # branch "combined_filter_index" from 0017). Measured: combined-filter
+        # candidate fetch 125 ms -> 0-16 ms at 500K jobs, zero workers.
+        Index(
+            "job_remote_type_sort",
+            "remote_status",
+            "employment_type",
+            text("sort_at DESC"),
+            text("id DESC"),
+            postgresql_where=text("status = 'open' AND is_canonical"),
+        ),
     )
+
+
+class JobEnrichment(Base):
+    """Per-posting detail-enrichment state (Gate 4 CONTRACT_V1 §2).
+
+    One row per job that has ever been observed by enrichment
+    observation; absence of a row means "not yet observed" and the
+    next listing observation creates it. ``detail_revision`` is the
+    idempotency component: a §3 freshness trigger increments it, so
+    re-enrichment is a new task, never a duplicate.
+    """
+
+    __tablename__ = "job_enrichment"
+
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("job.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    state: Mapped[str] = mapped_column(Text, nullable=False)
+    detail_revision: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("1")
+    )
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    next_eligible_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    enriched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    enriched_description_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
+    last_trigger: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = created_at()
+    updated_at: Mapped[datetime] = updated_at()
 
 
 class JobOccurrence(Base):
@@ -360,14 +472,8 @@ class JobOccurrence(Base):
     apply_urls: Mapped[list[str]] = mapped_column(
         ARRAY(Text), nullable=False, server_default=text("'{}'::text[]")
     )
-    apply_url: Mapped[str | None] = mapped_column(
-        Text, Computed("apply_urls[1]", persisted=True)
-    )
     title_as_posted: Mapped[str] = mapped_column(Text, nullable=False)
     location_as_posted: Mapped[str | None] = mapped_column(Text)
-    salary_raw_as_posted: Mapped[str | None] = mapped_column(Text)
-    raw_payload_ref: Mapped[str | None] = mapped_column(Text)
-    raw_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -386,6 +492,17 @@ class JobOccurrence(Base):
         Index("occurrence_job_live", "job_id", postgresql_where=text("is_live")),
         Index("occurrence_source_stale", "source_id", "is_live", "last_seen_at"),
         Index("occurrence_next_check", "source_id", "last_seen_at"),
+        # S4-D repair Stage D: candidate hydration joins.
+        Index("job_occurrence_job", "job_id"),
+        # S4-D repair Stage F: ordered live-occurrence access path for the
+        # source directory (LATERAL window reads without a blocking sort).
+        Index(
+            "occurrence_source_live_order",
+            "source_id",
+            "first_seen_at",
+            "id",
+            postgresql_where=text("is_live"),
+        ),
         Index(
             "occurrence_fetch_run",
             "fetch_run_id",
@@ -483,6 +600,62 @@ class ChangeEvent(Base):
     )
 
 
+class PublicationApprovalRecord(Base):
+    """One append-only publication approval decision (Phase H U-16).
+
+    Records who approved or revoked publication for a source, when, on what
+    evidence, and why. Rows are never updated or deleted: migration 0022
+    enforces this with a BEFORE UPDATE OR DELETE trigger. The latest
+    decision per ``source_key`` wins; a revoke removes the source from any
+    policy built from the records.
+
+    Keyed by stable public identity (``platform_key`` + ``tenant_key``,
+    rendered as ``source_key``) rather than ``source.id``, matching
+    ``PublicationPolicy``'s key space: records survive source-row recreation
+    and resolve to source ids at request time. ``platform_key`` is a foreign
+    key so a decision cannot name an unregistered platform.
+
+    ``decided_at`` is when the decision was made; ``recorded_at`` is when
+    the row was written. Both are kept so a late-recorded decision stays
+    auditable as such.
+    """
+
+    __tablename__ = "publication_approval_record"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    platform_key: Mapped[str] = mapped_column(
+        Text, ForeignKey("platform.key", ondelete="RESTRICT"), nullable=False
+    )
+    tenant_key: Mapped[str] = mapped_column(Text, nullable=False)
+    source_key: Mapped[str] = mapped_column(Text, nullable=False)
+    decision: Mapped[str] = mapped_column(Text, nullable=False)
+    decided_by: Mapped[str] = mapped_column(Text, nullable=False)
+    decided_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    evidence_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        CheckConstraint("decision IN ('approve', 'revoke')", name="decision_known"),
+        CheckConstraint("btrim(tenant_key) <> ''", name="tenant_key_nonempty"),
+        CheckConstraint("btrim(source_key) <> ''", name="source_key_nonempty"),
+        CheckConstraint("btrim(decided_by) <> ''", name="decided_by_nonempty"),
+        CheckConstraint("btrim(evidence_ref) <> ''", name="evidence_ref_nonempty"),
+        CheckConstraint("btrim(rationale) <> ''", name="rationale_nonempty"),
+        Index(
+            "publication_approval_record_source_latest",
+            "source_key",
+            text("decided_at DESC"),
+            text("recorded_at DESC"),
+            text("id DESC"),
+        ),
+    )
+
+
 __all__ = [
     "ChangeEvent",
     "FetchRun",
@@ -490,5 +663,6 @@ __all__ = [
     "JobCluster",
     "JobOccurrence",
     "Platform",
+    "PublicationApprovalRecord",
     "Source",
 ]

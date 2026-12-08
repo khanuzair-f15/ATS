@@ -220,6 +220,29 @@ Invoke-RestMethod -Method Post -Uri "$base/api/maintenance/strategy/4/recover?${
 - **Rate limits**: the connector context is built from `source.rate_limit_rps` + `source.max_concurrency`; a 429's `Retry-After` is folded into the source backoff (`backoff_until`) and the retry delay.
 - **Scheduling**: `jobindex.scheduler.enqueue_due` inserts one pending task per due validated source (tier-ordered), idempotently via the one-live-per-source index. Enqueueing does not enable extraction; see `../scheduler/README.md`.
 
+## Enrichment follow-ups (Gate 4, JI-PROMPT-2026-12-08-01)
+
+`enrichment.py` implements CONTRACT_V1 (gate4 evidence): listing
+persist (generic + Greenhouse) observes every posting into the
+`job_enrichment` state machine and immediately enqueues an
+`enrichment_followup` task per eligible posting, idempotent on
+(job_id, detail_revision). Freshness triggers (detail-only change,
+configurable expiry — 7-day default, per-platform registry override —
+authorized reprocessing, source re-activation) stale-ify enriched
+postings with a new revision; closure cancels pending follow-ups.
+Follow-ups claim in aging + round-robin order (one in-flight per
+source), fetch detail through the existing connector detail path
+under the distributed limiter (no separate quota or priority), and
+persist fenced by the claim token. Budgets are claim-time: at most
+20 fetches claimed per source per dispatch run; transient failures
+retry with jittered exponential backoff up to 4 attempts per
+revision, permanent failures terminate the revision, and
+budget/deadline stops consume no attempt. Schema: migration
+`0027_enrichment` (provisional number; one-running-per-source +
+one-live-refresh indexes preserve M5 and listing semantics).
+Conformance: `tests/db/test_enrichment_db.py` (§9.1-§9.11, B-side).
+Hosted behaviour is not measured.
+
 ## Distributed rate limiter (Gate 2, JI-PROMPT-2026-12-08-01)
 
 `ratelimit.py` implements the Gate 1B Option 1A selection: per-request

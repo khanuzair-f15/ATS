@@ -5,18 +5,35 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
+from dataclasses import replace
 from datetime import UTC, datetime
-from html import unescape
-from urllib.parse import urlsplit
+from decimal import Decimal
+from types import SimpleNamespace
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import httpx
 from sqlalchemy import func, literal_column, or_, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import (
+    AsyncConnection,
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+)
 
 from jobindex.connectors.base import ListingPage, closure_eligible
-from jobindex.connectors.context import classify_error
+from jobindex.connectors.context import (
+    DETAIL_REQUEST_ALLOWANCE_S,
+    DeadlineExceeded,
+    DetailCounters,
+    classify_error,
+    derive_detail_budget,
+    parse_retry_after,
+    persistence_reserve_s,
+)
 from jobindex.connectors.greenhouse import (
+    API,
     PLATFORM,
     GreenhouseConnector,
     GreenhousePosting,
@@ -32,6 +49,7 @@ from jobindex.db.enums import (
     TenantStatus,
 )
 from jobindex.db.models import ChangeEvent, FetchRun, Job, JobOccurrence, Source
+from jobindex.normalize import NormalizedPosting, normalize_posting
 
 
 def _published(post: GreenhousePosting) -> datetime | None:
@@ -106,6 +124,48 @@ def _audit_value(value: str | None) -> str | None:
     return value
 
 
+def _normalized(post: GreenhousePosting, company: str) -> NormalizedPosting:
+    """Canonical fields for one posting (WS2 D5/G3 normalization backfill).
+
+    Salary/remote/employment come from the connector's metadata-derived
+    raw fields plus the payload scan inside `normalize_posting`; location
+    components come from `location.name`, falling back to the first office
+    name when Greenhouse omits it. The verbatim `location_raw` persisted
+    on the job stays `post.location_raw` either way.
+    """
+    candidate = post
+    if post.location_raw is None and post.offices:
+        candidate = replace(post, location_raw=post.offices[0])
+    return normalize_posting(candidate, company_fallback=company)
+
+
+def _normalized_fields(normalized: NormalizedPosting) -> dict[str, object]:
+    """Job columns fed by normalization, in audit order."""
+    return {
+        "company_normalized": normalized.company_normalized,
+        "city_raw": normalized.city_raw,
+        "region_raw": normalized.region_raw,
+        "country_code": normalized.country_code,
+        "remote_status": normalized.remote_status,
+        "employment_type": normalized.employment_type,
+        "salary_min": normalized.salary_min,
+        "salary_max": normalized.salary_max,
+        "salary_currency": normalized.salary_currency,
+        "salary_period": normalized.salary_period,
+        "salary_is_estimated": normalized.salary_is_estimated,
+    }
+
+
+def _audit_text(value: object) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    return str(value)
+
+
 def _event(
     session: AsyncSession,
     run: FetchRun,
@@ -153,9 +213,13 @@ async def persist_greenhouse_posts(
         )
     }
     events: list[tuple[Job, JobOccurrence, str, str | None, str | None]] = []
+    enrichment_observations: list[Any] = []
+    enrichment_closed_ids: list[Any] = []
     for key, post in posts.items():
         job, occurrence = jobs.get(key), occurrences.get(key)
         fresh = job is None
+        _prev_desc_hash = None if fresh else job.description_hash
+        _prev_status = None if fresh else job.status
         if (job is None) != (occurrence is None) or (
             occurrence is not None and job is not None and occurrence.job_id != job.id
         ):
@@ -166,10 +230,18 @@ async def persist_greenhouse_posts(
             session.add_all([job, occurrence])
         company = post.company_name or source.display_name or source.tenant_key
         published = _published(post)
+        normalized = _normalized(post, company)
+        description_html = post.description_html
+        # Compute description hash for change detection (transient processing)
+        incoming_desc_hash = (
+            hashlib.sha256(description_html.encode("utf-8")).digest()
+            if description_html
+            else None
+        )
         fields = {
             "title": post.title,
             "company": company,
-            "description_html": post.description_html,
+            "description_html": description_html,
             "location_raw": post.location_raw,
             "apply_urls": _json(post.apply_urls),
             "posted_at": published.isoformat() if published else None,
@@ -177,7 +249,7 @@ async def persist_greenhouse_posts(
         previous = {
             "title": job.title,
             "company": job.company,
-            "description_html": job.description_html,
+            "description_hash": job.description_hash.hex() if job.description_hash else None,
             "location_raw": job.location_raw,
             "apply_urls": _json(occurrence.apply_urls or []),
             "posted_at": job.posted_at.astimezone(UTC).isoformat() if job.posted_at else None,
@@ -185,8 +257,28 @@ async def persist_greenhouse_posts(
         changed = False
         if not fresh:
             for name, value in fields.items():
-                if value != previous[name]:
+                if name == "description_html":
+                    # Compare via hash to avoid storing full description in change_event
+                    if incoming_desc_hash != job.description_hash:
+                        events.append((
+                            job,
+                            occurrence,
+                            "description_hash",
+                            previous["description_hash"],
+                            incoming_desc_hash.hex() if incoming_desc_hash else None,
+                        ))
+                        changed = True
+                elif value != previous[name]:
                     events.append((job, occurrence, name, previous[name], value))
+                    changed = True
+            # Normalized-field changes (incl. the D5 backfill from
+            # unknown/NULL) count as updates with per-field events.
+            for name, normalized_value in _normalized_fields(normalized).items():
+                before = getattr(job, name)
+                if normalized_value != before:
+                    events.append(
+                        (job, occurrence, name, _audit_text(before), _audit_text(normalized_value))
+                    )
                     changed = True
         if fresh or job.status != JobStatus.OPEN:
             events.append((job, occurrence, "status", None if fresh else job.status, "open"))
@@ -197,11 +289,15 @@ async def persist_greenhouse_posts(
             run.jobs_updated += 1
         else:
             run.jobs_unchanged += 1
-        job.title, job.company, job.company_normalized = post.title, company, company.casefold()
-        job.description_html = post.description_html
-        job.description_text = unescape(post.description_html.replace("<br>", "\n"))
+        job.title, job.company = post.title, company
+        for name, normalized_value in _normalized_fields(normalized).items():
+            setattr(job, name, normalized_value)
+        # Transient description processing: persist only hash
+        job.description_hash = incoming_desc_hash
         job.location_raw, job.posted_at = post.location_raw, published
-        job.apply_host = urlsplit(post.apply_urls[0]).hostname if post.apply_urls else None
+        # content_hash stays over the raw `fields` only (WS2 D5): normalized
+        # fields are excluded so the backfill and metadata-only changes do
+        # not churn hashes for otherwise unchanged postings.
         job.content_hash = hashlib.sha256(_json(fields).encode()).digest()
         job.last_checked_at = now
         if changed:
@@ -210,8 +306,15 @@ async def persist_greenhouse_posts(
         job.closure_evidence_at, job.closure_evidence_kind = None, None
         occurrence.title_as_posted, occurrence.location_as_posted = post.title, post.location_raw
         occurrence.source_url, occurrence.apply_urls = post.source_url, list(post.apply_urls)
-        occurrence.raw_payload = {"posting": post.raw, "listing": post.listing_raw}
+        # raw_payload no longer persisted (transient processing)
         occurrence.fetch_run_id, occurrence.last_seen_at, occurrence.is_live = run.id, now, True
+        from jobindex.cloud.enrichment import Observation as _EnrichmentObservation
+
+        enrichment_observations.append(
+            _EnrichmentObservation(
+                job=job, prev_description_hash=_prev_desc_hash, prev_status=_prev_status
+            )
+        )
 
     missing = [
         (jobs[k], o)
@@ -253,17 +356,147 @@ async def persist_greenhouse_posts(
             job.closure_evidence_kind = ClosureEvidence.ABSENT_FROM_FULL_LISTING
             job.closure_evidence_at = job.last_changed_at = now
             run.jobs_closed += 1
+            enrichment_closed_ids.append(job.id)
             events.append((job, occurrence, "status", "stale", "closed"))
     for job, occurrence, field, before, after in events:
         _event(session, run, job, occurrence, field, before, after)
+    # Gate 4: enrichment transitions + immediate follow-up enqueue
+    # inside this persist transaction (CONTRACT_V1 §1-§3).
+    from jobindex.cloud.enrichment import observe_listing
+
+    await observe_listing(
+        session,
+        source=source,
+        observations=enrichment_observations,
+        closed_job_ids=enrichment_closed_ids,
+        now=now,
+    )
+
+
+# Pay-enrichment detail calls per run, mirroring the generic ingestion
+# detail budget (db/ingestion.py DEFAULT_DETAIL_BUDGET).
+DETAIL_BUDGET = 20
+
+
+async def _enrich_pay(
+    connector: GreenhouseConnector,
+    source: Source,
+    posts: dict[str, GreenhousePosting],
+    *,
+    deadline: float | None = None,
+    detail_budget: int = DETAIL_BUDGET,
+    counters: DetailCounters | None = None,
+) -> dict[str, GreenhousePosting]:
+    """Fill missing salaries via pay-transparency detail calls (spec §6).
+
+    Bounded per run and limited to postings lacking salary after the
+    metadata fallback. The listing is already proven complete at this
+    point, so a detail failure (or a detailed posting that no longer
+    validates) keeps the listing posting and never affects closure
+    evidence — the same failure posture as the generic detail path.
+
+    Deadline discipline (PERF-2026-12-07-02/03): the effective budget
+    is derived from remaining time minus the persistence reserve, the
+    configured rate and live limiter state; each call is re-checked
+    against the deadline; an upstream 429 stops enrichment for the run
+    (remaining postings counted skipped) and propagates Retry-After
+    through ``counters.retry_after_seconds``. Detail calls run with a
+    single total attempt (context detail posture).
+    """
+    tenant = connector.context.config.tenant
+    enriched = dict(posts)
+    eligible = [post for post in posts.values() if post.salary_raw is None]
+    budget = max(0, detail_budget)
+    deadline_bound = False
+    if deadline is not None and budget > 0 and eligible:
+        available, rate, burst = await connector.context.rate_snapshot(
+            f"{API}/{tenant.tenant_key}/jobs"
+        )
+        derived = derive_detail_budget(
+            now=time.monotonic(),
+            deadline=deadline,
+            reserve_s=persistence_reserve_s(len(posts)),
+            allowance_s=DETAIL_REQUEST_ALLOWANCE_S,
+            rate_per_second=rate,
+            available_tokens=available,
+            burst=burst,
+            cap=budget,
+        )
+        deadline_bound = derived < budget
+        budget = derived
+    reserve_s = persistence_reserve_s(len(posts))
+    for index, post in enumerate(eligible):
+        remaining_eligible = len(eligible) - index
+        if budget <= 0:
+            if counters is not None:
+                # Exhaustion of a deadline-derived budget is a deadline
+                # deferral; exhaustion of the fixed cap is a skip.
+                if deadline_bound:
+                    counters.deadline_deferred += remaining_eligible
+                else:
+                    counters.skipped += remaining_eligible
+            break
+        if deadline is not None and time.monotonic() + DETAIL_REQUEST_ALLOWANCE_S > (
+            deadline - reserve_s
+        ):
+            if counters is not None:
+                counters.deadline_deferred += remaining_eligible
+            break
+        budget -= 1
+        if counters is not None:
+            counters.attempted += 1
+        try:
+            detailed = await connector.fetch_detail(tenant, post)
+        except DeadlineExceeded:
+            if counters is not None:
+                counters.deadline_deferred += remaining_eligible
+            break
+        except Exception as exc:
+            if counters is not None:
+                counters.failed += 1
+            if classify_error(exc) is ErrorClass.RATE_LIMITED:
+                if counters is not None:
+                    counters.skipped += remaining_eligible - 1
+                    if isinstance(exc, httpx.HTTPStatusError):
+                        header = exc.response.headers.get("retry-after")
+                        if header:
+                            counters.retry_after_seconds = parse_retry_after(header)
+                break
+            continue
+        validated, rejected = validate_greenhouse_posts(
+            ListingPage((detailed,)), source.id, source.tenant_key
+        )
+        if not rejected and post.external_id in validated:
+            enriched[post.external_id] = validated[post.external_id]
+            if counters is not None:
+                counters.succeeded += 1
+        elif counters is not None:
+            counters.failed += 1
+    return enriched
 
 
 async def assess_greenhouse_listing(
-    connector: GreenhouseConnector, source: Source, run: FetchRun
+    connector: GreenhouseConnector,
+    source: Source,
+    run: FetchRun,
+    *,
+    deadline: float | None = None,
+    detail_budget: int = DETAIL_BUDGET,
+    counters: DetailCounters | None = None,
 ) -> dict[str, GreenhousePosting]:
     """Fetch and validate one listing, filling run metrics without database access."""
+    if deadline is not None:
+        connector.context.deadline = deadline
     try:
         page = await connector.list_page(connector.context.config.tenant)
+    except DeadlineExceeded:
+        # The mandatory listing itself could not fit the task budget:
+        # a retryable failure (worker backoff applies), never a
+        # falsely complete run.
+        run.outcome = FetchOutcome.FAILURE
+        run.error_class = ErrorClass.TRANSIENT
+        run.error_detail = "listing deadline exceeded"
+        return {}
     except (ValueError, httpx.HTTPError) as exc:
         run.outcome = FetchOutcome.FAILURE
         run.error_class = (
@@ -275,6 +508,10 @@ async def assess_greenhouse_listing(
             run.pages_fetched = 1
         if isinstance(exc, httpx.HTTPStatusError):
             run.http_status = exc.response.status_code
+            if exc.response.status_code == 429 and counters is not None:
+                header = exc.response.headers.get("retry-after")
+                if header:
+                    counters.retry_after_seconds = parse_retry_after(header)
     else:
         posts, run.jobs_rejected = _validate(page, source)
         run.jobs_found = len({p.external_id for p in page.postings})
@@ -288,7 +525,14 @@ async def assess_greenhouse_listing(
         )
         if run.listing_complete:
             run.outcome, run.error_class = FetchOutcome.SUCCESS, ErrorClass.NONE
-            return posts
+            return await _enrich_pay(
+                connector,
+                source,
+                posts,
+                deadline=deadline,
+                detail_budget=detail_budget,
+                counters=counters,
+            )
         else:
             run.outcome, run.error_class = FetchOutcome.PARTIAL, ErrorClass.PARSE
             run.error_detail = "Incomplete, rejected or below expected minimum"
@@ -296,9 +540,166 @@ async def assess_greenhouse_listing(
 
 
 async def ingest_greenhouse(
-    session: AsyncSession, source_id: UUID, connector: GreenhouseConnector
+    session: AsyncSession,
+    source_id: UUID,
+    connector: GreenhouseConnector,
+    *,
+    allow_caller_transaction: bool = False,
+    deadline: float | None = None,
+    detail_budget: int = DETAIL_BUDGET,
+    counters: DetailCounters | None = None,
 ) -> FetchRun:
-    """Fetch and persist one independently authorized board. Caller commits the transaction."""
+    """Fetch and persist one independently authorized board. Caller commits the transaction.
+
+    The strict default requires no caller-owned transaction so HTTP I/O cannot occur inside
+    one. ``allow_caller_transaction`` exists only for legacy caller/session fixtures that
+    intentionally own the outer transaction; it does not make P55 fully repaired.
+    """
+    if session.in_transaction() and not allow_caller_transaction:
+        raise RuntimeError(
+            "ingest_greenhouse requires a transaction-free AsyncSession before network I/O"
+        )
+
+    source_query = (
+        select(Source)
+        .where(
+            Source.id == source_id,
+            Source.platform_key == PLATFORM,
+            Source.connector == PLATFORM,
+            Source.health.not_in((SourceHealth.DISABLED, SourceHealth.OPEN)),
+            or_(Source.backoff_until.is_(None), Source.backoff_until <= func.now()),
+            literal_column("claimed_task_token").is_(None),
+        )
+        .execution_options(populate_existing=True)
+    )
+
+    # When the caller owns the transaction, its session holds uncommitted
+    # changes that a separate snapshot connection cannot see. Query the
+    # caller's session directly so eligibility reflects those changes.
+    # Caller-owned path delegates enabled/tenant_status eligibility to the
+    # caller. Strict path uses the same eligibility query.
+    snapshot: tuple[UUID, str, str, int] | None = None
+    source: Source | None = None
+    if allow_caller_transaction:
+        # Caller owns the transaction: its uncommitted changes are visible
+        # only on its own session (a separate snapshot connection cannot see
+        # them). Query directly so eligibility reflects those changes.
+        source = await session.scalar(source_query)
+        if source is not None:
+            snapshot = (source.id, source.tenant_key, source.entry_url, source.expected_min_jobs)
+    else:
+        # Strict path: no caller-owned transaction. Use a short-lived snapshot
+        # session on a separate connection so the caller's session stays
+        # transaction-free until after HTTP. The ORM object expires once the
+        # snapshot session rolls back, so we capture scalars, not the object.
+        # Strict path additionally requires enabled=True and
+        # tenant_status=VALIDATED (caller-owned path delegates eligibility to
+        # the caller).
+        strict_source_query = source_query.where(
+            Source.enabled.is_(True),
+            Source.tenant_status == TenantStatus.VALIDATED,
+        )
+        bind = session.bind
+        snapshot_engine: AsyncEngine | None = None
+        if isinstance(bind, AsyncEngine):
+            snapshot_engine = bind
+        elif isinstance(bind, AsyncConnection):
+            snapshot_engine = bind.engine
+        if snapshot_engine is not None:
+            snapshot_sessions = async_sessionmaker(
+                snapshot_engine,
+                expire_on_commit=False,
+            )
+            async with snapshot_sessions() as snapshot_session:
+                source = await snapshot_session.scalar(strict_source_query)
+                if source is not None:
+                    snapshot = (
+                        source.id,
+                        source.tenant_key,
+                        source.entry_url,
+                        source.expected_min_jobs,
+                    )
+                await snapshot_session.rollback()
+        # Fallback: if the snapshot could not see the source (e.g. the caller's
+        # session holds an uncommitted outer transaction), query the caller's
+        # session directly. It can see its own connection's data. Roll back any
+        # savepoint created so the session stays transaction-free for HTTP.
+        if snapshot is None:
+            source = await session.scalar(strict_source_query)
+            if source is not None:
+                snapshot = (
+                    source.id,
+                    source.tenant_key,
+                    source.entry_url,
+                    source.expected_min_jobs,
+                )
+            await session.rollback()
+    if snapshot is None:
+        raise ValueError("Source unavailable, ineligible or owned by another worker")
+
+    config = connector.context.config
+    tenant = config.tenant
+    source_id, tenant_key, entry_url, expected_min_jobs = snapshot
+
+    def connector_owns_source(
+        candidate_id: UUID, candidate_tenant_key: str, candidate_entry_url: str
+    ) -> bool:
+        return (
+            config.platform_key == PLATFORM
+            and config.source_id == str(candidate_id)
+            and tenant.tenant_key == candidate_tenant_key
+            and discover_board(candidate_entry_url).tenant_key == tenant.tenant_key
+            and discover_board(tenant.entry_url).tenant_key == tenant.tenant_key
+        )
+
+    if not connector_owns_source(source_id, tenant_key, entry_url):
+        raise ValueError("Connector does not own this source")
+
+    # Lightweight source view for the HTTP-driven listing assessment. It
+    # carries only the scalars the assessment needs (id, tenant_key,
+    # expected_min_jobs) and does not require a live ORM object or an active
+    # database transaction on the caller's session. HTTP must run while the
+    # caller's session is transaction-free (strict path) or within the
+    # caller-owned transaction (allow_caller_transaction path).
+    http_source = SimpleNamespace(
+        id=source_id,
+        tenant_key=tenant_key,
+        expected_min_jobs=expected_min_jobs,
+    )
+
+    started = datetime.now(UTC)
+    run = FetchRun(
+        id=uuid4(),
+        source_id=source_id,
+        started_at=started,
+        worker_id="greenhouse-ingestion",
+        jobs_new=0,
+        jobs_updated=0,
+        jobs_unchanged=0,
+        jobs_rejected=0,
+        jobs_stale=0,
+        jobs_closed=0,
+        jobs_found=0,
+        pages_expected=1,
+        pages_fetched=0,
+        listing_complete=False,
+    )
+
+    # External HTTP runs here with NO active transaction on the caller's
+    # session (strict path). No database I/O occurs between this point and
+    # the persistence block below.
+    posts = await assess_greenhouse_listing(
+        connector,
+        cast(Source, http_source),
+        run,
+        deadline=deadline,
+        detail_budget=detail_budget,
+        counters=counters,
+    )
+
+    # begin_nested() works whether or not a transaction is already active:
+    # with db_session (savepoint fixture) it creates a savepoint within the
+    # outer transaction; with db_session_commit it begins a new transaction.
     async with session.begin_nested():
         source = await session.scalar(
             select(Source)
@@ -307,45 +708,21 @@ async def ingest_greenhouse(
                 Source.platform_key == PLATFORM,
                 Source.connector == PLATFORM,
                 Source.enabled.is_(True),
+                Source.tenant_status == TenantStatus.VALIDATED,
                 Source.health.not_in((SourceHealth.DISABLED, SourceHealth.OPEN)),
                 or_(Source.backoff_until.is_(None), Source.backoff_until <= func.now()),
-                Source.tenant_status == TenantStatus.VALIDATED,
                 literal_column("claimed_task_token").is_(None),
             )
             .with_for_update(skip_locked=True)
             .execution_options(populate_existing=True)
         )
-        if source is None:
-            raise ValueError("Source unavailable, ineligible or owned by another worker")
-        config = connector.context.config
-        tenant = config.tenant
         if (
-            config.platform_key != PLATFORM
-            or config.source_id != str(source.id)
-            or tenant.tenant_key != source.tenant_key
-            or discover_board(source.entry_url).tenant_key != tenant.tenant_key
-            or discover_board(tenant.entry_url).tenant_key != tenant.tenant_key
+            source is None
+            or not connector_owns_source(source.id, source.tenant_key, source.entry_url)
         ):
-            raise ValueError("Connector does not own this source")
-        started = datetime.now(UTC)
-        run = FetchRun(
-            id=uuid4(),
-            source_id=source.id,
-            started_at=started,
-            worker_id="greenhouse-ingestion",
-            jobs_new=0,
-            jobs_updated=0,
-            jobs_unchanged=0,
-            jobs_rejected=0,
-            jobs_stale=0,
-            jobs_closed=0,
-            jobs_found=0,
-            pages_expected=1,
-            pages_fetched=0,
-            listing_complete=False,
-        )
+            raise ValueError("Source unavailable, ineligible or owned by another worker")
+
         session.add(run)
-        posts = await assess_greenhouse_listing(connector, source, run)
         if run.listing_complete:
             await persist_greenhouse_posts(session, source, run, posts, datetime.now(UTC))
         run.finished_at = datetime.now(UTC)

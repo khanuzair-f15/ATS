@@ -174,13 +174,10 @@ row; there is no random-key race (review C1).
 | `title` | `text not null` | canonical title |
 | `company` | `text not null` | display form |
 | `company_normalized` | `text not null` | trigram matching + blocking key `B2` |
-| `company_domain` | `text` | blocking keys `B1`/`B4` |
-| `apply_host` | `text` | materialized from the canonical occurrence; blocking key `B4` |
-| `description_html` | `text not null default ''` | sanitized |
-| `description_text` | `text not null default ''` | plain text, FTS input |
 | `content_hash` | `bytea not null` | hash of normalized fields |
-| `city_raw` / `city_key` | `text` | key normalized, raw for display |
-| `region_raw` / `region_key` | `text` | |
+| `description_hash` | `bytea` | SHA-256 of description_html for change detection |
+| `city_raw` | `text` | raw for display |
+| `region_raw` | `text` | raw for display |
 | `country_code` | `text` | `CHECK (country_code ~ '^[A-Z]{2}$')` |
 | `location_raw` | `text` | as posted on the canonical occurrence |
 | `remote_status` | `remote_status not null default 'unknown'` | |
@@ -188,7 +185,6 @@ row; there is no random-key race (review C1).
 | `salary_min` / `salary_max` | `numeric(12,2)` | normalized, nullable |
 | `salary_currency` | `text` | `CHECK (~ '^[A-Z]{3}$')` |
 | `salary_period` | `salary_period not null default 'unknown'` | |
-| `salary_raw` | `text` | **always preserved** when supplied |
 | `salary_is_estimated` | `boolean not null default false` | |
 | `posted_at` | `timestamptz` | nullable, source-provided |
 | `first_seen_at` | `timestamptz not null default now()` | **immutable** |
@@ -202,7 +198,8 @@ row; there is no random-key race (review C1).
 | `is_canonical` | `boolean not null default true` | exactly one per cluster |
 | `merged_into_job_id` | `uuid references job(id)` | set on non-canonical members |
 | `sort_at` | `timestamptz generated always as (coalesce(posted_at, first_seen_at)) stored` | keyset pagination (review C11) |
-| `search_tsv` | `tsvector generated` | ADR 0004 |
+| `search_tsv_approved` | `tsvector generated` | approved fields only; excludes description_text |
+| `live_occurrence_count` | `integer not null default 0` | parent-row live-occurrence counter; maintained by liveness trigger (P12) |
 | `created_at` / `updated_at` | `timestamptz` | |
 
 ```sql
@@ -230,6 +227,17 @@ ALTER TABLE job ADD CONSTRAINT merged_requires_cluster
   CHECK (merged_into_job_id IS NULL OR cluster_id IS NOT NULL);
 ALTER TABLE job ADD CONSTRAINT canonical_cannot_be_merged
   CHECK (NOT (is_canonical AND merged_into_job_id IS NOT NULL));
+
+-- S4-D repair Stage D: non-canonical cluster-member lookups.
+CREATE INDEX job_cluster_members ON job (cluster_id)
+  WHERE is_canonical = false AND cluster_id IS NOT NULL;
+
+-- S4-D repair Stage E: raw trigram OR branches of the keyword predicate
+-- (search_tsv_approved @@ q OR location_raw % q OR company % q). The existing
+-- job_location_trgm/job_company_trgm indexes cover other expressions; without
+-- these the whole disjunction degrades to a post-scan filter.
+CREATE INDEX job_keyword_location_trgm ON job USING gin (location_raw gin_trgm_ops);
+CREATE INDEX job_keyword_company_trgm ON job USING gin (company gin_trgm_ops);
 ```
 
 ### The dedup model, stated correctly (review C2)
@@ -324,12 +332,8 @@ CREATE TRIGGER job_first_seen_guard BEFORE UPDATE ON job
 | `external_id` | `text not null` | platform's posting id |
 | `source_url` | `text not null` | listing as seen |
 | `apply_urls` | `text[] not null default '{}'` | **all** apply targets (review m2) |
-| `apply_url` | `text generated always as (apply_urls[1]) stored` | primary convenience column |
 | `title_as_posted` | `text not null` | **verbatim** |
 | `location_as_posted` | `text` | **verbatim** |
-| `salary_raw_as_posted` | `text` | verbatim |
-| `raw_payload_ref` | `text` | fixture path or object-store key |
-| `raw_payload` | `jsonb` | Latest accepted upstream posting and optional listing snapshot |
 | `first_seen_at` | `timestamptz not null default now()` | |
 | `last_seen_at` | `timestamptz not null` | last time a listing contained it |
 | `last_verified_at` | `timestamptz` | last successful detail fetch |
@@ -343,6 +347,13 @@ CREATE INDEX occurrence_job_live ON job_occurrence (job_id) WHERE is_live;
 CREATE INDEX occurrence_source_stale ON job_occurrence (source_id, is_live, last_seen_at);
 CREATE INDEX occurrence_next_check ON job_occurrence (source_id, last_seen_at);
 CREATE INDEX occurrence_fetch_run ON job_occurrence (fetch_run_id) WHERE fetch_run_id IS NOT NULL;
+-- S4-D repair Stage D: candidate hydration (unconditional — hydration must also
+-- reach historical/non-live rows, unlike the partial liveness index above).
+CREATE INDEX job_occurrence_job ON job_occurrence (job_id);
+-- S4-D repair Stage F: ordered live-occurrence access path for the source
+-- directory LATERAL window (no blocking sort per source).
+CREATE INDEX occurrence_source_live_order
+  ON job_occurrence (source_id, first_seen_at, id) WHERE is_live;
 ```
 
 `UNIQUE (source_id, external_id)` is the pipeline's idempotency key.
@@ -612,8 +623,8 @@ A `partial`, `abandoned`, `failure`, rate-limited or blocked run cannot satisfy
 
 | Field group | Normalized | Raw | If unparseable |
 |---|---|---|---|
-| Location | `city_key`, `region_key`, `country_code` | `location_raw` | keys null, raw kept |
-| Salary | `salary_min/max/currency/period` | `salary_raw` | normalized null, raw kept |
+| Location | `city_raw`, `region_raw`, `country_code` | `location_raw` | keys null, raw kept |
+| Salary | `salary_min/max/currency/period` | — | normalized null |
 | Title | `job.title` | `occurrence.title_as_posted` | both always present |
 | Description | `description_text` | `description_html` | `''` allowed; never NULL (review m3) |
 
@@ -648,3 +659,72 @@ derived fact from S2 onward, never a hand edit.
 - No `UPDATE`/`DELETE` on `change_event`.
 - `job_occurrence` rows are never deleted. Disabling a source is a flag, not a delete.
   (The S3 rollback instruction is corrected accordingly — see `plans/MUTATIONS.md`.)
+
+---
+
+## 15. `publication_approval_record` — append-only publication decisions (Phase H, migration 0022)
+
+One row per publication decision (approve/revoke) for a source: who decided,
+when, on what evidence, and why. The latest decision per `source_key` wins;
+a revoke removes the source from any `PublicationPolicy` built from the
+records. Keyed by stable public identity (`platform_key` + `tenant_key` →
+`source_key`), not `source.id`, matching the policy's key space.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid not null default gen_random_uuid()` | primary key |
+| `platform_key` | `text not null references platform(key)` | decision cannot name an unregistered platform |
+| `tenant_key` | `text not null` | non-blank (CHECK) |
+| `source_key` | `text not null` | computed public key (`platform-tenant`, escaped) |
+| `decision` | `text not null` | `approve` or `revoke` (CHECK) |
+| `decided_by` | `text not null` | non-blank (CHECK) |
+| `decided_at` | `timestamptz not null default now()` | when the decision was made |
+| `evidence_ref` | `text not null` | checklist/evidence reference, non-blank (CHECK) |
+| `rationale` | `text not null` | non-blank (CHECK) |
+| `recorded_at` | `timestamptz not null default now()` | when the row was written |
+
+Append-only is enforced in the database: trigger
+`publication_approval_record_no_update_delete` (BEFORE UPDATE OR DELETE)
+raises, so history cannot be rewritten. RLS is enabled with no policies and
+all privileges are revoked from PUBLIC/`anon`/`authenticated`/`search_reader`
+(Data API defense in depth, as in migration 0021). Index
+`publication_approval_record_source_latest (source_key, decided_at DESC,
+recorded_at DESC, id DESC)` serves latest-decision lookups.
+
+Migration 0022 is prepared and disposable-DB tested locally; applying it to
+the hosted project requires separate approval.
+
+## 16. `job_enrichment` — detail-enrichment state (Gate 4, migration 0027)
+
+One row per job observed by enrichment observation
+(`cloud/enrichment.py`, CONTRACT_V1): the six-state enrichment state
+machine, the `detail_revision` idempotency component for
+`enrichment_followup` tasks, bounded retry attempts with backoff, and
+freshness timestamps/triggers. Absence of a row means "not yet
+observed"; the next listing observation creates it.
+
+| Column | Type | Notes |
+|---|---|---|
+| `job_id` | `uuid not null references job(id) on delete cascade` | primary key |
+| `state` | `text not null` | needs_detail / enriched / stale_detail / detail_unavailable_transient / detail_unavailable_permanent / closed (CHECK) |
+| `detail_revision` | `integer not null default 1` | incremented by each freshness trigger; part of the task idempotency key |
+| `attempts` | `integer not null default 0` | fetch attempts consumed in the current revision (max 4) |
+| `next_eligible_at` | `timestamptz` | transient-backoff gate; null when not backing off |
+| `enriched_at` | `timestamptz` | when the current detail was enriched |
+| `enriched_description_hash` | `bytea` | description hash at enrichment; detail-change trigger compares against it |
+| `last_trigger` | `text` | initial / detail_change / freshness_expiry / reprocessing / source_reactivation (CHECK) |
+| `created_at` | `timestamptz not null default now()` | row creation |
+| `updated_at` | `timestamptz not null default now()` | last transition |
+
+Partial index `job_enrichment_eligible (state, next_eligible_at)`
+serves eligibility scans. RLS is enabled with no policies and all
+privileges are revoked from PUBLIC/`anon`/`authenticated`/
+`search_reader`/`search_limiter` (Data API defense in depth, as in
+migrations 0021/0026). Migration 0027 also splits the task-queue
+one-live index by kind (one running task per source; one live
+refresh per source) and adds the enrichment idempotency index
+`(payload job_id, payload detail_revision)`.
+
+Migration 0027 is provisional-numbered, prepared and disposable-DB
+tested locally; applying it to the hosted project requires separate
+approval.

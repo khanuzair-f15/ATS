@@ -805,6 +805,18 @@ async def run_real_dispatch(
                 }
             )
 
+    # Gate 4: enrichment follow-ups run in the remaining budget with
+    # claim-time per-source budget accounting (CONTRACT_V1 §4-§5).
+    from jobindex.cloud.enrichment import run_enrichment_dispatch
+
+    enrichment = await run_enrichment_dispatch(
+        session,
+        worker_id,
+        deadline=deadline,
+        per_task_budget_s=per_task_budget_s,
+        connector_factory=connector_factory,
+    )
+
     reclaimed = await queue.reclaim_stale_tasks(session, lease_ttl_seconds=reclaim_ttl_seconds)
     for abandoned in reclaimed:
         await queue.abandon_fetch_run(session, task_id=int(abandoned["id"]), worker_id=worker_id)
@@ -821,5 +833,6 @@ async def run_real_dispatch(
         "failed": sum(1 for r in processed if not r["success"]),
         "resumed": sum(1 for r in processed if r.get("resumed")),
         "abandoned": len(reclaimed),
+        "enrichment": enrichment,
         "tasks": processed,
     }
