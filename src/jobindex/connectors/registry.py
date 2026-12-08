@@ -37,6 +37,7 @@ from jobindex.connectors.recruitee import RecruiteeConnector
 from jobindex.connectors.rippling import RipplingConnector
 from jobindex.connectors.smartrecruiters import SmartRecruitersConnector
 from jobindex.connectors.trakstar import TrakstarConnector
+from jobindex.connectors.ultipro import UltiProConnector
 from jobindex.connectors.workable import WorkableConnector
 from jobindex.connectors.wpjobmanager import WpJobManagerConnector
 
@@ -168,6 +169,10 @@ _registry.register("polymer", PolymerConnector)
 _registry.register("rippling", RipplingConnector)
 _registry.register("trakstar", TrakstarConnector)
 _registry.register("wpjobmanager", WpJobManagerConnector)
+# Wave 1b enterprise tranche (JI-PROMPT-2026-12-08-08). Registration
+# only, disabled-by-default; ultipro is DOCUMENTED (U-D3: fixture-only,
+# live verification deferred, closures disabled).
+_registry.register("ultipro", UltiProConnector)
 
 
 def get_registry() -> ConnectorRegistry:
