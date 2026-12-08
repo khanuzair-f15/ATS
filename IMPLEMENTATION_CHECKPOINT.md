@@ -1695,3 +1695,101 @@ then Gate 4 enrichment.
 - B4-driven encodings added: trakstar 100/300 s rate cap.
 - Tests: limiter DB 19/19 (fairness flake under load 12, passes
   isolated — documented timing class); Ruff + mypy strict clean.
+
+### 39.10 Gate 4 enrichment contract v1 + verification (2026-12-08)
+
+- CONTRACT_V1 `83cd2486…`, REPORT `306e509d…` (disposable PG16.16,
+  synthetic; hosted NOT measured; pacing scaled 5 rps, 0.5 rps
+  modelled). Figma-like 136/140 eligible converged in 8 cycles, 0
+  budget violations; RR+aging bounds small-source wait 5.5–7.7 s
+  (FIFO gradient 6.3→12.5 s = PERF-08 mechanism); freshness f ≈0.18
+  steady / 0.30 cohort spike (budget 20 marginally insufficient at
+  W=6: needs ≥23/cycle or W≥8 — recorded, Step 2 input); retry 20%
+  converges 13 cycles, 1.30× overhead, no unbounded path.
+- DEP-C-33 published: planning f = 0.20 (mechanics measured, change
+  rates assumed; re-measure post-beta). PERF-2026-12-07-08 design
+  closure supported; code closure awaits Gate 4 implementation +
+  integrated conformance tests (dispatched).
+
+### 39.11 Gate 2B WAL investigation complete — decision packet (2026-12-08)
+
+- REPORT `bdc4989b…` (disposable PG16.16/PG17.12; hosted NOT
+  measured). 6.6–6.9 KB @4w is a 50 rps contention artifact
+  (readmit churn); production-rate lifecycle 3,372–3,447 B
+  (3-domain), 3,872 B @5 rps 4w. Decomposition: fencing dominant
+  (reservation insert + transitions + row-lock records 551 B);
+  Gate 1A 460 B basis reproduced (domain updates only) — 600 B
+  bound cannot cover the mandated lifecycle.
+- Candidates priced: C1 advisory locks, C2 fold fairness counter,
+  C3 single-txn waiter, C4 unlocked poll pre-check, C5 deadline
+  pre-check, C6 ensure SELECT-compare, C7 drop source_idx, C8
+  partial dispatch index, C10 retry sleep 50 ms. Combined
+  C1+C2+C7+C8: 2,872 B lifecycle median. C9/C11/C12 rejected.
+- Proposed revised bounds (NOT adopted; 600 B bound stands unmet
+  until Uzair replaces it): lifecycle ≤4.0 KB current code /
+  ≤3.2 KB with C1+C2+C7+C8; attempt ≤2.2 KB; rejection ≤100 B (C5);
+  poll ≤50 B (C4); provisioning ≤100 B/task (C6); aggregate
+  ≤2.5 GB/day @9,000 tenants (estimated 0.99–1.18 GB).
+- Decision 5 verifications PASS: 4-domain integrated config,
+  accounting completeness, migration up/down/re-up PG16+PG17,
+  fairness+aging, pruning+restart safety.
+
+### 39.13 Dedup profiling: root cause VERIFIED + 2 integrity defects (2026-12-08)
+
+- REPORT `e785e3c1…` (disposable PG16; hosted NOT measured).
+  PERF-2026-12-08-01 reclassified suspected → VERIFIED root cause:
+  per touched job, `_assign_dedup` materializes the whole
+  same-company board as ORM entities and tokenizes titles 4× per
+  candidate (twice for a discarded blocking_key comparison, 28% of
+  dedup time; `_title_tokens` 45% @10,000; candidate SQL 7.6 ms).
+- NEW DEFECT PERF-2026-12-08-02: deferred cluster_has_canonical
+  trigger aborts whole ingest commit on mid-transaction canonical
+  flips (stale NEW.canonical_job_id; UUID tie-break). Reproduced on
+  labelled board + both full-1500 initial runs.
+- NEW DEFECT PERF-2026-12-08-03: cross-cluster steal without union
+  → UniqueViolationError + orphaned cluster. Reproduced on
+  identical refresh (dedup aborted 47.4 s).
+  Both block Step 2 adoption until fixed with regression tests.
+- Pricing: V3fix (in-call token inverted index, no schema change)
+  0.011/0.034/0.056 s/job (13–40×), recall 1.0, 0 false merges;
+  V5 stored tokens 163 B/job (storage decision); candidate caps
+  rejected (recall 0.03–0.07); touched-filter decision-equivalent,
+  makes identical-refresh dedup ≈0 (modelled).
+- Step 1 leftovers: microbench rerun clean (0.129/0.569/3.342
+  s/job); full-identical-1500 initial dedup 163.2 s, clean-commit
+  validation FAILED on defect -02; paginated-10000 segments 15–20
+  complete (2.07–2.78 s/segment ex-dedup).
+- Step 2 options (none adopted): OP-A V3fix + touched-filter +
+  integrity fixes; OP-B stored tokens; OP-C bound-only (rejected).
+  Even V3fix cannot hold 15 s single-task refresh at 5–10k with
+  touched=N — staged persistence remains required.
+
+### 39.14 Gate 4 enrichment implementation (2026-12-08) [milestone B11]
+
+- CONTRACT_V1 implemented: `cloud/enrichment.py` (observe_listing
+  seam in generic + Greenhouse persist, fairness-ordered claim
+  aging→RR→FIFO, claim-time 20/source budget, max-4 jittered
+  retries, M26 triggers incl. 7-day freshness expiry + closure
+  cancellation, fenced persist, limiter-admitted detail fetches via
+  existing fetch_detail path); worker real dispatch runs enrichment
+  in remaining budget.
+- Migration 0027_enrichment (provisional; down 0026_limiter):
+  job_enrichment table (RLS + revokes per 0026 pattern), task-queue
+  index split (one-running-per-source + one-live-refresh +
+  enrichment idempotency), dispatcher function re-scoped to refresh
+  kind. Up/down/re-up verified PG16. FLAGGED to lead: contract-
+  required schema change; final number at integration reservation.
+- Conformance §9.1–§9.11 B-side: 11/11 pass (tests/db/
+  test_enrichment_db.py). Full DB suite 277/277 PG16 (collection
+  277; S1 guard stays 247, operator patch at integration now
+  247→277). Offline 1,415 passed. Ruff + mypy strict clean.
+- Regressions fixed en route: scheduler/dispatcher ON CONFLICT
+  re-scoped to refresh index; listing claim excludes sources with
+  running tasks (M5 across kinds); enrichment dispatch commits
+  (not rollback) on empty claim to avoid expiring caller session
+  objects; greenhouse test cleanups delete queue rows before
+  source delete; schema parity + docs/schema.md §16 for
+  job_enrichment.
+- PERF-2026-12-07-08: code/CI closure supported locally (design +
+  conformance pass); integrated Step 6 + hosted verification
+  outstanding. Hosted NOT measured.
