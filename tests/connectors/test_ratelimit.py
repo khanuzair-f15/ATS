@@ -166,6 +166,43 @@ class TestRateLimiter:
         assert config.max_concurrency == 3
         assert config.burst_allowance == 4  # 2 * rate
 
+    @pytest.mark.asyncio
+    async def test_configure_host_applies_before_first_acquire(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """WS2 D10 regression: host configuration must not race acquire().
+
+        configure_host used to schedule an unawaited task, so the first
+        acquire() could create (and consume) a default-config limiter
+        before the configured one was installed.
+        """
+        from jobindex.settings import get_settings
+
+        monkeypatch.setattr(get_settings(), "request_jitter_ms", 0)
+        limiter = RateLimiter()
+        config = RateLimitConfig(
+            requests_per_second=2.0, max_concurrency=10, burst_allowance=1
+        )
+        limiter.configure_host("https://api.example.com", config)
+        # Installed synchronously: visible before any await in this coroutine.
+        assert limiter._limiters["https://api.example.com"].default_config is config
+
+        async with limiter.acquire("https://api.example.com/1"):
+            pass
+        # The single configured burst token is spent; the next acquire waits
+        # for a refill (~0.5 s at 2 rps) instead of seeing a fresh bucket.
+        start = time.monotonic()
+        async with limiter.acquire("https://api.example.com/2"):
+            pass
+        assert time.monotonic() - start >= 0.35
+
+    def test_configure_host_without_running_loop(self) -> None:
+        """configure_host is plain synchronous state: no loop required."""
+        limiter = RateLimiter()
+        config = RateLimitConfig(requests_per_second=3.0)
+        limiter.configure_host("https://api.example.com", config)
+        assert limiter._limiters["https://api.example.com"].default_config is config
+
 
 class TestConnectorContextRateLimiting:
     """Integration tests for rate limiting in ConnectorContext."""
@@ -296,3 +333,45 @@ class TestRateLimitEdgeCases:
         # At 20 rps, 5 requests = 0.25s per wave, so ~0.5s minimum
         # But with burst=1, first 1 immediate, then 0.05s each
         assert elapsed >= 0.1
+
+class TestDistributedLimiterMath:
+    """Pure M24 helpers for the PostgreSQL limiter (Gate 2)."""
+
+    def test_grace_formula(self) -> None:
+        from jobindex.cloud.ratelimit import grace_s
+
+        assert grace_s(10.0) == 0.02
+        assert grace_s(1.0) == 0.05
+        assert grace_s(0.5) == 0.05
+
+    def test_host_attribution(self) -> None:
+        from jobindex.cloud.ratelimit import host_of
+
+        assert host_of("https://API.Example.com/jobs") == "api.example.com"
+        assert host_of("https://api.example.com:443/jobs") == "api.example.com"
+        assert host_of("https://api.example.com:8443/jobs") == "api.example.com:8443"
+        assert host_of("http://api.example.com:8080/jobs") == "api.example.com:8080"
+
+    def test_eligible_multi_domain_common_time(self) -> None:
+        from datetime import UTC, datetime, timedelta
+
+        from jobindex.cloud.ratelimit import _eligible
+
+        now = datetime(2026, 12, 8, tzinfo=UTC)
+        base = {
+            "burst": 1, "tokens": 0.0, "updated_at": now,
+            "min_spacing_s": None, "poll_interval_s": None,
+            "cooldown_until": None, "daily_quota": None,
+            "quota_day": None, "quota_used": 0,
+            "next_slot_at": now - timedelta(hours=1), "last_dispatch_at": None,
+        }
+        slow = {**base, "rate_rps": 1.0}
+        fast = {**base, "rate_rps": 5.0}
+        assert _eligible(now, slow) == now + timedelta(seconds=1)
+        assert _eligible(now, fast) == now + timedelta(seconds=0.2)
+        cooled = {**fast, "cooldown_until": now + timedelta(seconds=3)}
+        assert _eligible(now, cooled) == now + timedelta(seconds=3)
+        spaced = {**fast, "min_spacing_s": 2.0, "last_dispatch_at": now - timedelta(seconds=0.5)}
+        assert _eligible(now, spaced) == now + timedelta(seconds=1.5)
+        quota = {**fast, "daily_quota": 2, "quota_day": now.date(), "quota_used": 2}
+        assert _eligible(now, quota) == datetime(2026, 12, 9, tzinfo=UTC)

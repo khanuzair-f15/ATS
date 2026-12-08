@@ -1,0 +1,135 @@
+{
+ "label": "pg16",
+ "loadavg_start": [
+  3.57421875,
+  4.98876953125,
+  4.740234375
+ ],
+ "pg_version": "16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+ "latency_1w": {
+  "workers": 1,
+  "admissions": 100,
+  "admission_txn_ms_p50": 8.39,
+  "admission_txn_ms_p95": 62.67,
+  "acquire_to_dispatch_ms_p50_incl_pacing_wait": 17.52,
+  "acquire_to_dispatch_ms_p95_incl_pacing_wait": 81.24,
+  "wal_bytes_per_full_lifecycle": 3218.7
+ },
+ "latency_4w": {
+  "workers": 4,
+  "admissions": 200,
+  "admission_txn_ms_p50": 25.49,
+  "admission_txn_ms_p95": 97.32,
+  "acquire_to_dispatch_ms_p50_incl_pacing_wait": 226.05,
+  "acquire_to_dispatch_ms_p95_incl_pacing_wait": 1018.34,
+  "wal_bytes_per_full_lifecycle": 6911.9
+ },
+ "wal_1domain": {
+  "admissions": 200,
+  "wal_bytes_per_admission": 2237.3,
+  "stats": {
+   "admission_attempts": 203,
+   "admissions": 203,
+   "rejections": 0,
+   "readmits": 3,
+   "fairness_waits": 0,
+   "revalidation_txns": 203,
+   "cooldowns_set": 0,
+   "dispatches": 200,
+   "stale_fences": 0,
+   "transactions": 816
+  }
+ },
+ "wal_admission_only_3domain": {
+  "admissions": 200,
+  "wal_bytes_per_admission_plus_cancel": 2054.6
+ },
+ "strict_spacing": {
+  "dispatches": 12,
+  "min_observed_gap_s": 0.9733,
+  "min_slot_gap_s": 1.0049,
+  "early_dispatches": 0
+ },
+ "wait_connections": {
+  "max_active_limiter_conns_during_wait": 0,
+  "samples": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "storage_beta": {
+  "label": "beta-234-domains-equivalent",
+  "tenants": 234,
+  "domains": 556,
+  "reservation_rows": 500,
+  "bytes_before_vacuum": 557056,
+  "mib_before_vacuum": 0.531,
+  "bytes_after_vacuum": 573440,
+  "mib_after_vacuum": 0.547,
+  "per_table_after_vacuum": {
+   "rate_domain": 286720,
+   "rate_reservation": 262144,
+   "rate_waiter": 24576
+  },
+  "jobs_displaced_as_generated_3400B": 169,
+  "jobs_displaced_maintained_2725B": 210,
+  "within_1mib_target": true
+ },
+ "storage_8000": {
+  "label": "8000-tenants",
+  "tenants": 8000,
+  "domains": 16088,
+  "reservation_rows": 2240,
+  "bytes_before_vacuum": 7782400,
+  "mib_before_vacuum": 7.422,
+  "bytes_after_vacuum": 7798784,
+  "mib_after_vacuum": 7.438,
+  "per_table_after_vacuum": {
+   "rate_domain": 6946816,
+   "rate_reservation": 827392,
+   "rate_waiter": 24576
+  },
+  "jobs_displaced_as_generated_3400B": 2294,
+  "jobs_displaced_maintained_2725B": 2861,
+  "within_1mib_target": false
+ },
+ "storage_10000": {
+  "label": "10000-tenants",
+  "tenants": 10000,
+  "domains": 20088,
+  "reservation_rows": 2800,
+  "bytes_before_vacuum": 9715712,
+  "mib_before_vacuum": 9.266,
+  "bytes_after_vacuum": 9732096,
+  "mib_after_vacuum": 9.281,
+  "per_table_after_vacuum": {
+   "rate_domain": 8667136,
+   "rate_reservation": 1040384,
+   "rate_waiter": 24576
+  },
+  "jobs_displaced_as_generated_3400B": 2862,
+  "jobs_displaced_maintained_2725B": 3570,
+  "within_1mib_target": false
+ },
+ "privileges": {
+  "search_reader:rate_domain": false,
+  "search_reader:rate_reservation": false,
+  "search_reader:rate_waiter": false,
+  "search_limiter:rate_domain": false,
+  "search_limiter:rate_reservation": false,
+  "search_limiter:rate_waiter": false
+ },
+ "loadavg_end": [
+  2.41064453125,
+  4.43701171875,
+  4.56298828125
+ ]
+}

@@ -403,3 +403,423 @@ async def run_dispatch(
 
 def result_success(result: dict[str, Any]) -> bool:
     return bool(result["success"])
+
+
+# ---------------------------------------------------------------------------
+# Real extraction dispatch (Phase H C-5)
+#
+# The synthetic dispatch above remains the default /api/extract behavior.
+# Real extraction runs only when JOBINDEX_REAL_EXTRACTION=1 (the same
+# gate the strategy path uses) and the caller explicitly selects it;
+# nothing here enables hosted extraction by itself.
+# ---------------------------------------------------------------------------
+
+DEFAULT_TIME_BUDGET_SECONDS = 20.0
+DEFAULT_PER_TASK_BUDGET_SECONDS = 15.0
+
+
+def real_extraction_enabled() -> bool:
+    import os
+
+    return os.environ.get("JOBINDEX_REAL_EXTRACTION") == "1"
+
+
+class LostFence(RuntimeError):
+    """The claim lease was lost mid-run; results must not be published."""
+
+
+async def _real_connector(
+    source: Any,
+    *,
+    session: AsyncSession | None = None,
+    task_id: int | None = None,
+    claim_token: str | None = None,
+) -> tuple[Any, Any, Any]:
+    """Build (connector, exit_stack, tenant) for a source via the registry.
+
+    With a session, the connector runs under the PostgreSQL-backed
+    distributed limiter (Gate 2): admissions use independent short
+    transactions on the same engine, fenced by this task's claim.
+    """
+    from contextlib import AsyncExitStack
+
+    from jobindex.connectors.base import Tenant
+    from jobindex.connectors.context import ConnectorConfig, ConnectorContext, RateLimitConfig
+    from jobindex.connectors.registry import get_connector
+
+    tenant = Tenant(
+        source.tenant_key,
+        source.entry_url,
+        source.discovery_url,
+        config=dict(source.config or {}),
+    )
+    distributed_limiter = None
+    if session is not None:
+        from sqlalchemy.ext.asyncio import async_sessionmaker
+
+        from jobindex.cloud.ratelimit import PgRateLimiter
+
+        distributed_limiter = PgRateLimiter(
+            async_sessionmaker(bind=session.bind, expire_on_commit=False),
+            source_id=str(source.id),
+            platform_key=source.platform_key,
+            source_rate_rps=float(source.rate_limit_rps),
+            source_max_concurrency=int(source.max_concurrency),
+            shared_key=(source.config or {}).get("shared_domain_key"),
+            task_id=task_id,
+            claim_token=claim_token,
+        )
+    config = ConnectorConfig(
+        source.platform_key,
+        tenant,
+        str(source.id),
+        rate_limit_config=RateLimitConfig(
+            requests_per_second=float(source.rate_limit_rps),
+            max_concurrency=int(source.max_concurrency),
+        ),
+        distributed_limiter=distributed_limiter,
+    )
+    stack = AsyncExitStack()
+    context = await stack.enter_async_context(ConnectorContext(config))
+    return get_connector(source.platform_key, context), stack, tenant
+
+
+async def process_task_real(
+    session: AsyncSession,
+    task: dict[str, Any],
+    worker_id: str,
+    *,
+    deadline: float,
+    connector_factory: Callable[[Any], Any] | None = None,
+) -> dict[str, Any]:
+    """Process one claimed task through a real connector + generic ingestion.
+
+    Claim -> connector via registry -> paginate with a persisted cursor
+    checkpoint -> ingest -> finalize the fetch run. Bounded by
+    ``deadline`` (monotonic); a budget stop mid-pagination enqueues a
+    follow-up task carrying the cursor and seen-id checkpoint so the
+    next invocation resumes instead of restarting.
+
+    Transaction boundaries (PERF-2026-12-07-02, Track C): the claim
+    batch is committed by the caller before any task runs. This
+    function then uses two short transactions — (1) fenced fetch-run
+    start + claim log, committed before any HTTP; (2) ingestion
+    persist + fenced finalize, committed at the end. No transaction
+    or lock is held across upstream network waits. Claim fencing is
+    enforced by claim_token in every queue transition, so a lost
+    lease still cannot publish: finalize raises LostFence and only
+    this task's transaction rolls back. A crash between (1) and (2)
+    leaves a running task with an outcome-NULL fetch run, which the
+    existing stale-task reclaim abandons before retry.
+    """
+    import math
+    from uuid import UUID, uuid4
+
+    from sqlalchemy import select
+
+    from jobindex.db.enums import FetchOutcome, SourceHealth, TenantStatus
+    from jobindex.db.ingestion import ingest_dispatch
+    from jobindex.db.models import FetchRun, Source
+
+    task_id = int(task["id"])
+    source_id = str(task["source_id"])
+    run_id = str(task["run_id"])
+    claim_token = str(task["claim_token"])
+    attempts = int(task["attempts"])
+    payload = task.get("payload") or {}
+    if isinstance(payload, str):
+        import json as _json
+
+        payload = _json.loads(payload)
+
+    started_mono = time.monotonic()
+    fetch_run_id = await queue.create_fetch_run_started(
+        session, source_id=source_id, queue_id=task_id, worker_id=worker_id, claim_token=claim_token
+    )
+    await queue.log_event(
+        session, task_id=task_id, run_id=run_id, worker_id=worker_id,
+        event="claimed",
+        detail={"attempts": attempts, "fetch_run_id": fetch_run_id, "mode": "real"},
+    )
+    run = await session.get(FetchRun, UUID(fetch_run_id))
+    source = (
+        await session.scalars(
+            select(Source)
+            .where(Source.id == UUID(source_id))
+            .execution_options(populate_existing=True)
+        )
+    ).one()
+    # Commit transaction (1): the fenced fetch-run start is durable and
+    # no transaction is open during the HTTP phase below.
+    await session.commit()
+
+    result = None
+    failure_detail: str | None = None
+    if (
+        source.tenant_status is not TenantStatus.VALIDATED
+        or source.health in (SourceHealth.DISABLED, SourceHealth.OPEN)
+        or (source.backoff_until is not None and source.backoff_until > utcnow())
+    ):
+        failure_detail = "source_ineligible"
+    else:
+        stack = None
+        try:
+            if connector_factory is not None:
+                from jobindex.connectors.base import Tenant
+
+                connector = connector_factory(source)
+                tenant = Tenant(source.tenant_key, source.entry_url, source.discovery_url)
+            else:
+                connector, stack, tenant = await _real_connector(
+                    source, session=session, task_id=task_id, claim_token=claim_token
+                )
+            result = await ingest_dispatch(
+                session,
+                source=source,
+                connector=connector,
+                tenant=tenant,
+                run=run,
+                start_cursor=payload.get("cursor"),
+                seen_external_ids=payload.get("seen_external_ids") or (),
+                rejected_before=int(payload.get("rejected_before") or 0),
+                deadline=deadline,
+                defer_finalize=True,
+            )
+        except KeyError:
+            failure_detail = "no_connector_registered"
+        except Exception as exc:  # ingestion defect: fenced failure + retry
+            await session.rollback()
+            if getattr(exc, "stale_worker", False):
+                raise LostFence("limiter dispatch fence lost (M19)") from exc
+            failure_detail = f"ingestion_error:{type(exc).__name__}"
+        finally:
+            if stack is not None:
+                await stack.aclose()
+
+    duration_ms = int((time.monotonic() - started_mono) * 1000)
+    if result is None:
+        finalized = await queue.finalize_fetch_run(
+            session, fetch_run_id=fetch_run_id, claim_token=claim_token,
+            outcome="failure", error_class="permanent", error_detail=failure_detail,
+            duration_ms=duration_ms, worker_id=worker_id,
+        )
+        if not finalized:
+            raise LostFence("fetch run finalize fenced out")
+        await queue.update_source_after_run(
+            session, source_id, claim_token=claim_token, success=False,
+            backoff_seconds=backoff_seconds(
+                attempts, DEFAULT_BACKOFF_BASE_SECONDS, DEFAULT_BACKOFF_CAP_SECONDS
+            ),
+            tier_seconds=tier_seconds_for(str(source.refresh_tier)),
+        )
+        await queue.mark_task_failed(
+            session, task_id, claim_token=claim_token, error_detail=failure_detail
+        )
+        # Ingestion defects (e.g. transient DB errors) retry the task
+        # with backoff; permanent eligibility/connector failures do not.
+        if failure_detail is not None and failure_detail.startswith("ingestion_error:"):
+            await queue.retry_task(
+                session,
+                task_id,
+                backoff_seconds(
+                    attempts, DEFAULT_BACKOFF_BASE_SECONDS, DEFAULT_BACKOFF_CAP_SECONDS
+                ),
+                claim_token=claim_token,
+            )
+        await queue.log_event(
+            session, task_id=task_id, run_id=run_id, worker_id=worker_id,
+            event="failed", detail={"fetch_run_id": fetch_run_id, "error_detail": failure_detail},
+        )
+        await session.commit()
+        return {
+            "task_id": task_id, "source_id": source_id, "run_id": run_id,
+            "outcome": "failure", "success": False, "jobs_found": 0,
+            "duration_ms": duration_ms, "resumed": False,
+        }
+
+    if not await queue.refresh_heartbeat(session, task_id=task_id, claim_token=claim_token):
+        raise LostFence("heartbeat refresh fenced out")
+    finalized = await queue.finalize_fetch_run(
+        session,
+        fetch_run_id=fetch_run_id,
+        claim_token=claim_token,
+        outcome=str(result.outcome),
+        http_status=result.http_status,
+        error_class=str(result.error_class),
+        error_detail=result.error_detail,
+        jobs_found=result.jobs_found,
+        jobs_new=result.jobs_new,
+        jobs_updated=result.jobs_updated,
+        jobs_unchanged=result.jobs_unchanged,
+        jobs_rejected=result.jobs_rejected,
+        jobs_stale=result.jobs_stale,
+        jobs_closed=result.jobs_closed,
+        pages_fetched=result.pages_fetched,
+        pages_expected=result.pages_expected,
+        listing_complete=result.listing_complete,
+        duration_ms=duration_ms,
+        worker_id=worker_id,
+    )
+    if not finalized:
+        raise LostFence("fetch run finalize fenced out")
+
+    success = result.outcome is FetchOutcome.SUCCESS
+    resumable = result.resumable
+    backoff = backoff_seconds(attempts, DEFAULT_BACKOFF_BASE_SECONDS, DEFAULT_BACKOFF_CAP_SECONDS)
+    if result.retry_after_seconds:
+        backoff = max(backoff, math.ceil(result.retry_after_seconds))
+    await queue.update_source_after_run(
+        session, source_id, claim_token=claim_token, success=success or resumable,
+        backoff_seconds=backoff, tier_seconds=tier_seconds_for(str(source.refresh_tier)),
+    )
+
+    resumed = False
+    if success or resumable:
+        await queue.mark_task_succeeded(
+            session, task_id, claim_token=claim_token,
+            result={
+                "jobs_found": result.jobs_found,
+                "listing_complete": result.listing_complete,
+                "duration_ms": duration_ms,
+            },
+        )
+        if resumable:
+            # The current task is terminal now, so the one-live-per-source
+            # slot is free for the resume follow-up carrying the checkpoint.
+            follow_up = await queue.insert_pending_task_idempotent(
+                session,
+                source_id,
+                str(uuid4()),
+                {
+                    "tier": str(source.refresh_tier),
+                    "platform_key": source.platform_key,
+                    "cursor": result.next_cursor,
+                    "seen_external_ids": sorted(result.seen_external_ids),
+                    "rejected_before": int(payload.get("rejected_before") or 0)
+                    + result.jobs_rejected,
+                    "resume_of": task_id,
+                },
+            )
+            resumed = follow_up is not None
+        await queue.log_event(
+            session, task_id=task_id, run_id=run_id, worker_id=worker_id,
+            event="succeeded",
+            detail={
+                "fetch_run_id": fetch_run_id,
+                "jobs_found": result.jobs_found,
+                "resumed": resumed,
+                "detail_attempted": result.detail_attempted,
+                "detail_succeeded": result.detail_succeeded,
+                "detail_failed": result.detail_failed,
+                "detail_skipped": result.detail_skipped,
+                "detail_deadline_deferred": result.detail_deadline_deferred,
+            },
+        )
+    else:
+        await queue.mark_task_failed(
+            session, task_id, claim_token=claim_token, error_detail=result.error_detail
+        )
+        retried = await queue.retry_task(session, task_id, backoff, claim_token=claim_token)
+        await queue.log_event(
+            session, task_id=task_id, run_id=run_id, worker_id=worker_id,
+            event="failed",
+            detail={
+                "fetch_run_id": fetch_run_id,
+                "error_class": str(result.error_class),
+                "error_detail": result.error_detail,
+                "retried": retried,
+                "detail_attempted": result.detail_attempted,
+                "detail_succeeded": result.detail_succeeded,
+                "detail_failed": result.detail_failed,
+                "detail_skipped": result.detail_skipped,
+                "detail_deadline_deferred": result.detail_deadline_deferred,
+            },
+        )
+
+    # Commit transaction (2): persist + fenced finalize become durable
+    # together; a LostFence above rolls back only this task.
+    await session.commit()
+    return {
+        "task_id": task_id,
+        "source_id": source_id,
+        "run_id": run_id,
+        "outcome": str(result.outcome),
+        "success": success,
+        "jobs_found": result.jobs_found,
+        "listing_complete": result.listing_complete,
+        "duration_ms": duration_ms,
+        "resumed": resumed,
+    }
+
+
+async def run_real_dispatch(
+    session: AsyncSession,
+    worker_id: str,
+    *,
+    time_budget_s: float = DEFAULT_TIME_BUDGET_SECONDS,
+    per_task_budget_s: float = DEFAULT_PER_TASK_BUDGET_SECONDS,
+    max_tasks: int = DEFAULT_BATCH_SIZE,
+    connector_factory: Callable[[Any], Any] | None = None,
+    reclaim_ttl_seconds: int = DEFAULT_LEASE_TTL_SECONDS,
+) -> dict[str, Any]:
+    """Claim and process real extraction tasks within a strict time budget.
+
+    Raises PermissionError when real extraction is disabled. The claim
+    batch is committed before any task runs (no claim locks are held
+    across HTTP); each task then commits its own persist+finalize
+    transaction. A lost claim fence rolls back only that task — the
+    fenced finalize already prevents publishing under a lost lease —
+    and the dispatch continues with the remaining tasks; the stale
+    reclaim below abandons the fenced-out task's fetch run.
+    """
+    if not real_extraction_enabled():
+        raise PermissionError("Real extraction is disabled")
+    deadline = time.monotonic() + time_budget_s
+    claimed = await queue.claim_batch(session, worker_id=worker_id, batch_size=max_tasks)
+    await session.commit()
+
+    processed: list[dict[str, Any]] = []
+    for task in claimed:
+        if time.monotonic() >= deadline:
+            break
+        task_deadline = min(deadline, time.monotonic() + per_task_budget_s)
+        try:
+            processed.append(
+                await process_task_real(
+                    session, task, worker_id,
+                    deadline=task_deadline, connector_factory=connector_factory,
+                )
+            )
+        except LostFence:
+            await session.rollback()
+            processed.append(
+                {
+                    "task_id": int(task["id"]),
+                    "source_id": str(task["source_id"]),
+                    "run_id": str(task["run_id"]),
+                    "outcome": "fence_lost",
+                    "success": False,
+                    "jobs_found": 0,
+                    "duration_ms": 0,
+                    "resumed": False,
+                }
+            )
+
+    reclaimed = await queue.reclaim_stale_tasks(session, lease_ttl_seconds=reclaim_ttl_seconds)
+    for abandoned in reclaimed:
+        await queue.abandon_fetch_run(session, task_id=int(abandoned["id"]), worker_id=worker_id)
+        await queue.log_event(
+            session, task_id=int(abandoned["id"]), run_id=str(abandoned["run_id"]),
+            worker_id=worker_id, event="abandoned", detail={"reason": "worker heartbeat expired"},
+        )
+    await session.commit()
+    return {
+        "worker_id": worker_id,
+        "claimed": len(claimed),
+        "processed": len(processed),
+        "succeeded": sum(1 for r in processed if r["success"]),
+        "failed": sum(1 for r in processed if not r["success"]),
+        "resumed": sum(1 for r in processed if r.get("resumed")),
+        "abandoned": len(reclaimed),
+        "tasks": processed,
+    }

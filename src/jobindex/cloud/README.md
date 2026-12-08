@@ -27,7 +27,7 @@ Migration `0007_strategy_coordination` adds nullable fields to existing source a
 Use only an explicitly disposable PostgreSQL 16 database for these commands:
 
 ```powershell
-python -m alembic upgrade head
+python -m alembic upgrade 0021_search_rate_limit_bucket
 python -m pytest -q tests/db/test_strategy_worker.py
 python -m pytest -q -m "not db"
 python -m ruff check src tests
@@ -174,9 +174,11 @@ and reserve additional time for cancellation and rollback. Both must fit inside 
 heartbeat lease and below the effective function duration including pre-dispatch overhead.
 Consider reducing sequential SQL or separately reviewing region alignment if latency dominates.
 Keep the fence, per-statement limits and independent recovery. A 60 s project default is reported;
-verify the deployed function details and revision. This checkout has no maxDuration override,
-uses the root app.py FastAPI entrypoint, excludes the old handler and declares HTTPX HTTP/2,
-asyncpg and SQLAlchemy in pyproject.toml.
+verify the deployed function details and revision. Phase G G6 sets the root `app.py`
+FastAPI function `maxDuration` to 30 seconds in `vercel.json`; this is a deployment
+ceiling for Preview verification, not a change to the diagnostic execution, recorder,
+or lease budgets above. The checkout uses the root app.py FastAPI entrypoint, excludes
+the old handler and declares HTTPX HTTP/2, asyncpg and SQLAlchemy in pyproject.toml.
 
 ### Task 4 staging procedure (separate approval required)
 
@@ -207,3 +209,30 @@ Invoke-RestMethod -Method Post -Uri "$base/api/maintenance/strategy/4/recover?${
    trace. Keep the flag off. Any new live rehearsal needs separate approval, a fresh run ID and
    capture of the new invocation's logs. Roll back the application revision with the flag off
    if instrumentation causes issues; preserve migration 0007 and all audit records.
+
+## Generic real dispatch (Phase H Track B, 2026-12-07)
+
+`POST /api/extract` with `{"mode": "real"}` runs the generic extraction engine (`worker.run_real_dispatch`): claim a bounded batch of `refresh` tasks, resolve each source's connector through the registry, paginate with a persisted cursor checkpoint, ingest via `db.ingestion.ingest_dispatch` (Greenhouse sources route to the existing Greenhouse path), and finalize the fetch run through the claim-fenced queue SQL. It is gated exactly like strategy mode — `JOBINDEX_REAL_EXTRACTION=1` plus the cron secret — and the synthetic default dispatch is unchanged. Nothing here enables hosted extraction.
+
+- **Budgets**: overall time budget (default 20s, API-clamped to 25s) and per-task budget (default 15s); at least one page is always fetched per task so progress is guaranteed. A budget stop mid-pagination marks the task succeeded and enqueues an idempotent follow-up task whose payload carries `cursor`, `seen_external_ids`, and `rejected_before`, so the next invocation resumes instead of restarting.
+- **Transaction boundaries** (PERF-02 Track C, JI-PROMPT-2026-12-07-06): the claim batch commits before any task runs; per task, the fenced fetch-run start commits before HTTP, ingestion performs network I/O with no open database transaction, and persist + fenced finalize commit together. A crash between the two transactions leaves an outcome-NULL fetch run that the stale reclaim abandons.
+- **Fencing**: every completion write (`finalize_fetch_run`, `mark_task_*`, `update_source_after_run`, fenced `retry_task`) matches the claim token and now reports whether it landed; a lost fence rolls back only that task and the dispatch continues with the remaining tasks (the fenced finalize already prevents publishing under a dead lease; the stale reclaim abandons the fenced-out fetch run). Ingestion defects (`ingestion_error:*`) retry the task with backoff; permanent eligibility/connector failures do not. `finalize_fetch_run` also records `jobs_unchanged`/`jobs_rejected`, and the execution-log detail carries the detail-enrichment counters.
+- **Rate limits**: the connector context is built from `source.rate_limit_rps` + `source.max_concurrency`; a 429's `Retry-After` is folded into the source backoff (`backoff_until`) and the retry delay.
+- **Scheduling**: `jobindex.scheduler.enqueue_due` inserts one pending task per due validated source (tier-ordered), idempotently via the one-live-per-source index. Enqueueing does not enable extraction; see `../scheduler/README.md`.
+
+## Distributed rate limiter (Gate 2, JI-PROMPT-2026-12-08-01)
+
+`ratelimit.py` implements the Gate 1B Option 1A selection: per-request
+PostgreSQL reservations with atomic multi-domain admission (source /
+host / platform / shared quota domains; distinct rate, burst,
+concurrency, daily-quota, strict-spacing and polling-floor semantics).
+Pacing state persists across invocations; waits hold no connection;
+dispatch revalidates pacing, cooldowns, concurrency and the task
+claim fence (M19) before sending. Round-robin + aging fairness gates
+admission across sources sharing a domain. Schema: migration
+`0026_limiter` (final number/down_revision set at integration
+reservation; landing order after Track E 0025). The real-extraction
+worker builds the limiter per task; the strategy path keeps its
+platform-lease pacing. Slot leasing is not implemented (fallback
+requires separate selection). Hosted behaviour is not measured;
+Gate 2B evidence is disposable local PostgreSQL 16 + 17.

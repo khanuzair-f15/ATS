@@ -13,8 +13,22 @@ migrations/
 ├── env.py              # Alembic environment (async, reads JOBINDEX_DATABASE_URL)
 ├── script.py.mako      # Migration template
 └── versions/
-    ├── 0001_baseline.py    # S1: 14 enums, 7 tables, all constraints/indexes/triggers/views
-    └── 0002_seed_platforms.py  # S1: Seeds platform table from docs/platforms.md
+    ├── 0001_baseline.py
+    ├── 0002_seed_platforms.py
+    ├── 0003_occurrence_fetch_run.py
+    ├── 0004_serverless_execution.py
+    ├── 0005_fetch_run_attempt.py
+    ├── 0006_greenhouse_ingestion.py
+    ├── 0007_strategy_coordination.py
+    ├── 0008_optimize_liveness_triggers.py
+    ├── 0009_dispatcher_insert_conflict.py
+    ├── 0010_search_approved_vector.py
+    ├── 0011_parent_live_occurrence_counter.py
+    ├── 0012_hydration_indexes.py
+    ├── 0013_source_directory_indexes.py
+    ├── 0014_keyword_trgm_indexes.py
+    └── 0026_limiter.py  # distributed rate-limiter schema (Gate 2;
+                         # final number set at integration reservation)
 ```
 
 **Migration Conventions**:
@@ -46,8 +60,10 @@ Creates in order:
 
 **Commands**:
 ```bash
-# Upgrade to head
-alembic upgrade head
+# Upgrade to the accepted head (bare `head` is ambiguous across the
+# 0018/0019 branches; the hosted target is 0021, which builds on the
+# 0020 retirement head)
+alembic upgrade 0021_search_rate_limit_bucket
 
 # Downgrade to base
 alembic downgrade base
@@ -76,11 +92,104 @@ alembic history
 - Downgrade drops objects in correct dependency order
 - `IF EXISTS` / `IF NOT EXISTS` guards for idempotency
 
-**Current Implementation Status**: S1 complete — baseline + seed migrations. S5 adds `source_run_queue`, S9 adds dedup tables.
+**Current Implementation Status**:
+- revisions 0001–0007 are present in the migration history;
+- revisions 0008–0011 are present, uncommitted;
+- revisions 0012–0014 (S4-D repair Stages D/E/F) are present, uncommitted;
+- 0001–0014 verified live on PostgreSQL 16 disposable instances: upgrade applied,
+  0014 downgrade/re-upgrade cycle exercised, ORM index metadata parity checked
+  (every ORM-declared index present in the catalog; only PK/unique-constraint
+  indexes are intentionally undeclared);
+- no live Supabase or production database migration was executed.
 
-**Future Migrations** (planned):
-| Step | Migration | Description |
-|------|-----------|-------------|
-| S5 | `source_run_queue` | Queue table + indexes + reclaim |
-| S9 | `dedup_candidate`, `dedup_rejected_edge`, `job_description_shingle` | Dedup engine tables |
-| S9 | `job.cluster_id` backfill | Populate cluster_id for existing jobs |
+**Repair Migration 0012 (Stage D — hydration indexes)**:
+- `job_occurrence_job` on `job_occurrence (job_id)` — unconditional, serves the
+  occurrence-hydration join which must include historical (non-live) rows;
+  deliberately not a duplicate of the partial `occurrence_job_live`
+  (`(job_id) WHERE is_live`), which serves the liveness-visibility probes;
+- `job_cluster_members` on `job (cluster_id) WHERE is_canonical = false AND
+  cluster_id IS NOT NULL` — non-canonical cluster-member lookups;
+- measured at 50K: occurrence hydration ~230–353ms (from ~0.8–2s);
+- storage: 2.6MB + 168KB at 50K jobs.
+
+**Repair Migration 0013 (Stage F — source-directory access path)**:
+- `occurrence_source_live_order` on
+  `job_occurrence (source_id, first_seen_at, id) WHERE is_live` — lets the
+  directory LATERAL window read one source's live occurrences in canonical order
+  without a blocking sort;
+- measured at 50K: `/v1/sources` p95 10.1s (errors at concurrency 8) → 85ms, 0 errors;
+- storage: 3.9MB at 50K jobs.
+
+**Repair Migration 0014 (Stage E — keyword trigram indexes)**:
+- `job_keyword_location_trgm` on `job USING gin (location_raw gin_trgm_ops)` and
+  `job_keyword_company_trgm` on `job USING gin (company gin_trgm_ops)`;
+- the keyword predicate is `search_tsv_approved @@ q OR location_raw % q OR
+  company % q`; PostgreSQL only extracts index conditions for a top-level AND
+  when *every* OR branch is indexable. `job_location_trgm` indexes
+  `coalesce(city_raw,'') || ' ' || coalesce(region_raw,'')` and
+  `job_company_trgm` indexes `company_normalized` — neither covers the raw
+  columns the predicate actually uses, so the whole disjunction was a post-scan
+  filter (21K-row heap scan, "Rows Removed by Filter: 20969", 108ms at 50K);
+- with both raw columns indexed the planner builds a BitmapOr of the three GIN
+  index conditions: 108ms → 4.7ms (23x), buffers 6,444 → 632; broad relevance
+  116ms → 79ms;
+- semantics unchanged (`x % y` keeps using the session
+  `pg_trgm.similarity_threshold`; the 0.6 company-fuzzy and location filters are
+  separate expressions and untouched);
+- write overhead: two more GIN indexes maintained on job writes; combined build
+  cost ~0.42s at 50K rows; storage 2.3MB + 4.4MB at 50K jobs.
+
+**Pending Migration 0008**:
+- replaces global open-job liveness validation with affected-job validation;
+- adds DELETE coverage and parent-row locking for old/new reassignment IDs;
+- requires live PostgreSQL upgrade/downgrade/re-upgrade and independent-connection concurrency validation.
+
+**Pending Migration 0009**:
+- replaces the migration 0004 dispatcher scalar count with `GET DIAGNOSTICS ROW_COUNT`;
+- uses live-task partial-unique conflict handling to avoid losing unrelated due work;
+- requires live PostgreSQL zero/one/multiple-source and overlapping-dispatch verification.
+
+**Pending Migration 0010**:
+- adds `job.search_tsv_approved` STORED generated tsvector column over the approved fields only
+  (`title, company, company_normalized, city_raw, region_raw, country_code, location_raw`);
+  deliberately excludes `description_text`;
+- adds GIN index `job_search_tsv_approved_gin` for public keyword/relevance search;
+- public search now targets `search_tsv_approved` instead of recomputing `to_tsvector` per
+  candidate (P08/P22); requires `search_reader` column-level SELECT grant on
+  `search_tsv_approved` without granting `search_tsv`, `description_text`, or `description_html`;
+- requires live PostgreSQL generated-vector equivalence, update-behavior, and
+  upgrade/downgrade/re-upgrade verification.
+
+**Pending Migration 0011**:
+- adds `job.live_occurrence_count` integer column (default 0), backfilled from live
+  occurrences on upgrade;
+- replaces the 0008 liveness trigger functions with counter-maintaining versions that
+  lock parent job rows (`FOR UPDATE`) before validating; counter maintenance occurs
+  before deferred validation in the same trigger;
+- prevents stale-snapshot write skew where an open job loses its final live occurrence
+  under REPEATABLE READ (P12); READ COMMITTED, REPEATABLE READ and SERIALIZABLE
+  preserved; deferred final-state validation and independent-job concurrency preserved;
+- downgrade restores the 0008 trigger functions and drops the counter column;
+- requires live PostgreSQL counter-consistency, rollback, upgrade/downgrade/re-upgrade
+  and independent-connection concurrency verification.
+## Q26 note
+
+`0020_retire_0018` identifies 0018 machinery exactly (Q27, Q26-R02): the `is_eligible` column must be boolean NOT NULL with default exactly `false`; triggers must match exact `tgtype` (29 occurrence / 17 source), `tgenabled='O'`, no WHEN clause, and UPDATE OF `enabled` column; functions must match signature, language, volatility, owner and `md5(prosrc)` of the exact 0018 bodies; the 0018 and 0019 indexes must match exact `pg_get_indexdef` definitions; the marker must be a base table (`relkind='r'`) with exactly one `retired_0018 boolean NOT NULL` column. Guards: a populated `alembic_version` must be exactly `{0019_combined_filter_index}` (absent/empty = fresh sequential build, still gated by the exact-0019-index check), and 0018-named objects in a wrong schema refuse the migration. Partial or ambiguous states fail closed with machinery preserved. Restricted-role grants are preserved across both the no-op and retirement paths (verified by effective-privilege hash); the marker table is not reader-readable. Downgrade is irreversible (restore from backup).
+
+## Phase G note
+
+`0021_search_rate_limit_bucket` (2026-12-04) creates the shared
+fixed-window counter table for `PostgresRateLimiter`: RLS enabled with
+no policies, privileges revoked from PUBLIC/anon/authenticated/
+search_reader, DML granted to the operator-created `search_limiter`
+role when present. Hosted target revision is therefore
+`{0021_search_rate_limit_bucket}`; the 0007 → 0020 lineage is unchanged
+and 0018 still never executes. Downgrade drops the table. The hosted
+runbook additionally enables RLS with narrow `search_reader` SELECT
+policies on the four read tables (see the Phase G execution pack).
+
+`env.py` escapes `%` as `%%` when storing `JOBINDEX_DATABASE_URL` via
+`set_main_option` (2026-12-06): ConfigParser interpolation otherwise
+rejects URL-encoded passwords containing `%XX` sequences before Alembic
+connects. Migration files and behavior are unchanged; verified online
+and offline with ordinary and percent-encoded passwords.
