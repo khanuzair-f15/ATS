@@ -659,3 +659,29 @@ async def test_public_read_3xx_passthrough_and_cross_origin_rules(limiter_env) -
         )
         assert response.status_code == 307  # body not forwarded cross-origin
         assert len(seen) == 1
+
+
+@pytest.mark.asyncio
+async def test_long_retry_after_shared_domain_composition(limiter_env) -> None:
+    """Decision 3: a long Retry-After (900 s) caps the persisted
+    domain cooldown at 300 s and returns the full deferral; another
+    worker sharing the domain cannot dispatch before the persisted
+    cooldown expires, and the deferral contract covers the rest."""
+    factory = limiter_env
+    url = "https://shared.example.com/jobs"
+    w1 = PgRateLimiter(factory, source_id=str(uuid.uuid4()), platform_key="testplat")
+    w2 = PgRateLimiter(factory, source_id=str(uuid.uuid4()), platform_key="testplat")
+    await w1.ensure_domains(w1._configs_for(url))
+    returned = await w1.note_rate_limited(url, 900.0)
+    assert returned == 900.0  # caller defers the full Retry-After
+    row = await _domain_row(factory, "host:shared.example.com")
+    remaining = (row["cooldown_until"] - datetime.now(UTC)).total_seconds()
+    assert 250.0 < remaining <= 300.0
+    # Worker 2 (different source, same host/platform domains) is
+    # blocked by the persisted cooldown: admission cannot fit a
+    # short deadline and consumes nothing.
+    from jobindex.cloud.ratelimit import RateLimitRejected
+    await w2.ensure_domains(w2._configs_for(url))
+    with pytest.raises(RateLimitRejected):
+        await w2._admit(sorted(c.key for c in w2._configs_for(url)),
+                        time.monotonic() + 2.0)

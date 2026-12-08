@@ -1793,3 +1793,50 @@ then Gate 4 enrichment.
 - PERF-2026-12-07-08: code/CI closure supported locally (design +
   conformance pass); integrated Step 6 + hosted verification
   outstanding. Hosted NOT measured.
+
+### 39.15 WAL + Gate 3 Step 2 decisions (Uzair, 2026-12-08 18:43 IST)
+
+- Decision 1: revised WAL framework APPROVED WITH SAFEGUARDS —
+  lifecycle ≤4,000 B current / ≤3,200 B optimized (3-domain, ≤4w,
+  ≤5 rps), attempt ≤2,200 B, rejection ≤100 B, poll ≤50 B,
+  provisioning ≤100 B/task, readmits ≤0.05 @≤5 rps, aggregate
+  ≤2.5 GB/day @9,000 tenants (modelled). Separate bounds required
+  for 4-domain + 10-rps cases (no extrapolation). C1–C8+C10
+  approved with safeguards (advisory-lock coverage + merged lock
+  order + deadlock re-verification; unlocked pre-checks never
+  authorize; provisioning preserves concurrent updates; index
+  removals need query inventory + EXPLAIN + parity; fail-closed/
+  pacing/fencing/fairness/spacing preserved; 3 env-failed tests
+  reproduced in corrected env; re-measure at realistic cardinality/
+  mixes/rates). C9/C11/C12 rejected; durability not weakened.
+  Original 600 B requirement + replacement rationale preserved in
+  gate2b-wal REPORT (prototype basis: domain updates only).
+- Decision 2: OP-A APPROVED — PERF-02/-03 integrity repairs first,
+  then V3fix + touched-filter (full invalidation set), then
+  operating-point re-derivation (numeric proposal returns for
+  approval before staged persistence), then durable staged
+  persistence. OP-B preserved as future alternative; candidate
+  caps rejected.
+- Decision 3: PG17 verification continues; 0026/0027 reconciled at
+  central allocation; hosted explicitly not measured; long
+  Retry-After shared-domain composition to confirm; U-03 gated.
+- Decision 4: parallel isolated workstreams; DEP-C-32 + SEC-18
+  open until reserve approved.
+
+### 39.18 PG17 verification + Retry-After composition (2026-12-08)
+
+- PG17.12 (binaries re-extracted from PGDG debs into
+  ~/workspace/pg17root after VM replacement): 0027 up/down/re-up
+  PASS; limiter + enrichment DB tests 30/30 (pre-composition
+  test); spacing harness scenarios 1/3/4/6: 0 violations (min
+  gaps 1.1204–1.2218 s). Strict-spacing fix now verified PG16 +
+  PG17 locally; hosted re-measurement outstanding.
+- Decision 3 composition confirmed by test: Retry-After 900 s →
+  persisted cooldown capped 300 s, full 900 s returned for caller
+  deferral, second worker on shared domains blocked
+  (RateLimitRejected, nothing consumed). Composition test passes
+  PG17; the concurrent full-suite run under parallel-agent load
+  showed the documented fairness timing flake + 3 environment
+  errors — suite re-verification at integration gate.
+- Hosted spacing/WAL/storage/pooler/runtime remain NOT measured.
+  U-03 gated; no vendor messages sent.
