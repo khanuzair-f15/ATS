@@ -1,0 +1,7 @@
+Seq Scan on job  (cost=0.00..1225.00 rows=9999 width=429) (actual time=0.061..6.938 rows=10000 loops=1)
+  Filter: ((status <> 'closed'::job_status) AND (id <> '00000000-0000-0000-0000-000000000001'::uuid) AND (company_normalized = 'syntheticco'::text))
+  Buffers: shared hit=1050
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.206 ms
+Execution Time: 7.649 ms

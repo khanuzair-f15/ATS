@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "started_at": "2026-12-08T11:34:48.239752+00:00",
+    "method": "V3-fix + V5 stored-token prefilter",
+    "env_label": "local-disposable PG16.16 @55443 (hosted NOT measured)"
+  },
+  "results": [
+    {
+      "scenario": "accuracy/V3fix",
+      "variant": "V3fix",
+      "postings": 1060,
+      "truth_pairs": 360,
+      "pred_pairs": 360,
+      "tp": 360,
+      "fp_false_merges": 0,
+      "fn_missed": 0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "clusters": 120,
+      "canonical_violations": [],
+      "canonical_violation_count": 0,
+      "jobs_after": 1060,
+      "dedup_elapsed_s": 10.158,
+      "ingest_commit_error": "DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) cluster cb39cc57-2d0b-48a8-ae2d-65f2fdf687e6 has no canonical job (canonical_job_id=5fba466e-08d7-432e-a9ee-872a04cbf965)\n(Background on this error at: https://sqlalche.me/e/21/dbapi)",
+      "load": [
+        2.23,
+        2.55,
+        3.92
+      ]
+    },
+    {
+      "scenario": "accuracy/V5",
+      "variant": "V5",
+      "postings": 1060,
+      "truth_pairs": 360,
+      "pred_pairs": 360,
+      "tp": 360,
+      "fp_false_merges": 0,
+      "fn_missed": 0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "clusters": 120,
+      "canonical_violations": [],
+      "canonical_violation_count": 0,
+      "jobs_after": 1060,
+      "dedup_elapsed_s": 12.72,
+      "ingest_commit_error": "DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) cluster fc837709-87e9-4fec-a0f5-4b6f509de856 has no canonical job (canonical_job_id=aa47ff1f-cab6-4370-8e99-9b66c0115e45)\n(Background on this error at: https://sqlalche.me/e/21/dbapi)",
+      "load": [
+        1.96,
+        2.47,
+        3.88
+      ]
+    }
+  ],
+  "databases_dropped": {
+    "prof_profaccV3fix_9bb1c775": true,
+    "prof_profaccV5_9ccfa149": true
+  }
+}

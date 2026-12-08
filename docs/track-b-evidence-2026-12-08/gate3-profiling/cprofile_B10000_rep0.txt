@@ -1,0 +1,36 @@
+         182116165 function calls (180315628 primitive calls) in 212.909 seconds
+
+   Ordered by: cumulative time
+   List reduced from 766 to 28 due to restriction <28>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  488/487    0.047    0.000  217.938    0.448 /home/hatch/workspace/jobindex-q22/integration/evidence/distributed-limiter-2026-12-08/gate3-profiling/prof_bench.py:323(_timed_dedup)
+      487    2.374    0.005  217.840    0.447 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/db/ingestion.py:244(_assign_dedup)
+3588180/1794140   12.731    0.000  128.046    0.000 /home/hatch/workspace/jobindex-q22/integration/evidence/distributed-limiter-2026-12-08/gate3-profiling/prof_main.py:84(inner)
+      967    0.018    0.000   87.129    0.090 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/util/concurrency.py:177(greenlet_spawn)
+ 1437/481    0.209    0.000   86.587    0.180 {method 'switch' of 'greenlet.greenlet' objects}
+      361    0.002    0.000   85.400    0.237 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:752(scalars)
+      361    0.004    0.000   85.394    0.237 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:627(execute)
+  1794040   15.338    0.000   85.080    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:26(_title_tokens)
+   897020    1.186    0.000   52.329    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:42(blocking_key)
+      180    0.003    0.000   51.817    0.288 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2488(execute)
+      180    0.001    0.000   51.776    0.288 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2283(_execute_internal)
+      180    0.002    0.000   51.775    0.288 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py:347(orm_execute_statement)
+      180    0.004    0.000   51.626    0.287 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py:636(orm_setup_cursor_result)
+      180    0.575    0.003   51.615    0.287 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/loading.py:82(instances)
+   448510    0.989    0.000   51.278    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:103(is_duplicate)
+   897020    2.158    0.000   51.143    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:37(title_fingerprint)
+      360    6.071    0.017   50.968    0.142 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/loading.py:216(chunks)
+   448510    2.348    0.000   49.853    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:47(_title_similarity)
+  2691165   16.325    0.000   49.739    0.000 {method 'join' of 'str' objects}
+     3063    1.799    0.001   34.225    0.011 /usr/lib/python3.12/asyncio/base_events.py:1910(_run_once)
+ 50203848   23.481    0.000   33.410    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:28(<genexpr>)
+   999907    5.331    0.000   31.658    0.000 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/loading.py:1077(_instance)
+     3549    0.077    0.000   31.217    0.009 /usr/lib/python3.12/asyncio/events.py:86(_run)
+     3549    0.014    0.000   31.004    0.009 {method 'run' of '_contextvars.Context' objects}
+     2578    0.012    0.000   30.186    0.012 /usr/lib/python3.12/asyncio/selector_events.py:969(_read_ready)
+     2578   29.452    0.011   30.174    0.012 /usr/lib/python3.12/asyncio/selector_events.py:1009(_read_ready__data_received)
+   448610    5.307    0.000   15.822    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/db/ingestion.py:223(_job_normalized)
+  1794040    2.520    0.000   13.682    0.000 /usr/lib/python3.12/re/__init__.py:209(findall)
+
+

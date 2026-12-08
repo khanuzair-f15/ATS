@@ -1,0 +1,170 @@
+{
+  "meta": {
+    "started_at": "2026-12-08T11:26:40.642735+00:00",
+    "method": "dedup profiling Step 3",
+    "env_label": "local-disposable PG16.16 @55443 (M29: hosted NOT measured)",
+    "load_at_start": [
+      2.12,
+      2.55,
+      3.95
+    ]
+  },
+  "results": [
+    {
+      "scenario": "accuracy/V0",
+      "variant": "V0",
+      "cap": null,
+      "postings": 1060,
+      "truth_pairs": 360,
+      "pred_pairs": 360,
+      "tp": 360,
+      "fp_false_merges": 0,
+      "fn_missed": 0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "clusters": 120,
+      "canonical_violations": [],
+      "canonical_violation_count": 0,
+      "jobs_after": 1060,
+      "dedup_elapsed_s": 192.6,
+      "ingest_commit_error": "DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) cluster a0874c38-5527-4833-816a-9b0004c49f64 has no canonical job (canonical_job_id=4893c42d-4580-4668-9b46-6e3f16c0cf97)\n(Background on this error at: https://sqlalche.me/e/21/dbapi)",
+      "load": [
+        2.44,
+        4.06,
+        4.85
+      ]
+    },
+    {
+      "scenario": "accuracy/V1",
+      "variant": "V1",
+      "cap": null,
+      "postings": 1060,
+      "truth_pairs": 360,
+      "pred_pairs": 360,
+      "tp": 360,
+      "fp_false_merges": 0,
+      "fn_missed": 0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "clusters": 120,
+      "canonical_violations": [],
+      "canonical_violation_count": 0,
+      "jobs_after": 1060,
+      "dedup_elapsed_s": 74.339,
+      "ingest_commit_error": "DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) cluster 10c810fa-0d21-4c7c-b5cc-0f9ad063fe68 has no canonical job (canonical_job_id=9be2c14f-8c63-4e56-8cb7-a86aa92aad8d)\n(Background on this error at: https://sqlalche.me/e/21/dbapi)",
+      "load": [
+        1.51,
+        3.33,
+        4.52
+      ]
+    },
+    {
+      "scenario": "accuracy/V2",
+      "variant": "V2",
+      "cap": null,
+      "postings": 1060,
+      "truth_pairs": 360,
+      "pred_pairs": 360,
+      "tp": 360,
+      "fp_false_merges": 0,
+      "fn_missed": 0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "clusters": 120,
+      "canonical_violations": [],
+      "canonical_violation_count": 0,
+      "jobs_after": 1060,
+      "dedup_elapsed_s": 63.378,
+      "ingest_commit_error": "DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) cluster 5a3c613a-17ac-47b3-8d86-576b04d183fd has no canonical job (canonical_job_id=e51c1fdc-0f9b-438c-b66f-d6125f8b9f08)\n(Background on this error at: https://sqlalche.me/e/21/dbapi)",
+      "load": [
+        1.08,
+        2.77,
+        4.23
+      ]
+    },
+    {
+      "scenario": "accuracy/V3",
+      "variant": "V3",
+      "cap": null,
+      "postings": 1060,
+      "truth_pairs": 360,
+      "pred_pairs": 360,
+      "tp": 360,
+      "fp_false_merges": 0,
+      "fn_missed": 0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "clusters": 120,
+      "canonical_violations": [],
+      "canonical_violation_count": 0,
+      "jobs_after": 1060,
+      "dedup_elapsed_s": 42.649,
+      "ingest_commit_error": "DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) cluster cfa55691-ccdc-46b4-8f01-af6dc935bb7c has no canonical job (canonical_job_id=9efb6b9c-c317-4a56-aca5-7157ea73f070)\n(Background on this error at: https://sqlalche.me/e/21/dbapi)",
+      "load": [
+        1.26,
+        2.59,
+        4.1
+      ]
+    },
+    {
+      "scenario": "accuracy/V4",
+      "variant": "V4",
+      "cap": 50,
+      "postings": 1060,
+      "truth_pairs": 360,
+      "pred_pairs": 25,
+      "tp": 25,
+      "fp_false_merges": 0,
+      "fn_missed": 335,
+      "recall": 0.0694,
+      "precision": 1.0,
+      "clusters": 25,
+      "canonical_violations": [],
+      "canonical_violation_count": 0,
+      "jobs_after": 1060,
+      "dedup_elapsed_s": 41.541,
+      "ingest_commit_error": null,
+      "load": [
+        1.79,
+        2.58,
+        4.04
+      ]
+    },
+    {
+      "scenario": "accuracy/V4",
+      "variant": "V4",
+      "cap": 10,
+      "postings": 1060,
+      "truth_pairs": 360,
+      "pred_pairs": 10,
+      "tp": 10,
+      "fp_false_merges": 0,
+      "fn_missed": 350,
+      "recall": 0.0278,
+      "precision": 1.0,
+      "clusters": 10,
+      "canonical_violations": [],
+      "canonical_violation_count": 0,
+      "jobs_after": 1060,
+      "dedup_elapsed_s": 40.307,
+      "ingest_commit_error": null,
+      "load": [
+        2.12,
+        2.55,
+        3.95
+      ]
+    },
+    {
+      "scenario": "final-db-inventory",
+      "remaining_test_dbs": []
+    }
+  ],
+  "databases_dropped": {
+    "prof_profaccV0_e59a3ebe": true,
+    "prof_profaccV1_e919527c": true,
+    "prof_profaccV2_f8c17cc8": true,
+    "prof_profaccV3_c256dc2d": true,
+    "prof_profaccV4_442ce94f": true,
+    "prof_profaccV4_37793b72": true
+  }
+}

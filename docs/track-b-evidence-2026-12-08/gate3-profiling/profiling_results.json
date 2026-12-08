@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "started_at": "2026-12-08T11:39:44.660856+00:00",
+    "method": "dedup profiling Step 3",
+    "env_label": "local-disposable PG16.16 @55443 (M29: hosted NOT measured)",
+    "load_at_start": [
+      2.06,
+      2.22,
+      3.06
+    ]
+  },
+  "results": [
+    {
+      "scenario": "prof-full-1500/initial",
+      "postings": 1500,
+      "warmth": "cold",
+      "fetch_validate_s": 0.3743,
+      "list_page_s": 0.0,
+      "validate_s": 0.3304,
+      "persist_loop_s": 6.8588,
+      "load_existing_s": 0.0336,
+      "normalize_hash_s": 1.6008,
+      "normalize_s": 1.3637,
+      "content_hash_s": 0.2371,
+      "db_write_s": 3.7162,
+      "loop_python_s": 1.5082,
+      "closure_s": 0.0122,
+      "closure_stmt_s": 0.0085,
+      "dedup_s": 163.1551,
+      "dedup_candidate_stmt_s": 36.0046,
+      "dedup_stmt_s": 38.9608,
+      "dedup_python_s": 124.1943,
+      "finalize_s": 0.0037,
+      "commit_s": 0.352,
+      "total_s": 170.7561,
+      "stmt_count": 6836,
+      "persist_plus_closure_dedup_commit_s": 170.3818,
+      "jobs_new": 1500,
+      "jobs_updated": 0,
+      "jobs_unchanged": 0,
+      "jobs_rejected": 0,
+      "jobs_stale": 0,
+      "jobs_closed": 0,
+      "listing_complete": true,
+      "counts": {
+        "jobs": 0,
+        "live_occurrences": 0,
+        "clusters": 0
+      },
+      "within_15s": false,
+      "dedup": "real (full validation)",
+      "ingest_commit_error": "DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) cluster 74beeec4-2577-4d91-9240-ad8848af64ea has no canonical job (canonical_job_id=a1ae857c-8cc6-493c-a96c-17370af8b831)\n(Background on this error at: https://sqlalche.me/e/21/dbapi)",
+      "load_before": [
+        2.96,
+        2.54,
+        3.53
+      ],
+      "load_after": [
+        1.69,
+        2.14,
+        3.2
+      ]
+    },
+    {
+      "scenario": "prof-full-1500/identical",
+      "postings": 1500,
+      "warmth": "warm",
+      "fetch_validate_s": 0.1644,
+      "list_page_s": 0.0,
+      "validate_s": 0.1492,
+      "persist_loop_s": 3.8252,
+      "load_existing_s": 0.0118,
+      "normalize_hash_s": 0.8801,
+      "normalize_s": 0.7039,
+      "content_hash_s": 0.1762,
+      "db_write_s": 1.996,
+      "loop_python_s": 0.9372,
+      "closure_s": 0.0101,
+      "closure_stmt_s": 0.0063,
+      "dedup_s": 162.8252,
+      "dedup_candidate_stmt_s": 41.3788,
+      "dedup_stmt_s": 44.5823,
+      "dedup_python_s": 118.2429,
+      "finalize_s": 0.0137,
+      "commit_s": 0.6872,
+      "total_s": 167.5258,
+      "stmt_count": 6836,
+      "persist_plus_closure_dedup_commit_s": 167.3614,
+      "jobs_new": 1500,
+      "jobs_updated": 0,
+      "jobs_unchanged": 0,
+      "jobs_rejected": 0,
+      "jobs_stale": 0,
+      "jobs_closed": 0,
+      "listing_complete": true,
+      "counts": {
+        "jobs": 0,
+        "live_occurrences": 0,
+        "clusters": 0
+      },
+      "within_15s": false,
+      "dedup": "real (full validation)",
+      "ingest_commit_error": "DBAPIError: (sqlalchemy.dialects.postgresql.asyncpg.Error) cluster 903f2fcf-dbd1-4fb2-bd26-a6a5d93d2595 has no canonical job (canonical_job_id=5e70b7d9-7bb7-4fd3-86fa-832ef3cbde2d)\n(Background on this error at: https://sqlalche.me/e/21/dbapi)",
+      "load_before": [
+        1.69,
+        2.14,
+        3.2
+      ],
+      "load_after": [
+        2.06,
+        2.22,
+        3.06
+      ]
+    },
+    {
+      "scenario": "final-db-inventory",
+      "remaining_test_dbs": []
+    }
+  ],
+  "databases_dropped": {
+    "prof_proffull_c5f95983": true
+  }
+}

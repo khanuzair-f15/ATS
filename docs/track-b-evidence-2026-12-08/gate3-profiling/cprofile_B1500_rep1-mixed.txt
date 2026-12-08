@@ -1,0 +1,36 @@
+         46963080 function calls (46459123 primitive calls) in 28.894 seconds
+
+   Ordered by: cumulative time
+   List reduced from 544 to 28 due to restriction <28>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  247/246    0.006    0.000   29.664    0.121 /home/hatch/workspace/jobindex-q22/integration/evidence/distributed-limiter-2026-12-08/gate3-profiling/prof_bench.py:323(_timed_dedup)
+      246    0.417    0.002   29.639    0.120 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/db/ingestion.py:244(_assign_dedup)
+1001076/500588    2.264    0.000   22.251    0.000 /home/hatch/workspace/jobindex-q22/integration/evidence/distributed-limiter-2026-12-08/gate3-profiling/prof_main.py:84(inner)
+   500488    2.636    0.000   14.727    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:26(_title_tokens)
+   250244    0.206    0.000    9.066    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:42(blocking_key)
+   125122    0.176    0.000    8.918    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:103(is_duplicate)
+   250244    0.434    0.000    8.860    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:37(title_fingerprint)
+   125122    0.384    0.000    8.681    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:47(_title_similarity)
+   750762    2.717    0.000    8.634    0.000 {method 'join' of 'str' objects}
+      486    0.005    0.000    6.883    0.014 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/util/concurrency.py:177(greenlet_spawn)
+  731/241    0.029    0.000    6.829    0.028 {method 'switch' of 'greenlet.greenlet' objects}
+      260    0.001    0.000    6.677    0.026 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:752(scalars)
+      260    0.002    0.000    6.675    0.026 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:627(execute)
+ 13542352    4.221    0.000    5.917    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/dedup/__init__.py:28(<genexpr>)
+      131    0.001    0.000    4.033    0.031 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2488(execute)
+      131    0.000    0.000    4.028    0.031 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2283(_execute_internal)
+      131    0.001    0.000    4.027    0.031 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py:347(orm_execute_statement)
+      131    0.002    0.000    3.994    0.030 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py:636(orm_setup_cursor_result)
+      131    0.050    0.000    3.990    0.030 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/loading.py:82(instances)
+      262    0.541    0.002    3.926    0.015 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/loading.py:216(chunks)
+   149907    0.465    0.000    2.735    0.000 /home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/sqlalchemy/orm/loading.py:1077(_instance)
+      858    0.179    0.000    2.714    0.003 /usr/lib/python3.12/asyncio/base_events.py:1910(_run_once)
+   125222    0.954    0.000    2.645    0.000 /home/hatch/workspace/jobindex-q22/repo-integration/src/jobindex/db/ingestion.py:223(_job_normalized)
+     1103    0.007    0.000    2.406    0.002 /usr/lib/python3.12/asyncio/events.py:86(_run)
+     1103    0.003    0.000    2.378    0.002 {method 'run' of '_contextvars.Context' objects}
+   500488    0.432    0.000    2.341    0.000 /usr/lib/python3.12/re/__init__.py:209(findall)
+      614    0.001    0.000    2.263    0.004 /usr/lib/python3.12/asyncio/selector_events.py:969(_read_ready)
+      614    2.158    0.004    2.262    0.004 /usr/lib/python3.12/asyncio/selector_events.py:1009(_read_ready__data_received)
+
+

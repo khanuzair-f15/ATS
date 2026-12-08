@@ -1,0 +1,22 @@
+Hash Join  (cost=643.95..921.15 rows=29 width=16) (actual time=39.567..106.130 rows=5602 loops=1)
+  Hash Cond: (t.job_id = j.id)
+  Buffers: shared hit=1323
+  ->  Seq Scan on prof_job_tokens t  (cost=0.00..262.00 rows=5788 width=16) (actual time=0.012..64.862 rows=5602 loops=1)
+        Filter: (tokens && '{engineer,lead,security}'::text[])
+        Rows Removed by Filter: 4398
+        Buffers: shared hit=137
+  ->  Hash  (cost=643.10..643.10 rows=68 width=16) (actual time=39.544..39.546 rows=10000 loops=1)
+        Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 597kB
+        Buffers: shared hit=1186
+        ->  Bitmap Heap Scan on job j  (cost=427.72..643.10 rows=68 width=16) (actual time=17.195..34.125 rows=10000 loops=1)
+              Recheck Cond: (company_normalized = 'syntheticco'::text)
+              Filter: (status <> 'closed'::job_status)
+              Heap Blocks: exact=1050
+              Buffers: shared hit=1186
+              ->  Bitmap Index Scan on job_company_trgm  (cost=0.00..427.71 rows=68 width=0) (actual time=16.869..16.870 rows=19994 loops=1)
+                    Index Cond: (company_normalized = 'syntheticco'::text)
+                    Buffers: shared hit=136
+Planning:
+  Buffers: shared hit=57
+Planning Time: 0.675 ms
+Execution Time: 106.488 ms

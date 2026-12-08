@@ -1,0 +1,868 @@
+{
+  "meta": {
+    "started_at": "2026-12-08T09:25:48.049511+00:00",
+    "method": "dedup profiling Step 3",
+    "env_label": "local-disposable PG16.16 @55443 (M29: hosted NOT measured)",
+    "load_at_start": [
+      4.75,
+      5.64,
+      4.9
+    ]
+  },
+  "results": [
+    {
+      "scenario": "profile/clean-B5000",
+      "postings": 5000,
+      "reps": [
+        {
+          "rep": 0,
+          "touched": 100,
+          "board_label": 5000,
+          "label": "",
+          "dedup_total_s": 115.8824,
+          "per_touched_job_s": 1.158824,
+          "candidate_stmt_s": 12.6308,
+          "stmt_s": 13.3478,
+          "python_s": 102.5346,
+          "stmt_count": 371,
+          "counters_calls": {
+            "_job_normalized": 325357,
+            "_title_tokens": 1301028,
+            "blocking_key": 650514,
+            "is_duplicate": 325257
+          },
+          "counters_time_s": {
+            "_job_normalized": 10.5386,
+            "_title_tokens": 58.0343,
+            "blocking_key": 35.2138,
+            "is_duplicate": 32.763
+          },
+          "is_duplicate_calls": 325257,
+          "matches_found": 54,
+          "match_rate": 0.54,
+          "candidates_scored_per_touched": 3252.57,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "381",
+              "tottime": "1.508",
+              "cumtime": "116.023"
+            },
+            "_title_tokens": {
+              "ncalls": "1301028",
+              "tottime": "9.602",
+              "cumtime": "53.654"
+            },
+            "blocking_key": {
+              "ncalls": "650514",
+              "tottime": "0.818",
+              "cumtime": "33.167"
+            },
+            "title_fingerprint": {
+              "ncalls": "650514",
+              "tottime": "1.342",
+              "cumtime": "32.348"
+            },
+            "is_duplicate": {
+              "ncalls": "325257",
+              "tottime": "0.567",
+              "cumtime": "31.679"
+            },
+            "_title_similarity": {
+              "ncalls": "325257",
+              "tottime": "1.300",
+              "cumtime": "30.896"
+            },
+            "_job_normalized": {
+              "ncalls": "325357",
+              "tottime": "3.314",
+              "cumtime": "9.603"
+            }
+          },
+          "load_before": [
+            5.85,
+            4.89,
+            2.82
+          ],
+          "load_after": [
+            5.04,
+            4.82,
+            3.03
+          ]
+        },
+        {
+          "rep": 1,
+          "touched": 100,
+          "board_label": 5000,
+          "label": "",
+          "dedup_total_s": 95.5851,
+          "per_touched_job_s": 0.955851,
+          "candidate_stmt_s": 9.2827,
+          "stmt_s": 9.9859,
+          "python_s": 85.5992,
+          "stmt_count": 358,
+          "counters_calls": {
+            "_job_normalized": 337840,
+            "_title_tokens": 1350960,
+            "blocking_key": 675480,
+            "is_duplicate": 337740
+          },
+          "counters_time_s": {
+            "_job_normalized": 9.2377,
+            "_title_tokens": 48.1971,
+            "blocking_key": 29.2302,
+            "is_duplicate": 27.6395
+          },
+          "is_duplicate_calls": 337740,
+          "matches_found": 51,
+          "match_rate": 0.51,
+          "candidates_scored_per_touched": 3377.4,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "362",
+              "tottime": "1.101",
+              "cumtime": "95.720"
+            },
+            "_title_tokens": {
+              "ncalls": "1350960",
+              "tottime": "8.356",
+              "cumtime": "44.462"
+            },
+            "blocking_key": {
+              "ncalls": "675480",
+              "tottime": "0.654",
+              "cumtime": "27.533"
+            },
+            "title_fingerprint": {
+              "ncalls": "675480",
+              "tottime": "1.246",
+              "cumtime": "26.879"
+            },
+            "is_duplicate": {
+              "ncalls": "337740",
+              "tottime": "0.550",
+              "cumtime": "26.698"
+            },
+            "_title_similarity": {
+              "ncalls": "337740",
+              "tottime": "1.087",
+              "cumtime": "25.971"
+            },
+            "_job_normalized": {
+              "ncalls": "337840",
+              "tottime": "2.987",
+              "cumtime": "8.334"
+            }
+          },
+          "load_before": [
+            5.04,
+            4.82,
+            3.03
+          ],
+          "load_after": [
+            3.0,
+            4.22,
+            2.99
+          ]
+        },
+        {
+          "rep": 2,
+          "touched": 100,
+          "board_label": 5000,
+          "label": "",
+          "dedup_total_s": 93.067,
+          "per_touched_job_s": 0.93067,
+          "candidate_stmt_s": 9.5994,
+          "stmt_s": 10.2896,
+          "python_s": 82.7774,
+          "stmt_count": 370,
+          "counters_calls": {
+            "_job_normalized": 323383,
+            "_title_tokens": 1293132,
+            "blocking_key": 646566,
+            "is_duplicate": 323283
+          },
+          "counters_time_s": {
+            "_job_normalized": 8.8986,
+            "_title_tokens": 46.6627,
+            "blocking_key": 28.4656,
+            "is_duplicate": 26.3282
+          },
+          "is_duplicate_calls": 323283,
+          "matches_found": 54,
+          "match_rate": 0.54,
+          "candidates_scored_per_touched": 3232.83,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "371",
+              "tottime": "1.119",
+              "cumtime": "93.173"
+            },
+            "_title_tokens": {
+              "ncalls": "1293132",
+              "tottime": "7.742",
+              "cumtime": "43.095"
+            },
+            "blocking_key": {
+              "ncalls": "646566",
+              "tottime": "0.651",
+              "cumtime": "26.952"
+            },
+            "title_fingerprint": {
+              "ncalls": "646566",
+              "tottime": "1.174",
+              "cumtime": "26.301"
+            },
+            "is_duplicate": {
+              "ncalls": "323283",
+              "tottime": "0.507",
+              "cumtime": "25.433"
+            },
+            "_title_similarity": {
+              "ncalls": "323283",
+              "tottime": "0.978",
+              "cumtime": "24.769"
+            },
+            "_job_normalized": {
+              "ncalls": "323383",
+              "tottime": "2.687",
+              "cumtime": "7.916"
+            }
+          },
+          "load_before": [
+            3.0,
+            4.22,
+            2.99
+          ],
+          "load_after": [
+            6.88,
+            5.0,
+            3.38
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.955851,
+      "modelled_full_refresh_dedup_s": 4779.26,
+      "load": [
+        6.88,
+        5.0,
+        3.38
+      ]
+    },
+    {
+      "scenario": "materialization/B5000",
+      "full_entity": {
+        "wall_s": [
+          0.6709,
+          0.5451,
+          0.1789
+        ],
+        "stmt_s": [
+          0.2316,
+          0.2252,
+          0.0653
+        ],
+        "rows": [
+          4999,
+          4999,
+          4999
+        ],
+        "materialization_est_s": [
+          0.4393,
+          0.3199,
+          0.1136
+        ]
+      },
+      "column_light": {
+        "wall_s": [
+          0.1745,
+          0.0407,
+          0.0375
+        ],
+        "stmt_s": [
+          0.135,
+          0.0151,
+          0.0152
+        ],
+        "rows": [
+          4999,
+          4999,
+          4999
+        ],
+        "materialization_est_s": [
+          0.0395,
+          0.0256,
+          0.0223
+        ]
+      }
+    },
+    {
+      "scenario": "index-experiment/B5000",
+      "indexes_before": [
+        {
+          "index": "job_cluster_members",
+          "def": "CREATE INDEX job_cluster_members ON public.job USING btree (cluster_id) WHERE ((is_canonical = false) AND (cluster_id IS NOT NULL))"
+        },
+        {
+          "index": "job_company_trgm",
+          "def": "CREATE INDEX job_company_trgm ON public.job USING gin (company_normalized gin_trgm_ops)"
+        },
+        {
+          "index": "job_keyword_company_trgm",
+          "def": "CREATE INDEX job_keyword_company_trgm ON public.job USING gin (company gin_trgm_ops)"
+        },
+        {
+          "index": "job_keyword_location_trgm",
+          "def": "CREATE INDEX job_keyword_location_trgm ON public.job USING gin (location_raw gin_trgm_ops)"
+        },
+        {
+          "index": "job_location_trgm",
+          "def": "CREATE INDEX job_location_trgm ON public.job USING gin ((((COALESCE(city_raw, ''::text) || ' '::text) || COALESCE(region_raw, ''::text))) gin_trgm_ops)"
+        },
+        {
+          "index": "job_one_canonical_per_cluster",
+          "def": "CREATE UNIQUE INDEX job_one_canonical_per_cluster ON public.job USING btree (cluster_id) WHERE (is_canonical AND (cluster_id IS NOT NULL))"
+        },
+        {
+          "index": "job_open_liveness",
+          "def": "CREATE INDEX job_open_liveness ON public.job USING btree (id) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_origin_identity",
+          "def": "CREATE UNIQUE INDEX job_origin_identity ON public.job USING btree (origin_source_id, origin_external_id)"
+        },
+        {
+          "index": "job_pkey",
+          "def": "CREATE UNIQUE INDEX job_pkey ON public.job USING btree (id)"
+        },
+        {
+          "index": "job_remote_type",
+          "def": "CREATE INDEX job_remote_type ON public.job USING btree (remote_status, employment_type) WHERE (status = 'open'::job_status)"
+        },
+        {
+          "index": "job_remote_type_sort",
+          "def": "CREATE INDEX job_remote_type_sort ON public.job USING btree (remote_status, employment_type, sort_at DESC, id DESC) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_salary_floor",
+          "def": "CREATE INDEX job_salary_floor ON public.job USING btree (salary_min) WHERE (salary_min IS NOT NULL)"
+        },
+        {
+          "index": "job_search_open_canonical_gin",
+          "def": "CREATE INDEX job_search_open_canonical_gin ON public.job USING gin (search_tsv_approved) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_search_tsv_approved_gin",
+          "def": "CREATE INDEX job_search_tsv_approved_gin ON public.job USING gin (search_tsv_approved)"
+        },
+        {
+          "index": "job_sort",
+          "def": "CREATE INDEX job_sort ON public.job USING btree (sort_at DESC, id DESC) WHERE is_canonical"
+        },
+        {
+          "index": "job_status_sort",
+          "def": "CREATE INDEX job_status_sort ON public.job USING btree (status, sort_at DESC, id DESC)"
+        }
+      ],
+      "plan_before": "Seq Scan on job  (cost=0.00..613.50 rows=4999 width=429) (actual time=0.026..3.714 rows=5000 loops=1)\n  Filter: ((status <> 'closed'::job_status) AND (id <> '00000000-0000-0000-0000-000000000001'::uuid) AND (company_normalized = 'syntheticco'::text))\n  Buffers: shared hit=526\nPlanning:\n  Buffers: shared hit=1\nPlanning Time: 0.200 ms\nExecution Time: 4.029 ms",
+      "plan_after_btree": "Seq Scan on job  (cost=0.00..613.50 rows=4999 width=429) (actual time=0.023..3.508 rows=5000 loops=1)\n  Filter: ((status <> 'closed'::job_status) AND (id <> '00000000-0000-0000-0000-000000000001'::uuid) AND (company_normalized = 'syntheticco'::text))\n  Buffers: shared hit=526\nPlanning:\n  Buffers: shared hit=203 read=1\nPlanning Time: 0.609 ms\nExecution Time: 3.817 ms",
+      "plan_after_covering": "Seq Scan on job  (cost=0.00..613.50 rows=4999 width=429) (actual time=0.024..3.615 rows=5000 loops=1)\n  Filter: ((status <> 'closed'::job_status) AND (id <> '00000000-0000-0000-0000-000000000001'::uuid) AND (company_normalized = 'syntheticco'::text))\n  Buffers: shared hit=526\nPlanning:\n  Buffers: shared hit=223 read=1\nPlanning Time: 0.630 ms\nExecution Time: 3.918 ms",
+      "indexes_after_drop": [
+        {
+          "index": "job_cluster_members",
+          "def": "CREATE INDEX job_cluster_members ON public.job USING btree (cluster_id) WHERE ((is_canonical = false) AND (cluster_id IS NOT NULL))"
+        },
+        {
+          "index": "job_company_trgm",
+          "def": "CREATE INDEX job_company_trgm ON public.job USING gin (company_normalized gin_trgm_ops)"
+        },
+        {
+          "index": "job_keyword_company_trgm",
+          "def": "CREATE INDEX job_keyword_company_trgm ON public.job USING gin (company gin_trgm_ops)"
+        },
+        {
+          "index": "job_keyword_location_trgm",
+          "def": "CREATE INDEX job_keyword_location_trgm ON public.job USING gin (location_raw gin_trgm_ops)"
+        },
+        {
+          "index": "job_location_trgm",
+          "def": "CREATE INDEX job_location_trgm ON public.job USING gin ((((COALESCE(city_raw, ''::text) || ' '::text) || COALESCE(region_raw, ''::text))) gin_trgm_ops)"
+        },
+        {
+          "index": "job_one_canonical_per_cluster",
+          "def": "CREATE UNIQUE INDEX job_one_canonical_per_cluster ON public.job USING btree (cluster_id) WHERE (is_canonical AND (cluster_id IS NOT NULL))"
+        },
+        {
+          "index": "job_open_liveness",
+          "def": "CREATE INDEX job_open_liveness ON public.job USING btree (id) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_origin_identity",
+          "def": "CREATE UNIQUE INDEX job_origin_identity ON public.job USING btree (origin_source_id, origin_external_id)"
+        },
+        {
+          "index": "job_pkey",
+          "def": "CREATE UNIQUE INDEX job_pkey ON public.job USING btree (id)"
+        },
+        {
+          "index": "job_remote_type",
+          "def": "CREATE INDEX job_remote_type ON public.job USING btree (remote_status, employment_type) WHERE (status = 'open'::job_status)"
+        },
+        {
+          "index": "job_remote_type_sort",
+          "def": "CREATE INDEX job_remote_type_sort ON public.job USING btree (remote_status, employment_type, sort_at DESC, id DESC) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_salary_floor",
+          "def": "CREATE INDEX job_salary_floor ON public.job USING btree (salary_min) WHERE (salary_min IS NOT NULL)"
+        },
+        {
+          "index": "job_search_open_canonical_gin",
+          "def": "CREATE INDEX job_search_open_canonical_gin ON public.job USING gin (search_tsv_approved) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_search_tsv_approved_gin",
+          "def": "CREATE INDEX job_search_tsv_approved_gin ON public.job USING gin (search_tsv_approved)"
+        },
+        {
+          "index": "job_sort",
+          "def": "CREATE INDEX job_sort ON public.job USING btree (sort_at DESC, id DESC) WHERE is_canonical"
+        },
+        {
+          "index": "job_status_sort",
+          "def": "CREATE INDEX job_status_sort ON public.job USING btree (status, sort_at DESC, id DESC)"
+        }
+      ]
+    },
+    {
+      "scenario": "profile/clean-B10000",
+      "postings": 10000,
+      "reps": [
+        {
+          "rep": 0,
+          "touched": 100,
+          "board_label": 10000,
+          "label": "",
+          "dedup_total_s": 217.3575,
+          "per_touched_job_s": 2.173575,
+          "candidate_stmt_s": 31.85,
+          "stmt_s": 33.9461,
+          "python_s": 183.4114,
+          "stmt_count": 478,
+          "counters_calls": {
+            "_job_normalized": 448610,
+            "_title_tokens": 1794040,
+            "blocking_key": 897020,
+            "is_duplicate": 448510
+          },
+          "counters_time_s": {
+            "_job_normalized": 17.503,
+            "_title_tokens": 92.573,
+            "blocking_key": 55.4009,
+            "is_duplicate": 52.9948
+          },
+          "is_duplicate_calls": 448510,
+          "matches_found": 76,
+          "match_rate": 0.76,
+          "candidates_scored_per_touched": 4485.1,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "487",
+              "tottime": "2.374",
+              "cumtime": "217.840"
+            },
+            "_title_tokens": {
+              "ncalls": "1794040",
+              "tottime": "15.338",
+              "cumtime": "85.080"
+            },
+            "blocking_key": {
+              "ncalls": "897020",
+              "tottime": "1.186",
+              "cumtime": "52.329"
+            },
+            "is_duplicate": {
+              "ncalls": "448510",
+              "tottime": "0.989",
+              "cumtime": "51.278"
+            },
+            "title_fingerprint": {
+              "ncalls": "897020",
+              "tottime": "2.158",
+              "cumtime": "51.143"
+            },
+            "_title_similarity": {
+              "ncalls": "448510",
+              "tottime": "2.348",
+              "cumtime": "49.853"
+            },
+            "_job_normalized": {
+              "ncalls": "448610",
+              "tottime": "5.307",
+              "cumtime": "15.822"
+            }
+          },
+          "load_before": [
+            8.07,
+            5.6,
+            3.69
+          ],
+          "load_after": [
+            7.02,
+            7.2,
+            4.79
+          ]
+        },
+        {
+          "rep": 1,
+          "touched": 100,
+          "board_label": 10000,
+          "label": "",
+          "dedup_total_s": 259.8654,
+          "per_touched_job_s": 2.598654,
+          "candidate_stmt_s": 29.1615,
+          "stmt_s": 30.9564,
+          "python_s": 228.909,
+          "stmt_count": 385,
+          "counters_calls": {
+            "_job_normalized": 589329,
+            "_title_tokens": 2356916,
+            "blocking_key": 1178458,
+            "is_duplicate": 589229
+          },
+          "counters_time_s": {
+            "_job_normalized": 23.7648,
+            "_title_tokens": 126.3445,
+            "blocking_key": 78.0482,
+            "is_duplicate": 71.535
+          },
+          "is_duplicate_calls": 589229,
+          "matches_found": 57,
+          "match_rate": 0.57,
+          "candidates_scored_per_touched": 5892.29,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "386",
+              "tottime": "3.303",
+              "cumtime": "260.069"
+            },
+            "_title_tokens": {
+              "ncalls": "2356916",
+              "tottime": "21.390",
+              "cumtime": "117.166"
+            },
+            "blocking_key": {
+              "ncalls": "1178458",
+              "tottime": "1.817",
+              "cumtime": "73.916"
+            },
+            "title_fingerprint": {
+              "ncalls": "1178458",
+              "tottime": "3.437",
+              "cumtime": "72.100"
+            },
+            "is_duplicate": {
+              "ncalls": "589229",
+              "tottime": "1.602",
+              "cumtime": "69.097"
+            },
+            "_title_similarity": {
+              "ncalls": "589229",
+              "tottime": "2.915",
+              "cumtime": "67.003"
+            },
+            "_job_normalized": {
+              "ncalls": "589329",
+              "tottime": "7.414",
+              "cumtime": "21.291"
+            }
+          },
+          "load_before": [
+            7.02,
+            7.2,
+            4.79
+          ],
+          "load_after": [
+            7.24,
+            6.32,
+            4.9
+          ]
+        },
+        {
+          "rep": 2,
+          "touched": 100,
+          "board_label": 10000,
+          "label": "",
+          "dedup_total_s": 175.4992,
+          "per_touched_job_s": 1.754992,
+          "candidate_stmt_s": 22.1804,
+          "stmt_s": 23.5995,
+          "python_s": 151.8997,
+          "stmt_count": 428,
+          "counters_calls": {
+            "_job_normalized": 533202,
+            "_title_tokens": 2132408,
+            "blocking_key": 1066204,
+            "is_duplicate": 533102
+          },
+          "counters_time_s": {
+            "_job_normalized": 15.0096,
+            "_title_tokens": 81.9268,
+            "blocking_key": 50.3473,
+            "is_duplicate": 46.538
+          },
+          "is_duplicate_calls": 533102,
+          "matches_found": 65,
+          "match_rate": 0.65,
+          "candidates_scored_per_touched": 5331.02,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "436",
+              "tottime": "1.958",
+              "cumtime": "175.675"
+            },
+            "_title_tokens": {
+              "ncalls": "2132408",
+              "tottime": "13.603",
+              "cumtime": "76.122"
+            },
+            "blocking_key": {
+              "ncalls": "1066204",
+              "tottime": "1.201",
+              "cumtime": "47.416"
+            },
+            "title_fingerprint": {
+              "ncalls": "1066204",
+              "tottime": "2.042",
+              "cumtime": "46.215"
+            },
+            "is_duplicate": {
+              "ncalls": "533102",
+              "tottime": "0.884",
+              "cumtime": "44.814"
+            },
+            "_title_similarity": {
+              "ncalls": "533102",
+              "tottime": "2.124",
+              "cumtime": "43.596"
+            },
+            "_job_normalized": {
+              "ncalls": "533202",
+              "tottime": "4.814",
+              "cumtime": "13.531"
+            }
+          },
+          "load_before": [
+            7.24,
+            6.32,
+            4.9
+          ],
+          "load_after": [
+            4.73,
+            5.66,
+            4.89
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 2.173575,
+      "modelled_full_refresh_dedup_s": 21735.75,
+      "load": [
+        4.73,
+        5.66,
+        4.89
+      ]
+    },
+    {
+      "scenario": "materialization/B10000",
+      "full_entity": {
+        "wall_s": [
+          0.6797,
+          0.8951,
+          0.8644
+        ],
+        "stmt_s": [
+          0.2628,
+          0.3785,
+          0.2698
+        ],
+        "rows": [
+          9999,
+          9999,
+          9999
+        ],
+        "materialization_est_s": [
+          0.4169,
+          0.5166,
+          0.5946
+        ]
+      },
+      "column_light": {
+        "wall_s": [
+          0.1619,
+          0.1397,
+          0.2495
+        ],
+        "stmt_s": [
+          0.0962,
+          0.0591,
+          0.035
+        ],
+        "rows": [
+          9999,
+          9999,
+          9999
+        ],
+        "materialization_est_s": [
+          0.0657,
+          0.0806,
+          0.2145
+        ]
+      }
+    },
+    {
+      "scenario": "index-experiment/B10000",
+      "indexes_before": [
+        {
+          "index": "job_cluster_members",
+          "def": "CREATE INDEX job_cluster_members ON public.job USING btree (cluster_id) WHERE ((is_canonical = false) AND (cluster_id IS NOT NULL))"
+        },
+        {
+          "index": "job_company_trgm",
+          "def": "CREATE INDEX job_company_trgm ON public.job USING gin (company_normalized gin_trgm_ops)"
+        },
+        {
+          "index": "job_keyword_company_trgm",
+          "def": "CREATE INDEX job_keyword_company_trgm ON public.job USING gin (company gin_trgm_ops)"
+        },
+        {
+          "index": "job_keyword_location_trgm",
+          "def": "CREATE INDEX job_keyword_location_trgm ON public.job USING gin (location_raw gin_trgm_ops)"
+        },
+        {
+          "index": "job_location_trgm",
+          "def": "CREATE INDEX job_location_trgm ON public.job USING gin ((((COALESCE(city_raw, ''::text) || ' '::text) || COALESCE(region_raw, ''::text))) gin_trgm_ops)"
+        },
+        {
+          "index": "job_one_canonical_per_cluster",
+          "def": "CREATE UNIQUE INDEX job_one_canonical_per_cluster ON public.job USING btree (cluster_id) WHERE (is_canonical AND (cluster_id IS NOT NULL))"
+        },
+        {
+          "index": "job_open_liveness",
+          "def": "CREATE INDEX job_open_liveness ON public.job USING btree (id) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_origin_identity",
+          "def": "CREATE UNIQUE INDEX job_origin_identity ON public.job USING btree (origin_source_id, origin_external_id)"
+        },
+        {
+          "index": "job_pkey",
+          "def": "CREATE UNIQUE INDEX job_pkey ON public.job USING btree (id)"
+        },
+        {
+          "index": "job_remote_type",
+          "def": "CREATE INDEX job_remote_type ON public.job USING btree (remote_status, employment_type) WHERE (status = 'open'::job_status)"
+        },
+        {
+          "index": "job_remote_type_sort",
+          "def": "CREATE INDEX job_remote_type_sort ON public.job USING btree (remote_status, employment_type, sort_at DESC, id DESC) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_salary_floor",
+          "def": "CREATE INDEX job_salary_floor ON public.job USING btree (salary_min) WHERE (salary_min IS NOT NULL)"
+        },
+        {
+          "index": "job_search_open_canonical_gin",
+          "def": "CREATE INDEX job_search_open_canonical_gin ON public.job USING gin (search_tsv_approved) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_search_tsv_approved_gin",
+          "def": "CREATE INDEX job_search_tsv_approved_gin ON public.job USING gin (search_tsv_approved)"
+        },
+        {
+          "index": "job_sort",
+          "def": "CREATE INDEX job_sort ON public.job USING btree (sort_at DESC, id DESC) WHERE is_canonical"
+        },
+        {
+          "index": "job_status_sort",
+          "def": "CREATE INDEX job_status_sort ON public.job USING btree (status, sort_at DESC, id DESC)"
+        }
+      ],
+      "plan_before": "Seq Scan on job  (cost=0.00..1225.00 rows=9999 width=429) (actual time=0.061..6.938 rows=10000 loops=1)\n  Filter: ((status <> 'closed'::job_status) AND (id <> '00000000-0000-0000-0000-000000000001'::uuid) AND (company_normalized = 'syntheticco'::text))\n  Buffers: shared hit=1050\nPlanning:\n  Buffers: shared hit=1\nPlanning Time: 0.206 ms\nExecution Time: 7.649 ms",
+      "plan_after_btree": "Seq Scan on job  (cost=0.00..1225.00 rows=9999 width=429) (actual time=0.061..7.985 rows=10000 loops=1)\n  Filter: ((status <> 'closed'::job_status) AND (id <> '00000000-0000-0000-0000-000000000001'::uuid) AND (company_normalized = 'syntheticco'::text))\n  Buffers: shared hit=1050\nPlanning:\n  Buffers: shared hit=209 read=1\nPlanning Time: 0.807 ms\nExecution Time: 8.701 ms",
+      "plan_after_covering": "Seq Scan on job  (cost=0.00..1225.00 rows=9999 width=429) (actual time=0.090..6.889 rows=10000 loops=1)\n  Filter: ((status <> 'closed'::job_status) AND (id <> '00000000-0000-0000-0000-000000000001'::uuid) AND (company_normalized = 'syntheticco'::text))\n  Buffers: shared hit=1050\nPlanning:\n  Buffers: shared hit=220 read=1\nPlanning Time: 0.602 ms\nExecution Time: 7.474 ms",
+      "indexes_after_drop": [
+        {
+          "index": "job_cluster_members",
+          "def": "CREATE INDEX job_cluster_members ON public.job USING btree (cluster_id) WHERE ((is_canonical = false) AND (cluster_id IS NOT NULL))"
+        },
+        {
+          "index": "job_company_trgm",
+          "def": "CREATE INDEX job_company_trgm ON public.job USING gin (company_normalized gin_trgm_ops)"
+        },
+        {
+          "index": "job_keyword_company_trgm",
+          "def": "CREATE INDEX job_keyword_company_trgm ON public.job USING gin (company gin_trgm_ops)"
+        },
+        {
+          "index": "job_keyword_location_trgm",
+          "def": "CREATE INDEX job_keyword_location_trgm ON public.job USING gin (location_raw gin_trgm_ops)"
+        },
+        {
+          "index": "job_location_trgm",
+          "def": "CREATE INDEX job_location_trgm ON public.job USING gin ((((COALESCE(city_raw, ''::text) || ' '::text) || COALESCE(region_raw, ''::text))) gin_trgm_ops)"
+        },
+        {
+          "index": "job_one_canonical_per_cluster",
+          "def": "CREATE UNIQUE INDEX job_one_canonical_per_cluster ON public.job USING btree (cluster_id) WHERE (is_canonical AND (cluster_id IS NOT NULL))"
+        },
+        {
+          "index": "job_open_liveness",
+          "def": "CREATE INDEX job_open_liveness ON public.job USING btree (id) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_origin_identity",
+          "def": "CREATE UNIQUE INDEX job_origin_identity ON public.job USING btree (origin_source_id, origin_external_id)"
+        },
+        {
+          "index": "job_pkey",
+          "def": "CREATE UNIQUE INDEX job_pkey ON public.job USING btree (id)"
+        },
+        {
+          "index": "job_remote_type",
+          "def": "CREATE INDEX job_remote_type ON public.job USING btree (remote_status, employment_type) WHERE (status = 'open'::job_status)"
+        },
+        {
+          "index": "job_remote_type_sort",
+          "def": "CREATE INDEX job_remote_type_sort ON public.job USING btree (remote_status, employment_type, sort_at DESC, id DESC) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_salary_floor",
+          "def": "CREATE INDEX job_salary_floor ON public.job USING btree (salary_min) WHERE (salary_min IS NOT NULL)"
+        },
+        {
+          "index": "job_search_open_canonical_gin",
+          "def": "CREATE INDEX job_search_open_canonical_gin ON public.job USING gin (search_tsv_approved) WHERE ((status = 'open'::job_status) AND is_canonical)"
+        },
+        {
+          "index": "job_search_tsv_approved_gin",
+          "def": "CREATE INDEX job_search_tsv_approved_gin ON public.job USING gin (search_tsv_approved)"
+        },
+        {
+          "index": "job_sort",
+          "def": "CREATE INDEX job_sort ON public.job USING btree (sort_at DESC, id DESC) WHERE is_canonical"
+        },
+        {
+          "index": "job_status_sort",
+          "def": "CREATE INDEX job_status_sort ON public.job USING btree (status, sort_at DESC, id DESC)"
+        }
+      ]
+    },
+    {
+      "scenario": "final-db-inventory",
+      "remaining_test_dbs": []
+    }
+  ],
+  "databases_dropped": {
+    "prof_prof5000_236e1b43": true,
+    "prof_prof10000_eca6e268": true
+  }
+}

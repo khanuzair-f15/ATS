@@ -1,0 +1,17 @@
+Hash Join  (cost=188.94..230.96 rows=4 width=16) (actual time=1.037..2.226 rows=860 loops=1)
+  Hash Cond: (t.job_id = j.id)
+  Buffers: shared hit=179
+  ->  Seq Scan on prof_job_tokens t  (cost=0.00..39.75 rows=868 width=16) (actual time=0.012..0.999 rows=860 loops=1)
+        Filter: (tokens && '{data,engineer,staff}'::text[])
+        Rows Removed by Filter: 640
+        Buffers: shared hit=21
+  ->  Hash  (cost=188.81..188.81 rows=10 width=16) (actual time=1.017..1.018 rows=1500 loops=1)
+        Buckets: 2048 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 87kB
+        Buffers: shared hit=158
+        ->  Seq Scan on job j  (cost=0.00..188.81 rows=10 width=16) (actual time=0.100..0.778 rows=1500 loops=1)
+              Filter: ((status <> 'closed'::job_status) AND (company_normalized = 'syntheticco'::text))
+              Buffers: shared hit=158
+Planning:
+  Buffers: shared hit=57
+Planning Time: 0.572 ms
+Execution Time: 2.295 ms
