@@ -1,0 +1,2021 @@
+{
+  "pack": "C2 pilot reviewer pack R1",
+  "seed": "C2-PILOT-20261208-v1",
+  "dict_version": 1,
+  "instructions": "REVIEWER_INSTRUCTIONS.md",
+  "disposition_schema": "../reviewer-protocol/disposition_record.schema.json",
+  "timing_schema": "timing_record.schema.json",
+  "batches": [
+    {
+      "batch_id": "PILOT-R1-B1",
+      "source_batch": 5,
+      "aliases": [
+        {
+          "surface_form": "Rust programming language",
+          "surface_form_normalized": "rust programming language",
+          "skill_id": 2085,
+          "skill_label": "Rust programming language",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "tech-neighbour",
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            2085
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "onet_cc_by_4_0",
+          "concept_key": "onet:rust programming language",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Rust programming language",
+              "upstream_concept_id": "onet-technology:rust programming language",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 2 occupation linkages in O*NET 31.0 Software Skills."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "R",
+          "surface_form_normalized": "r",
+          "skill_id": 1997,
+          "skill_label": "R",
+          "critical_classes": [
+            "exact_case_sensitive",
+            "cross_source_merge"
+          ],
+          "match_mode": "exact_case_sensitive",
+          "context_rule_ref": "r-language",
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1997
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:r",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "R",
+              "upstream_concept_id": "onet-technology:r",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 102 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "R",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/51586df8-1c46-4b47-8583-773cb63bf00b",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 1295
+        },
+        {
+          "surface_form": "self organisation",
+          "surface_form_normalized": "self organisation",
+          "skill_id": 6316,
+          "skill_label": "self organisation",
+          "critical_classes": [
+            "jobindex_coined"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            6316
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "jobindex_original",
+          "concept_key": "jobindex:self organisation",
+          "provenance": [
+            {
+              "source": "jobindex",
+              "source_version": "1",
+              "upstream_label": null,
+              "upstream_concept_id": null,
+              "licence": "JobIndex-original",
+              "modification_type": "coined",
+              "segregation_flag": "none",
+              "decision_note": "Generic self-management skill; coined wording. Coined 2026-12-08 (CURATION_PLAN option b); no ESCO transversal text consulted for wording; no ISCO-derived content."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "road base laying",
+          "surface_form_normalized": "road base laying",
+          "skill_id": 8235,
+          "skill_label": "prepare subgrade for road pavement",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            8235,
+            9603
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/c4973029-8a67-42c3-a7a0-09bff8920ce5",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "prepare subgrade for road pavement",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/c4973029-8a67-42c3-a7a0-09bff8920ce5",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=9 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "hydraulics",
+          "surface_form_normalized": "hydraulics",
+          "skill_id": 10118,
+          "skill_label": "robotic components",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            7318,
+            10118
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/7a950986-27fe-4b6c-adf3-88f211e77019",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "robotic components",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/7a950986-27fe-4b6c-adf3-88f211e77019",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=11 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "SAP ERP 6.0: Enhancement Packages",
+          "surface_form_normalized": "sap erp 6.0 enhancement packages",
+          "skill_id": 2125,
+          "skill_label": "SAP ERP",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            2125
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:sap erp",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "SAP ERP",
+              "upstream_concept_id": "onet-technology:sap erp",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 5 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "SAP R3",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/bb99af26-71ff-4dca-bde7-1eb1f6194426",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "Office Visio 2003",
+          "surface_form_normalized": "office visio 2003",
+          "skill_id": 1571,
+          "skill_label": "Microsoft Visio",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1571
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:microsoft visio",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Microsoft Visio",
+              "upstream_concept_id": "onet-technology:microsoft visio",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 149 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "Microsoft Visio",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/86f7126d-97fd-4da5-be96-d1cf6ecd54e6",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "DB2 database software",
+          "surface_form_normalized": "db2 database software",
+          "skill_id": 1146,
+          "skill_label": "IBM DB2",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1146
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:ibm db2",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "IBM DB2",
+              "upstream_concept_id": "onet-technology:ibm db2",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 13 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "DB2",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/3cee858e-79e8-4a4b-b99f-93c7f735d58b",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "DB2 on Cloud",
+          "surface_form_normalized": "db2 on cloud",
+          "skill_id": 1146,
+          "skill_label": "IBM DB2",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1146
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:ibm db2",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "IBM DB2",
+              "upstream_concept_id": "onet-technology:ibm db2",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 13 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "DB2",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/3cee858e-79e8-4a4b-b99f-93c7f735d58b",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "lasers",
+          "surface_form_normalized": "lasers",
+          "skill_id": 11762,
+          "skill_label": "electrooptic devices",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            7499,
+            11762
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/07ad40ef-1336-4c0c-abd5-1001773c0eda",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "electrooptic devices",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/07ad40ef-1336-4c0c-abd5-1001773c0eda",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=7 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        }
+      ]
+    },
+    {
+      "batch_id": "PILOT-R1-B2",
+      "source_batch": 2,
+      "aliases": [
+        {
+          "surface_form": "SAP R/3 Enterprise Central Component",
+          "surface_form_normalized": "sap r/3 enterprise central component",
+          "skill_id": 2125,
+          "skill_label": "SAP ERP",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            2125
+          ],
+          "slash_compound": true,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:sap erp",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "SAP ERP",
+              "upstream_concept_id": "onet-technology:sap erp",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 5 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "SAP R3",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/bb99af26-71ff-4dca-bde7-1eb1f6194426",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "cpp",
+          "surface_form_normalized": "cpp",
+          "skill_id": 397,
+          "skill_label": "C++",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "token",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            397
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "spelling_variant",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:c++",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "C++",
+              "upstream_concept_id": "onet-technology:c++",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 110 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "C++",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/b633eb55-8f1f-4ae6-ab4c-2022ffe2cb7f",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "PostgreSQL",
+          "surface_form_normalized": "postgresql",
+          "skill_id": 1910,
+          "skill_label": "PostgreSQL",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "token",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1910
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:postgresql",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "PostgreSQL",
+              "upstream_concept_id": "onet-technology:postgresql",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 31 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "PostgreSQL",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/a8d07b5a-c1a1-42c6-9d53-db9c7a2ca996",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 178
+        },
+        {
+          "surface_form": "cascading style sheets",
+          "surface_form_normalized": "cascading style sheets",
+          "skill_id": 5859,
+          "skill_label": "style sheet languages",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            5859,
+            6873
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/c2999f0c-eb37-4cdf-b9b0-82107b628794",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "style sheet languages",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/c2999f0c-eb37-4cdf-b9b0-82107b628794",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 ICT branch; synthetic-corpus df=3 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "python programming",
+          "surface_form_normalized": "python programming",
+          "skill_id": 5534,
+          "skill_label": "Python (computer programming)",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            1967,
+            5534
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/ccd0a1d9-afda-43d9-b901-96344886e14d",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "Python (computer programming)",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/ccd0a1d9-afda-43d9-b901-96344886e14d",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 ICT branch; synthetic-corpus df=0 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 7
+        },
+        {
+          "surface_form": "Python",
+          "surface_form_normalized": "python",
+          "skill_id": 1967,
+          "skill_label": "Python",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "tech-neighbour",
+          "ambiguity_class": "qualified_form_base",
+          "skills_sharing_form": [
+            1967,
+            5534
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "onet_cc_by_4_0",
+          "concept_key": "onet:python",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Python",
+              "upstream_concept_id": "onet-technology:python",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 132 occupation linkages in O*NET 31.0 Software Skills."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 266
+        },
+        {
+          "surface_form": "Pentaho Kettle",
+          "surface_form_normalized": "pentaho kettle",
+          "skill_id": 1863,
+          "skill_label": "Pentaho Kettle",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1863
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:pentaho kettle",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Pentaho Kettle",
+              "upstream_concept_id": "onet-technology:pentaho kettle",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 3 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "Pentaho Data Integration",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/42c3287f-5e50-4559-a2d1-2000c70e0aab",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "Ruby on Rails",
+          "surface_form_normalized": "ruby on rails",
+          "skill_id": 2084,
+          "skill_label": "Ruby on Rails",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            2083,
+            2084,
+            8485
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "onet_cc_by_4_0",
+          "concept_key": "onet:ruby on rails",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Ruby on Rails",
+              "upstream_concept_id": "onet-technology:ruby on rails",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 23 occupation linkages in O*NET 31.0 Software Skills."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 8
+        },
+        {
+          "surface_form": "cross-functional collaboration",
+          "surface_form_normalized": "cross functional collaboration",
+          "skill_id": 6308,
+          "skill_label": "cross-functional collaboration",
+          "critical_classes": [
+            "jobindex_coined"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            6308
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "jobindex_original",
+          "concept_key": "jobindex:cross functional collaboration",
+          "provenance": [
+            {
+              "source": "jobindex",
+              "source_version": "1",
+              "upstream_label": null,
+              "upstream_concept_id": null,
+              "licence": "JobIndex-original",
+              "modification_type": "coined",
+              "segregation_flag": "none",
+              "decision_note": "Generic cross-team skill; coined wording. Coined 2026-12-08 (CURATION_PLAN option b); no ESCO transversal text consulted for wording; no ISCO-derived content."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "road base construction",
+          "surface_form_normalized": "road base construction",
+          "skill_id": 8235,
+          "skill_label": "prepare subgrade for road pavement",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            8235,
+            9603
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/c4973029-8a67-42c3-a7a0-09bff8920ce5",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "prepare subgrade for road pavement",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/c4973029-8a67-42c3-a7a0-09bff8920ce5",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=9 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        }
+      ]
+    },
+    {
+      "batch_id": "PILOT-R1-B3",
+      "source_batch": 4,
+      "aliases": [
+        {
+          "surface_form": "creativity",
+          "surface_form_normalized": "creativity",
+          "skill_id": 6306,
+          "skill_label": "creativity",
+          "critical_classes": [
+            "jobindex_coined"
+          ],
+          "match_mode": "token",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            6306
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "jobindex_original",
+          "concept_key": "jobindex:creativity",
+          "provenance": [
+            {
+              "source": "jobindex",
+              "source_version": "1",
+              "upstream_label": null,
+              "upstream_concept_id": null,
+              "licence": "JobIndex-original",
+              "modification_type": "coined",
+              "segregation_flag": "none",
+              "decision_note": "Generic creative skill; coined wording. Coined 2026-12-08 (CURATION_PLAN option b); no ESCO transversal text consulted for wording; no ISCO-derived content."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "Go",
+          "surface_form_normalized": "go",
+          "skill_id": 1017,
+          "skill_label": "Go",
+          "critical_classes": [
+            "exact_case_sensitive"
+          ],
+          "match_mode": "exact_case_sensitive",
+          "context_rule_ref": "go-language",
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1017
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "onet_cc_by_4_0",
+          "concept_key": "onet:go",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Go",
+              "upstream_concept_id": "onet-technology:go",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 28 occupation linkages in O*NET 31.0 Software Skills."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 488
+        },
+        {
+          "surface_form": "Adobe Illustrator",
+          "surface_form_normalized": "adobe illustrator",
+          "skill_id": 66,
+          "skill_label": "Adobe Illustrator",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            66
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:adobe illustrator",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Adobe Illustrator",
+              "upstream_concept_id": "onet-technology:adobe illustrator",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 100 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "Adobe Illustrator",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/27b913f0-3c52-448b-ad27-fc6ef08fb326",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "maintain vessel engine room",
+          "surface_form_normalized": "maintain vessel engine room",
+          "skill_id": 5030,
+          "skill_label": "operate vessel engine room",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            5030,
+            7619
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/5383a985-85f6-45ac-bb5a-1e4b48bb6e76",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "operate vessel engine room",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/5383a985-85f6-45ac-bb5a-1e4b48bb6e76",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=10 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "python 3",
+          "surface_form_normalized": "python 3",
+          "skill_id": 5534,
+          "skill_label": "Python (computer programming)",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            1967,
+            5534
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "spelling_variant",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/ccd0a1d9-afda-43d9-b901-96344886e14d",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "Python (computer programming)",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/ccd0a1d9-afda-43d9-b901-96344886e14d",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 ICT branch; synthetic-corpus df=0 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 107
+        },
+        {
+          "surface_form": "Nexpose",
+          "surface_form_normalized": "nexpose",
+          "skill_id": 2005,
+          "skill_label": "Rapid7 Nexpose",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "token",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            2005
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:rapid7 nexpose",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Rapid7 Nexpose",
+              "upstream_concept_id": "onet-technology:rapid7 nexpose",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 2 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "Nexpose",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/f0010b93-5552-45cb-ad26-168c8168f319",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "audio editing",
+          "surface_form_normalized": "audio editing",
+          "skill_id": 251,
+          "skill_label": "Audio editing software",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            251
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:audio editing software",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Audio editing software",
+              "upstream_concept_id": "onet-technology:audio editing software",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 2 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "audio editing software",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/cae4c053-05d1-413d-8499-f37793aad56e",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "principles of electricity",
+          "surface_form_normalized": "principles of electricity",
+          "skill_id": 3738,
+          "skill_label": "electricity",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            3738,
+            9376
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/c8ac1986-38fa-43b2-89dc-50a4beeb420e",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "electricity",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/c8ac1986-38fa-43b2-89dc-50a4beeb420e",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=8 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "CSS",
+          "surface_form_normalized": "css",
+          "skill_id": 5859,
+          "skill_label": "style sheet languages",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            5859,
+            6873
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/c2999f0c-eb37-4cdf-b9b0-82107b628794",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "style sheet languages",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/c2999f0c-eb37-4cdf-b9b0-82107b628794",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 ICT branch; synthetic-corpus df=3 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 272
+        },
+        {
+          "surface_form": "Php1",
+          "surface_form_normalized": "php1",
+          "skill_id": 1877,
+          "skill_label": "PHP",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "token",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1877
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:php",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "PHP",
+              "upstream_concept_id": "onet-technology:php",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 47 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "PHP",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/4350c38d-0fe9-4ca7-bab9-40ed7f72b04f",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        }
+      ]
+    },
+    {
+      "batch_id": "PILOT-R1-B4",
+      "source_batch": 3,
+      "aliases": [
+        {
+          "surface_form": "Postgres",
+          "surface_form_normalized": "postgres",
+          "skill_id": 1910,
+          "skill_label": "PostgreSQL",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "token",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1910
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:postgresql",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "PostgreSQL",
+              "upstream_concept_id": "onet-technology:postgresql",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 31 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "PostgreSQL",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/a8d07b5a-c1a1-42c6-9d53-db9c7a2ca996",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 309
+        },
+        {
+          "surface_form": "MySQL Embedded (OEM/ISV)",
+          "surface_form_normalized": "mysql embedded oem/isv",
+          "skill_id": 1653,
+          "skill_label": "MySQL",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1653
+          ],
+          "slash_compound": true,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:mysql",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "MySQL",
+              "upstream_concept_id": "onet-technology:mysql",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 50 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "MySQL",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/4da171e5-779c-4983-a76f-91c16751e99f",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "circuit boards",
+          "surface_form_normalized": "circuit boards",
+          "skill_id": 5378,
+          "skill_label": "printed circuit boards",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            5378,
+            10118
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/6a2bc03b-e30d-429b-9549-5784cb92ae2f",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "printed circuit boards",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/6a2bc03b-e30d-429b-9549-5784cb92ae2f",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 ICT branch; synthetic-corpus df=2 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "microchips",
+          "surface_form_normalized": "microchips",
+          "skill_id": 7792,
+          "skill_label": "microprocessors",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            7791,
+            7792
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/8a211052-4bec-49c2-9b4e-7914c37d21b4",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "microprocessors",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/8a211052-4bec-49c2-9b4e-7914c37d21b4",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 ICT branch; synthetic-corpus df=0 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "SAP R/1",
+          "surface_form_normalized": "sap r/1",
+          "skill_id": 2125,
+          "skill_label": "SAP ERP",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            2125
+          ],
+          "slash_compound": true,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:sap erp",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "SAP ERP",
+              "upstream_concept_id": "onet-technology:sap erp",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 5 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "SAP R3",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/bb99af26-71ff-4dca-bde7-1eb1f6194426",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "Adobe Photoshop CS6",
+          "surface_form_normalized": "adobe photoshop cs6",
+          "skill_id": 74,
+          "skill_label": "Adobe Photoshop",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            74
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:adobe photoshop",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Adobe Photoshop",
+              "upstream_concept_id": "onet-technology:adobe photoshop",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 144 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "Adobe Photoshop",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/14ced458-5f4b-495f-bd3d-9c240614bda0",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "construction site preparing",
+          "surface_form_normalized": "construction site preparing",
+          "skill_id": 11573,
+          "skill_label": "prepare site for construction",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            5323,
+            11573
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/088dd17a-9d92-4b93-9e4a-49587e015e06",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "prepare site for construction",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/088dd17a-9d92-4b93-9e4a-49587e015e06",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=5 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "memorise script",
+          "surface_form_normalized": "memorise script",
+          "skill_id": 10880,
+          "skill_label": "memorise script",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            10880,
+            11493
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/9c6ad1d7-80d0-4148-85bd-b2bf570c1a30",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "memorise script",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/9c6ad1d7-80d0-4148-85bd-b2bf570c1a30",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=5 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "clear written communication",
+          "surface_form_normalized": "clear written communication",
+          "skill_id": 6304,
+          "skill_label": "clear written communication",
+          "critical_classes": [
+            "jobindex_coined"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            6304
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "jobindex_original",
+          "concept_key": "jobindex:clear written communication",
+          "provenance": [
+            {
+              "source": "jobindex",
+              "source_version": "1",
+              "upstream_label": null,
+              "upstream_concept_id": null,
+              "licence": "JobIndex-original",
+              "modification_type": "coined",
+              "segregation_flag": "none",
+              "decision_note": "Generic workplace writing skill; coined to cover the transversal gap. Coined 2026-12-08 (CURATION_PLAN option b); no ESCO transversal text consulted for wording; no ISCO-derived content."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "software for industry",
+          "surface_form_normalized": "software for industry",
+          "skill_id": 852,
+          "skill_label": "Estimating software",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            852
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:estimating software",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Estimating software",
+              "upstream_concept_id": "onet-technology:estimating software",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 5 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "industrial software",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/41ec47dd-08b3-464a-9c45-c706f3e74467",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        }
+      ]
+    },
+    {
+      "batch_id": "PILOT-R1-B5",
+      "source_batch": 1,
+      "aliases": [
+        {
+          "surface_form": "monitor cold extrusion",
+          "surface_form_normalized": "monitor cold extrusion",
+          "skill_id": 5983,
+          "skill_label": "tend swaging machine",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            5983,
+            8709
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/083d79ab-03c1-46f6-872d-68fef084e899",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "tend swaging machine",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/083d79ab-03c1-46f6-872d-68fef084e899",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=6 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "Informix Dynamic Server",
+          "surface_form_normalized": "informix dynamic server",
+          "skill_id": 1150,
+          "skill_label": "IBM Informix",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1150
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:ibm informix",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "IBM Informix",
+              "upstream_concept_id": "onet-technology:ibm informix",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 5 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "IBM Informix",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/84251cb1-babf-4d17-a3cd-baa642c24c8d",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "food safety measures",
+          "surface_form_normalized": "food safety measures",
+          "skill_id": 11782,
+          "skill_label": "food safety principles",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            3958,
+            11782
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/3f4e4eab-a8e0-4aed-b8bb-79afe7c890e3",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "food safety principles",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/3f4e4eab-a8e0-4aed-b8bb-79afe7c890e3",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=5 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "Haskell",
+          "surface_form_normalized": "haskell",
+          "skill_id": 1074,
+          "skill_label": "Haskell",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "token",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1074
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:haskell",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Haskell",
+              "upstream_concept_id": "onet-technology:haskell",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 4 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "Haskell",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/000f1d3d-220f-4789-9c0a-cc742521fb02",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "decision making",
+          "surface_form_normalized": "decision making",
+          "skill_id": 6310,
+          "skill_label": "decision making",
+          "critical_classes": [
+            "jobindex_coined"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            6310
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "jobindex_original",
+          "concept_key": "jobindex:decision making",
+          "provenance": [
+            {
+              "source": "jobindex",
+              "source_version": "1",
+              "upstream_label": null,
+              "upstream_concept_id": null,
+              "licence": "JobIndex-original",
+              "modification_type": "coined",
+              "segregation_flag": "none",
+              "decision_note": "Generic judgement skill; coined wording. Coined 2026-12-08 (CURATION_PLAN option b); no ESCO transversal text consulted for wording; no ISCO-derived content."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "Sage 50 Accounting",
+          "surface_form_normalized": "sage 50 accounting",
+          "skill_id": 2092,
+          "skill_label": "Sage 50 Accounting",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            2092,
+            2093
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "canonical_label",
+          "skill_source_class": "onet_cc_by_4_0",
+          "concept_key": "onet:sage 50 accounting",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Sage 50 Accounting",
+              "upstream_concept_id": "onet-technology:sage 50 accounting",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 42 occupation linkages in O*NET 31.0 Software Skills."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "Adobe Photoshop CC",
+          "surface_form_normalized": "adobe photoshop cc",
+          "skill_id": 74,
+          "skill_label": "Adobe Photoshop",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "ngram",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            74
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:adobe photoshop",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Adobe Photoshop",
+              "upstream_concept_id": "onet-technology:adobe photoshop",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 144 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "Adobe Photoshop",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/14ced458-5f4b-495f-bd3d-9c240614bda0",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "electricity principles",
+          "surface_form_normalized": "electricity principles",
+          "skill_id": 3738,
+          "skill_label": "electricity",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "ambiguous-form",
+          "ambiguity_class": "multi_skill_form",
+          "skills_sharing_form": [
+            3738,
+            9376
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/c8ac1986-38fa-43b2-89dc-50a4beeb420e",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "electricity",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/c8ac1986-38fa-43b2-89dc-50a4beeb420e",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 cross-domain; synthetic-corpus df=8 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        },
+        {
+          "surface_form": "python",
+          "surface_form_normalized": "python",
+          "skill_id": 5534,
+          "skill_label": "Python (computer programming)",
+          "critical_classes": [
+            "context_required"
+          ],
+          "match_mode": "context_required",
+          "context_rule_ref": "tech-neighbour",
+          "ambiguity_class": "qualified_form_base",
+          "skills_sharing_form": [
+            1967,
+            5534
+          ],
+          "slash_compound": false,
+          "alias_source": "esco_alt_label",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0",
+          "concept_key": "esco:http://data.europa.eu/esco/skill/ccd0a1d9-afda-43d9-b901-96344886e14d",
+          "provenance": [
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "Python (computer programming)",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/ccd0a1d9-afda-43d9-b901-96344886e14d",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Wave-1 ICT branch; synthetic-corpus df=0 (dictionary-internal basis, M23)."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 266
+        },
+        {
+          "surface_form": "Burpsuite",
+          "surface_form_normalized": "burpsuite",
+          "skill_id": 1862,
+          "skill_label": "Penetration testing software",
+          "critical_classes": [
+            "cross_source_merge"
+          ],
+          "match_mode": "token",
+          "context_rule_ref": null,
+          "ambiguity_class": "single_skill_form",
+          "skills_sharing_form": [
+            1862
+          ],
+          "slash_compound": false,
+          "alias_source": "jobindex_curated",
+          "alias_type": "synonym",
+          "skill_source_class": "cc_by_4_0+onet_cc_by_4_0",
+          "concept_key": "onet:penetration testing software",
+          "provenance": [
+            {
+              "source": "onet",
+              "source_version": "31.0",
+              "upstream_label": "Penetration testing software",
+              "upstream_concept_id": "onet-technology:penetration testing software",
+              "licence": "CC-BY-4.0",
+              "modification_type": "verbatim_label",
+              "segregation_flag": "none",
+              "decision_note": "Distinct technology; 2 occupation linkages in O*NET 31.0 Software Skills."
+            },
+            {
+              "source": "esco",
+              "source_version": "1.2.1",
+              "upstream_label": "penetration testing tool",
+              "upstream_concept_id": "http://data.europa.eu/esco/skill/de586dcf-d7e5-4340-bf5b-d59026f1b436",
+              "licence": "CC-BY-4.0",
+              "modification_type": "merged",
+              "segregation_flag": "none",
+              "decision_note": "Cross-source merge: unique normalized label match with O*NET technology."
+            }
+          ],
+          "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real captures); synthetic count is not real-corpus evidence",
+          "synthetic_postings_containing_form": 0
+        }
+      ]
+    }
+  ],
+  "stoplist_module": {
+    "module_id": "PILOT-R1-S",
+    "forms": {
+      "count": 7,
+      "forms": [
+        {
+          "form": "c",
+          "reason": "single letter; use 'c programming' / 'c language' / 'C/C++'"
+        },
+        {
+          "form": "go",
+          "reason": "lowercase 'go' is a verb/noun, never the language (section 3.2); 'Go' is exact_case_sensitive"
+        },
+        {
+          "form": "hr",
+          "reason": "initialism collision in non-HR senses; spelled-out forms only"
+        },
+        {
+          "form": "it",
+          "reason": "initialism collision (pronoun); spelled-out forms only"
+        },
+        {
+          "form": "pm",
+          "reason": "initialism collision (time/role); spelled-out forms only"
+        },
+        {
+          "form": "r",
+          "reason": "single letter; use 'r programming' / 'rstudio'; 'R' is exact_case_sensitive"
+        },
+        {
+          "form": "us",
+          "reason": "initialism collision (pronoun/country); spelled-out forms only"
+        }
+      ],
+      "note": "Stoplist forms never emit as bare forms; reviewers confirm each stoplist decision and its qualified replacements."
+    },
+    "task": "Confirm each stoplist decision and that qualified replacements exist and are correctly moded; one disposition record per form (skill_id null)."
+  }
+}

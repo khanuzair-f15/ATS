@@ -1,0 +1,36 @@
+Track C C2 pilot-pack preservation manifest (JI-PROMPT-2026-12-08-07 incremental preservation; C2 pilot under JI-PROMPT-2026-12-08-05, Uzair Decision 1 2026-12-08: timed 50-critical-alias human pilot then conditional Option B1)
+branch: track-c/c2-dict-review
+snapshot HEAD (frozen candidate): 6ca28b30a71bba9749ebfd446bed0be50c5af187 (local commit 6ca28b3)
+base / remote destination state at package time: remote track-c/c2-dict-review @ 0ef2d9b01ad52c11d92c433b0e73bb6433b15908 (parent a274dce4d2cc0f2280c9d5253c9b254f7ed195ee; C2 first preservation, 13/13 blobs verified; local equivalent tree b85aad8). The pilot/ directory does not exist at that state.
+push route: push-files CLI raw bytes -> remote branch track-c/c2-dict-review @ 0ef2d9b01ad52c11d92c433b0e73bb6433b15908 (isolated assignment branch only; never final-backend-integration or main); re-verify remote head+parent before pushing; per-file blob equality hard stop; fresh-checkout verify; snapshot preserves bytes, not local ancestry. NO push without Uzair hash-bound approval naming this manifest SHA-256.
+
+push files: 14 (+ this manifest = 15); pilot files total bytes 223148 (0.21 MiB, ceiling 16 MiB)
+scope: C2 pilot PREPARATION only — frozen 50-alias pilot selection, blinded R1/R2 reviewer packs, reviewer/adjudicator instructions, reviewer confirmation checklist, timing schema, frozen 600-alias stratified sample design, B1 residual-risk decision template. Human pilot execution has NOT started; no independent human review performed or claimed; AI/subagent adjudication is not represented as human review. Dictionary v1 remains DO NOT ACTIVATE. B1 bulk acceptance requires a separate recorded residual-risk decision after actual human review evidence.
+exclusions: none within the changed set. dictionary_v1.json and upstream binaries unchanged vs base (milestone 2 exclusions stand).
+
+VERIFICATION (package preparation, measured 2026-12-08; pilot design work not redone):
+- Changed set vs remote-equivalent tree b85aad8: 14 added files under c2-dict-review/pilot/, 0 modified, 0 deleted; no .github/workflows/ paths; no caches.
+- Blob identity: 14/14 working-tree hash-object == blob at 6ca28b3.
+- Selection byte-reproducible: re-ran pilot_selection.py; pilot_50.json, pilot_pack_R1.json, pilot_pack_R2.json byte-identical before/after (cmp clean). SHA-256: pilot_50.json eb8daa702af88a325f6e084cdecbbaed97805a2794227504ec905b319c6bf311 (matches frozen value in PILOT_PROTOCOL.md), pilot_pack_R1.json 674cbe8ddb945fb0799d11f8b3089b374343cdc90452fc2b891e987f47146f2e, pilot_pack_R2.json 06d7db407054782e613cb2a51cd4403b9246946a33d6b5a7149d35d1fc427c62.
+- Leak check 0: pack JSONs contain no review_status_v1 / reviewer_* disposition / adjudication keys and no Gate 2 review-status values (single_reviewed/double_reviewed/review_status absent); the stripped field names appear only in pilot_selection.py's BLIND_STRIP constant and protocol prose. Neither pack reveals the other reviewer's progress or dispositions.
+- Counts recomputed: pilot_50.json 50 aliases, 50 unique (skill_id, surface_form_normalized, match_mode); allocation exact_case_sensitive 2 + context_required 22 + cross_source_merge 21 + jobindex_coined 5 = 50; stoplist module 7 forms (c, go, hr, it, pm, r, us). Each pack: 5 batches x 10 items, item identity set == pilot_50 set; stoplist module PILOT-Rx-S with 7 forms.
+- JSON parse: 4/4 OK (pilot_50.json, pilot_pack_R1.json, pilot_pack_R2.json, timing_record.schema.json). Python parse: 3/3 OK (pilot_selection.py, review_stats.py, sample600_design.py).
+- Secret scan (content-level, 14 files): 0 hits (private keys, AWS/GitHub tokens, bearer, JWTs, credential assignments, URL passwords, secret-adjacent 64-hex, Supabase keys). Restricted-data check: pack contents are dictionary alias metadata only; no resume data, no retained/restricted description text.
+- README present in pilot/ (M20 folder rule).
+- Evidence cited (not redone): C2 first preservation (remote 0ef2d9b0, 13/13 blobs; review set 467 critical aliases + 7 stoplist forms) and PILOT_PROTOCOL.md frozen method (seed C2-PILOT-20261208-v1).
+
+FILES (blob bytes path):
+42ae35865b33a439e6132188cd7a8310bd1a878b 2182 plans/track-c-resume-matching/c2-dict-review/pilot/ADJUDICATOR_INSTRUCTIONS.md
+1ae3d0122575ac6f7c980e9f99ded2439786049f 2566 plans/track-c-resume-matching/c2-dict-review/pilot/B1_RESIDUAL_RISK_DECISION_TEMPLATE.md
+81569250c088c773e190a62decc3bed0cb0fc5df 5253 plans/track-c-resume-matching/c2-dict-review/pilot/PILOT_PROTOCOL.md
+95ed491f94ea2676b11fb4572f3099ce6b54c8ed 1767 plans/track-c-resume-matching/c2-dict-review/pilot/README.md
+1c4c5f509a2c1d94b0f8680f241fce8577cb2aac 2707 plans/track-c-resume-matching/c2-dict-review/pilot/REVIEWER_CONFIRMATION_CHECKLIST.md
+caed163b828c1e40df946cbc60be6e8a808d099c 3247 plans/track-c-resume-matching/c2-dict-review/pilot/REVIEWER_INSTRUCTIONS.md
+a1b398ab27eb47a6679775d0e2de925369770ab2 5653 plans/track-c-resume-matching/c2-dict-review/pilot/SAMPLE600_DESIGN_FROZEN.md
+d9c10b5017b9b06336c6d1afe6a573b7bd2d3299 12552 plans/track-c-resume-matching/c2-dict-review/pilot/pilot_50.json
+ff13da8cd4e2b460f8ece321214feb0dd7f285b2 85072 plans/track-c-resume-matching/c2-dict-review/pilot/pilot_pack_R1.json
+4ac87e583f196087f22e42658b5957abaa5bebbf 85072 plans/track-c-resume-matching/c2-dict-review/pilot/pilot_pack_R2.json
+44a8b36087e4d891c75520d77ad0d9651321f6a7 6512 plans/track-c-resume-matching/c2-dict-review/pilot/pilot_selection.py
+3fcb66d62c2d88d25c61e45208370eef9083f4de 4312 plans/track-c-resume-matching/c2-dict-review/pilot/review_stats.py
+972b2be36bff1bc9de3a913cbcda917fe30fb5f2 4723 plans/track-c-resume-matching/c2-dict-review/pilot/sample600_design.py
+e039dcdd51faa15c8b8dfff3f5875303911d67f7 1530 plans/track-c-resume-matching/c2-dict-review/pilot/timing_record.schema.json

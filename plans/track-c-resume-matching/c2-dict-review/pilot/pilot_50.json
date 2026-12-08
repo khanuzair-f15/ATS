@@ -1,0 +1,465 @@
+{
+  "pilot": "C2 timed 50-critical-alias human pilot",
+  "seed": "C2-PILOT-20261208-v1",
+  "dict_version": 1,
+  "selection_method": "stratified by primary critical class; certainty: exact_case_sensitive 2/2 + python pair; merge slash substratum 3; SHA-256 selection key ascending",
+  "allocation": {
+    "exact_case_sensitive": 2,
+    "context_required": 22,
+    "cross_source_merge": 21,
+    "jobindex_coined": 5
+  },
+  "aliases": [
+    {
+      "skill_id": 3738,
+      "surface_form_normalized": "electricity principles",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 1
+    },
+    {
+      "skill_id": 5859,
+      "surface_form_normalized": "cascading style sheets",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 2
+    },
+    {
+      "skill_id": 10880,
+      "surface_form_normalized": "memorise script",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 3
+    },
+    {
+      "skill_id": 5534,
+      "surface_form_normalized": "python 3",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 4
+    },
+    {
+      "skill_id": 2085,
+      "surface_form_normalized": "rust programming language",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 5
+    },
+    {
+      "skill_id": 5983,
+      "surface_form_normalized": "monitor cold extrusion",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 1
+    },
+    {
+      "skill_id": 5534,
+      "surface_form_normalized": "python programming",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 2
+    },
+    {
+      "skill_id": 11573,
+      "surface_form_normalized": "construction site preparing",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 3
+    },
+    {
+      "skill_id": 5859,
+      "surface_form_normalized": "css",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 4
+    },
+    {
+      "skill_id": 11762,
+      "surface_form_normalized": "lasers",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 5
+    },
+    {
+      "skill_id": 11782,
+      "surface_form_normalized": "food safety measures",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 1
+    },
+    {
+      "skill_id": 8235,
+      "surface_form_normalized": "road base construction",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 2
+    },
+    {
+      "skill_id": 5378,
+      "surface_form_normalized": "circuit boards",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 3
+    },
+    {
+      "skill_id": 3738,
+      "surface_form_normalized": "principles of electricity",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 4
+    },
+    {
+      "skill_id": 8235,
+      "surface_form_normalized": "road base laying",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 5
+    },
+    {
+      "skill_id": 2092,
+      "surface_form_normalized": "sage 50 accounting",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 1
+    },
+    {
+      "skill_id": 2084,
+      "surface_form_normalized": "ruby on rails",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 2
+    },
+    {
+      "skill_id": 7792,
+      "surface_form_normalized": "microchips",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 3
+    },
+    {
+      "skill_id": 5030,
+      "surface_form_normalized": "maintain vessel engine room",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 4
+    },
+    {
+      "skill_id": 10118,
+      "surface_form_normalized": "hydraulics",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 5
+    },
+    {
+      "skill_id": 5534,
+      "surface_form_normalized": "python",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": true,
+      "slash_compound": false,
+      "batch": 1
+    },
+    {
+      "skill_id": 1967,
+      "surface_form_normalized": "python",
+      "match_mode": "context_required",
+      "primary_class": "context_required",
+      "certainty": true,
+      "slash_compound": false,
+      "batch": 2
+    },
+    {
+      "skill_id": 1653,
+      "surface_form_normalized": "mysql embedded oem/isv",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": true,
+      "batch": 3
+    },
+    {
+      "skill_id": 1877,
+      "surface_form_normalized": "php1",
+      "match_mode": "token",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 4
+    },
+    {
+      "skill_id": 1146,
+      "surface_form_normalized": "db2 on cloud",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 5
+    },
+    {
+      "skill_id": 1150,
+      "surface_form_normalized": "informix dynamic server",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 1
+    },
+    {
+      "skill_id": 1863,
+      "surface_form_normalized": "pentaho kettle",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 2
+    },
+    {
+      "skill_id": 74,
+      "surface_form_normalized": "adobe photoshop cs6",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 3
+    },
+    {
+      "skill_id": 2005,
+      "surface_form_normalized": "nexpose",
+      "match_mode": "token",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 4
+    },
+    {
+      "skill_id": 2125,
+      "surface_form_normalized": "sap erp 6.0 enhancement packages",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 5
+    },
+    {
+      "skill_id": 1862,
+      "surface_form_normalized": "burpsuite",
+      "match_mode": "token",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 1
+    },
+    {
+      "skill_id": 397,
+      "surface_form_normalized": "cpp",
+      "match_mode": "token",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 2
+    },
+    {
+      "skill_id": 852,
+      "surface_form_normalized": "software for industry",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 3
+    },
+    {
+      "skill_id": 251,
+      "surface_form_normalized": "audio editing",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 4
+    },
+    {
+      "skill_id": 1146,
+      "surface_form_normalized": "db2 database software",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 5
+    },
+    {
+      "skill_id": 1074,
+      "surface_form_normalized": "haskell",
+      "match_mode": "token",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 1
+    },
+    {
+      "skill_id": 1910,
+      "surface_form_normalized": "postgresql",
+      "match_mode": "token",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 2
+    },
+    {
+      "skill_id": 1910,
+      "surface_form_normalized": "postgres",
+      "match_mode": "token",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 3
+    },
+    {
+      "skill_id": 66,
+      "surface_form_normalized": "adobe illustrator",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 4
+    },
+    {
+      "skill_id": 1571,
+      "surface_form_normalized": "office visio 2003",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 5
+    },
+    {
+      "skill_id": 74,
+      "surface_form_normalized": "adobe photoshop cc",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 1
+    },
+    {
+      "skill_id": 2125,
+      "surface_form_normalized": "sap r/3 enterprise central component",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": true,
+      "batch": 2
+    },
+    {
+      "skill_id": 2125,
+      "surface_form_normalized": "sap r/1",
+      "match_mode": "ngram",
+      "primary_class": "cross_source_merge",
+      "certainty": false,
+      "slash_compound": true,
+      "batch": 3
+    },
+    {
+      "skill_id": 1017,
+      "surface_form_normalized": "go",
+      "match_mode": "exact_case_sensitive",
+      "primary_class": "exact_case_sensitive",
+      "certainty": true,
+      "slash_compound": false,
+      "batch": 4
+    },
+    {
+      "skill_id": 1997,
+      "surface_form_normalized": "r",
+      "match_mode": "exact_case_sensitive",
+      "primary_class": "exact_case_sensitive",
+      "certainty": true,
+      "slash_compound": false,
+      "batch": 5
+    },
+    {
+      "skill_id": 6310,
+      "surface_form_normalized": "decision making",
+      "match_mode": "ngram",
+      "primary_class": "jobindex_coined",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 1
+    },
+    {
+      "skill_id": 6308,
+      "surface_form_normalized": "cross functional collaboration",
+      "match_mode": "ngram",
+      "primary_class": "jobindex_coined",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 2
+    },
+    {
+      "skill_id": 6304,
+      "surface_form_normalized": "clear written communication",
+      "match_mode": "ngram",
+      "primary_class": "jobindex_coined",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 3
+    },
+    {
+      "skill_id": 6306,
+      "surface_form_normalized": "creativity",
+      "match_mode": "token",
+      "primary_class": "jobindex_coined",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 4
+    },
+    {
+      "skill_id": 6316,
+      "surface_form_normalized": "self organisation",
+      "match_mode": "ngram",
+      "primary_class": "jobindex_coined",
+      "certainty": false,
+      "slash_compound": false,
+      "batch": 5
+    }
+  ],
+  "stoplist_module_forms": 7
+}
