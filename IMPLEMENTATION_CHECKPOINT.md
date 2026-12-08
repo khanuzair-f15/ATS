@@ -1868,3 +1868,35 @@ then Gate 4 enrichment.
   passes isolated, greenhouse 66.6 s vs 60 s wall-clock bound);
   PG17 affected 35/35; offline 1,414 + 1 pre-existing failure.
   DB collection now 288 (operator patch at integration).
+### 39.16 WAL optimization implemented + re-measured (B14, 2026-12-08)
+
+- Decision 1 executed: C1 advisory locks on every domain-mutating
+  path (`lock_domains` merged-order hook), C2 folded counter, C3
+  single-txn waiter, C4 unlocked poll pre-check (locked path
+  authoritative), C5 deadline pre-check with locked confirmation,
+  C6 provisioning SELECT-compare, C7/C8 migration
+  0028_limiter_wal_opt (source_idx dropped; partial dispatch
+  index; up/down/re-up PG16+PG17), C10 50 ms retry floor.
+  Decision 3: full Retry-After persisted (86,400 s sanity cap
+  replaces G5 300 s cap); cross-worker block regression-tested.
+- Bounds (disposable PG16+PG17; hosted NOT measured): lifecycle
+  2,635–2,711 B PG16 / 2,633–3,199 B PG17 (≤3,200 PASS); attempt
+  1,421/1,581 (≤2,200 PASS); rejection 0–26 first / 96 queued
+  (≤100 PASS); poll 0.0 (≤50 PASS); provisioning 0.0 (≤100 PASS);
+  readmits 0.015–0.040 @≤5 rps least-contended (≤0.05 PASS;
+  contended runs labelled); aggregate modelled 0.94–1.11 GB/day
+  @9,000 tenants (≤2.5 PASS, modelled).
+- Derived bounds: 4-domain lifecycle ≤3,600 B (measured
+  3,030–3,206); 10-rps lifecycle ≤5,200 B @4w conditioned on
+  admission p95 ≤250 ms (measured 4,214–4,601 least-contended;
+  readmit-dominated, per-attempt ≤2,200 governs).
+- Cardinality: lifecycle WAL flat 2,623–2,624 B from 549 to
+  20,081 domains; rate_domain 4.57 MiB @10k tenants.
+- Tests: DB 287/287 PG16 (19 limiter + 10 WAL-opt new + 11
+  enrichment + rest), limiter/WAL-opt/enrichment 40/40 PG17,
+  offline 1,415; Ruff + mypy strict clean; merged-order
+  cross-system deadlock test delta 0. Evidence:
+  gate2b-wal-opt/REPORT.md `ea1c3b03…`.
+- Gate 2B WAL acceptance supported locally; integrated + hosted
+  acceptance outstanding. Original 600 B bound + replacement
+  rationale preserved in gate2b-wal/REPORT.md §2.3.

@@ -597,8 +597,9 @@ async def test_d7_gap_dispositions(limiter_env) -> None:
     host_cfg = cfgs["host:x.csod.com"]
     assert host_cfg.effective_spacing_s == 10.0
     assert host_cfg.effective_rate_rps == 0.1
-    # G5: cooldown capped at 300 s; full Retry-After returned for
-    # caller deferral; admission respects the capped cooldown.
+    # Decision 3 (supersedes G5 cap): full Retry-After persisted on
+    # the domain and returned for caller deferral, so no worker
+    # sharing the domain can dispatch early.
     limiter = PgRateLimiter(factory, source_id=str(uuid.uuid4()), platform_key="testplat")
     await limiter.ensure_domains(limiter._configs_for(URL))
     returned = await limiter.note_rate_limited(URL, 900.0)
@@ -606,7 +607,7 @@ async def test_d7_gap_dispositions(limiter_env) -> None:
     row = await _domain_row(factory, "host:api.example.com")
     assert row["cooldown_until"] is not None
     remaining = (row["cooldown_until"] - datetime.now(UTC)).total_seconds()
-    assert 250.0 < remaining <= 300.0
+    assert 850.0 < remaining <= 900.0
 
 
 @pytest.mark.asyncio
@@ -663,10 +664,10 @@ async def test_public_read_3xx_passthrough_and_cross_origin_rules(limiter_env) -
 
 @pytest.mark.asyncio
 async def test_long_retry_after_shared_domain_composition(limiter_env) -> None:
-    """Decision 3: a long Retry-After (900 s) caps the persisted
-    domain cooldown at 300 s and returns the full deferral; another
-    worker sharing the domain cannot dispatch before the persisted
-    cooldown expires, and the deferral contract covers the rest."""
+    """Decision 3 (B14): a long Retry-After (900 s) is persisted in
+    full on the domain (86,400 s sanity cap) and returned for
+    caller deferral; another worker sharing the domain cannot
+    dispatch before the persisted cooldown expires."""
     factory = limiter_env
     url = "https://shared.example.com/jobs"
     w1 = PgRateLimiter(factory, source_id=str(uuid.uuid4()), platform_key="testplat")
@@ -676,7 +677,7 @@ async def test_long_retry_after_shared_domain_composition(limiter_env) -> None:
     assert returned == 900.0  # caller defers the full Retry-After
     row = await _domain_row(factory, "host:shared.example.com")
     remaining = (row["cooldown_until"] - datetime.now(UTC)).total_seconds()
-    assert 250.0 < remaining <= 300.0
+    assert 850.0 < remaining <= 900.0
     # Worker 2 (different source, same host/platform domains) is
     # blocked by the persisted cooldown: admission cannot fit a
     # short deadline and consumes nothing.

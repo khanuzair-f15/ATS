@@ -1,0 +1,62 @@
+{
+ "beta_234": {
+  "tenants": 234,
+  "domains": 549,
+  "rate_domain_bytes": 180224,
+  "rate_domain_mib": 0.172,
+  "wal_per_lifecycle": 2623.0,
+  "stats": {
+   "admission_attempts": 101,
+   "admissions": 101,
+   "rejections": 0,
+   "readmits": 1,
+   "fairness_waits": 0,
+   "poll_prechecks": 0,
+   "revalidation_txns": 101,
+   "cooldowns_set": 0,
+   "dispatches": 100,
+   "stale_fences": 0,
+   "transactions": 305
+  }
+ },
+ "tenants_8000": {
+  "tenants": 8000,
+  "domains": 16081,
+  "rate_domain_bytes": 3776512,
+  "rate_domain_mib": 3.602,
+  "wal_per_lifecycle": 2622.9,
+  "stats": {
+   "admission_attempts": 101,
+   "admissions": 101,
+   "rejections": 0,
+   "readmits": 1,
+   "fairness_waits": 0,
+   "poll_prechecks": 0,
+   "revalidation_txns": 101,
+   "cooldowns_set": 0,
+   "dispatches": 100,
+   "stale_fences": 0,
+   "transactions": 305
+  }
+ },
+ "tenants_10000": {
+  "tenants": 10000,
+  "domains": 20081,
+  "rate_domain_bytes": 4792320,
+  "rate_domain_mib": 4.57,
+  "wal_per_lifecycle": 2624.4,
+  "stats": {
+   "admission_attempts": 101,
+   "admissions": 101,
+   "rejections": 0,
+   "readmits": 1,
+   "fairness_waits": 0,
+   "poll_prechecks": 0,
+   "revalidation_txns": 101,
+   "cooldowns_set": 0,
+   "dispatches": 100,
+   "stale_fences": 0,
+   "transactions": 305
+  }
+ }
+}

@@ -21,11 +21,22 @@ Admission mathematics (token-bucket form, per domain i):
   updated_at_i := T, next_slot_at_i := T, daily quota consumed,
   fairness counters bumped, reservation row inserted.
 
-Concurrency: domain rows are locked ``SELECT ... FOR UPDATE`` in
-fixed ``domain_key`` order (deadlock-free by construction; see
-lock-deadlock-prevention). Transactions are short and never span a
+Concurrency: domain coordination uses transaction-scoped advisory
+locks (``pg_advisory_xact_lock`` on ``hashtextextended(domain_key)``)
+acquired in fixed ``domain_key`` order by every domain-mutating path
+(admission, revalidation, finish, cooldown, provisioning) — WAL
+optimization C1 (Decision 1, 2026-12-08): advisory locks write no
+WAL, replacing per-row ``SELECT ... FOR UPDATE`` lock records.
+Advisory locks sit at the ``rate_domain`` position of the merged
+Track B/E lock order (storage_budget_state → retention_state →
+rate_domain key-order → rate_reservation → job → ...); see
+:func:`lock_domains`. Transactions are short and never span a
 network wait (lock-short-transactions): the caller sleeps until T
 with no connection held, then revalidates at dispatch time (M16).
+Unlocked pre-checks (C4/C5) only decide whether to enter the locked
+path; they never authorize admission — locked revalidation under
+advisory locks remains authoritative for every admission and
+rejection.
 
 Dispatch-time revalidation (M16/M28) is a separate claim from
 admission correctness: the reservation must still be live, its
@@ -79,16 +90,25 @@ __all__ = [
     "domain_keys_for",
     "grace_s",
     "host_of",
+    "lock_domains",
     "platform_caps",
 ]
 
 EPS = 1e-9
 AGING_WINDOW_S = 30.0
 WAITER_POLL_S = 0.02
+# C10: revalidation retry sleep floor (was 5 ms). A 300 ms
+# concurrency/spacing block costs ~5 revalidation txns instead of ~9;
+# dispatch latency grows by at most the floor in the retry path.
+REVALIDATE_RETRY_SLEEP_S = 0.05
 RESERVATION_RETENTION_S = 600.0
 WAITER_RETENTION_S = 300.0
 DEFAULT_RATE_RPS = 0.5
-MAX_COOLDOWN_S = 300.0
+# Persisted-cooldown sanity cap (Decision 3, 2026-12-08): the full
+# upstream Retry-After is persisted on the domain so no worker
+# sharing the domain can dispatch early; the cap only guards
+# against absurd/malformed values locking a domain indefinitely.
+MAX_COOLDOWN_S = 86400.0
 
 
 class RateLimitRejected(Exception):
@@ -228,6 +248,7 @@ class LimiterStats:
     rejections: int = 0
     readmits: int = 0
     fairness_waits: int = 0
+    poll_prechecks: int = 0
     revalidation_txns: int = 0
     cooldowns_set: int = 0
     dispatches: int = 0
@@ -265,6 +286,24 @@ def strict_send_margin_s(max_min_spacing_s: float | None) -> float:
     return min(0.25, max(0.1, 0.1 * float(max_min_spacing_s)))
 
 
+def _config_matches(row: dict[str, Any], c: DomainConfig) -> bool:
+    """True when the stored config equals ``c``'s effective config (C6)."""
+    def opt_eq(a: Any, b: Any) -> bool:
+        if a is None or b is None:
+            return a is None and b is None
+        return float(a) == float(b)
+
+    return (
+        row["kind"] == c.kind
+        and float(row["rate_rps"]) == c.effective_rate_rps
+        and int(row["burst"]) == c.burst
+        and opt_eq(row["max_concurrency"], c.max_concurrency)
+        and opt_eq(row["daily_quota"], c.daily_quota)
+        and opt_eq(row["min_spacing_s"], c.effective_spacing_s)
+        and opt_eq(row["poll_interval_s"], c.poll_interval_s)
+    )
+
+
 def _avail(t: datetime, tokens: float, updated_at: datetime, rate: float, burst: int) -> float:
     return min(float(burst), tokens + rate * (t - updated_at).total_seconds())
 
@@ -295,7 +334,7 @@ def _eligible(now: datetime, row: dict[str, Any]) -> datetime:
     return t
 
 
-_LOCK_DOMAINS_SQL = text(
+_READ_DOMAINS_SQL = text(
     """
     SELECT domain_key, kind, rate_rps, burst, max_concurrency, daily_quota,
            min_spacing_s, poll_interval_s, tokens, updated_at, next_slot_at,
@@ -304,9 +343,30 @@ _LOCK_DOMAINS_SQL = text(
     FROM rate_domain
     WHERE domain_key = ANY(CAST(:keys AS text[]))
     ORDER BY domain_key
-    FOR UPDATE
     """
 )
+# Back-compat alias (evidence harnesses import the old name).
+_LOCK_DOMAINS_SQL = _READ_DOMAINS_SQL
+
+
+async def lock_domains(session: AsyncSession, keys: list[str]) -> None:
+    """Take transaction-scoped advisory locks for ``keys`` (C1).
+
+    Locks are acquired in sorted key order and held to transaction
+    end; they write no WAL. This is the ``rate_domain`` position of
+    the merged Track B/E lock order: a caller that also locks
+    storage tables must hold ``storage_budget_state`` /
+    ``retention_state`` locks first, call this, and only then lock
+    ``rate_reservation`` / ``job`` rows. Every domain-mutating path
+    in this module calls this before writing; row UPDATEs afterwards
+    are serialized by these locks, so no lock cycle can form.
+    """
+    for key in sorted(set(keys)):
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+            {"k": key},
+        )
+
 
 _UPSERT_DOMAIN_SQL = text(
     """
@@ -322,7 +382,36 @@ _UPSERT_DOMAIN_SQL = text(
         max_concurrency = EXCLUDED.max_concurrency,
         daily_quota = EXCLUDED.daily_quota,
         min_spacing_s = EXCLUDED.min_spacing_s,
-        poll_interval_s = EXCLUDED.poll_interval_s
+        poll_interval_s = EXCLUDED.poll_interval_s,
+        generation = rate_domain.generation + 1
+    """
+)
+
+_UPDATE_DOMAIN_SQL = text(
+    """
+    UPDATE rate_domain
+    SET tokens = :tokens, updated_at = :t, next_slot_at = :t,
+        quota_day = :qday, quota_used = :qused
+    WHERE domain_key = :key
+    """
+)
+
+_UPDATE_DOMAIN_WITH_COUNTER_SQL = text(
+    """
+    UPDATE rate_domain
+    SET tokens = :tokens, updated_at = :t, next_slot_at = :t,
+        quota_day = :qday, quota_used = :qused,
+        admissions_total = admissions_total + 1, last_admitted_at = :now
+    WHERE domain_key = :key
+    """
+)
+
+_READ_DOMAIN_CONFIG_SQL = text(
+    """
+    SELECT domain_key, kind, rate_rps, burst, max_concurrency,
+           daily_quota, min_spacing_s, poll_interval_s
+    FROM rate_domain
+    WHERE domain_key = ANY(CAST(:keys AS text[]))
     """
 )
 
@@ -399,121 +488,201 @@ class PgRateLimiter:
         return configs
 
     async def ensure_domains(self, configs: list[DomainConfig]) -> None:
-        # Sorted key order: concurrent upserts lock rows in the same
-        # order as admission, so ensure cannot deadlock against it.
+        """Provision domains, writing only on change (C6).
+
+        Steady state is a read-only compare under advisory locks
+        (zero WAL); a missing or changed config upserts in the same
+        transaction and bumps ``generation``. Advisory locks (C1)
+        serialize provisioning against admission and concurrent
+        config writers, so concurrent updates are preserved.
+        """
         missing = sorted(
             (c for c in configs if c.key not in self._ensured), key=lambda c: c.key
         )
         if not missing:
             return
         async with self._factory() as session:
-            for c in missing:
-                await session.execute(
-                    _UPSERT_DOMAIN_SQL,
-                    {
-                        "key": c.key, "kind": c.kind, "rate": c.effective_rate_rps,
-                        "burst": c.burst, "conc": c.max_concurrency,
-                        "quota": c.daily_quota, "spacing": c.effective_spacing_s,
-                        "poll": c.poll_interval_s, "tokens": float(c.burst),
-                    },
-                )
-            await session.commit()
+            async with session.begin():
+                await lock_domains(session, [c.key for c in missing])
+                existing = {
+                    r["domain_key"]: dict(r)
+                    for r in (
+                        await session.execute(
+                            _READ_DOMAIN_CONFIG_SQL,
+                            {"keys": [c.key for c in missing]},
+                        )
+                    ).mappings()
+                }
+                for c in missing:
+                    row = existing.get(c.key)
+                    if row is not None and _config_matches(row, c):
+                        continue
+                    await session.execute(
+                        _UPSERT_DOMAIN_SQL,
+                        {
+                            "key": c.key, "kind": c.kind, "rate": c.effective_rate_rps,
+                            "burst": c.burst, "conc": c.max_concurrency,
+                            "quota": c.daily_quota, "spacing": c.effective_spacing_s,
+                            "poll": c.poll_interval_s, "tokens": float(c.burst),
+                        },
+                    )
         self.stats.transactions += 1
         self._ensured.update(c.key for c in missing)
 
     # -- admission -----------------------------------------------------------
 
-    async def _admit_once(
+    async def _precheck(
         self, keys: list[str], waiter_id: uuid.UUID, remaining_s: float
+    ) -> str:
+        """Unlocked advisory snapshot (C4/C5): 'locked' or 'wait'.
+
+        Read-only and WAL-free. Never authorizes admission or
+        rejection: 'locked' only means the locked path is worth
+        entering (head, rejectable, or waiter missing); the locked
+        path re-reads under advisory locks and decides.
+        """
+        self.stats.poll_prechecks += 1
+        async with self._factory() as session:
+            rows = [
+                dict(r)
+                for r in (
+                    await session.execute(_READ_DOMAINS_SQL, {"keys": keys})
+                ).mappings()
+            ]
+            if len(rows) != len(keys):
+                return "locked"  # locked path raises the missing-domain error
+            mine = (
+                await session.execute(
+                    text("SELECT 1 FROM rate_waiter WHERE id = :id"),
+                    {"id": waiter_id},
+                )
+            ).first()
+            if mine is None:
+                return "locked"  # first attempt or waiter pruned: re-insert locked
+            now = (
+                await session.execute(text("SELECT clock_timestamp()"))
+            ).scalar_one()
+            if (max(_eligible(now, r) for r in rows) - now).total_seconds() > remaining_s:
+                return "locked"  # locked path confirms the rejection
+            for key in keys:
+                head = (
+                    await session.execute(
+                        _HEAD_CHECK_SQL, {"domain_key": key, "aging": AGING_WINDOW_S}
+                    )
+                ).mappings().first()
+                if head is None or head["id"] != waiter_id:
+                    return "wait"
+            return "locked"
+
+    async def _admit_once(
+        self, keys: list[str], waiter_id: uuid.UUID, remaining_s: float,
+        *, waiter_queued: bool = False,
     ) -> _Permit | None:
-        """One admission attempt. None = not fairness head (retry after sleep)."""
+        """One locked admission attempt. None = not fairness head.
+
+        Authoritative for both admission and rejection. The deadline
+        check runs before any write, so a confirmed rejection writes
+        nothing beyond removing an already-queued waiter (C5); the
+        waiter row is inserted inside this transaction (C3) and
+        persists across polls via ON CONFLICT DO NOTHING. The
+        transaction is committed explicitly on every exit path so
+        cleanup writes are never rolled back by a raise.
+        """
         self.stats.admission_attempts += 1
         async with self._factory() as session:
-            async with session.begin():
-                rows = [
-                    dict(r)
-                    for r in (
-                        await session.execute(_LOCK_DOMAINS_SQL, {"keys": keys})
-                    ).mappings()
-                ]
-                if len(rows) != len(keys):
-                    raise RuntimeError(f"missing rate domains: {keys}")
-                now = (
-                    await session.execute(text("SELECT clock_timestamp()"))
-                ).scalar_one()
-                for key in keys:
-                    head = (
-                        await session.execute(
-                            _HEAD_CHECK_SQL, {"domain_key": key, "aging": AGING_WINDOW_S}
-                        )
-                    ).mappings().first()
-                    if head is None or head["id"] != waiter_id:
-                        self.stats.fairness_waits += 1
-                        return None
-                dispatch_at = max(_eligible(now, r) for r in rows)
-                if (dispatch_at - now).total_seconds() > remaining_s:
+            await lock_domains(session, keys)
+            rows = [
+                dict(r)
+                for r in (
+                    await session.execute(_READ_DOMAINS_SQL, {"keys": keys})
+                ).mappings()
+            ]
+            if len(rows) != len(keys):
+                await session.rollback()
+                raise RuntimeError(f"missing rate domains: {keys}")
+            now = (
+                await session.execute(text("SELECT clock_timestamp()"))
+            ).scalar_one()
+            dispatch_at = max(_eligible(now, r) for r in rows)
+            if (dispatch_at - now).total_seconds() > remaining_s:
+                if waiter_queued:
                     await session.execute(
                         text("DELETE FROM rate_waiter WHERE id = :id"), {"id": waiter_id}
                     )
-                    self.stats.rejections += 1
-                    raise RateLimitRejected(dispatch_at)
-                for r in rows:
-                    new_tokens = (
-                        _avail(dispatch_at, float(r["tokens"]), r["updated_at"],
-                               float(r["rate_rps"]), int(r["burst"])) - 1.0
-                    )
-                    quota_used = int(r["quota_used"])
-                    quota_day = r["quota_day"]
-                    if r["daily_quota"] is not None:
-                        if quota_day != now.date():
-                            quota_day, quota_used = now.date(), 1
-                        else:
-                            quota_used += 1
+                await session.commit()
+                self.stats.transactions += 1
+                self.stats.rejections += 1
+                raise RateLimitRejected(dispatch_at)
+            await session.execute(
+                text(
+                    "INSERT INTO rate_waiter (id, source_id, domain_keys) "
+                    "VALUES (:id, CAST(:source AS uuid), CAST(:keys AS text[])) "
+                    "ON CONFLICT (id) DO NOTHING"
+                ),
+                {"id": waiter_id, "source": self.source_id, "keys": keys},
+            )
+            for key in keys:
+                head = (
                     await session.execute(
-                        text(
-                            """
-                            UPDATE rate_domain
-                            SET tokens = :tokens, updated_at = :t, next_slot_at = :t,
-                                quota_day = :qday, quota_used = :qused
-                            WHERE domain_key = :key
-                            """
-                        ),
-                        {"tokens": new_tokens, "t": dispatch_at, "key": r["domain_key"],
-                         "qday": quota_day, "qused": quota_used},
+                        _HEAD_CHECK_SQL, {"domain_key": key, "aging": AGING_WINDOW_S}
                     )
-                await session.execute(
-                    text(
-                        "UPDATE rate_domain SET admissions_total = admissions_total + 1, "
-                        "last_admitted_at = :now WHERE domain_key = :skey"
-                    ),
-                    {"now": now, "skey": f"source:{self.source_id}"},
+                ).mappings().first()
+                if head is None or head["id"] != waiter_id:
+                    await session.commit()
+                    self.stats.transactions += 1
+                    self.stats.fairness_waits += 1
+                    return None
+            source_key = f"source:{self.source_id}"
+            for r in rows:
+                new_tokens = (
+                    _avail(dispatch_at, float(r["tokens"]), r["updated_at"],
+                           float(r["rate_rps"]), int(r["burst"])) - 1.0
                 )
-                max_rate = max(float(r["rate_rps"]) for r in rows)
-                reservation_id = uuid.uuid4()
-                fencing_token = uuid.uuid4()
-                expires_at = dispatch_at + timedelta(seconds=grace_s(max_rate))
-                await session.execute(
-                    text(
-                        """
-                        INSERT INTO rate_reservation (
-                            id, source_id, task_id, claim_token, fencing_token,
-                            domain_keys, dispatch_at, expires_at, state
-                        ) VALUES (
-                            :id, CAST(:source AS uuid), :task, CAST(:claim AS uuid),
-                            :fence, CAST(:keys AS text[]), :t, :exp, 'reserved'
-                        )
-                        """
-                    ),
-                    {
-                        "id": reservation_id, "source": self.source_id,
-                        "task": self.task_id, "claim": self.claim_token,
-                        "fence": fencing_token, "keys": keys,
-                        "t": dispatch_at, "exp": expires_at,
-                    },
+                quota_used = int(r["quota_used"])
+                quota_day = r["quota_day"]
+                if r["daily_quota"] is not None:
+                    if quota_day != now.date():
+                        quota_day, quota_used = now.date(), 1
+                    else:
+                        quota_used += 1
+                # C2: fairness counter folds into the source row's
+                # loop UPDATE (one fewer heap update per admission).
+                update_sql = (
+                    _UPDATE_DOMAIN_WITH_COUNTER_SQL
+                    if r["domain_key"] == source_key else _UPDATE_DOMAIN_SQL
                 )
                 await session.execute(
-                    text("DELETE FROM rate_waiter WHERE id = :id"), {"id": waiter_id}
+                    update_sql,
+                    {"tokens": new_tokens, "t": dispatch_at, "key": r["domain_key"],
+                     "qday": quota_day, "qused": quota_used, "now": now},
                 )
+            max_rate = max(float(r["rate_rps"]) for r in rows)
+            reservation_id = uuid.uuid4()
+            fencing_token = uuid.uuid4()
+            expires_at = dispatch_at + timedelta(seconds=grace_s(max_rate))
+            await session.execute(
+                text(
+                    """
+                    INSERT INTO rate_reservation (
+                        id, source_id, task_id, claim_token, fencing_token,
+                        domain_keys, dispatch_at, expires_at, state
+                    ) VALUES (
+                        :id, CAST(:source AS uuid), :task, CAST(:claim AS uuid),
+                        :fence, CAST(:keys AS text[]), :t, :exp, 'reserved'
+                    )
+                    """
+                ),
+                {
+                    "id": reservation_id, "source": self.source_id,
+                    "task": self.task_id, "claim": self.claim_token,
+                    "fence": fencing_token, "keys": keys,
+                    "t": dispatch_at, "exp": expires_at,
+                },
+            )
+            await session.execute(
+                text("DELETE FROM rate_waiter WHERE id = :id"), {"id": waiter_id}
+            )
+            await session.commit()
         self.stats.transactions += 1
         self.stats.admissions += 1
         if self.stats.admissions % 64 == 0:
@@ -522,16 +691,7 @@ class PgRateLimiter:
 
     async def _admit(self, keys: list[str], deadline: float | None) -> _Permit:
         waiter_id = uuid.uuid4()
-        async with self._factory() as session:
-            await session.execute(
-                text(
-                    "INSERT INTO rate_waiter (id, source_id, domain_keys) "
-                    "VALUES (:id, CAST(:source AS uuid), CAST(:keys AS text[]))"
-                ),
-                {"id": waiter_id, "source": self.source_id, "keys": keys},
-            )
-            await session.commit()
-        self.stats.transactions += 1
+        waiter_queued = False
         try:
             while True:
                 remaining = (
@@ -539,16 +699,30 @@ class PgRateLimiter:
                 )
                 if remaining <= 0:
                     raise DeadlineExceeded("rate-limit admission exceeds deadline")
-                permit = await self._admit_once(keys, waiter_id, remaining)
+                if waiter_queued:
+                    # C4: poll unlocked; enter the locked path only
+                    # when head, rejectable, or the waiter vanished.
+                    if await self._precheck(keys, waiter_id, remaining) == "wait":
+                        await asyncio.sleep(WAITER_POLL_S)
+                        continue
+                try:
+                    permit = await self._admit_once(
+                        keys, waiter_id, remaining, waiter_queued=waiter_queued
+                    )
+                except RateLimitRejected:
+                    waiter_queued = False  # deleted inside the locked txn
+                    raise
+                waiter_queued = True
                 if permit is not None:
                     return permit
                 await asyncio.sleep(WAITER_POLL_S)
         except BaseException:
-            async with self._factory() as session:
-                await session.execute(
-                    text("DELETE FROM rate_waiter WHERE id = :id"), {"id": waiter_id}
-                )
-                await session.commit()
+            if waiter_queued:
+                async with self._factory() as session:
+                    await session.execute(
+                        text("DELETE FROM rate_waiter WHERE id = :id"), {"id": waiter_id}
+                    )
+                    await session.commit()
             raise
 
     # -- dispatch revalidation ------------------------------------------------
@@ -568,11 +742,12 @@ class PgRateLimiter:
                 # rate_domain rows first (key order), then
                 # the reservation row — every limiter transaction follows
                 # it, so no lock cycle can form.
+                await lock_domains(session, permit.domain_keys)
                 rows = [
                     dict(r)
                     for r in (
                         await session.execute(
-                            _LOCK_DOMAINS_SQL, {"keys": permit.domain_keys}
+                            _READ_DOMAINS_SQL, {"keys": permit.domain_keys}
                         )
                     ).mappings()
                 ]
@@ -702,7 +877,7 @@ class PgRateLimiter:
         async with self._factory() as session:
             async with session.begin():
                 # Global lock order: domains (key order) before reservation.
-                await session.execute(_LOCK_DOMAINS_SQL, {"keys": permit.domain_keys})
+                await lock_domains(session, permit.domain_keys)
                 if dispatched:
                     # Post-send anchoring (Gate 2B spacing): re-stamp
                     # last_dispatch_at at send completion so the next
@@ -791,7 +966,7 @@ class PgRateLimiter:
                     # connection-free pause, bounded by the deadline.
                     if deadline is not None and time.monotonic() >= deadline:
                         break
-                    await asyncio.sleep(0.005)
+                    await asyncio.sleep(REVALIDATE_RETRY_SLEEP_S)
                 if not dispatched:
                     await self._finish(permit, dispatched=False)
                     readmits += 1
@@ -820,10 +995,11 @@ class PgRateLimiter:
     ) -> float:
         """Propagate a 429 as a shared cooldown on host+platform (+shared).
 
-        G5 composition: the domain cooldown is capped at MAX_COOLDOWN_S;
-        a longer Retry-After is returned to the caller as the required
-        run deferral so domain cooldown + deferral never admits early.
-        Returns the full Retry-After seconds the caller must defer.
+        Decision 3 composition (supersedes the G5 300 s cap): the
+        full Retry-After is persisted on every applicable domain, so
+        no worker sharing the domain can dispatch before it elapses;
+        the value is also returned as the caller's run deferral.
+        MAX_COOLDOWN_S is only a sanity cap against absurd values.
         """
         requested = max(retry_after_s or 1.0, 0.1)
         seconds = min(requested, MAX_COOLDOWN_S)
@@ -833,7 +1009,9 @@ class PgRateLimiter:
         if self.shared_key:
             keys.append(f"shared:{self.shared_key}")
         async with self._factory() as session:
-            await session.execute(
+            async with session.begin():
+                await lock_domains(session, keys)
+                await session.execute(
                 text(
                     """
                     UPDATE rate_domain
@@ -845,8 +1023,7 @@ class PgRateLimiter:
                     """
                 ),
                 {"secs": seconds, "keys": keys},
-            )
-            await session.commit()
+                )
         self.stats.transactions += 1
         self.stats.cooldowns_set += 1
         return requested

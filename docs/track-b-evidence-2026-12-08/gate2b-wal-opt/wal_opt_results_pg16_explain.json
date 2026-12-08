@@ -1,0 +1,111 @@
+{
+ "indexes": [
+  {
+   "indexname": "rate_domain_pkey",
+   "indexdef": "CREATE UNIQUE INDEX rate_domain_pkey ON public.rate_domain USING btree (domain_key)"
+  },
+  {
+   "indexname": "rate_reservation_dispatch_idx",
+   "indexdef": "CREATE INDEX rate_reservation_dispatch_idx ON public.rate_reservation USING btree (dispatch_at) WHERE (state = ANY (ARRAY['reserved'::text, 'dispatched'::text, 'completed'::text]))"
+  },
+  {
+   "indexname": "rate_reservation_live_idx",
+   "indexdef": "CREATE INDEX rate_reservation_live_idx ON public.rate_reservation USING btree (expires_at) WHERE (state = 'reserved'::text)"
+  },
+  {
+   "indexname": "rate_reservation_pkey",
+   "indexdef": "CREATE UNIQUE INDEX rate_reservation_pkey ON public.rate_reservation USING btree (id)"
+  },
+  {
+   "indexname": "rate_waiter_enqueued_idx",
+   "indexdef": "CREATE INDEX rate_waiter_enqueued_idx ON public.rate_waiter USING btree (enqueued_at)"
+  },
+  {
+   "indexname": "rate_waiter_pkey",
+   "indexdef": "CREATE UNIQUE INDEX rate_waiter_pkey ON public.rate_waiter USING btree (id)"
+  }
+ ],
+ "next_slot_overlap": [
+  "Result  (cost=0.53..0.54 rows=1 width=8) (actual time=0.076..0.076 rows=1 loops=1)",
+  "  Buffers: shared hit=3",
+  "  InitPlan 1 (returns $0)",
+  "    ->  Limit  (cost=0.28..0.53 rows=1 width=8) (actual time=0.073..0.073 rows=1 loops=1)",
+  "          Buffers: shared hit=3",
+  "          ->  Index Scan using rate_reservation_dispatch_idx on rate_reservation  (cost=0.28..454.21 rows=1799 width=8) (actual time=0.071..0.072 rows=1 loops=1)",
+  "                Index Cond: ((dispatch_at IS NOT NULL) AND (dispatch_at > now()))",
+  "                Filter: ((domain_keys && '{host:api.example.com}'::text[]) AND (id <> gen_random_uuid()))",
+  "                Buffers: shared hit=3",
+  "Planning:",
+  "  Buffers: shared hit=55",
+  "Planning Time: 0.739 ms",
+  "Execution Time: 0.097 ms"
+ ],
+ "prune_expire": [
+  "Update on rate_reservation  (cost=13.23..144.73 rows=0 width=0) (actual time=0.339..0.340 rows=0 loops=1)",
+  "  Buffers: shared hit=75",
+  "  ->  Bitmap Heap Scan on rate_reservation  (cost=13.23..144.73 rows=333 width=38) (actual time=0.338..0.338 rows=0 loops=1)",
+  "        Recheck Cond: (state = 'reserved'::text)",
+  "        Filter: (expires_at < clock_timestamp())",
+  "        Rows Removed by Filter: 1000",
+  "        Heap Blocks: exact=74",
+  "        Buffers: shared hit=75",
+  "        ->  Bitmap Index Scan on rate_reservation_live_idx  (cost=0.00..13.15 rows=1000 width=0) (actual time=0.029..0.029 rows=1000 loops=1)",
+  "              Buffers: shared hit=1",
+  "Planning:",
+  "  Buffers: shared hit=6",
+  "Planning Time: 0.093 ms",
+  "Execution Time: 0.372 ms"
+ ],
+ "prune_delete": [
+  "Delete on rate_reservation  (cost=0.00..220.25 rows=0 width=0) (actual time=3.388..3.389 rows=0 loops=1)",
+  "  Buffers: shared hit=3114",
+  "  ->  Seq Scan on rate_reservation  (cost=0.00..220.25 rows=1000 width=6) (actual time=0.014..1.763 rows=3000 loops=1)",
+  "        Filter: ((state = ANY ('{completed,expired,cancelled}'::text[])) AND (created_at < (clock_timestamp() - '00:10:00'::interval)))",
+  "        Rows Removed by Filter: 2000",
+  "        Buffers: shared hit=114",
+  "Planning:",
+  "  Buffers: shared hit=3",
+  "Planning Time: 0.224 ms",
+  "Execution Time: 3.405 ms"
+ ],
+ "reservation_by_id": [
+  "Seq Scan on rate_reservation  (cost=0.00..189.00 rows=1 width=33) (actual time=12.655..12.655 rows=0 loops=1)",
+  "  Filter: (id = gen_random_uuid())",
+  "  Rows Removed by Filter: 5000",
+  "  Buffers: shared hit=114",
+  "Planning:",
+  "  Buffers: shared hit=3",
+  "Planning Time: 0.074 ms",
+  "Execution Time: 12.668 ms"
+ ],
+ "head_check": [
+  "Limit  (cost=46.24..46.24 rows=1 width=33) (actual time=0.051..0.053 rows=0 loops=1)",
+  "  Buffers: shared hit=5",
+  "  ->  Sort  (cost=46.24..46.25 rows=4 width=33) (actual time=0.050..0.051 rows=0 loops=1)",
+  "        Sort Key: ((w.enqueued_at <= (clock_timestamp() - '00:00:30'::interval))) DESC, (COALESCE(d.admissions_total, '0'::bigint)), w.enqueued_at, w.id",
+  "        Sort Method: quicksort  Memory: 25kB",
+  "        Buffers: shared hit=5",
+  "        ->  Hash Right Join  (cost=28.27..46.22 rows=4 width=33) (actual time=0.032..0.034 rows=0 loops=1)",
+  "              Hash Cond: (d.domain_key = ('source:'::text || (w.source_id)::text))",
+  "              ->  Seq Scan on rate_domain d  (cost=0.00..14.50 rows=450 width=33) (never executed)",
+  "              ->  Hash  (cost=28.22..28.22 rows=4 width=40) (actual time=0.005..0.006 rows=0 loops=1)",
+  "                    Buckets: 1024  Batches: 1  Memory Usage: 8kB",
+  "                    ->  Seq Scan on rate_waiter w  (cost=0.00..28.22 rows=4 width=40) (actual time=0.004..0.004 rows=0 loops=1)",
+  "                          Filter: ('host:api.example.com'::text = ANY (domain_keys))",
+  "Planning:",
+  "  Buffers: shared hit=38 read=2",
+  "Planning Time: 0.544 ms",
+  "Execution Time: 0.082 ms"
+ ],
+ "reservation_by_id_bound_param": [
+  "LockRows  (cost=0.28..8.31 rows=1 width=39) (actual time=0.122..0.123 rows=1 loops=1)",
+  "  Buffers: shared hit=4",
+  "  ->  Index Scan using rate_reservation_pkey on rate_reservation  (cost=0.28..8.30 rows=1 width=39) (actual time=0.057..0.058 rows=1 loops=1)",
+  "        Index Cond: (id = 'da8a12c6-48bc-4d6f-882d-848b58ffe06e'::uuid)",
+  "        Buffers: shared hit=3",
+  "Planning:",
+  "  Buffers: shared hit=18",
+  "Planning Time: 0.200 ms",
+  "Execution Time: 0.169 ms"
+ ]
+}

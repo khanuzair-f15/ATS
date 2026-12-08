@@ -1,0 +1,258 @@
+{
+ "admission_attempt_3domain": {
+  "n": 100,
+  "batches_per_call": [
+   2772.9,
+   1585.7,
+   1761.6
+  ],
+  "wal_per_call": 1761.6,
+  "breakdown_last_batch": {
+   "Heap/INSERT": {
+    "n": 196,
+    "bytes": 62904,
+    "fpi_bytes": 15536
+   },
+   "Btree/INSERT_LEAF": {
+    "n": 498,
+    "bytes": 51381,
+    "fpi_bytes": 17996
+   },
+   "Heap/HOT_UPDATE": {
+    "n": 300,
+    "bytes": 38722,
+    "fpi_bytes": 8980
+   },
+   "Heap/DELETE": {
+    "n": 100,
+    "bytes": 5400,
+    "fpi_bytes": 0
+   },
+   "Heap/HEAP_CONFIRM": {
+    "n": 100,
+    "bytes": 4800,
+    "fpi_bytes": 0
+   },
+   "Btree/SPLIT_L": {
+    "n": 2,
+    "bytes": 4504,
+    "fpi_bytes": 0
+   },
+   "Transaction/COMMIT": {
+    "n": 100,
+    "bytes": 3400,
+    "fpi_bytes": 0
+   },
+   "Heap2/PRUNE_ON_ACCESS": {
+    "n": 8,
+    "bytes": 1202,
+    "fpi_bytes": 0
+   },
+   "Heap/INSERT+INIT": {
+    "n": 4,
+    "bytes": 1028,
+    "fpi_bytes": 0
+   },
+   "Btree/NEWROOT": {
+    "n": 1,
+    "bytes": 130,
+    "fpi_bytes": 0
+   },
+   "Btree/INSERT_UPPER": {
+    "n": 1,
+    "bytes": 80,
+    "fpi_bytes": 0
+   }
+  }
+ },
+ "admission_attempt_4domain": {
+  "n": 100,
+  "batches_per_call": [
+   1662.2,
+   1737.6,
+   1852.5
+  ],
+  "wal_per_call": 1737.6,
+  "breakdown_last_batch": {
+   "Heap/INSERT": {
+    "n": 196,
+    "bytes": 62084,
+    "fpi_bytes": 11596
+   },
+   "Btree/INSERT_LEAF": {
+    "n": 498,
+    "bytes": 51381,
+    "fpi_bytes": 17996
+   },
+   "Heap/HOT_UPDATE": {
+    "n": 400,
+    "bytes": 47685,
+    "fpi_bytes": 9084
+   },
+   "Heap/DELETE": {
+    "n": 100,
+    "bytes": 5400,
+    "fpi_bytes": 0
+   },
+   "Heap/HEAP_CONFIRM": {
+    "n": 100,
+    "bytes": 4800,
+    "fpi_bytes": 0
+   },
+   "Btree/SPLIT_R": {
+    "n": 2,
+    "bytes": 4456,
+    "fpi_bytes": 0
+   },
+   "Transaction/COMMIT": {
+    "n": 100,
+    "bytes": 3400,
+    "fpi_bytes": 0
+   },
+   "Heap2/PRUNE_ON_ACCESS": {
+    "n": 11,
+    "bytes": 1682,
+    "fpi_bytes": 0
+   },
+   "Heap/INSERT+INIT": {
+    "n": 4,
+    "bytes": 1092,
+    "fpi_bytes": 0
+   },
+   "Btree/NEWROOT": {
+    "n": 1,
+    "bytes": 130,
+    "fpi_bytes": 0
+   },
+   "Btree/INSERT_UPPER": {
+    "n": 1,
+    "bytes": 80,
+    "fpi_bytes": 0
+   }
+  }
+ },
+ "rejection_first_attempt": {
+  "n": 100,
+  "batches_per_call": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wal_per_call": 0.0,
+  "breakdown_last_batch": {},
+  "rejected": 359
+ },
+ "rejection_queued": {
+  "n": 20,
+  "rejected": 20,
+  "wal_per_call": 96,
+  "wal_all": [
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96,
+   96
+  ]
+ },
+ "fairness_poll_precheck": {
+  "n": 100,
+  "batches_per_call": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wal_per_call": 0.0,
+  "breakdown_last_batch": {},
+  "all_wait": false
+ },
+ "revalidate_retry_verdict": {
+  "n": 100,
+  "batches_per_call": [
+   100.1,
+   100.1,
+   100.3
+  ],
+  "wal_per_call": 100.1,
+  "breakdown_last_batch": {
+   "Heap/LOCK": {
+    "n": 100,
+    "bytes": 5785,
+    "fpi_bytes": 380
+   },
+   "Transaction/COMMIT": {
+    "n": 100,
+    "bytes": 3400,
+    "fpi_bytes": 0
+   }
+  },
+  "verdicts": {
+   "retry": 360
+  }
+ },
+ "provisioning_repeat_3domain": {
+  "n": 100,
+  "batches_per_call": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wal_per_call": 0.0,
+  "breakdown_last_batch": {}
+ },
+ "provisioning_repeat_4domain": {
+  "n": 100,
+  "batches_per_call": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "wal_per_call": 0.0,
+  "breakdown_last_batch": {}
+ },
+ "cooldown_note": {
+  "n": 100,
+  "batches_per_call": [
+   916.0,
+   313.5,
+   313.8
+  ],
+  "wal_per_call": 313.8,
+  "breakdown_last_batch": {
+   "Heap/HOT_UPDATE": {
+    "n": 200,
+    "bytes": 26402,
+    "fpi_bytes": 9012
+   },
+   "Transaction/COMMIT": {
+    "n": 100,
+    "bytes": 3400,
+    "fpi_bytes": 0
+   },
+   "Heap2/PRUNE_ON_ACCESS": {
+    "n": 4,
+    "bytes": 640,
+    "fpi_bytes": 0
+   },
+   "Standby/RUNNING_XACTS": {
+    "n": 1,
+    "bytes": 50,
+    "fpi_bytes": 0
+   }
+  }
+ }
+}
