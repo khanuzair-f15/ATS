@@ -1,0 +1,75 @@
+{
+ "status": 200,
+ "error": {
+  "message": "",
+  "body": ""
+ },
+ "data": {
+  "positions": [
+   {
+    "id": 446740000000,
+    "displayJobId": "3102000",
+    "name": "Synthetic PCSX Final 0",
+    "locations": [
+     "Delhi, India"
+    ],
+    "standardizedLocations": [
+     "Delhi, DL, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "remote",
+    "locationFlexibility": null,
+    "atsJobId": "3102000",
+    "positionUrl": "/careers/job/446740000000"
+   },
+   {
+    "id": 446740000001,
+    "displayJobId": "3102001",
+    "name": "Synthetic PCSX Final 1",
+    "locations": [
+     "Delhi, India"
+    ],
+    "standardizedLocations": [
+     "Delhi, DL, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "remote",
+    "locationFlexibility": null,
+    "atsJobId": "3102001",
+    "positionUrl": "/careers/job/446740000001"
+   },
+   {
+    "id": 446740000002,
+    "displayJobId": "3102002",
+    "name": "Synthetic PCSX Final 2",
+    "locations": [
+     "Delhi, India"
+    ],
+    "standardizedLocations": [
+     "Delhi, DL, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "remote",
+    "locationFlexibility": null,
+    "atsJobId": "3102002",
+    "positionUrl": "/careers/job/446740000002"
+   }
+  ],
+  "count": 23
+ }
+}

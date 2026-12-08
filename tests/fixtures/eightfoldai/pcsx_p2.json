@@ -1,0 +1,222 @@
+{
+ "status": 200,
+ "error": {
+  "message": "",
+  "body": ""
+ },
+ "data": {
+  "positions": [
+   {
+    "id": 446730000000,
+    "displayJobId": "3101000",
+    "name": "Synthetic PCSX Role 0",
+    "locations": [
+     "Chennai, India"
+    ],
+    "standardizedLocations": [
+     "Chennai, TN, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3101000",
+    "positionUrl": "/careers/job/446730000000"
+   },
+   {
+    "id": 446730000001,
+    "displayJobId": "3101001",
+    "name": "Synthetic PCSX Role 1",
+    "locations": [
+     "Chennai, India"
+    ],
+    "standardizedLocations": [
+     "Chennai, TN, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3101001",
+    "positionUrl": "/careers/job/446730000001"
+   },
+   {
+    "id": 446730000002,
+    "displayJobId": "3101002",
+    "name": "Synthetic PCSX Role 2",
+    "locations": [
+     "Chennai, India"
+    ],
+    "standardizedLocations": [
+     "Chennai, TN, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3101002",
+    "positionUrl": "/careers/job/446730000002"
+   },
+   {
+    "id": 446730000003,
+    "displayJobId": "3101003",
+    "name": "Synthetic PCSX Role 3",
+    "locations": [
+     "Chennai, India"
+    ],
+    "standardizedLocations": [
+     "Chennai, TN, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3101003",
+    "positionUrl": "/careers/job/446730000003"
+   },
+   {
+    "id": 446730000004,
+    "displayJobId": "3101004",
+    "name": "Synthetic PCSX Role 4",
+    "locations": [
+     "Chennai, India"
+    ],
+    "standardizedLocations": [
+     "Chennai, TN, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3101004",
+    "positionUrl": "/careers/job/446730000004"
+   },
+   {
+    "id": 446730000005,
+    "displayJobId": "3101005",
+    "name": "Synthetic PCSX Role 5",
+    "locations": [
+     "Chennai, India"
+    ],
+    "standardizedLocations": [
+     "Chennai, TN, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3101005",
+    "positionUrl": "/careers/job/446730000005"
+   },
+   {
+    "id": 446730000006,
+    "displayJobId": "3101006",
+    "name": "Synthetic PCSX Role 6",
+    "locations": [
+     "Chennai, India"
+    ],
+    "standardizedLocations": [
+     "Chennai, TN, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3101006",
+    "positionUrl": "/careers/job/446730000006"
+   },
+   {
+    "id": 446730000007,
+    "displayJobId": "3101007",
+    "name": "Synthetic PCSX Role 7",
+    "locations": [
+     "Chennai, India"
+    ],
+    "standardizedLocations": [
+     "Chennai, TN, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3101007",
+    "positionUrl": "/careers/job/446730000007"
+   },
+   {
+    "id": 446730000008,
+    "displayJobId": "3101008",
+    "name": "Synthetic PCSX Role 8",
+    "locations": [
+     "Chennai, India"
+    ],
+    "standardizedLocations": [
+     "Chennai, TN, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3101008",
+    "positionUrl": "/careers/job/446730000008"
+   },
+   {
+    "id": 446730000009,
+    "displayJobId": "3101009",
+    "name": "Synthetic PCSX Role 9",
+    "locations": [
+     "Chennai, India"
+    ],
+    "standardizedLocations": [
+     "Chennai, TN, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3101009",
+    "positionUrl": "/careers/job/446730000009"
+   }
+  ],
+  "count": 23
+ }
+}

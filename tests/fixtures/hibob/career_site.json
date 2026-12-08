@@ -1,0 +1,69 @@
+{
+ "color": {
+  "button": "#71da80",
+  "secondary": "#2ab0dd",
+  "primaryLink": "#0b344f"
+ },
+ "typography": {
+  "body": "Inter",
+  "title": "Crimson Text",
+  "heading": "Crimson Text"
+ },
+ "sections": [
+  {
+   "data": {
+    "contentSize": 15227,
+    "logoImageUrl": "https://media-process.hibob.com/image/upload/v1/hibob/image/639285/images/be7427e6-bac1-4ab0-ab66-11f650513421",
+    "jobListingMenuTitle": "Current openings",
+    "careersPageMenuTitle": "Careers at IREN",
+    "logoImageDisplayName": "Logo Slim Center.png"
+   },
+   "type": "navbar",
+   "ordinal": 1,
+   "isVisible": true
+  },
+  {
+   "data": {
+    "title": "Careers at IREN",
+    "contentSize": 1863286,
+    "coverImageUrl": "https://media-process.hibob.com/image/upload/v1/hibob/image/639285/images/9e5152db-5395-4fb2-91af-dde5f047aa6a",
+    "coverImageDisplayName": "Untitled design (5).png"
+   },
+   "type": "header",
+   "ordinal": 2,
+   "isVisible": true
+  },
+  {
+   "data": {
+    "media": {
+     "data": {
+      "url": "https://media-process.hibob.com/image/upload/v1/hibob/image/639285/images/12fd897e-0856-43af-ac7d-e16e585f1cf6",
+      "contentSize": 2199601,
+      "displayName": "Collage for Careers Page  (4).png"
+     },
+     "type": "image"
+    },
+    "title": "Join our team",
+    "additionalText": "At IREN, we\u2019re not just building data centers we\u2019re building the future. \nWe believe the best work happens when people feel empowered, valued, and connected. That\u2019s why we\u2019ve created a collaborative, inclusive, and forward-thinking workplace where innovation meets impact and where your career can truly take off. \nWhether you're helping scale our next-generation infrastructure or streamlining global operations, you\u2019ll be part of a team that\u2019s solving complex challenges with purpose and integrity. \nJoin us, and let\u2019s shape the future of technology together.",
+    "backgroundColor": "#0b344f"
+   },
+   "type": "intro",
+   "ordinal": 3,
+   "isVisible": true
+  },
+  {
+   "data": {
+    "title": "Browse jobs by Location",
+    "groupByKey": "siteId",
+    "backgroundColor": "#0b344f"
+   },
+   "type": "job_listing",
+   "ordinal": 4,
+   "isVisible": true
+  }
+ ],
+ "companyName": "IREN",
+ "isPublished": true,
+ "isBobCareerSite": true,
+ "language": "en-US"
+}

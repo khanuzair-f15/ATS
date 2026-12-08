@@ -11,19 +11,34 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from jobindex.connectors.adp import AdpConnector
+from jobindex.connectors.applicantpro import ApplicantProConnector
 from jobindex.connectors.ashby import AshbyConnector
+from jobindex.connectors.bamboohr import BambooHRConnector
 from jobindex.connectors.base import Connector
 from jobindex.connectors.breezyhr import BreezyConnector
 from jobindex.connectors.comeet import ComeetConnector
 from jobindex.connectors.context import ConnectorContext
+from jobindex.connectors.eightfold import EightfoldConnector
+from jobindex.connectors.ejobsite import EJobSiteConnector
+from jobindex.connectors.gem import GemConnector
 from jobindex.connectors.greenhouse import GreenhouseConnector
+from jobindex.connectors.hibob import HiBobConnector
+from jobindex.connectors.hirehive import HireHiveConnector
+from jobindex.connectors.isolvedhire import ISolvedHireConnector
+from jobindex.connectors.jobkit import JobKitConnector
+from jobindex.connectors.join import JoinConnector
 from jobindex.connectors.leverco import LeverConnector
 from jobindex.connectors.manatal import ManatalConnector
 from jobindex.connectors.personio import PersonioConnector
 from jobindex.connectors.pinpoint import PinpointConnector
+from jobindex.connectors.polymer import PolymerConnector
 from jobindex.connectors.recruitee import RecruiteeConnector
+from jobindex.connectors.rippling import RipplingConnector
 from jobindex.connectors.smartrecruiters import SmartRecruitersConnector
+from jobindex.connectors.trakstar import TrakstarConnector
 from jobindex.connectors.workable import WorkableConnector
+from jobindex.connectors.wpjobmanager import WpJobManagerConnector
 
 ConnectorFactory = Callable[[ConnectorContext], Connector]
 ConnectorDecorator = Callable[[ConnectorFactory], ConnectorFactory]
@@ -85,8 +100,7 @@ class ConnectorRegistry:
         if platform_key not in self._factories:
             available = ", ".join(sorted(self._factories)) or "<none>"
             raise KeyError(
-                f"No connector registered for platform {platform_key!r}. "
-                f"Available: {available}"
+                f"No connector registered for platform {platform_key!r}. Available: {available}"
             )
 
         connector = self._factories[platform_key](context)
@@ -94,8 +108,7 @@ class ConnectorRegistry:
         for attribute in ("platform_key", "transport", "completeness"):
             if not hasattr(connector, attribute):
                 raise TypeError(
-                    f"Connector for {platform_key!r} missing required attribute "
-                    f"{attribute!r}"
+                    f"Connector for {platform_key!r} missing required attribute {attribute!r}"
                 )
         for method in ("list_page", "fetch_detail"):
             if not callable(getattr(connector, method, None)):
@@ -103,9 +116,7 @@ class ConnectorRegistry:
                     f"Connector for {platform_key!r} missing required method {method!r}"
                 )
         if not isinstance(connector, Connector):
-            raise TypeError(
-                f"Factory for {platform_key!r} did not return a Connector"
-            )
+            raise TypeError(f"Factory for {platform_key!r} did not return a Connector")
         if connector.platform_key != platform_key:
             raise ValueError(
                 f"Connector for {platform_key!r} has mismatched platform_key: "
@@ -139,6 +150,24 @@ _registry.register("pinpoint", PinpointConnector)
 _registry.register("recruitee", RecruiteeConnector)
 _registry.register("smartrecruiters", SmartRecruitersConnector)
 _registry.register("workable", WorkableConnector)
+# Wave 1a verified-API tranche (JI-PROMPT-2026-12-08-03). Registration
+# only: every connector ships disabled-by-default (no source is created
+# enabled, no publication approval exists).
+_registry.register("adp", AdpConnector)
+_registry.register("applicantpro", ApplicantProConnector)
+_registry.register("bamboohr", BambooHRConnector)
+_registry.register("eightfoldai", EightfoldConnector)
+_registry.register("ejobsitesoftwarecom", EJobSiteConnector)
+_registry.register("gemcom", GemConnector)
+_registry.register("hibob", HiBobConnector)
+_registry.register("hirehive", HireHiveConnector)
+_registry.register("isolvedhire", ISolvedHireConnector)
+_registry.register("jobkit", JobKitConnector)
+_registry.register("joincom", JoinConnector)
+_registry.register("polymer", PolymerConnector)
+_registry.register("rippling", RipplingConnector)
+_registry.register("trakstar", TrakstarConnector)
+_registry.register("wpjobmanager", WpJobManagerConnector)
 
 
 def get_registry() -> ConnectorRegistry:

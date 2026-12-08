@@ -1,0 +1,17 @@
+[
+ {
+  "id": 11,
+  "name": "Full Time",
+  "slug": "full-time"
+ },
+ {
+  "id": 12,
+  "name": "Contract",
+  "slug": "contract-remote"
+ },
+ {
+  "id": 13,
+  "name": "Part Time",
+  "slug": "part-time"
+ }
+]

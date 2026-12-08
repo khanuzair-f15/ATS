@@ -1,0 +1,55 @@
+[
+ {
+  "id": 3566885,
+  "date": "2026-11-15T22:28:22",
+  "date_gmt": "2026-11-15T22:28:22",
+  "modified": "2026-11-16T10:00:00",
+  "modified_gmt": "2026-11-16T10:00:00",
+  "slug": "benner-reibel-landscape-architecture-los-angeles-ca-1046-senior-landscape-architect",
+  "status": "publish",
+  "type": "job_listing",
+  "link": "https://land8.com/job/benner-reibel-landscape-architecture-los-angeles-ca-1046-senior-landscape-architect/",
+  "title": {
+   "rendered": "Senior Landscape Architect"
+  },
+  "content": {
+   "rendered": "<p>Synthetic description for job 3566885.</p>"
+  },
+  "meta": {
+   "_company_name": "Benner Reibel Landscape Architecture",
+   "_job_location": "Los Angeles, CA",
+   "_application": "https://example.com/apply/3566885",
+   "_filled": "0"
+  },
+  "job-types": [
+   11
+  ]
+ },
+ {
+  "id": 3567001,
+  "date": "2026-11-20T08:00:00",
+  "date_gmt": "2026-11-20T08:00:00",
+  "modified": "2026-11-21T09:30:00",
+  "modified_gmt": "2026-11-21T09:30:00",
+  "slug": "remote-hybrid-designer",
+  "status": "publish",
+  "type": "job_listing",
+  "link": "https://land8.com/job/remote-hybrid-designer/",
+  "title": {
+   "rendered": "Remote &amp; Hybrid Designer"
+  },
+  "content": {
+   "rendered": "<p>Synthetic description for job 3567001.</p>"
+  },
+  "meta": {
+   "_company_name": "Studio North",
+   "_job_location": "Remote",
+   "_application": "jobs@example.com",
+   "_filled": "0"
+  },
+  "job-types": [
+   12,
+   13
+  ]
+ }
+]

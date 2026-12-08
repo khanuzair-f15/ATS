@@ -1330,3 +1330,24 @@ and an empty publication allowlist.
   untouched — the operator patch against remote blobs is the vehicle.
   Next: operator push → coordinator blob verification → S1
   re-dispatch → both-legs-green acceptance. Checkpoint §31.
+- **Wave 1a (JI-PROMPT-2026-12-08-03, Track D) implemented 2026-12-08:**
+  15 connectors registered disabled-by-default; coverage 26 implemented /
+  52 outstanding. M10 bounded live verification: 11 live-verified,
+  4 DOCUMENTED (hibob, gemcom, ejobsitesoftwarecom, joincom — POST/Referer
+  probes outstanding, unblock paths in wave evidence). DB collection
+  measured 277. Coverage migration `0026_wave1a_coverage` provisional
+  (reparent/renumber at integration after Track E 0025; PG16 verified,
+  PG17 NOT MEASURED locally — S1 matrix covers).
+- **DEP-D-2026-12-08-01 (tenant-host URL policy resolution) OPEN:**
+  multi-instance board engines (wpjobmanager, jobkit,
+  ejobsitesoftwarecom) need per-tenant-host URL policy resolution in the
+  ingestion template; -03's M11 zero-edit rule for `db/ingestion.py`
+  keeps ingestion fail-closed (`no_url_policy`) for them until the
+  B/E-sequenced template version lands it. Connectors validate
+  tenant-host URLs in-connector; DB tests prove fail-closed default and
+  persistence under a registered tenant-host policy. Owner: template
+  track (B/E sequence). Eightfold vanity domains likewise fail closed
+  until per-tenant policy registration.
+- **A22 post-parse bounds PARTIAL (carried):** JSON depth pre-scanned,
+  node/tree caps post-parse, lxml `huge_tree=False`; Track F -06 security
+  review owns the residual disposition.

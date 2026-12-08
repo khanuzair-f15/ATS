@@ -1,0 +1,29 @@
+{
+ "data": {
+  "publicJobs": {
+   "items": [
+    {
+     "id": 105,
+     "idParam": "105-delta-role",
+     "title": "Delta Role",
+     "createdAt": "2026-12-01T09:00:00.000Z",
+     "closedAt": null,
+     "status": "ONLINE",
+     "workplaceType": "ONSITE",
+     "remoteType": null,
+     "city": {
+      "cityName": "Cologne",
+      "countryName": "Germany"
+     },
+     "country": {
+      "name": "Germany"
+     }
+    }
+   ],
+   "pageInfo": {
+    "pageCount": 3,
+    "rowCount": 5
+   }
+  }
+ }
+}

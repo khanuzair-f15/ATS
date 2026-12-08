@@ -1,0 +1,62 @@
+{
+ "filterGroups": {
+  "departments": [
+   {
+    "serverId": "268442041",
+    "value": "Cloud Engineering"
+   }
+  ],
+  "sites": [
+   {
+    "serverId": "2564139",
+    "value": "San Francisco, California"
+   },
+   {
+    "serverId": "2595456",
+    "value": "Remote, Texas"
+   }
+  ],
+  "jobTypes": [
+   {
+    "serverId": "263746617",
+    "value": "Regular Employee"
+   }
+  ],
+  "workspaceTypes": [
+   {
+    "serverId": "hybrid",
+    "value": "Hybrid"
+   },
+   {
+    "serverId": "remote",
+    "value": "Remote"
+   },
+   {
+    "serverId": "on_site",
+    "value": "On site"
+   }
+  ]
+ },
+ "jobAdDetails": [
+  {
+   "id": "11111111-2222-4333-8444-555555555555",
+   "title": "Cloud Engineer",
+   "description": "<p>Synthetic fixture description.</p>",
+   "responsibilities": "<p>Synthetic fixture responsibilities.</p>",
+   "requirements": "<p>Synthetic fixture requirements.</p>",
+   "benefits": "<p>Synthetic fixture benefits.</p>",
+   "site": "San Francisco, California",
+   "workspaceType": "hybrid",
+   "employmentType": "Regular Employee",
+   "applyUrl": "https://iren.careers.hibob.com/jobs/11111111-2222-4333-8444-555555555555"
+  },
+  {
+   "id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+   "title": "Data Center Technician",
+   "description": "<p>Synthetic fixture description two.</p>",
+   "site": "Remote, Texas",
+   "workspaceType": "remote"
+  }
+ ],
+ "jobOpeningMetadata": {}
+}

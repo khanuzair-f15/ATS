@@ -1,0 +1,17 @@
+{
+ "id": 44802,
+ "title": "Sr Software Engineer",
+ "slug": "sr-software-engineer-intoo",
+ "company": "Intoo",
+ "location": "New York",
+ "description": "Synthetic description for job 44802.",
+ "arrangement": "onsite",
+ "term": {
+  "id": 1,
+  "name": "Full-time"
+ },
+ "application_type": "internal",
+ "application_url": null,
+ "created_at": "2026-11-13T08:00:00Z",
+ "plan": "standard"
+}

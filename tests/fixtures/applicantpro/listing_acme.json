@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "message": "This is where the full jobs list will show",
+  "data": {
+    "jobs": [
+      {
+        "id": 7001,
+        "title": "Synthetic Acme Engineer",
+        "city": "Austin",
+        "subdomain": "acme",
+        "iso3": "USA",
+        "abbreviation": "TX",
+        "classification": null,
+        "siteId": 1234,
+        "startDateRef": "Dec 01, 2026",
+        "endDateRef": "Dec 01, 2031",
+        "untilFilled": 1,
+        "orgTitle": "Engineering",
+        "parentTitle": null,
+        "domainName": "applicantpro.com",
+        "stateName": "Texas",
+        "workplaceType": "Hybrid",
+        "employmentType": "Full Time",
+        "jobCategory": null,
+        "customCategory": null,
+        "payRate": null,
+        "payType": "USD",
+        "payTypeFrame": "per year",
+        "payDetails": "",
+        "minSalary": "90000",
+        "maxSalary": "120000",
+        "jobLocation": "Austin, TX, United States",
+        "streetAddress": "",
+        "chatToApplyEnabled": "0",
+        "jobUrl": "https://acme.applicantpro.com/jobs/7001"
+      }
+    ],
+    "jobCount": 1,
+    "jobInfoOrder": {
+      "payInfo": 9,
+      "postingDate": "10"
+    },
+    "searchResultText": "Number of Jobs: 1",
+    "displayText": "<p>Synthetic fixture text.</p>",
+    "showPostingDate": true,
+    "showWorkplaceType": false
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "page_size": 2,
+    "page": 3,
+    "total_items": 5,
+    "total_pages": 3,
+    "has_next_page": false,
+    "has_previous_page": true
+  },
+  "links": {
+    "first": "/api/v2/jobs?page=1&page_size=2",
+    "last": "/api/v2/jobs?page=3&page_size=2",
+    "next": null,
+    "previous": "/api/v2/jobs?page=2&page_size=2"
+  },
+  "items": [
+    {
+      "id": "job_EEE555",
+      "title": "Data Analyst",
+      "location": "Austin",
+      "state_code": "TX",
+      "country": {
+        "name": "United States",
+        "code": "US"
+      },
+      "salary": null,
+      "description": {
+        "html": "<p>Synthetic description for Data Analyst.</p><ul><li>Synthetic duty one.</li><li>Synthetic duty two.</li></ul>",
+        "text": "Synthetic description for Data Analyst. Synthetic duty one. Synthetic duty two."
+      },
+      "category": {
+        "id": "cat_AAAA11",
+        "name": "Synthetic"
+      },
+      "type": {
+        "type": "FullTime",
+        "name": "Full Time"
+      },
+      "experience": {
+        "type": "EntryLevel",
+        "name": "Entry Level"
+      },
+      "language": {
+        "name": "English",
+        "code": "en-US"
+      },
+      "published_date": "2026-12-05T10:00:00Z",
+      "created_date": "2026-12-05T10:00:00Z",
+      "hosted_url": "https://hirehive-testing-account.hirehive.com/data-analyst-austin-EEE555",
+      "compensation_tiers": [
+        {
+          "min_value": 45,
+          "max_value": null,
+          "currency_code": "USD",
+          "interval": "hour"
+        }
+      ]
+    }
+  ]
+}

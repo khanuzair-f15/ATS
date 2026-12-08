@@ -69,8 +69,13 @@ DETAIL_REQUEST_ALLOWANCE_S = 1.0
 # JI-PROMPT-2026-12-08-03 Step 1). Every fetch through ConnectorContext
 # is bounded by these caps; oversized or misdirected responses fail as
 # classified errors, never truncated into a "complete" listing.
-MAX_RESPONSE_BYTES = 10 * 1024 * 1024  # decompressed body cap
-MAX_COMPRESSED_BYTES = 5 * 1024 * 1024  # wire cap when Content-Length is known
+# Caps sized from measured legitimate payloads: a 1,500-posting
+# Greenhouse board (content=true) is ~14.7 MB (~9.8 KB/posting), so
+# 64 MiB decompressed admits ~6,500 postings with headroom while still
+# bounding decompression bombs; the wire cap binds only pathological
+# declared lengths.
+MAX_RESPONSE_BYTES = 64 * 1024 * 1024  # decompressed body cap
+MAX_COMPRESSED_BYTES = 32 * 1024 * 1024  # wire cap when Content-Length is known
 MAX_REDIRECTS = 5
 _REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 
@@ -1276,6 +1281,15 @@ class ConnectorContext:
                         response = await self._send_with_redirect_policy(
                             built, follow=follow_redirects
                         )
+                        # Error statuses raise inside the retry loop (as
+                        # on the public-read path) so 429/5xx engage the
+                        # shared retry policy with Retry-After and
+                        # deadline bounds; 4xx raise immediately as
+                        # classified non-retryable errors. 3xx reaches
+                        # here only when follow_redirects=False and is
+                        # returned for the connector to classify.
+                        if response.is_error:
+                            response.raise_for_status()
                     duration_ms = int((time.monotonic() - start_time) * 1000)
 
                     self._logger.info(

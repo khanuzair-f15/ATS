@@ -50,15 +50,40 @@ def test_wave_distribution() -> None:
 
 def test_coverage_matches_recorded_evidence() -> None:
     """WS2 D1 + Phase H: Greenhouse is verified (S3 live evidence); the
-    S7 C1 tranche is implemented (registered + fixture-backed tests,
+    S7 C1 + Wave 1a tranches are implemented (registered + fixture-backed tests,
     JI-PROMPT-2026-12-07-01); all other platforms stay outstanding."""
     counts = Counter(row.coverage_state for row in PLATFORMS)
-    assert dict(counts) == {"verified": 1, "implemented": 10, "outstanding": 67}, (
-        f"coverage counts {dict(counts)} != verified 1 / implemented 10 / outstanding 67"
+    assert dict(counts) == {"verified": 1, "implemented": 25, "outstanding": 52}, (
+        f"coverage counts {dict(counts)} != verified 1 / implemented 25 / outstanding 52"
     )
     s7 = {
-        "ashby", "breezyhr", "comeet", "leverco", "manatal", "personio",
-        "pinpoint", "recruitee", "smartrecruiters", "workable",
+        "ashby",
+        "breezyhr",
+        "comeet",
+        "leverco",
+        "manatal",
+        "personio",
+        "pinpoint",
+        "recruitee",
+        "smartrecruiters",
+        "workable",
+    }
+    wave1a = {
+        "adp",
+        "applicantpro",
+        "bamboohr",
+        "eightfoldai",
+        "ejobsitesoftwarecom",
+        "gemcom",
+        "hibob",
+        "hirehive",
+        "isolvedhire",
+        "jobkit",
+        "joincom",
+        "polymer",
+        "rippling",
+        "trakstar",
+        "wpjobmanager",
     }
     for row in PLATFORMS:
         assert row.coverage_state in VALID_COVERAGE
@@ -70,6 +95,12 @@ def test_coverage_matches_recorded_evidence() -> None:
                 f"{row.display_name}: coverage_state={row.coverage_state!r}, "
                 "expected 'implemented' (S7 registration + fixture evidence)"
             )
+        elif row.key in wave1a:
+            assert row.coverage_state == "implemented", (
+                f"{row.display_name}: coverage_state={row.coverage_state!r}, "
+                "expected 'implemented' (Wave 1a registration + fixture evidence, "
+                "JI-PROMPT-2026-12-08-03)"
+            )
         else:
             assert row.coverage_state == "outstanding", (
                 f"{row.display_name}: coverage_state={row.coverage_state!r}, "
@@ -80,9 +111,9 @@ def test_coverage_matches_recorded_evidence() -> None:
 def test_coverage_reason_present_when_outstanding() -> None:
     for row in PLATFORMS:
         if row.coverage_state == "outstanding":
-            assert (
-                row.coverage_reason
-            ), f"{row.display_name}: coverage_reason required when outstanding"
+            assert row.coverage_reason, (
+                f"{row.display_name}: coverage_reason required when outstanding"
+            )
 
 
 def test_family_values() -> None:

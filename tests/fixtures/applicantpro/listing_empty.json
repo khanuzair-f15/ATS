@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "message": "This is where the full jobs list will show",
+  "data": {
+    "jobs": [],
+    "jobCount": 0,
+    "jobInfoOrder": {
+      "payInfo": 9,
+      "postingDate": "10"
+    },
+    "searchResultText": "Number of Jobs: 0",
+    "displayText": "<p>Synthetic fixture text.</p>",
+    "showPostingDate": true,
+    "showWorkplaceType": false
+  }
+}

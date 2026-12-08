@@ -1,0 +1,29 @@
+{
+ "meta": {},
+ "result": {
+  "jobOpening": {
+   "jobOpeningShareUrl": "https://flyio.bamboohr.com/careers/35",
+   "jobOpeningName": "Infrastructure Ops Engineer",
+   "jobOpeningStatus": "Open",
+   "jobCategoryId": null,
+   "departmentId": "18593",
+   "departmentLabel": "Infrastructure Operations",
+   "employmentStatusLabel": "US Employee",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null,
+    "postalCode": null,
+    "addressCountry": null
+   },
+   "atsLocation": {
+    "country": null,
+    "countryId": null,
+    "state": null,
+    "city": null
+   },
+   "description": "<p>Synthetic fixture description for the Infrastructure Ops Engineer role.</p>"
+  },
+  "formFields": []
+ }
+}

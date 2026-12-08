@@ -27,8 +27,11 @@ from typing import Any
 from jobindex.connectors.context import ConnectorParseError
 
 MAX_JSON_DEPTH = 100
-MAX_JSON_NODES = 250_000
-MAX_TREE_NODES = 250_000
+# Node caps sized to the 64 MiB body cap: ~30 nodes/posting at the
+# measured Greenhouse width admits ~16,000 postings before the cap
+# binds; depth pre-scan remains the primary nesting guard.
+MAX_JSON_NODES = 500_000
+MAX_TREE_NODES = 500_000
 MAX_TREE_DEPTH = 200
 
 

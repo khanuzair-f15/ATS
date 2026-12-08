@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "message": "",
+  "data": {
+    "id": 1790061,
+    "title": "Synthetic Fallback Role",
+    "city": "Charlotte",
+    "benefits": "",
+    "description": "<p>Synthetic fallback description.</p>"
+  }
+}

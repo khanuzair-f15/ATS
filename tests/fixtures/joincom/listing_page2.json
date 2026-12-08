@@ -1,0 +1,46 @@
+{
+ "data": {
+  "publicJobs": {
+   "items": [
+    {
+     "id": 103,
+     "idParam": "103-gamma-role",
+     "title": "Gamma Role",
+     "createdAt": "2026-12-01T09:00:00.000Z",
+     "closedAt": null,
+     "status": "ONLINE",
+     "workplaceType": "REMOTE",
+     "remoteType": "REMOTE",
+     "city": {
+      "cityName": "Hamburg",
+      "countryName": "Germany"
+     },
+     "country": {
+      "name": "Germany"
+     }
+    },
+    {
+     "id": 104,
+     "idParam": "104-closed-role",
+     "title": "Closed Role",
+     "createdAt": "2026-12-01T09:00:00.000Z",
+     "closedAt": "2026-12-02T00:00:00.000Z",
+     "status": "OFFLINE",
+     "workplaceType": "ONSITE",
+     "remoteType": null,
+     "city": {
+      "cityName": "Berlin",
+      "countryName": "Germany"
+     },
+     "country": {
+      "name": "Germany"
+     }
+    }
+   ],
+   "pageInfo": {
+    "pageCount": 3,
+    "rowCount": 5
+   }
+  }
+ }
+}

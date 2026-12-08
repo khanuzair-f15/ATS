@@ -1,0 +1,199 @@
+{
+ "domain": "netapp.com",
+ "positions": [
+  {
+   "id": 446715649182,
+   "name": "STCO Methodology & Framework Technologist, up to Staff",
+   "posting_name": "STCO Methodology & Framework Technologist, up to Staff",
+   "location": "Taipei, Taipei City, Taiwan",
+   "locations": [
+    "Taipei, Taipei City, Taiwan"
+   ],
+   "hot": 0,
+   "department": "Engineering",
+   "business_unit": "Synthetic BU",
+   "t_update": 1796616375,
+   "t_create": 1763510400,
+   "ats_job_id": "5649182",
+   "display_job_id": "5649182",
+   "type": "ATS",
+   "work_location_option": "onsite",
+   "canonicalPositionUrl": "https://netapp.eightfold.ai/careers/job/446715649182"
+  },
+  {
+   "id": 446800000000,
+   "name": "Synthetic v2 Role 0",
+   "posting_name": "Synthetic v2 Role 0",
+   "location": "Sunnyvale, CA, USA",
+   "locations": [
+    "Sunnyvale, CA, USA"
+   ],
+   "hot": 0,
+   "department": "Engineering",
+   "business_unit": "Synthetic BU",
+   "t_update": 1796616375,
+   "t_create": 1796515200,
+   "ats_job_id": "0",
+   "display_job_id": "0",
+   "type": "ATS",
+   "work_location_option": "remote",
+   "canonicalPositionUrl": "https://netapp.eightfold.ai/careers/job/446800000000"
+  },
+  {
+   "id": 446800000001,
+   "name": "Synthetic v2 Role 1",
+   "posting_name": "Synthetic v2 Role 1",
+   "location": "Sunnyvale, CA, USA",
+   "locations": [
+    "Sunnyvale, CA, USA"
+   ],
+   "hot": 0,
+   "department": "Engineering",
+   "business_unit": "Synthetic BU",
+   "t_update": 1796616375,
+   "t_create": 1796515200,
+   "ats_job_id": "1",
+   "display_job_id": "1",
+   "type": "ATS",
+   "work_location_option": "hybrid",
+   "canonicalPositionUrl": "https://netapp.eightfold.ai/careers/job/446800000001"
+  },
+  {
+   "id": 446800000002,
+   "name": "Synthetic v2 Role 2",
+   "posting_name": "Synthetic v2 Role 2",
+   "location": "Sunnyvale, CA, USA",
+   "locations": [
+    "Sunnyvale, CA, USA"
+   ],
+   "hot": 0,
+   "department": "Engineering",
+   "business_unit": "Synthetic BU",
+   "t_update": 1796616375,
+   "t_create": 1796515200,
+   "ats_job_id": "2",
+   "display_job_id": "2",
+   "type": "ATS",
+   "work_location_option": "onsite",
+   "canonicalPositionUrl": "https://netapp.eightfold.ai/careers/job/446800000002"
+  },
+  {
+   "id": 446800000003,
+   "name": "Synthetic v2 Role 3",
+   "posting_name": "Synthetic v2 Role 3",
+   "location": "Sunnyvale, CA, USA",
+   "locations": [
+    "Sunnyvale, CA, USA"
+   ],
+   "hot": 0,
+   "department": "Engineering",
+   "business_unit": "Synthetic BU",
+   "t_update": 1796616375,
+   "t_create": 1796515200,
+   "ats_job_id": "3",
+   "display_job_id": "3",
+   "type": "ATS",
+   "work_location_option": "remote_local",
+   "canonicalPositionUrl": "https://netapp.eightfold.ai/careers/job/446800000003"
+  },
+  {
+   "id": 446800000004,
+   "name": "Synthetic v2 Role 4",
+   "posting_name": "Synthetic v2 Role 4",
+   "location": "Sunnyvale, CA, USA",
+   "locations": [
+    "Sunnyvale, CA, USA"
+   ],
+   "hot": 0,
+   "department": "Engineering",
+   "business_unit": "Synthetic BU",
+   "t_update": 1796616375,
+   "t_create": 1796515200,
+   "ats_job_id": "4",
+   "display_job_id": "4",
+   "type": "ATS",
+   "work_location_option": "remote",
+   "canonicalPositionUrl": "https://netapp.eightfold.ai/careers/job/446800000004"
+  },
+  {
+   "id": 446800000005,
+   "name": "Synthetic v2 Role 5",
+   "posting_name": "Synthetic v2 Role 5",
+   "location": "Sunnyvale, CA, USA",
+   "locations": [
+    "Sunnyvale, CA, USA"
+   ],
+   "hot": 0,
+   "department": "Engineering",
+   "business_unit": "Synthetic BU",
+   "t_update": 1796616375,
+   "t_create": 1796515200,
+   "ats_job_id": "5",
+   "display_job_id": "5",
+   "type": "ATS",
+   "work_location_option": "hybrid",
+   "canonicalPositionUrl": "https://netapp.eightfold.ai/careers/job/446800000005"
+  },
+  {
+   "id": 446800000006,
+   "name": "Synthetic v2 Role 6",
+   "posting_name": "Synthetic v2 Role 6",
+   "location": "Sunnyvale, CA, USA",
+   "locations": [
+    "Sunnyvale, CA, USA"
+   ],
+   "hot": 0,
+   "department": "Engineering",
+   "business_unit": "Synthetic BU",
+   "t_update": 1796616375,
+   "t_create": 1796515200,
+   "ats_job_id": "6",
+   "display_job_id": "6",
+   "type": "ATS",
+   "work_location_option": "onsite",
+   "canonicalPositionUrl": "https://netapp.eightfold.ai/careers/job/446800000006"
+  },
+  {
+   "id": 446800000007,
+   "name": "Synthetic v2 Role 7",
+   "posting_name": "Synthetic v2 Role 7",
+   "location": "Sunnyvale, CA, USA",
+   "locations": [
+    "Sunnyvale, CA, USA"
+   ],
+   "hot": 0,
+   "department": "Engineering",
+   "business_unit": "Synthetic BU",
+   "t_update": 1796616375,
+   "t_create": 1796515200,
+   "ats_job_id": "7",
+   "display_job_id": "7",
+   "type": "ATS",
+   "work_location_option": "remote_local",
+   "canonicalPositionUrl": "https://netapp.eightfold.ai/careers/job/446800000007"
+  },
+  {
+   "id": 446800000008,
+   "name": "Synthetic v2 Role 8",
+   "posting_name": "Synthetic v2 Role 8",
+   "location": "Sunnyvale, CA, USA",
+   "locations": [
+    "Sunnyvale, CA, USA"
+   ],
+   "hot": 0,
+   "department": "Engineering",
+   "business_unit": "Synthetic BU",
+   "t_update": 1796616375,
+   "t_create": 1796515200,
+   "ats_job_id": "8",
+   "display_job_id": "8",
+   "type": "ATS",
+   "work_location_option": "remote",
+   "canonicalPositionUrl": "https://netapp.eightfold.ai/careers/job/446800000008"
+  }
+ ],
+ "count": 336,
+ "branding": {
+  "companyName": "NetApp"
+ }
+}

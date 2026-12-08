@@ -64,7 +64,7 @@ async def test_platform_transport_is_null(db_session) -> None:
 
 async def test_platform_coverage_matches_recorded_evidence(db_session) -> None:
     """WS2 D1 + Phase H: coverage reflects evidence — Greenhouse verified
-    (S3 live runs), S7 C1 tranche implemented, rest outstanding."""
+    (S3 live runs), S7 C1 + Wave 1a tranches implemented, rest outstanding."""
     result = await db_session.execute(select(Platform))
     for row in result.scalars().all():
         assert row.coverage_reason is not None, f"{row.key}: coverage_reason required"
@@ -84,6 +84,22 @@ async def test_platform_coverage_matches_recorded_evidence(db_session) -> None:
             "recruitee",
             "smartrecruiters",
             "workable",
+            # Wave 1a tranche (JI-PROMPT-2026-12-08-03)
+            "adp",
+            "applicantpro",
+            "bamboohr",
+            "eightfoldai",
+            "ejobsitesoftwarecom",
+            "gemcom",
+            "hibob",
+            "hirehive",
+            "isolvedhire",
+            "jobkit",
+            "joincom",
+            "polymer",
+            "rippling",
+            "trakstar",
+            "wpjobmanager",
         }:
             assert row.coverage_state.value == "implemented", (
                 f"{row.key}: expected implemented, got {row.coverage_state.value!r}"

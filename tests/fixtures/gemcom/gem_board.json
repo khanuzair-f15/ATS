@@ -1,0 +1,64 @@
+[
+ {
+  "id": "am9icG9zdDoxt66pB6mvVDH0kCIS4bLF",
+  "title": "Engineering Manager (AI Products)",
+  "absolute_url": "https://jobs.gem.com/gem/am9icG9zdDoxt66pB6mvVDH0kCIS4bLF",
+  "content": "<p>Synthetic description for Engineering Manager (AI Products).</p>",
+  "content_plain": "Synthetic description for Engineering Manager (AI Products).",
+  "location": {
+   "name": "San Francisco, CA"
+  },
+  "offices": [
+   {
+    "name": "San Francisco HQ"
+   }
+  ],
+  "location_type": "hybrid",
+  "employment_type": "full_time",
+  "first_published_at": "2026-11-20T00:00:00Z",
+  "updated_at": "2026-12-01T00:00:00Z",
+  "internal_job_id": 4418621,
+  "requisition_id": "REQ-SYNTH"
+ },
+ {
+  "id": "am9icG9zdDpzeW50aC0wMDAy",
+  "title": "Synthetic Remote Engineer",
+  "absolute_url": "https://jobs.gem.com/gem/am9icG9zdDpzeW50aC0wMDAy",
+  "content": "<p>Synthetic description for Synthetic Remote Engineer.</p>",
+  "content_plain": "Synthetic description for Synthetic Remote Engineer.",
+  "location": {
+   "name": "Remote - US"
+  },
+  "offices": [],
+  "location_type": "remote",
+  "employment_type": "full_time",
+  "first_published_at": "2026-11-25T00:00:00Z",
+  "updated_at": "2026-12-02T00:00:00Z",
+  "internal_job_id": 4418621,
+  "requisition_id": "REQ-SYNTH"
+ },
+ {
+  "id": "am9icG9zdDpzeW50aC0wMDAz",
+  "title": "Synthetic Office Designer",
+  "absolute_url": "https://jobs.gem.com/gem/am9icG9zdDpzeW50aC0wMDAz",
+  "content": "<p>Synthetic description for Synthetic Office Designer.</p>",
+  "content_plain": "Synthetic description for Synthetic Office Designer.",
+  "location": {
+   "name": "New York, NY"
+  },
+  "offices": [
+   {
+    "name": "New York Office"
+   },
+   {
+    "name": "San Francisco HQ"
+   }
+  ],
+  "location_type": "in_office",
+  "employment_type": "contract",
+  "first_published_at": "2026-12-01T00:00:00Z",
+  "updated_at": null,
+  "internal_job_id": 4418621,
+  "requisition_id": "REQ-SYNTH"
+ }
+]

@@ -2285,6 +2285,22 @@ async def test_platform_coverage_matches_evidence(db_session) -> None:
             "recruitee",
             "smartrecruiters",
             "workable",
+            # Wave 1a tranche (JI-PROMPT-2026-12-08-03)
+            "adp",
+            "applicantpro",
+            "bamboohr",
+            "eightfoldai",
+            "ejobsitesoftwarecom",
+            "gemcom",
+            "hibob",
+            "hirehive",
+            "isolvedhire",
+            "jobkit",
+            "joincom",
+            "polymer",
+            "rippling",
+            "trakstar",
+            "wpjobmanager",
         }:
             assert platform.coverage_state == CoverageState.IMPLEMENTED
         else:

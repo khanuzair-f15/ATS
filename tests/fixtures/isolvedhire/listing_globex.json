@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "message": "This is where the full jobs list will show",
+  "data": {
+    "jobs": [
+      {
+        "id": 5001,
+        "title": "Synthetic Globex Analyst",
+        "city": "Pune",
+        "subdomain": "globex",
+        "iso3": "IND",
+        "abbreviation": null,
+        "classification": "India",
+        "siteId": 777,
+        "startDateRef": "Dec 02, 2026",
+        "endDateRef": "Dec 02, 2031",
+        "untilFilled": 1,
+        "orgTitle": "Finance",
+        "parentTitle": null,
+        "domainName": "isolvedhire.com",
+        "stateName": "Maharashtra",
+        "workplaceType": "Onsite",
+        "employmentType": "Full Time",
+        "jobCategory": null,
+        "customCategory": null,
+        "payRate": null,
+        "payType": "INR",
+        "payTypeFrame": "per month",
+        "payDetails": "",
+        "minSalary": "80000",
+        "maxSalary": "100000",
+        "jobLocation": "Pune, Maharashtra, India",
+        "streetAddress": "",
+        "chatToApplyEnabled": "0",
+        "jobUrl": "https://globex.isolvedhire.com/jobs/5001"
+      }
+    ],
+    "jobCount": 1,
+    "jobInfoOrder": {
+      "payInfo": 9,
+      "postingDate": "10"
+    },
+    "searchResultText": "Number of Jobs: 1",
+    "displayText": "<p>Synthetic fixture text.</p>",
+    "showPostingDate": true,
+    "showWorkplaceType": false
+  }
+}

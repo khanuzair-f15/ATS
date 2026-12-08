@@ -31,6 +31,7 @@ _GREENHOUSE_POLICY = SourceUrlPolicy(
     require_https=True,
 )
 
+
 def _policy(
     hosts: frozenset[str] = frozenset(),
     suffixes: frozenset[str] = frozenset(),
@@ -56,13 +57,33 @@ _BUILTIN_POLICIES: dict[str, SourceUrlPolicy] = {
     ),
     "leverco": _policy(hosts=frozenset({"jobs.lever.co", "jobs.eu.lever.co"})),
     "manatal": _policy(hosts=frozenset({"www.careers-page.com", "careers-page.com"})),
-    "personio": _policy(
-        suffixes=frozenset({".jobs.personio.com", ".jobs.personio.de"})
-    ),
+    "personio": _policy(suffixes=frozenset({".jobs.personio.com", ".jobs.personio.de"})),
     "pinpoint": _policy(suffixes=frozenset({".pinpointhq.com"})),
     "recruitee": _policy(suffixes=frozenset({".recruitee.com"})),
     "smartrecruiters": _policy(hosts=frozenset({"jobs.smartrecruiters.com"})),
     "workable": _policy(hosts=frozenset({"apply.workable.com"})),
+    # Wave 1a tranche (JI-PROMPT-2026-12-08-03): posting/apply hosts per
+    # connector evidence. Eightfold vanity domains fail closed until a
+    # per-tenant policy is registered. The three multi-instance board
+    # engines (wpjobmanager, jobkit, ejobsitesoftwarecom) intentionally
+    # have NO platform policy yet: their posting hosts are per-tenant
+    # origins, and tenant-host policy resolution is an ingestion-template
+    # change owned by the B/E-sequenced template track (M11: -03 makes
+    # zero edits to db/ingestion.py). Ingestion fail-closes for them
+    # (no_url_policy) until that lands; connectors validate tenant-host
+    # URLs in-connector meanwhile.
+    "adp": _policy(hosts=frozenset({"workforcenow.adp.com"})),
+    "applicantpro": _policy(suffixes=frozenset({".applicantpro.com"})),
+    "bamboohr": _policy(suffixes=frozenset({".bamboohr.com"})),
+    "eightfoldai": _policy(suffixes=frozenset({".eightfold.ai"})),
+    "gemcom": _policy(hosts=frozenset({"jobs.gem.com"})),
+    "hibob": _policy(suffixes=frozenset({".careers.hibob.com"})),
+    "hirehive": _policy(suffixes=frozenset({".hirehive.com"})),
+    "isolvedhire": _policy(suffixes=frozenset({".isolvedhire.com"})),
+    "joincom": _policy(hosts=frozenset({"join.com"})),
+    "polymer": _policy(hosts=frozenset({"jobs.polymer.co"})),
+    "rippling": _policy(hosts=frozenset({"ats.rippling.com"})),
+    "trakstar": _policy(suffixes=frozenset({".hire.trakstar.com"})),
 }
 
 

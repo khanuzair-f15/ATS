@@ -1,0 +1,63 @@
+{
+ "data": {
+  "publicJobs": {
+   "items": [
+    {
+     "id": 15030769,
+     "idParam": "17010212-analyst-m-und-a-m-w-d",
+     "title": "Analyst M&A (m/w/d)",
+     "createdAt": "2025-10-15T08:49:21.863Z",
+     "closedAt": null,
+     "status": "ONLINE",
+     "workplaceType": "ONSITE",
+     "remoteType": null,
+     "city": {
+      "cityName": "Munich",
+      "countryName": "Germany"
+     },
+     "country": {
+      "name": "Germany"
+     }
+    },
+    {
+     "id": 9176528,
+     "idParam": "16989492-m-und-a-intern-m-w-d-muenchen",
+     "title": "M&A Intern (m/w/d) M\u00fcnchen",
+     "createdAt": "2023-09-11T14:01:31.507Z",
+     "closedAt": null,
+     "status": "ONLINE",
+     "workplaceType": "ONSITE",
+     "remoteType": null,
+     "city": {
+      "cityName": "Munich",
+      "countryName": "Germany"
+     },
+     "country": {
+      "name": "Germany"
+     }
+    },
+    {
+     "id": 9176372,
+     "idParam": "17006828-m-und-a-intern-m-w-d-berlin",
+     "title": "M&A Intern (m/w/d) Berlin",
+     "createdAt": "2023-09-11T13:55:24.521Z",
+     "closedAt": null,
+     "status": "ONLINE",
+     "workplaceType": "ONSITE",
+     "remoteType": null,
+     "city": {
+      "cityName": "Berlin",
+      "countryName": "Germany"
+     },
+     "country": {
+      "name": "Germany"
+     }
+    }
+   ],
+   "pageInfo": {
+    "pageCount": 1,
+    "rowCount": 3
+   }
+  }
+ }
+}

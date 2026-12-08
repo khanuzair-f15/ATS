@@ -70,11 +70,11 @@ evidence reason (see `docs/coverage.md`).
 
 | # | Platform | Family | Class | Wave | Discovery → detail | Auth | Req/sync | Risk | Coverage |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | ADP | ATS | C2 | S11 | `workforcenow.adp.com/.../staffing/v1/job-requisitions?cid=` → detail JSON | none | 1 + pages + N | M | outstanding |
-| 2 | ApplicantPro | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 1 | ADP | ATS | C2 | S11 | `workforcenow.adp.com/.../staffing/v1/job-requisitions?cid=` → detail JSON | none | 1 + pages + N | M | implemented |
+| 2 | ApplicantPro | ATS | C3 | S13 | `/core/jobs/{domainId}` JSON (shared core) → detail JSON | none | 1 + pages + N | H | implemented |
 | 3 | Ashby | ATS | C1 | S7 | `api.ashbyhq.com/posting-api/job-board/{org}` | none | 1 | L | implemented |
 | 4 | Avature | ATS | C3 | S13 | `/search-jobs` HTML; some tenants expose XHR JSON — probe required | none | 1 + pages + N | H | outstanding |
-| 5 | BambooHR | ATS | C2 | S8 | `{co}.bamboohr.com/careers/list` JSON → detail HTML | none | 1 + N | M | outstanding |
+| 5 | BambooHR | ATS | C2 | S8 | `{co}.bamboohr.com/careers/list` JSON → detail HTML | none | 1 + N | M | implemented |
 | 6 | BrassRing | ATS | C2 | S10 | `{co}.brassring.com` career-section JSON → detail | none | 1 + pages + N | H | outstanding |
 | 7 | Breezy HR | ATS | C1 | S7 | `{co}.breezy.hr/json` | none | 1 | L | implemented |
 | 8 | CareerPlug | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
@@ -83,22 +83,22 @@ evidence reason (see `docs/coverage.md`).
 | 11 | Dayforce | ATS | C2 | S11 | tenant career-site JSON/XHR → detail | none | 1 + pages + N | H | outstanding |
 | 12 | Deel | ATS | C2 | S8 | `{co}.deel.com` embedded JSON → detail | none | 1 + N | M | outstanding |
 | 13 | Dover | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 14 | Eightfold AI | ATS | C3 | S13 | **TBD — no documented public path.** Probe per tenant before writing the connector | none | 1 + pages + N | H | outstanding |
+| 14 | Eightfold AI | ATS | C3 | S13 | `{tenant}.eightfold.ai/api/apply/v2/jobs` (v2 + PCSX dual-engine detect) → detail JSON | none | 1 + pages + N | H | implemented |
 | 15 | FirstStage | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 16 | Freshteam | ATS | C2 | S11 | documented API (`api.freshteam.com/api/v3/job_postings`, token); public page HTML | token | 1 + pages | M | outstanding |
-| 17 | Gem.com | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 17 | Gem.com | ATS | C3 | S13 | `api.gem.com` REST board + GraphQL count cross-check → detail JSON | none | 1 + pages + N | H | implemented |
 | 18 | GoHire | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 19 | Greenhouse | ATS | C1 | S3 | `boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | none | 1 | L | verified |
-| 20 | HiBob | ATS | C2 | S8 | `{co}.careers.hibob.com` embedded JSON → detail | none | 1 + N | M | outstanding |
+| 20 | HiBob | ATS | C2 | S8 | `{co}.careers.hibob.com` embedded JSON → detail | none | 1 + N | M | implemented |
 | 21 | HireBridge | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 22 | HireHive | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 22 | HireHive | ATS | C3 | S13 | `{tenant}.hirehive.com/api/v2/jobs` JSON → detail JSON | none | 1 + pages + N | H | implemented |
 | 23 | Hireology | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 24 | HiringThing | ATS | C2 | S11 | documented API (`api.hiringthing.com/v1/jobs`, token); public page HTML | token | 1 + pages | M | outstanding |
 | 25 | iCIMS | ATS | C2 | S10 | `careers-{co}.icims.com/jobs/search` → `/jobs/{id}/job` JSON | none | 1 + pages + N | M | outstanding |
-| 26 | iSolvedHire | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 26 | iSolvedHire | ATS | C3 | S13 | `/core/jobs/{domainId}` JSON (shared core) → detail JSON | none | 1 + pages + N | H | implemented |
 | 27 | JazzHR | ATS | C3 | S13 | `{co}.applytojob.com` HTML listing → detail | none | 1 + pages + N | H | outstanding |
 | 28 | Jobvite | ATS | C3 | S13 | `jobs.jobvite.com/{co}/search` HTML → detail | none | 1 + pages + N | M | outstanding |
-| 29 | JOIN.com | ATS | C3 | S13 | `join.com/companies/{co}` HTML + JSON-LD → detail | none | 1 + pages + N | M | outstanding |
+| 29 | JOIN.com | ATS | C3 | S13 | `join.com` candidate GraphQL (rowCount oracle) → job page detail | none | 1 + pages + N | M | implemented |
 | 30 | Kula.ai | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 31 | Lever.co | ATS | C1 | S7 | `api.lever.co/v0/postings/{site}?mode=json` | none | 1 | L | implemented |
 | 32 | Manatal | ATS | C1 | S7 | `api.manatal.com/open/v3/career-page/{org}/jobs/` | none | 1 | M | implemented |
@@ -111,17 +111,17 @@ evidence reason (see `docs/coverage.md`).
 | 39 | Personio | ATS | C1 | S7 | `{co}.jobs.personio.com/xml` (full feed, includes descriptions) | none | 1 | L | implemented |
 | 40 | Phenom People | ATS | C2 | S10 | `{host}/api/apply/v2/jobs?domain=...` → detail | none | 1 + pages + N | M | outstanding |
 | 41 | Pinpoint | ATS | C1 | S7 | `{co}.pinpointhq.com/postings.json` | none | 1 | L | implemented |
-| 42 | Polymer | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 42 | Polymer | ATS | C3 | S13 | `api.polymer.co/v1/hire/organizations/{slug}/jobs` JSON → detail JSON | none | 1 + pages + N | H | implemented |
 | 43 | Recooty | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 44 | Recruitee | ATS | C1 | S7 | `{co}.recruitee.com/api/offers/` | none | 1 | L | implemented |
-| 45 | Rippling | ATS | C2 | S8 | `ats.rippling.com/{co}/jobs` embedded JSON → detail | none | 1 + N | M | outstanding |
+| 45 | Rippling | ATS | C2 | S8 | `api.rippling.com` careers JSON (totalItems oracle) → detail JSON | none | 1 + N | M | implemented |
 | 46 | Rival | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 47 | SAP SuccessFactors | ATS | C2 | S10 | careers-site search → RMK job JSON → detail | none | 1 + pages + N | H | outstanding |
 | 48 | SmartRecruiters | ATS | C1 | S7 | `api.smartrecruiters.com/v1/companies/{co}/postings` → detail | none | 1 + N/pages | L | implemented |
 | 49 | talentReef | ATS | C3 | S13 | `{co}.talentreef.com` HTML listing → detail | none | 1 + pages + N | H | outstanding |
 | 50 | Taleo | ATS | C2 | S10 | `{tenant}.taleo.net/careersection/{site}/jobsearch.ftl` → REST job JSON; TBE/TEE variants probe per tenant | none | 1 + pages + N | H | outstanding |
 | 51 | Teamtailor | ATS | C2 | S8 | public careers site embedded JSON → detail; documented API is token-gated | none | 1 + N | M | outstanding |
-| 52 | Trakstar | ATS | C3 | S13 | `{co}.hire.trakstar.com` HTML listing → detail | none | 1 + pages + N | H | outstanding |
+| 52 | Trakstar | ATS | C3 | S13 | `{co}.hire.trakstar.com` HTML listing → detail | none | 1 + pages + N | H | implemented |
 | 53 | TriNet | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
 | 54 | UltiPro | ATS | C2 | S11 | `recruiting.ultipro.com/{co}/JobBoard/.../LoadSearchResults` POST → detail | none | 1 + pages + N | M | outstanding |
 | 55 | WeRecruit | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
@@ -173,8 +173,8 @@ brief** and are not rows here.
 | # | Platform | Family | Class | Wave | Discovery → detail | Auth | Req/sync | Risk | Coverage |
 |---|---|---|---|---|---|---|---|---|---|
 | 59 | Niceboard | BOARD | C4 | S12 | `{board}.niceboard.co` public board; API path TBD — probe required | none | 1 + pages + N | M | outstanding |
-| 60 | WP Job Manager | BOARD | C4 | S12 | `{board}/wp-json/wp/v2/job_listing` (WP REST; open when the site exposes it) → detail | none | 1 + pages + N | L | outstanding |
-| 61 | JobKit | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
+| 60 | WP Job Manager | BOARD | C4 | S12 | `{board}/wp-json/wp/v2/job-listings` (WP REST, X-WP-Total oracle) → detail JSON | none | 1 + pages + N | L | implemented |
+| 61 | JobKit | BOARD | C4 | S12 | `{board}/jobs.json` + sitemap cross-check → detail JSON | none | TBD | M | implemented |
 | 62 | Jobboardly | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
 | 63 | Jobiqo | BOARD | C4 | S12 | TBD — enterprise board platform; probe per instance | none | TBD | M | outstanding |
 | 64 | JBoard.io | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
@@ -191,7 +191,7 @@ brief** and are not rows here.
 | 75 | jobBoardHQ | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
 | 76 | Nodex | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
 | 77 | eJobBoard | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 78 | ejobsitesoftware.com | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
+| 78 | ejobsitesoftware.com | BOARD | C4 | S12 | `{board}/search/` POST search API (total oracle) → detail | none | TBD | M | implemented |
 
 **Distribution:** C4 = 20.
 

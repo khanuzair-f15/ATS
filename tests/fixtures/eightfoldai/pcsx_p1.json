@@ -1,0 +1,222 @@
+{
+ "status": 200,
+ "error": {
+  "message": "",
+  "body": ""
+ },
+ "data": {
+  "positions": [
+   {
+    "id": 446715649182,
+    "displayJobId": "3082276",
+    "name": "STCO Methodology & Framework Technologist, up to Staff",
+    "locations": [
+     "Taipei, Taipei City, Taiwan"
+    ],
+    "standardizedLocations": [
+     "Taipei City,TW"
+    ],
+    "postedTs": 1796601600,
+    "solrScore": null,
+    "stars": 0,
+    "department": "ASICS Engineering",
+    "creationTs": 1763510400,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3082276",
+    "positionUrl": "/careers/job/446715649182"
+   },
+   {
+    "id": 446721144578,
+    "displayJobId": "3096227",
+    "name": "Senior Accountant,GAOC",
+    "locations": [
+     "Hyderabad, Telangana, India"
+    ],
+    "standardizedLocations": [
+     "Hyderabad, TS, IN"
+    ],
+    "postedTs": 1796601600,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Global Accounting Ops Center",
+    "creationTs": 1788739200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3096227",
+    "positionUrl": "/careers/job/446721144578"
+   },
+   {
+    "id": 446722529600,
+    "displayJobId": "3100427",
+    "name": "SW Display Engineer, Up to Staff",
+    "locations": [
+     "Taipei, Taipei City, Taiwan"
+    ],
+    "standardizedLocations": [
+     "Taipei City,TW"
+    ],
+    "postedTs": 1796601600,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Software Engineering",
+    "creationTs": 1796601600,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3100427",
+    "positionUrl": "/careers/job/446722529600"
+   },
+   {
+    "id": 446722528364,
+    "displayJobId": "3100419",
+    "name": "DevOps & CI Infrastructure Software Engineer",
+    "locations": [
+     "Tijuana, Baja California, Mexico"
+    ],
+    "standardizedLocations": [
+     "Tijuana, B.C., MX"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Software Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3100419",
+    "positionUrl": "/careers/job/446722528364"
+   },
+   {
+    "id": 446720446607,
+    "displayJobId": "3095067",
+    "name": "Sr. Staff/Staff SoC Engineer - AI & Data Center Systems",
+    "locations": [
+     "Shanghai, China"
+    ],
+    "standardizedLocations": [
+     "Shanghai, Shanghai, CN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "ASICS Engineering",
+    "creationTs": 1786406400,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3095067",
+    "positionUrl": "/careers/job/446720446607"
+   },
+   {
+    "id": 446722258830,
+    "displayJobId": "3099392",
+    "name": "RTL Design - Sr Lead",
+    "locations": [
+     "Bangalore, India"
+    ],
+    "standardizedLocations": [
+     "Bangalore, KA, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Hardware Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "hybrid",
+    "locationFlexibility": null,
+    "atsJobId": "3099392",
+    "positionUrl": "/careers/job/446722258830"
+   },
+   {
+    "id": 446722258831,
+    "displayJobId": "3099393",
+    "name": "Synthetic Remote Engineer",
+    "locations": [
+     "Remote, India"
+    ],
+    "standardizedLocations": [
+     "Remote, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Software Engineering",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "remote",
+    "locationFlexibility": null,
+    "atsJobId": "3099393",
+    "positionUrl": "/careers/job/446722258831"
+   },
+   {
+    "id": 446722258832,
+    "displayJobId": "3099394",
+    "name": "Synthetic Local Remote Analyst",
+    "locations": [
+     "Pune, India"
+    ],
+    "standardizedLocations": [
+     "Pune, MH, IN"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Finance",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "remote_local",
+    "locationFlexibility": null,
+    "atsJobId": "3099394",
+    "positionUrl": "/careers/job/446722258832"
+   },
+   {
+    "id": 446722258833,
+    "displayJobId": "3099395",
+    "name": "Synthetic Onsite Technician",
+    "locations": [
+     "San Diego, CA, USA"
+    ],
+    "standardizedLocations": [
+     "San Diego, CA, US"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Operations",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "3099395",
+    "positionUrl": "/careers/job/446722258833"
+   },
+   {
+    "id": 446722258834,
+    "displayJobId": "3099396",
+    "name": "Synthetic Hybrid Manager",
+    "locations": [
+     "Austin, TX, USA"
+    ],
+    "standardizedLocations": [
+     "Austin, TX, US"
+    ],
+    "postedTs": 1796515200,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Operations",
+    "creationTs": 1796515200,
+    "isHot": 0,
+    "workLocationOption": "hybrid",
+    "locationFlexibility": null,
+    "atsJobId": "3099396",
+    "positionUrl": "/careers/job/446722258834"
+   }
+  ],
+  "count": 23
+ }
+}
