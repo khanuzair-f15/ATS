@@ -1,1 +1,60 @@
-{"prompt":"JI-PROMPT-2026-12-08-06","syncs":[{"ancestry_note":"snapshot preserves file contents only; local commit ancestry not preserved remotely","approved_by":"Uzair 2026-12-08 02:59 IST","blob_verification":"26/26 equal","date":"2026-12-08","integration_unchanged":"e17b5633cc5d720f7e91a4737274c40c62271520","local_head":"7ac0a76d2fc1449392b3b063b9be9785e79a49a8","main_unchanged":"58ba693eab9ca00247d7d00be57c3cf749f409ac","manifest_files":26,"manifest_sha256":"b0543db052b3f48b3cca1758bc49a164df85f4ed14060f30595ba91f4bbc1cbb","push":1,"remote_branch":"track-f/phase2-06","remote_commits":["d91c8194383c97a8743bd59f52dc53ba588ed574","b9df916f886c4cba5a46ed2c253805356d181704"],"vercel_new_deployment":false,"workflow_blobs_unchanged":["3351624a7dd94eb98603381e59da7aa613d6896f","aa8fc9c7cde3776ab0c6c197cecfe8a71212ed34"]}],"track":"F"}
+{
+ "prompt": "JI-PROMPT-2026-12-08-06",
+ "syncs": [
+  {
+   "ancestry_note": "snapshot preserves file contents only; local commit ancestry not preserved remotely",
+   "approved_by": "Uzair 2026-12-08 02:59 IST",
+   "blob_verification": "26/26 equal",
+   "date": "2026-12-08",
+   "integration_unchanged": "e17b5633cc5d720f7e91a4737274c40c62271520",
+   "local_head": "7ac0a76d2fc1449392b3b063b9be9785e79a49a8",
+   "main_unchanged": "58ba693eab9ca00247d7d00be57c3cf749f409ac",
+   "manifest_files": 26,
+   "manifest_sha256": "b0543db052b3f48b3cca1758bc49a164df85f4ed14060f30595ba91f4bbc1cbb",
+   "push": 1,
+   "remote_branch": "track-f/phase2-06",
+   "remote_commits": [
+    "d91c8194383c97a8743bd59f52dc53ba588ed574",
+    "b9df916f886c4cba5a46ed2c253805356d181704"
+   ],
+   "vercel_new_deployment": false,
+   "workflow_blobs_unchanged": [
+    "3351624a7dd94eb98603381e59da7aa613d6896f",
+    "aa8fc9c7cde3776ab0c6c197cecfe8a71212ed34"
+   ]
+  },
+  {
+   "ancestry": "parent b9df916f verified",
+   "approved_by": "Uzair 2026-12-08 03:10 IST",
+   "blob_verification": "11/11 equal",
+   "date": "2026-12-08",
+   "integration_unchanged": "e17b5633cc5d720f7e91a4737274c40c62271520",
+   "local_head": "fdeaf5b575cfd3729b51a1288f9fb915939e043e",
+   "main_unchanged": "58ba693eab9ca00247d7d00be57c3cf749f409ac",
+   "manifest_files": 11,
+   "manifest_sha256": "04992170676b87d598b76fc17c591db6f44f1c569b65599c8116a87f4782c5ac",
+   "note": "F-R03/04/05/06/08 partial verdicts retained",
+   "push": 2,
+   "remote_branch": "track-f/phase2-06",
+   "remote_commit": "9dc9e7558a44f519e8fa42c01e5f921ce18b7751",
+   "vercel_new_deployment": false
+  },
+  {
+   "ancestry": "parent 9dc9e755 verified",
+   "approved_by": "Uzair 2026-12-08 03:10 IST",
+   "blob_verification": "108/108 equal",
+   "date": "2026-12-08",
+   "integration_unchanged": "e17b5633cc5d720f7e91a4737274c40c62271520",
+   "local_head": "54b84fcaab4a3df8ae7793430bfcd45cc30348d1",
+   "main_unchanged": "58ba693eab9ca00247d7d00be57c3cf749f409ac",
+   "manifest_files": 108,
+   "manifest_sha256": "99eb81d3301e6155430ddc1f9db4ff9f82d77278ca2d5ef03db1b2735e35f4aa",
+   "note": "109th file was a __pycache__ artifact, excluded as non-evidence; 108 evidence files pushed",
+   "push": 3,
+   "remote_branch": "track-f/phase2-06",
+   "remote_commit": "03d602caaca50c29f94b13449c62c0b439fd2001",
+   "vercel_new_deployment": false
+  }
+ ],
+ "track": "F"
+}

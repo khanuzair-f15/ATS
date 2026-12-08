@@ -26,19 +26,26 @@ from jobindex.db.search import source_key_for
 T0 = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
 
 
+_seq_counter = iter(range(1, 10_000))
+
+
 def _record(
     source_key: str,
     decision: str,
     *,
     decided_at: datetime = T0,
     recorded_at: datetime | None = None,
+    record_seq: int | None = None,
 ) -> SimpleNamespace:
+    tenant_key = source_key.partition("-")[2] or source_key
     return SimpleNamespace(
         id=uuid4(),
         source_key=source_key,
+        tenant_key=tenant_key,
         decision=decision,
         decided_at=decided_at,
         recorded_at=recorded_at if recorded_at is not None else decided_at,
+        record_seq=record_seq if record_seq is not None else next(_seq_counter),
     )
 
 
@@ -141,6 +148,78 @@ def test_latest_decision_by_source_is_deterministic() -> None:
 def test_default_policy_unchanged_by_recording_module() -> None:
     """Hosted default stays empty: recording never activates publication."""
     assert default_policy().approved_keys == frozenset()
+
+
+def test_ambiguous_latest_group_fails_closed() -> None:
+    """Approve+revoke at identical timestamps: no invented order (M2)."""
+    records = [
+        _record("syntheticpub-acme-test", "approve", record_seq=1),
+        _record("syntheticpub-acme-test", "revoke", record_seq=2),
+    ]
+    assert not build_policy_from_records(records).is_source_approved(
+        "syntheticpub-acme-test"
+    )
+    # Reverse insertion order fails closed too (never reactivates).
+    records = [
+        _record("syntheticpub-acme-test", "revoke", record_seq=1),
+        _record("syntheticpub-acme-test", "approve", record_seq=2),
+    ]
+    assert not build_policy_from_records(records).is_source_approved(
+        "syntheticpub-acme-test"
+    )
+
+
+def test_record_seq_breaks_same_decision_ties() -> None:
+    """Same-timestamp, same-decision records: latest seq is the latest."""
+    first = _record("syntheticpub-acme-test", "approve", record_seq=1)
+    second = _record("syntheticpub-acme-test", "approve", record_seq=2)
+    assert latest_decision_by_source([first, second])[
+        "syntheticpub-acme-test"
+    ] is second
+    assert build_policy_from_records([first, second]).is_source_approved(
+        "syntheticpub-acme-test"
+    )
+
+
+def test_backdated_approve_cannot_supersede_newer_revoke() -> None:
+    records = [
+        _record("syntheticpub-acme-test", "approve", decided_at=T0),
+        _record(
+            "syntheticpub-acme-test", "revoke", decided_at=T0 + timedelta(days=2)
+        ),
+        _record(
+            "syntheticpub-acme-test",
+            "approve",
+            decided_at=T0 + timedelta(days=1),
+            recorded_at=T0 + timedelta(days=3),
+        ),
+    ]
+    assert not build_policy_from_records(records).is_source_approved(
+        "syntheticpub-acme-test"
+    )
+
+
+def test_synthetic_record_never_approves() -> None:
+    """An erroneous synthetic approval record cannot publish (SEC-28)."""
+    record = _record(
+        "greenhouse-__phase5a_cloud_validation__", "approve"
+    )
+    policy = build_policy_from_records([record])
+    assert policy.approved_keys == frozenset()
+
+
+async def test_record_rejects_synthetic_tenant() -> None:
+    session = AsyncMock()
+    with pytest.raises(ValueError, match="synthetic"):
+        await record_publication_decision(
+            session,
+            platform_key="greenhouse",
+            tenant_key="__phase5a_cloud_validation__",
+            decision="approve",
+            decided_by="op",
+            evidence_ref="ev",
+            rationale="x",
+        )
 
 
 async def test_record_computes_source_key_and_flushes() -> None:

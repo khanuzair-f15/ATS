@@ -1,6 +1,13 @@
 """Database test fixtures for @pytest.mark.db tests."""
 
+
 from __future__ import annotations
+
+# Disposable local databases are not hosted production: the SEC-03
+# verify-full assertion must not fire for local test DSNs.
+import os as _os
+
+_os.environ.setdefault("JOBINDEX_ENVIRONMENT", "development")
 
 import os
 from collections.abc import AsyncGenerator

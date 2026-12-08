@@ -362,6 +362,11 @@ async def provision_search_reader(conn: asyncpg.Connection) -> None:
         ) ON job_occurrence TO search_reader
         """
     )
+    # M-F1: search reads effective publication policy through the
+    # owner-rights view only; the base record table stays denied.
+    await conn.execute(
+        "GRANT SELECT ON publication_effective_policy TO search_reader"
+    )
     # Enforce the same per-statement and idle-in-transaction timeouts as CI.
     await conn.execute("ALTER ROLE search_reader SET statement_timeout = '10s'")
     await conn.execute("ALTER ROLE search_reader SET idle_in_transaction_session_timeout = '60s'")
@@ -624,6 +629,26 @@ async def generate() -> dict[str, Any]:
                 tenant_key=row["tenant_key"],
                 display_name=row["display_name"],
                 entry_url=row["entry_url"],
+            )
+            # Record-backed approval (M-F1): the benchmark app loads
+            # policy from publication_effective_policy like production;
+            # no dependency override exists anymore.
+            await conn.execute(
+                """
+                INSERT INTO publication_approval_record (
+                    platform_key, tenant_key, source_key, decision,
+                    decided_by, evidence_ref, rationale
+                )
+                SELECT $1, $2, $3, 'approve', 'benchmark',
+                       'benchmark-dataset', 'benchmark approved source'
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM publication_approval_record
+                    WHERE source_key = $3
+                )
+                """,
+                row["platform_key"],
+                row["tenant_key"],
+                spec.source_key,
             )
 
         # Restricted sources across platforms.

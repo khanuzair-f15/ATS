@@ -129,6 +129,15 @@ UPGRADE_STATEMENTS = (
     ),
     "ALTER ROLE search_reader SET statement_timeout = '10s'",
     "ALTER ROLE search_reader SET idle_in_transaction_session_timeout = '60s'",
+    # pg_trgm functions the search projection legitimately executes
+    # (fuzzy company matching); the PUBLIC EXECUTE revoke above would
+    # otherwise break search with 42501 on similarity_op.
+    "GRANT EXECUTE ON FUNCTION public.similarity(text, text) TO search_reader",
+    "GRANT EXECUTE ON FUNCTION public.similarity_op(text, text) TO search_reader",
+    "GRANT EXECUTE ON FUNCTION public.word_similarity(text, text) TO search_reader",
+    "GRANT EXECUTE ON FUNCTION public.strict_word_similarity(text, text) TO search_reader",
+    "GRANT EXECUTE ON FUNCTION public.word_similarity_op(text, text) TO search_reader",
+    "GRANT EXECUTE ON FUNCTION public.strict_word_similarity_op(text, text) TO search_reader",
     # --- search_limiter: bucket table only -------------------------------
     "GRANT USAGE ON SCHEMA public TO search_limiter",
     "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM search_limiter",

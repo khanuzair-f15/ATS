@@ -682,6 +682,7 @@ records. Keyed by stable public identity (`platform_key` + `tenant_key` →
 | `evidence_ref` | `text not null` | checklist/evidence reference, non-blank (CHECK) |
 | `rationale` | `text not null` | non-blank (CHECK) |
 | `recorded_at` | `timestamptz not null default now()` | when the row was written |
+| `record_seq` | `bigint not null generated always as identity` | recording-order tie-break (M-F1) |
 
 Append-only is enforced in the database: trigger
 `publication_approval_record_no_update_delete` (BEFORE UPDATE OR DELETE)
@@ -689,7 +690,18 @@ raises, so history cannot be rewritten. RLS is enabled with no policies and
 all privileges are revoked from PUBLIC/`anon`/`authenticated`/`search_reader`
 (Data API defense in depth, as in migration 0021). Index
 `publication_approval_record_source_latest (source_key, decided_at DESC,
-recorded_at DESC, id DESC)` serves latest-decision lookups.
+recorded_at DESC, record_seq DESC)` serves latest-decision lookups.
 
 Migration 0022 is prepared and disposable-DB tested locally; applying it to
 the hosted project requires separate approval.
+
+M-F1 (provisional 0026, Track F Phase 2 WS-A) adds `record_seq` (decision
+ordering: `decided_at` primary, `recorded_at`, then `record_seq`; ambiguous
+same-timestamp groups fail closed), a synthetic-tenant CHECK
+(`tenant_key !~ '^__.*__$'`, NOT VALID when historical rows violate), and the
+owner-rights view `publication_effective_policy` (`source_key`,
+`platform_key` only; owned by NOLOGIN `publication_policy_owner`;
+`security_barrier`; SELECT granted to `search_reader` on the view only —
+the base table stays 42501 for search roles). Search routes load the view
+per request inside the search transaction; a load failure is a fail-closed
+503, never an empty policy.

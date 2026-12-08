@@ -192,3 +192,11 @@ This creates the `search_reader` role with `search_reader` password, grants `CON
 - 2026-11-28 (S4-C2.1) — Use the disposable PostgreSQL 16 workflow to run 168 tests twice as configured. The cluster/secondary-platform case creates an independently approved source on each platform, checks denied combinations, and removes the owned cluster before its jobs. HTTP integration tests configure a test-only URL policy. The directory positive control requires a real live occurrence link distinct from the employer board. Confirm zero skips, denied private source configuration, stable database snapshots and the separate persistence benchmark.
 - 2026-11-29 (S4-D.10) — Added a real PostgreSQL benchmark-generator regression at the 10,000-row occurrence flush boundary. It runs 11,000 generated jobs through actual asyncpg COPY statements so the immediate `job_occurrence_job_id_fkey` constraint is enforced, then rolls back the test-owned outer transaction; no committed fixtures or durable snapshot changes. Routine CI expected DB count raised from 171 to 172.
 - 2026-11-29 (S4-D) — Added PostgreSQL 16 dispatcher regressions for zero due sources, one task per due source, existing live-task suppression, overlapping dispatch, a Greenhouse HTTP callback transaction-state regression, and READ COMMITTED/REPEATABLE READ liveness write-skew diagnostics. Current collection count is 190 DB tests; CI is updated to require that count and no unexpected skips.
+
+- 2026-12-08 (Track F Phase 2 WS-A, JI-PROMPT-2026-12-08-06) — Added
+  `test_publication_wiring.py` (15 tests): record-backed publication
+  acceptance with no policy overrides (revocation, cursors, clusters,
+  synthetic exclusion, fail-closed 503, role isolation, view/fold
+  parity). `test_api_routes.py` now approves via real
+  `record_publication_decision` records. DB collection 247→262;
+  S1 guard re-measurement required at preservation.

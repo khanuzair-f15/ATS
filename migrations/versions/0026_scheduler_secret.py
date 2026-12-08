@@ -158,6 +158,12 @@ UPGRADE_STATEMENTS = (
     END
     $$
     """,
+    "GRANT USAGE ON SCHEMA public TO jobindex_scheduler",
+    # pgcrypto helpers the SECURITY INVOKER signing function calls;
+    # mf2 revoked PUBLIC EXECUTE, so grant explicitly.
+    "GRANT EXECUTE ON FUNCTION public.gen_random_bytes(integer) TO jobindex_scheduler",
+    "GRANT EXECUTE ON FUNCTION public.hmac(bytea, bytea, text) TO jobindex_scheduler",
+    "GRANT EXECUTE ON FUNCTION public.digest(bytea, text) TO jobindex_scheduler",
     "GRANT SELECT ON public.scheduler_secret TO jobindex_scheduler",
     "GRANT SELECT ON public.scheduler_state TO jobindex_scheduler",
     # RLS is enabled with no default policies; the scheduler role

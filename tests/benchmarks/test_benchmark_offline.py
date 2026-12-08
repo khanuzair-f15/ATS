@@ -788,6 +788,7 @@ class _FakeGeneratorConnection:
 
     def __init__(self) -> None:
         self.source_rows: list[tuple[Any, ...]] = []
+        self.approval_rows: list[tuple[Any, ...]] = []
         self.copies: dict[str, dict[str, Any]] = {}
         self.copy_batches: list[dict[str, Any]] = []
         self.persisted_job_ids: set[uuid.UUID] = set()
@@ -823,6 +824,10 @@ class _FakeGeneratorConnection:
             return
         if "INSERT INTO source" in sql:
             self.source_rows.append(tuple(args[:5]))
+            return
+        if "INSERT INTO publication_approval_record" in sql:
+            # M-F1 record-backed benchmark approval (platform, tenant, key).
+            self.approval_rows.append(tuple(args[:3]))
             return
         if "search_reader" in sql:
             return
@@ -964,6 +969,9 @@ def test_smoke_generation_builds_2000_valid_records_with_mocked_db_io(
     assert len(occ_records) > 2_000
     assert cluster_records
     assert fake.assignments
+    # M-F1: every approved benchmark source gets a recorded approval.
+    assert {(row[0], row[1]) for row in fake.approval_rows} == approved_keys
+    assert {row[2] for row in fake.approval_rows} == BENCHMARK_SOURCE_KEYS
     assert distributions["target_job_count"] == 2_000
     assert distributions["smoke_test"] is True
     assert distributions["platforms_preserved"] == 78
@@ -1306,6 +1314,7 @@ async def test_benchmark_readiness_uses_restricted_search_probe(
     monkeypatch.setenv(
         "JOBINDEX_SEARCH_DATABASE_URL", "postgresql+asyncpg://search_reader@localhost/benchmark"
     )
+    monkeypatch.setenv("JOBINDEX_ENVIRONMENT", "development")
     monkeypatch.setattr(search_session, "_engine", None)
     get_search_settings.cache_clear()
     connection = AsyncMock()
@@ -1329,7 +1338,7 @@ async def test_benchmark_readiness_uses_restricted_search_probe(
         assert response.status_code == (200 if db_available else 503), response.text
         assert response.json() == (
             {"status": "ready", "database": "ok"} if db_available
-            else {"status": "not_ready", "detail": "ConnectionError"}
+            else {"status": "not_ready", "detail": "database unavailable"}
         )
         assert get_db_probe not in create_app().dependency_overrides
         assert get_db_probe() is check_database

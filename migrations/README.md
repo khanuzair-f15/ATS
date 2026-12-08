@@ -191,3 +191,13 @@ policies on the four read tables (see the Phase G execution pack).
 rejects URL-encoded passwords containing `%XX` sequences before Alembic
 connects. Migration files and behavior are unchanged; verified online
 and offline with ordinary and percent-encoded passwords.
+
+- 2026-12-08 (Track F Phase 2 WS-A, JI-PROMPT-2026-12-08-06) — Added
+  provisional `0026_publication_policy` (M-F1; permanent number
+  allocated by the central registry at landing, 0025 stays Track E's):
+  `record_seq` identity ordering on `publication_approval_record`,
+  synthetic-tenant CHECK (NOT VALID when historical rows violate;
+  evidence preserved), and the owner-rights
+  `publication_effective_policy` view read by search per request.
+  Explicit-revision verification only; bare `alembic upgrade head`
+  remains forbidden.

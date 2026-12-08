@@ -119,12 +119,17 @@ def _error_response(
     request_id: str,
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
-    """Build a JSON error response matching the contract Error schema."""
+    """Build a JSON error response matching the contract Error schema.
+
+    Error responses carry ``Cache-Control: no-store`` (SEC-33): a
+    cached 404/503 must never outlive a publication-state change.
+    """
     body = ErrorResponse(error=error_code, message=message, request_id=request_id)
+    merged_headers = {"Cache-Control": "no-store", **(headers or {})}
     return JSONResponse(
         status_code=status_code,
         content=body.model_dump(mode="json"),
-        headers=headers,
+        headers=merged_headers,
     )
 
 

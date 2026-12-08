@@ -802,7 +802,7 @@ def _lineage_chain() -> list[Path]:
     """
     versions_dir = Path(__file__).parents[1] / "migrations" / "versions"
     revisions: dict[str, tuple[Path, tuple[str, ...]]] = {}
-    for path in sorted(versions_dir.glob("[0-9]*.py")):
+    for path in sorted(versions_dir.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         revision: str | None = None
         down: tuple[str, ...] = ()

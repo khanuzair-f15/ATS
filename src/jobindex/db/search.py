@@ -43,6 +43,7 @@ from jobindex.db.enums import SalaryPeriod as DBSalaryPeriod
 from jobindex.db.models import Job, JobOccurrence, Platform, Source
 from jobindex.db.publication_policy import PublicationPolicy
 from jobindex.db.url_security import (
+    SOURCE_URL_POLICIES,
     SourceUrlPolicy,
     validate_application_urls,
     validate_source_url,
@@ -257,11 +258,12 @@ async def resolve_approved_source_ids(
 async def resolve_approved_sources(
     session: AsyncSession,
     policy: PublicationPolicy,
-) -> list[tuple[Any, str]]:
-    """Resolve approved sources once, returning (id, platform_key) pairs.
+) -> list[tuple[Any, str, str]]:
+    """Resolve approved sources once, returning (id, platform_key, source_key).
 
-    One query serves both the general approved-id list and any
-    platform-scoped subset (derived in Python).
+    One query serves the general approved-id list, any platform-scoped
+    subset (derived in Python), and URL-policy resolution keyed by
+    source_key.
     """
     approved = list(policy.approved_keys)
     if not approved:
@@ -271,9 +273,35 @@ async def resolve_approved_sources(
         "-",
         Source.tenant_key,
     )
-    stmt = select(Source.id, Source.platform_key).where(source_key_expr.in_(approved))
+    stmt = select(Source.id, Source.platform_key, Source.tenant_key).where(
+        source_key_expr.in_(approved)
+    )
     result = await session.execute(stmt)
-    return [(row[0], row[1]) for row in result.all()]
+    return [
+        (row[0], row[1], source_key_for(row[1], row[2])) for row in result.all()
+    ]
+
+
+def resolve_url_policies(
+    sources: list[tuple[Any, str, str]],
+) -> dict[str, SourceUrlPolicy]:
+    """Build source_key -> URL policy from the authoritative registry.
+
+    The platform registry (``url_policies.PLATFORM_URL_POLICIES``) is
+    the source of truth; an explicit ``SOURCE_URL_POLICIES`` entry for
+    a source_key overrides it (test seam / per-source tightening).
+    Sources with no policy are omitted: deny by default (SEC-27).
+    """
+    from jobindex.db.url_policies import platform_url_policy
+
+    policies: dict[str, SourceUrlPolicy] = {}
+    for _source_id, platform_key, source_key in sources:
+        policy = SOURCE_URL_POLICIES.get(source_key) or platform_url_policy(
+            platform_key
+        )
+        if policy is not None:
+            policies[source_key] = policy
+    return policies
 
 
 def _member_condition(member: Any) -> Any:
@@ -1093,7 +1121,7 @@ async def search_canonical_jobs(
     company_mode: str = "exact",
     url_policies: dict[str, SourceUrlPolicy] | None = None,
     approved_source_ids: list[Any] | None = None,
-    approved_sources: list[tuple[Any, str]] | None = None,
+    approved_sources: list[tuple[Any, str, str]] | None = None,
 ) -> SearchResult:
     """Search open canonical jobs with keyset pagination.
 
@@ -1107,7 +1135,7 @@ async def search_canonical_jobs(
     If approved_source_ids is provided, it is used directly to avoid
     re-resolving source keys within the same request.
     """
-    _approved_sources: list[tuple[Any, str]] | None = approved_sources
+    _approved_sources: list[tuple[Any, str, str]] | None = approved_sources
     approved = list(policy.approved_keys)
     if approved_source_ids is None:
         # Resolve to bound ids (one statement). Q25 tested in-query array
@@ -1116,7 +1144,7 @@ async def search_canonical_jobs(
         # hashed-subplan shapes costing 570-1200 ms at 500K, so the
         # bound-array resolution stays (see visibility_where).
         _approved_sources = await resolve_approved_sources(session, policy)
-        approved_source_ids = [sid for sid, _ in _approved_sources]
+        approved_source_ids = [sid for sid, _, _ in _approved_sources]
     # Q27 re-measured the visibility shapes (Q04 had favoured the
     # hashable-subplan shape for relevance): probe and hashable shapes
     # are at parity at 500K in the cloud VM (70-78 s cache-bound), and
@@ -1160,7 +1188,7 @@ async def search_canonical_jobs(
         # platform EXISTS branches probe source ids directly (no JOIN source).
         # Derive the platform subset from the single resolution when present.
         if _approved_sources is not None:
-            platform_source_ids = [sid for sid, pk in _approved_sources if pk == platform]
+            platform_source_ids = [sid for sid, pk, _ in _approved_sources if pk == platform]
             conditions.append(_platform_condition(
                 platform, approved_source_ids, platform_source_ids))
         else:
