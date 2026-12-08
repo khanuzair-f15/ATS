@@ -13,7 +13,14 @@ dictionary-internal signals (O*NET occupation-linkage counts, ESCO
 alt-label/indegree counts) through a seeded synthetic corpus. Synthetic
 frequencies are never presented as real-corpus evidence.
 
-Stdlib only. No database access. Deterministic (fixed seed).
+Stdlib only. No database access. Deterministic and hash-seed
+independent: every set-derived sequence is sorted (or deduplicated in
+draw order) before sampling, thresholding or ID allocation, so output
+bytes do not depend on PYTHONHASHSEED. Pinning PYTHONHASHSEED=0 is
+belt-and-braces only. Canonical v1 is the preserved artefact
+(data/skill_dictionary/preserved/dictionary_v1.json.gz.b64 ->
+dictionary_v1.json SHA-256 3b9f3598...); builds from the fixed code
+produce a v2 candidate, never a reproduced v1.
 """
 
 from __future__ import annotations
@@ -504,13 +511,53 @@ def synthetic_frequencies(weights: dict[str, float]) -> Counter:
     rng = random.Random(SEED)  # noqa: S311 - seeded synthetic corpus, not cryptographic
     keys = sorted(weights)
     population_weights = [weights[key] for key in keys]
+    # Fixed pseudo-hash order (SHA-256 of seed+key): the deterministic
+    # analogue of the original set-iteration subset selection. Process
+    # hash order must never feed sampling (it varies with
+    # PYTHONHASHSEED); a per-posting shuffle would change the df
+    # distribution and the wave-1 inclusion set materially.
+    order = {
+        key: hashlib.sha256(f"{SEED}:{key}".encode()).digest() for key in keys
+    }
     df: Counter = Counter()
     for _ in range(SYNTHETIC_POSTINGS):
         size = rng.randint(8, 20)
-        chosen = set(rng.choices(keys, weights=population_weights, k=size * 2))
-        for key in list(chosen)[:size]:
+        unique = set(rng.choices(keys, weights=population_weights, k=size * 2))
+        for key in sorted(unique, key=order.__getitem__)[:size]:
             df[key] += 1
     return df
+
+
+def order_concept_keys(concept_keys: dict[str, dict]) -> list[str]:
+    """Total order for ID allocation: source group, normalized label,
+    then concept key as final tiebreaker (hash-seed independent)."""
+    return sorted(
+        concept_keys,
+        key=lambda k: (
+            0 if k.startswith("onet:") else 1 if k.startswith("esco:") else 2,
+            normalize_surface(concept_keys[k]["label"]),
+            k,
+        ),
+    )
+
+
+def allocate_ids(
+    concept_keys: dict[str, dict], registry: dict[str, dict], dict_version: int
+) -> dict[str, int]:
+    """Append-only allocation: existing IDs are never remapped; new
+    keys take max+1 in order_concept_keys order."""
+    next_id = max((row["skill_id"] for row in registry.values()), default=0) + 1
+    for key in order_concept_keys(concept_keys):
+        if key not in registry:
+            registry[key] = {
+                "skill_id": next_id,
+                "concept_key": key,
+                "allocated_in": dict_version,
+                "allocation_basis": f"dictionary build v{dict_version}; append-only, "
+                "never reused",
+            }
+            next_id += 1
+    return {key: row["skill_id"] for key, row in registry.items() if key in concept_keys}
 
 
 def default_match_mode(normalized: str) -> str:
@@ -593,7 +640,17 @@ def generate_aliases(skill_key: str, label: str, extra_forms: list[tuple[str, st
     return aliases
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--dict-version",
+        type=int,
+        default=DICT_VERSION,
+        help="dictionary version to build (default 1; use 2 for the v2 candidate)",
+    )
+    dict_version = parser.parse_args(argv).dict_version
     started = time.monotonic()
     decisions_path = CURATION / "pilot_decisions.json"
     decisions = (
@@ -766,7 +823,7 @@ def main() -> int:
         mappings.append(
             {
                 "source": "jobindex",
-                "source_version": str(DICT_VERSION),
+                "source_version": str(dict_version),
                 "upstream_concept_id": None,
                 "upstream_label": None,
                 "upstream_hierarchy_path": "",
@@ -813,24 +870,8 @@ def main() -> int:
             row["concept_key"]: row
             for row in json.loads(registry_path.read_text(encoding="utf-8"))["entries"]
         }
-    next_id = max((row["skill_id"] for row in registry.values()), default=0) + 1
-    ordered_keys = sorted(
-        concept_keys,
-        key=lambda k: (
-            0 if k.startswith("onet:") else 1 if k.startswith("esco:") else 2,
-            normalize_surface(concept_keys[k]["label"]),
-        ),
-    )
-    for key in ordered_keys:
-        if key not in registry:
-            registry[key] = {
-                "skill_id": next_id,
-                "concept_key": key,
-                "allocated_in": DICT_VERSION,
-                "allocation_basis": "wave-1 build 2026-12-08; append-only, never reused",
-            }
-            next_id += 1
-    id_by_key = {key: row["skill_id"] for key, row in registry.items() if key in concept_keys}
+    ordered_keys = order_concept_keys(concept_keys)
+    id_by_key = allocate_ids(concept_keys, registry, dict_version)
 
     for key in ordered_keys:
         meta = concept_keys[key]
@@ -842,7 +883,7 @@ def main() -> int:
                 "domain": meta["domain"],
                 "source_class": meta["source_class"],
                 "wave_introduced": 1,
-                "introduced_in": DICT_VERSION,
+                "introduced_in": dict_version,
                 "retired_in": None,
                 "concept_key": key,
             }
@@ -883,7 +924,7 @@ def main() -> int:
                     "alias_source": "esco_alt_label"
                     if alias["alias_type"] == "synonym" and key.startswith("esco:")
                     else "jobindex_curated",
-                    "introduced_in": DICT_VERSION,
+                    "introduced_in": dict_version,
                     "retired_in": None,
                     "review_status": alias_review,
                 }
@@ -898,7 +939,8 @@ def main() -> int:
         {"form": form, "reason": reason} for form, reason in sorted(STOPLIST.items())
     ]
     final_aliases: list[dict] = []
-    for form, rows in by_form.items():
+    for form in sorted(by_form):
+        rows = by_form[form]
         skill_ids = {row["skill_id"] for row in rows}
         if len(skill_ids) > 1 and any(row["match_mode"] == "exact_case_sensitive" for row in rows):
             stoplisted_forms.append(
@@ -915,6 +957,7 @@ def main() -> int:
                 row["context_rule_ref"] = row["context_rule_ref"] or "ambiguous-form"
                 row["review_status"] = "auto_generated_pending"
         final_aliases.extend(rows)
+    stoplisted_forms.sort(key=lambda row: row["form"])
     final_aliases.sort(key=lambda row: (row["skill_id"], row["surface_form_normalized"]))
 
     # Build gates Q1-Q6 (artefact equivalents of SCHEMA_DRAFT.md section 7).
@@ -986,7 +1029,7 @@ def main() -> int:
     }
 
     payload = {
-        "dict_version": DICT_VERSION,
+        "dict_version": dict_version,
         "normalization_version": NORMALIZATION_VERSION,
         "esco_version": "1.2.1",
         "onet_version": "31.0",
@@ -1000,7 +1043,7 @@ def main() -> int:
     artefact_bytes = (
         json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
     ).encode("utf-8")
-    artefact_path = BUILD / f"dictionary_v{DICT_VERSION}.json"
+    artefact_path = BUILD / f"dictionary_v{dict_version}.json"
     artefact_path.write_bytes(artefact_bytes)
 
     registry_payload = {
@@ -1066,13 +1109,21 @@ def main() -> int:
     )
 
     elapsed = time.monotonic() - started
+    import os
+
+    source_date_epoch = os.environ.get("SOURCE_DATE_EPOCH")
+    built_utc = time.strftime(
+        "%Y-%m-%d %H:%M UTC",
+        time.gmtime(int(source_date_epoch)) if source_date_epoch else time.gmtime(),
+    )
     manifest = {
-        "dict_version": DICT_VERSION,
+        "dict_version": dict_version,
         "normalization_version": NORMALIZATION_VERSION,
         "esco_version": "1.2.1",
         "onet_version": "31.0",
-        "built_utc": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
-        "build_elapsed_seconds_measured": round(elapsed, 2),
+        "built_utc": built_utc,
+        "reproducible_build": "dictionary/registry/handoff bytes are hash-seed "
+        "independent; set SOURCE_DATE_EPOCH for a byte-identical manifest",
         "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted "
         "real calibration captures yet); synthetic frequencies are not real-corpus evidence",
         "synthetic_corpus": {
