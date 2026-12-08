@@ -1536,3 +1536,86 @@ acceptance). Gate 3 Step 2 and Gate 4 unchanged (profiling track
 separate; DEP-C-32/33 open). Next: preservation-push approval for
 this milestone (lead), Gate 2B bound-revision decisions (Uzair),
 then Gate 4 enrichment.
+
+### 39.4 Gate 2 preservation + Gate 2B disposition (Uzair, 2026-12-08 15:41 IST)
+
+- **Milestone register distinction:** "B4" was already used for an
+  earlier checkpoint preservation (remote `32b74765…` on
+  `track-b/gate1b-b1-2026-12-08`, following B3 `421b4960…`; the
+  approved Gate 1B checkpoint remains recoverable there). This Gate 2
+  implementation preservation is registered as **B4-G2** — distinct
+  milestone, history not rewritten.
+- **B4-G2 LANDED:** `02bec4d02ef6cad6c64edc669aaaf6b662d2f785` on
+  `track-b/gate2-limiter-2026-12-08` (16/16 blobs exact; local
+  `7648b3b…`; base deviation recorded: create_branch ignored from_sha,
+  branch parented on main `58ba693e…` — snapshot contents exact,
+  integration reconciles ancestry). Status: locally verified,
+  **Gate 2B acceptance incomplete — not activation-ready.**
+- **WAL revision NOT approved:** full-lifecycle basis accepted as the
+  measurement basis; proposed 4 KB/admission bound rejected (measured
+  6.6–6.9 KB @4 workers exceeds it). Investigation required: domain
+  updates, claim/fencing, revalidation/retry, cooldowns, index +
+  transaction overhead, full-page-image/checkpoint effects,
+  successful-vs-rejected costs, aggregate projections at beta +
+  target scale, equivalent-workload methodology, optimization
+  candidates + evidence-supported revised bounds. Existing bound not
+  silently relaxed.
+- **Storage:** 1 MiB beta target retained (beta PASS 0.547 MiB);
+  target-scale 5.2–9.28 MiB coordinated with Track E under 400 MiB
+  (indexes, bloat, retained pacing, displaced capacity); safe
+  reductions investigated without weakening enforcement/cooldowns/
+  reservations/fencing; larger allocation = separate decision.
+- **Strict spacing:** reservation gap (≥1.0045 s) ≠ transport spacing.
+  Required: recorded/asserted actual HTTP send timestamps under
+  concurrency, delayed dispatch, process stalls, simultaneous
+  wake-ups, claim loss, retries. Admission correctness / measured
+  dispatch pacing / residual races separately classified.
+- **Gate 2B incomplete:** WAL + target-scale storage bounds unmet;
+  also verify integrated 4-domain configs, full attempt accounting,
+  PG16/17 migration up/down/re-up, integration-gate regression,
+  fairness under contention, pruning + restart safety. S1 guard stays
+  247; DB collection 262 recorded for the coordinated operator patch.
+- Dedup profiling continues independently; Gate 3 Step 2 unapproved.
+
+### 39.5 DEP-E-S5 disposition + Gate C joint review readiness (2026-12-08)
+
+- Track E accepted (Uzair, 2026-12-08 15:43 IST): limiter storage
+  reservation 9.28 MiB conservative provisional @10,000 tenants
+  (5.2–9.28 MiB scenario range; measured vs estimated distinguished);
+  1 MiB target retained for beta cardinality only, infeasible at
+  8–10k under the approved architecture; no limiter redesign for the
+  storage target. E reconciles against integrated measurements;
+  thresholds unchanged (400 MiB, T-S1 320, T-S2 360, tombstone 24/40,
+  U-6 A, D-2 ceilings).
+- Gate C: B fencing is preserved (B4-G2 `02bec4d0…`); B calls the
+  joint claim-fencing review with E now — B presents claim SQL,
+  fencing tokens/epochs, admission interface; E reviews storage
+  admission + tombstone lookup sequencing. Gate C unblocks on joint
+  review pass, coordinated via integration coordinator.
+
+### 39.6 Gate C joint review — PASS WITH CHANGES, B changes implemented (2026-12-08)
+
+- Track E review (file 15, SHA 6141d455…): B package byte-identical to
+  `02bec4d0…`; E re-ran B suite net 15/15 (2 env-artifact failures +
+  1 timing flake, passing on re-run). Joint lock order adopted:
+  storage_budget_state → retention_state → rate_domain (key order) →
+  rate_reservation → job → job_cluster → job_occurrence →
+  change_event → job_tombstone → storage_admission_reservation.
+  Storage fail-closed defers new postings; rate slot not refunded;
+  LostFence-after-reserve closed by E claim-token true-up +
+  release/TTL. Caveat recorded: B claim revalidation is an unlocked
+  SELECT (M28) — dispatch is not proof of claim validity at persist.
+  Fencing vs exactly-once/S-4 pass; lookup seam holds (B staging must
+  hand complete listings, no pre-filtering unknown identities).
+- B changes (this milestone): migration 0026 gains RLS-enable +
+  explicit revokes (anon/authenticated/search_reader/search_limiter)
+  matching 0025; merged lock order recorded in ratelimit.py; new DB
+  test `test_limiter_tables_rls_and_role_denial`. Verified locally
+  (disposable PG16.16): migration up/down/re-up pass; limiter DB
+  tests **16/16** (proxy-env artifact reproduced and isolated:
+  bracketed `no_proxy` entries break httpx URL parsing — env-only,
+  matches E's env-artifact class). PG17 re-verify at integration
+  reservation with down_revision set to actual head after 0025.
+- Gate C implementation unblocks on this contract; cross-system
+  deadlock test (E Phase 4, merged order) must pass before Gate C
+  ships. DB collection now 263 (262+1); S1 guard stays 247.

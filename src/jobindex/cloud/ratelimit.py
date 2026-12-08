@@ -486,7 +486,13 @@ class PgRateLimiter:
         self.stats.revalidation_txns += 1
         async with self._factory() as session:
             async with session.begin():
-                # Global lock order: domain rows first (key order), then
+                # Global lock order (Gate C merged order, Track E joint
+                # review 2026-12-08): storage_budget_state →
+                # retention_state → rate_domain (key order) →
+                # rate_reservation → job → job_cluster →
+                # job_occurrence → change_event → job_tombstone →
+                # storage_admission_reservation. This module locks only
+                # rate_domain rows first (key order), then
                 # the reservation row — every limiter transaction follows
                 # it, so no lock cycle can form.
                 rows = [

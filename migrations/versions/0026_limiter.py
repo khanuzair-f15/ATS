@@ -97,6 +97,39 @@ UPGRADE_STATEMENTS = (
     # state; they receive no grants here (verified at Gate 2B).
     "REVOKE ALL ON public.rate_domain, public.rate_reservation, "
     "public.rate_waiter FROM PUBLIC",
+    # Gate C joint-review changes (Track E, 2026-12-08): match the
+    # 0025 hardening pattern — RLS enabled (no policies: owner-only
+    # access under FORCE-less RLS denies non-owners by default) and
+    # explicit revokes for platform/search roles when they exist.
+    "ALTER TABLE public.rate_domain ENABLE ROW LEVEL SECURITY",
+    "ALTER TABLE public.rate_reservation ENABLE ROW LEVEL SECURITY",
+    "ALTER TABLE public.rate_waiter ENABLE ROW LEVEL SECURITY",
+    """
+    DO $$
+    BEGIN
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+            REVOKE ALL ON TABLE public.rate_domain FROM anon;
+            REVOKE ALL ON TABLE public.rate_reservation FROM anon;
+            REVOKE ALL ON TABLE public.rate_waiter FROM anon;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+            REVOKE ALL ON TABLE public.rate_domain FROM authenticated;
+            REVOKE ALL ON TABLE public.rate_reservation FROM authenticated;
+            REVOKE ALL ON TABLE public.rate_waiter FROM authenticated;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
+            REVOKE ALL ON TABLE public.rate_domain FROM search_reader;
+            REVOKE ALL ON TABLE public.rate_reservation FROM search_reader;
+            REVOKE ALL ON TABLE public.rate_waiter FROM search_reader;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_limiter') THEN
+            REVOKE ALL ON TABLE public.rate_domain FROM search_limiter;
+            REVOKE ALL ON TABLE public.rate_reservation FROM search_limiter;
+            REVOKE ALL ON TABLE public.rate_waiter FROM search_limiter;
+        END IF;
+    END
+    $$
+    """,
 )
 
 DOWNGRADE_STATEMENTS = (

@@ -498,3 +498,45 @@ async def test_retry_re_admits_and_429_cooldown(limiter_env) -> None:
         assert response.status_code == 200
         assert time.monotonic() - start >= 0.8
     assert calls["n"] == 3
+
+
+@pytest.mark.asyncio
+async def test_limiter_tables_rls_and_role_denial(limiter_env) -> None:
+    """Gate C joint-review hardening: RLS enabled on limiter tables and
+    platform/search roles hold no privileges (0025 pattern)."""
+    factory = limiter_env
+    async with factory() as session:
+        rls = (
+            await session.execute(
+                text(
+                    "SELECT relname, relrowsecurity FROM pg_class "
+                    "WHERE relname IN ('rate_domain','rate_reservation',"
+                    "'rate_waiter') ORDER BY relname"
+                )
+            )
+        ).all()
+        assert [r[0] for r in rls] == [
+            "rate_domain",
+            "rate_reservation",
+            "rate_waiter",
+        ]
+        assert all(r[1] for r in rls)
+        for role in ("anon", "authenticated", "search_reader", "search_limiter"):
+            exists = (
+                await session.execute(
+                    text("SELECT 1 FROM pg_roles WHERE rolname = :r"),
+                    {"r": role},
+                )
+            ).first()
+            if exists is None:
+                continue
+            for table in ("rate_domain", "rate_reservation", "rate_waiter"):
+                granted = (
+                    await session.execute(
+                        text(
+                            "SELECT has_table_privilege(:r, :t, 'SELECT')"
+                        ),
+                        {"r": role, "t": f"public.{table}"},
+                    )
+                ).scalar_one()
+                assert granted is False, (role, table)
