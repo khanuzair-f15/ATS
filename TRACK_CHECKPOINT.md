@@ -61,6 +61,16 @@ allocation, cumulative guard sequencing).
   `track-f/phase2-06` re-verified `03d602ca…` 2026-12-08
   05:15 IST (GitHub read-back; main `58ba693e…`,
   final-backend-integration `e17b5633…` — no drift).
+- Push #4 EXECUTED 2026-12-08 (approved with #5): WS-A +
+  integration fixes + final checkpoint, 26 files, local
+  `495599b0…`, paths manifest SHA-256 `5b3d652b…`,
+  content-hash manifest SHA-256 `56777aeb…`, remote commit
+  `f8eb4ddfe6b729171e60a3474cc8759b3866279d` (parent
+  `03d602ca…`), **26/26 blobs equal**.
+- Push #5 (this state): final handoff + §41 draft +
+  regression evidence + checkpoint + sync record; remote
+  SHA in sync record after verification. Track F
+  implementation stops after push #5.
 - Merges in this package: WS-E `cd45fc9`, WS-C `84eabd0`,
   WS-B `e81088b`, chaining `cf70ac1`, WS-D `18d44a1`.
   Excluded: WS-A (in progress), WS-F (completed locally after
@@ -164,7 +174,8 @@ Register: workspace goal files cross-track register.
 
 ## Next steps (resume instructions)
 
-1. **Push #4** (prepared, pending Uzair approval): 26 files
+1. **Push #4 EXECUTED** (`f8eb4ddf…`, 26/26). Push #5 =
+   final handoff batch (this state).
    (WS-A + integration fixes + sync record + this checkpoint;
    delta vs push #3 local milestone `54b84fca…`), paths
    manifest SHA-256 `5b3d652b…` (paths-only hash; blob list
