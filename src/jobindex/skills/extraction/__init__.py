@@ -7,7 +7,14 @@ only until M23 permits real description capture for a class.
 
 from jobindex.skills.extraction.dictionary import AliasIndex, AliasRecord, MatchType
 from jobindex.skills.extraction.engine import ExtractionResult, extract
-from jobindex.skills.extraction.state import ExtractionRecord, State, apply, is_eligible
+from jobindex.skills.extraction.state import (
+    ExtractionRecord,
+    State,
+    apply,
+    is_eligible,
+    may_extract,
+    success_event,
+)
 
 __all__ = [
     "AliasIndex",
@@ -19,4 +26,6 @@ __all__ = [
     "apply",
     "extract",
     "is_eligible",
+    "may_extract",
+    "success_event",
 ]

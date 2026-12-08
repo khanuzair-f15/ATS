@@ -69,23 +69,36 @@ class AliasRecord:
             raise ValueError(f"context_required alias needs a context rule: {self.alias_text!r}")
 
     @classmethod
-    def from_mapping(cls, row: Mapping[str, Any]) -> AliasRecord:
+    def from_mapping(
+        cls, row: Mapping[str, Any], *, dictionary_version: int = 1
+    ) -> AliasRecord:
         """Build a record from a loader row (the T1 integration seam).
 
         Accepted keys: ``skill_id``, ``alias_text`` (or ``surface_form``),
         ``match_type`` (or ``match_mode``), ``context`` (a ContextRule or a
         mapping with neighbours/window/any_tech_skill/require_capitalized),
         ``allow_version_suffix``.
+
+        Dictionary v2 emission rules (C4; v1 artefacts unchanged):
+        a ``token``-mode surface form that normalizes to multiple keys
+        (slash compounds such as ``C/C++``) is emitted as ``ngram``
+        instead of being rejected, and a context mapping flagged
+        ``tech_neighbour`` additionally enables ``any_tech_skill``
+        co-occurrence. Under v1 the strict token check applies and
+        ``tech_neighbour`` is ignored.
         """
         context_raw = row.get("context")
         context: ContextRule | None
         if isinstance(context_raw, ContextRule):
             context = context_raw
         elif isinstance(context_raw, Mapping):
+            any_tech = bool(context_raw.get("any_tech_skill", False))
+            if dictionary_version >= 2 and context_raw.get("tech_neighbour"):
+                any_tech = True
             context = ContextRule(
                 neighbours=frozenset(str(n) for n in context_raw.get("neighbours", ())),
                 window=int(context_raw.get("window", 6)),
-                any_tech_skill=bool(context_raw.get("any_tech_skill", False)),
+                any_tech_skill=any_tech,
                 require_capitalized=bool(context_raw.get("require_capitalized", False)),
                 reject_sentence_initial_capital=bool(
                     context_raw.get("reject_sentence_initial_capital", False)
@@ -93,19 +106,37 @@ class AliasRecord:
             )
         else:
             context = None
+        alias_text = str(row.get("alias_text") or row["surface_form"])
+        match_type = MatchType(
+            str(row.get("match_type") or row.get("match_mode") or "token")
+        )
+        if (
+            dictionary_version >= 2
+            and match_type is MatchType.TOKEN
+            and len(normalize_surface(alias_text)) != 1
+        ):
+            match_type = MatchType.NGRAM
         return cls(
             skill_id=int(row["skill_id"]),
-            alias_text=str(row.get("alias_text") or row["surface_form"]),
-            match_type=MatchType(str(row.get("match_type") or row.get("match_mode") or "token")),
+            alias_text=alias_text,
+            match_type=match_type,
             context=context,
             allow_version_suffix=bool(row.get("allow_version_suffix", False)),
         )
 
 
 class AliasIndex:
-    """Hash index over alias records, keyed by first matching token."""
+    """Hash index over alias records, keyed by first matching token.
 
-    def __init__(self, records: Iterable[AliasRecord]) -> None:
+    ``dictionary_version`` identifies the dictionary build the records
+    came from; the engine fails closed when an explicit engine
+    dictionary version disagrees with it (C4).
+    """
+
+    def __init__(
+        self, records: Iterable[AliasRecord], *, dictionary_version: int = 1
+    ) -> None:
+        self.dictionary_version = dictionary_version
         self._by_first_key: dict[str, list[AliasRecord]] = {}
         self.records: tuple[AliasRecord, ...] = tuple(records)
         for record in self.records:
@@ -115,12 +146,22 @@ class AliasIndex:
         self.max_ngram = max((len(r.keys) for r in self.records), default=0)
 
     @classmethod
-    def from_records(cls, records: Iterable[AliasRecord]) -> AliasIndex:
-        return cls(records)
+    def from_records(
+        cls, records: Iterable[AliasRecord], *, dictionary_version: int = 1
+    ) -> AliasIndex:
+        return cls(records, dictionary_version=dictionary_version)
 
     @classmethod
-    def from_mappings(cls, rows: Iterable[Mapping[str, Any]]) -> AliasIndex:
-        return cls(AliasRecord.from_mapping(row) for row in rows)
+    def from_mappings(
+        cls, rows: Iterable[Mapping[str, Any]], *, dictionary_version: int = 1
+    ) -> AliasIndex:
+        return cls(
+            (
+                AliasRecord.from_mapping(row, dictionary_version=dictionary_version)
+                for row in rows
+            ),
+            dictionary_version=dictionary_version,
+        )
 
     def candidates(self, first_key: str) -> tuple[AliasRecord, ...]:
         return tuple(self._by_first_key.get(first_key, ()))

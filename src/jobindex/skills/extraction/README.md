@@ -92,3 +92,13 @@ under `tests/skills/fixtures/synthetic_v1/`.
 - 2026-12-08 — Package created (Gate 2 T2): engine, state machine,
   synthetic set + split, V1 harness; calibration and synthetic
   held-out reports generated under the accepted thresholds.
+- 2026-12-08 — C4 (JI-PROMPT-2026-12-08-07): dictionary-v2 emission
+  (slash-compound ngrams, tech-neighbour co-occurrence) and engine
+  behaviours behind the version flag (surviving-mention tech
+  support, negation list continuation, `not only` guard,
+  not-required-but-preferred, nearest-cue levels); version mismatch
+  fails closed; state hardening (`may_extract`, idempotent refresh,
+  `success_event`); harness per-token ambiguity reporting derived
+  from the index plus informational requirement-level accuracy.
+  Evidence: `plans/track-c-resume-matching/c4-extraction/`.
+  V1 behaviour and artefacts unchanged.

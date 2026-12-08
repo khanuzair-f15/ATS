@@ -1,0 +1,68 @@
+Track C C4 preservation manifest (JI-PROMPT-2026-12-08-07 under -05)
+branch: track-c/c4-extraction
+snapshot HEAD: 8ce154d660f6f38e1a2329e641021861e48abe62
+base: 2b996019c04c004f94397c718972a52c93a937c0 (local milestone-2-lineage head)
+expected remote parent: a274dce4 (remote track-c/c4-extraction creation base; re-verify remote HEAD at push time)
+push route: push-files CLI raw bytes -> remote branch track-c/c4-extraction; per-file blob equality hard stop (31/31); integration/main untouched check; fresh-checkout verify
+
+push files: 30 (+ this manifest = 31); total bytes 4502008 (4.29 MiB, ceiling 16 MiB)
+
+EXCLUDED from snapshot: none. Working tree clean at snapshot HEAD;
+dictionary_v1.json and upstream binaries are outside the C4 diff
+(milestone 2 exclusions unchanged, reproducible as recorded there).
+
+VERIFICATION (measured 2026-12-08, this package prep):
+- PYTHONPATH=src pytest tests/skills -m "not db" -q: 205 passed, 3 deselected
+- ruff check src/jobindex/skills/extraction tests/skills/extraction: clean
+- mypy --strict src/jobindex/skills/extraction: clean (8 files)
+- Content secret scan over the 30 push files: 0 credential values
+  (2 noqa-annotated false positives: MatchType.TOKEN, Verdict.PASS)
+- Fixtures are synthetic only (M23: 0 permitted real classes);
+  all accuracy figures simulated, launch V1 not measured
+  (plans/track-c-resume-matching/c4-extraction/C4_EVIDENCE.md)
+
+SCOPE (C4, commits afc8e18 + 8ce154d):
+- Dictionary v2 emission (slash-compound ngrams, any_tech_skill
+  co-occurrence), engine v2 behaviours (negation list scope,
+  not-only, not-required-but-preferred, nearer-cue wins,
+  surviving-mention co-occurrence), state re-eligibility
+  (idempotent CONTENT_CHANGED, may_extract gate, success_event),
+  harness per-token ambiguity reporting
+- Fresh synthetic partition (seed 20261209, leakage 0):
+  held-out overall P 1.0 / R 1.0 simulated; watchlist tokens
+  not_measured; v1 behaviour regression-pinned
+- OUTSTANDING (not passed): production V1 accuracy not measured;
+  dictionary activation blocked (alias review); real-corpus
+  kappa/multilingual parity not measured
+
+FILES (path + blob SHA at snapshot HEAD):
+9280eff809484ee0a07ec05ecf0fe0de3e39e76e  plans/track-c-resume-matching/c4-extraction/C4_EVIDENCE.md
+0b064099442630aa81ba01c9e4280f544bf400f3  plans/track-c-resume-matching/c4-extraction/README.md
+b9d04a8b7be7e12e25b152fe0acfa28edef79eb4  plans/track-c-resume-matching/c4-extraction/generate_fresh_partition.py
+d72c09e908d79cc019afb55eabb4691f0b1e86f6  src/jobindex/skills/extraction/README.md
+365583a196ff662f2303a683d63fa23b9d9c082e  src/jobindex/skills/extraction/__init__.py
+6ad279c1a46b7b7e15755911e26275e6c6b80a93  src/jobindex/skills/extraction/dictionary.py
+3dce853d2eff0c1bbe729985c39efee866dd4ee1  src/jobindex/skills/extraction/engine.py
+95b7dd9a979c99f15c6324972af17ea406e61c9c  src/jobindex/skills/extraction/harness.py
+328cab5c376a18f3e4e270dd119939c0e65ecfbe  src/jobindex/skills/extraction/state.py
+fc58e39b9e9e29ec1d7e77d54025ffd282856d8c  src/jobindex/skills/extraction/synthetic.py
+7f37a44a0363c310500b69c4f9c7e4e4891f6f77  tests/skills/extraction/README.md
+e43bd1022fa1e82c266b7fa3e90c2e4635b345d4  tests/skills/extraction/test_c4_dictionary_versions.py
+5c547103c7c220adfa3ac3756c3b2ac0e0d69bee  tests/skills/extraction/test_c4_engine_v2.py
+a3e399254b21e5cb56ad356d0c73186b36ac033d  tests/skills/extraction/test_c4_harness.py
+a694236cc623a6b0643485000ef28230a89a5c42  tests/skills/extraction/test_c4_state_reeligibility.py
+ae1b67ff1769f7bf68aa23e9c12ea8e808d0a619  tests/skills/fixtures/synthetic_v2/README.md
+1c7cd2f46e6a575adbe257aaa98cb0167499c83f  tests/skills/fixtures/synthetic_v2/postings.jsonl
+7f7dfac0c12de6cb4d9cc5ee32d6f365ce46d97f  tests/skills/fixtures/synthetic_v2/predictions_calibration_v1engine.jsonl
+7f7dfac0c12de6cb4d9cc5ee32d6f365ce46d97f  tests/skills/fixtures/synthetic_v2/predictions_calibration_v2engine.jsonl
+7d2b5731410d4021a4ff0244f4ee7e71d5bcbdc6  tests/skills/fixtures/synthetic_v2/predictions_heldout_v1engine.jsonl
+7d2b5731410d4021a4ff0244f4ee7e71d5bcbdc6  tests/skills/fixtures/synthetic_v2/predictions_heldout_v2engine.jsonl
+6739ed7567c8dc32b255ae026a12ed4b419206f3  tests/skills/fixtures/synthetic_v2/split_manifest.json
+3aff5a05590226ea61c258b8097a28c345402b21  tests/skills/fixtures/synthetic_v2/v1_report_calibration_v1engine.json
+8d6f95301bb0ab200a586cd2d42fc5e80a2b36e9  tests/skills/fixtures/synthetic_v2/v1_report_calibration_v1engine.md
+77718c915cfde195909bbfe56097e82775fec2ae  tests/skills/fixtures/synthetic_v2/v1_report_calibration_v2engine.json
+8d6f95301bb0ab200a586cd2d42fc5e80a2b36e9  tests/skills/fixtures/synthetic_v2/v1_report_calibration_v2engine.md
+b079cef34624a4bd2cf58a9b3cc5619e8b685efd  tests/skills/fixtures/synthetic_v2/v1_report_heldout_v1engine.json
+fadac4c269b8644951066f404ba8b95b05c7f844  tests/skills/fixtures/synthetic_v2/v1_report_heldout_v1engine.md
+80f5bcb3789e44c0381257209dbacf1833da87a4  tests/skills/fixtures/synthetic_v2/v1_report_heldout_v2engine.json
+fadac4c269b8644951066f404ba8b95b05c7f844  tests/skills/fixtures/synthetic_v2/v1_report_heldout_v2engine.md

@@ -175,6 +175,11 @@ def apply(
     if event is Event.CONTENT_CHANGED:
         if new_content_hash is None:
             raise InvalidTransition("content_changed requires new_content_hash")
+        if new_content_hash == record.content_hash:
+            # Idempotent refresh (C4): re-observing identical content
+            # never resets attempts or discards a success; convergence
+            # under repeated refresh depends on this.
+            return record
         if record.state is State.PERMISSION_BLOCKED:
             return replace(record, content_hash=new_content_hash)
         return replace(
@@ -228,3 +233,41 @@ def skip_current(record: ExtractionRecord, *, content_hash: str, dict_version: i
         and record.content_hash == content_hash
         and record.dict_version == dict_version
     )
+
+
+def may_extract(
+    record: ExtractionRecord,
+    *,
+    now: float = 0.0,
+    content_hash: str,
+    dict_version: int,
+) -> bool:
+    """Fail-closed extraction gate for callers (C4).
+
+    Extraction may run only when the record is eligible, not skipped
+    as current, and no permission/purge restriction applies. A success
+    recorded under an older dictionary version is not extractable
+    until the caller applies ``DICTIONARY_BUMPED`` (moving it to
+    ``outdated``); a permission-blocked or purge-pending record never
+    extracts, regardless of eligibility inputs.
+    """
+    if record.purge_required or record.state is State.PERMISSION_BLOCKED:
+        return False
+    if record.state.is_terminal:
+        return False
+    if skip_current(record, content_hash=content_hash, dict_version=dict_version):
+        return False
+    return is_eligible(record, now=now)
+
+
+def success_event(*, recognized: bool) -> Event:
+    """Map an extraction outcome to its success event (C4).
+
+    Present-but-empty or whitespace-only description text extracts to
+    ``EXTRACTION_SUCCEEDED_NONE`` (a success substate), never to a
+    permanent failure: ``FAILED_PERMANENT`` is reserved for
+    caller-side malformed/undecodable content, and a missing
+    description is an ``unavailable_*`` route state, not an extraction
+    outcome.
+    """
+    return Event.EXTRACTION_SUCCEEDED if recognized else Event.EXTRACTION_SUCCEEDED_NONE

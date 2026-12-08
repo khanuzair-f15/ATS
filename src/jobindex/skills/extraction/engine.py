@@ -154,13 +154,24 @@ _CLAUSE_BOUNDARY_TOKENS = frozenset({"but", "however", "aber", "jedoch", "maar",
 
 @dataclass(frozen=True)
 class EngineConfig:
-    """Replaceable rule data (T1 handoffs land here at integration)."""
+    """Replaceable rule data (T1 handoffs land here at integration).
+
+    ``dictionary_version`` selects versioned engine behaviours (C4).
+    ``None`` adopts the index's dictionary version; an explicit value
+    that disagrees with the index fails closed. Version 1 behaviour is
+    the Gate 2 baseline and is unchanged. Version 2 adds: tech-skill
+    co-occurrence context support from surviving (non-suppressed)
+    mentions only, negation list continuation across list separators,
+    the ``not only`` guard, ``not required but preferred`` emitting
+    preferred evidence, and nearest-cue required/preferred resolution.
+    """
 
     boilerplate_stoplist: tuple[tuple[str, ...], ...] = BOILERPLATE_STOPLIST
     negation_pre_cues: tuple[tuple[str, ...], ...] = NEGATION_PRE_CUES
     negation_post_cues: tuple[tuple[str, ...], ...] = NEGATION_POST_CUES
     negation_scope_tokens: int = NEGATION_SCOPE_TOKENS
     negation_post_window: int = NEGATION_POST_WINDOW
+    dictionary_version: int | None = None
 
 
 @dataclass(frozen=True)
@@ -199,6 +210,7 @@ class ExtractionResult:
     evidence: list[Evidence] = field(default_factory=list)
     negated: list[SuppressedMention] = field(default_factory=list)
     boilerplate_suppressed: list[SuppressedMention] = field(default_factory=list)
+    dictionary_version: int = 1
 
     @property
     def skill_ids(self) -> set[int]:
@@ -303,6 +315,41 @@ def _clause_boundary_between(text: str, tokens: list[Token], a: int, b: int) -> 
     return False
 
 
+def _pre_negated(
+    cand: _Candidate,
+    tokens: list[Token],
+    text: str,
+    pre_spans: list[tuple[int, int]],
+    config: EngineConfig,
+    *,
+    version: int = 1,
+) -> bool:
+    for cue_first, cue_last in pre_spans:
+        if version >= 2 and cue_first == cue_last and tokens[cue_first].key == "not":
+            # v2 guard: "not only X but also Y" is not a negation.
+            if cue_last + 1 < len(tokens) and tokens[cue_last + 1].key == "only":
+                continue
+        if cue_last < cand.first <= cue_last + config.negation_scope_tokens:
+            if tokens[cue_first].sentence != tokens[cand.first].sentence:
+                continue
+            if not _clause_boundary_between(text, tokens, cue_last, cand.first):
+                return True
+    return False
+
+
+def _post_negated(
+    cand: _Candidate,
+    tokens: list[Token],
+    post_spans: list[tuple[int, int]],
+    config: EngineConfig,
+) -> bool:
+    for cue_first, _cue_last in post_spans:
+        if cand.end_token < cue_first <= cand.end_token + config.negation_post_window:
+            if tokens[cue_first].sentence == tokens[cand.first].sentence:
+                return True
+    return False
+
+
 def _is_negated(
     cand: _Candidate,
     tokens: list[Token],
@@ -311,17 +358,43 @@ def _is_negated(
     post_spans: list[tuple[int, int]],
     config: EngineConfig,
 ) -> bool:
-    for cue_first, cue_last in pre_spans:
-        if cue_last < cand.first <= cue_last + config.negation_scope_tokens:
-            if tokens[cue_first].sentence != tokens[cand.first].sentence:
-                continue
-            if not _clause_boundary_between(text, tokens, cue_last, cand.first):
-                return True
-    for cue_first, _cue_last in post_spans:
-        if cand.end_token < cue_first <= cand.end_token + config.negation_post_window:
-            if tokens[cue_first].sentence == tokens[cand.first].sentence:
-                return True
-    return False
+    return _pre_negated(cand, tokens, text, pre_spans, config) or _post_negated(
+        cand, tokens, post_spans, config
+    )
+
+
+_LIST_SEPARATOR_KEYS = frozenset({"and", "or"})
+
+
+def _list_continues_negation(
+    prev: _Candidate,
+    cand: _Candidate,
+    tokens: list[Token],
+    text: str,
+    accepted: list[_Candidate],
+) -> bool:
+    """v2: a negated list item negates following list items.
+
+    True when *cand* follows *prev* in the same sentence and every
+    token between them is a list separator (``and``/``or`` key, comma
+    or slash gap punctuation) or part of another accepted candidate.
+    Clause-boundary words and sentence breaks stop the chain.
+    """
+    if tokens[prev.first].sentence != tokens[cand.first].sentence:
+        return False
+    covered: set[int] = set()
+    for other in accepted:
+        if prev.end_token < other.first and other.last < cand.first:
+            covered.update(range(other.first, other.last + 1))
+    for i in range(prev.end_token + 1, cand.first):
+        if i in covered:
+            continue
+        if tokens[i].key in _CLAUSE_BOUNDARY_TOKENS:
+            return False
+        if tokens[i].key not in _LIST_SEPARATOR_KEYS:
+            return False
+    gap = text[tokens[prev.end_token].end : tokens[cand.first].start]
+    return all(ch not in gap for ch in ";.!?")
 
 
 def _context_holds(
@@ -329,6 +402,9 @@ def _context_holds(
     tokens: list[Token],
     seg_token_range: tuple[int, int],
     tech_skill_segments: set[int],
+    *,
+    version: int = 1,
+    tech_support_segments: set[int] | None = None,
 ) -> bool:
     rule = cand.record.context
     if rule is None:
@@ -350,7 +426,21 @@ def _context_holds(
                 continue
             if tokens[i].key in rule.neighbours:
                 return True
-    if rule.any_tech_skill and cand.segment in tech_skill_segments:
+    if version >= 2:
+        # v2 tech-neighbour semantics: co-occurrence with a surviving
+        # unambiguous technology skill in the same segment satisfies
+        # an any_tech_skill rule (dictionary v2 sets that flag on
+        # tech-neighbour rules). Neighbour-only watchlist rules are
+        # NOT satisfied by co-occurrence: fresh-partition evidence
+        # showed that widening collapses ambiguity precision.
+        support = (
+            tech_support_segments
+            if tech_support_segments is not None
+            else tech_skill_segments
+        )
+        if rule.any_tech_skill and cand.segment in support:
+            return True
+    elif rule.any_tech_skill and cand.segment in tech_skill_segments:
         return True
     if rule.require_capitalized and first_tok.capitalized:
         if rule.reject_sentence_initial_capital and first_tok.sentence_initial:
@@ -359,15 +449,69 @@ def _context_holds(
     return not rule.neighbours and not rule.any_tech_skill
 
 
+def _cue_distance(
+    cand: _Candidate, spans: list[tuple[int, int]], tokens: list[Token]
+) -> int | None:
+    sentence = tokens[cand.first].sentence
+    best: int | None = None
+    for cue_first, cue_last in spans:
+        if tokens[cue_first].sentence != sentence:
+            continue
+        if cue_last < cand.first:
+            dist = cand.first - cue_last
+        elif cue_first > cand.end_token:
+            dist = cue_first - cand.end_token
+        else:
+            dist = 0
+        best = dist if best is None else min(best, dist)
+    return best
+
+
+def _nearest_cue(
+    cand: _Candidate, spans: list[tuple[int, int]], tokens: list[Token]
+) -> tuple[int, bool] | None:
+    """Nearest same-sentence cue as (distance, follows_mention).
+
+    A cue following the mention (``Docker preferred``) binds more
+    strongly than an equally near preceding cue, so ties resolve to
+    the following cue.
+    """
+    sentence = tokens[cand.first].sentence
+    best: tuple[int, bool] | None = None
+    for cue_first, cue_last in spans:
+        if tokens[cue_first].sentence != sentence:
+            continue
+        if cue_last < cand.first:
+            item = (cand.first - cue_last, False)
+        elif cue_first > cand.end_token:
+            item = (cue_first - cand.end_token, True)
+        else:
+            item = (0, True)
+        if best is None or item[0] < best[0] or (item[0] == best[0] and item[1]):
+            best = item
+    return best
+
+
 def _requirement_level(
     cand: _Candidate,
     tokens: list[Token],
     section: SectionKind,
     preferred_spans: list[tuple[int, int]],
     required_spans: list[tuple[int, int]],
+    *,
+    version: int = 1,
 ) -> RequirementLevel:
     if section is SectionKind.PREFERRED:
         return RequirementLevel.PREFERRED
+    if version >= 2:
+        # v2: the nearer cue in the same sentence wins (a following
+        # cue breaks ties); the no-cue case stays required.
+        pref = _nearest_cue(cand, preferred_spans, tokens)
+        req = _nearest_cue(cand, required_spans, tokens)
+        if pref is not None and pref[0] <= 10:
+            if req is None or pref[0] < req[0] or (pref[0] == req[0] and pref[1]):
+                return RequirementLevel.PREFERRED
+        return RequirementLevel.REQUIRED
     sentence = tokens[cand.first].sentence
     for cue_first, _cue_last in preferred_spans:
         if tokens[cue_first].sentence == sentence and abs(cue_first - cand.first) <= 10:
@@ -383,9 +527,23 @@ def extract(
     index: AliasIndex,
     config: EngineConfig | None = None,
 ) -> ExtractionResult:
-    """Extract skill evidence from one posting description (pure)."""
+    """Extract skill evidence from one posting description (pure).
+
+    Fails closed (``ValueError``) when an explicit engine dictionary
+    version disagrees with the index's dictionary version: extracting
+    under mismatched dictionary semantics would silently mislabel
+    evidence provenance.
+    """
     cfg = config or EngineConfig()
-    result = ExtractionResult()
+    if cfg.dictionary_version is not None and cfg.dictionary_version != (
+        index.dictionary_version
+    ):
+        raise ValueError(
+            f"engine dictionary_version {cfg.dictionary_version} != "
+            f"index dictionary_version {index.dictionary_version}"
+        )
+    version = index.dictionary_version
+    result = ExtractionResult(dictionary_version=version)
     if not text or not text.strip():
         return result
     tokens = tokenize(text)
@@ -460,40 +618,99 @@ def extract(
     preferred_spans = _find_cue_spans(keys, _PREFERRED_CUES)
     required_spans = _find_cue_spans(keys, _REQUIRED_CUES)
 
-    for cand in accepted:
+    # Pass 1: classify suppression per candidate. Negation is decided
+    # before context so a negated mention is always accounted as
+    # suppressed, never silently dropped.
+    suppress_reason: dict[int, str] = {}
+    preferred_despite_post_negation: set[int] = set()
+    prev_negated: _Candidate | None = None
+    for pos, cand in enumerate(accepted):
+        section = segments[cand.segment].kind
+        if section is SectionKind.BOILERPLATE:
+            suppress_reason[pos] = "boilerplate_section"
+            continue
+        if any(s <= cand.first and cand.last <= e for s, e in stoplist_spans):
+            suppress_reason[pos] = "boilerplate_stoplist"
+            continue
+        pre = _pre_negated(cand, tokens, text, pre_spans, cfg, version=version)
+        if (
+            version >= 2
+            and not pre
+            and prev_negated is not None
+            and _list_continues_negation(prev_negated, cand, tokens, text, accepted)
+        ):
+            pre = True
+        post = _post_negated(cand, tokens, post_spans, cfg)
+        if pre or post:
+            if (
+                version >= 2
+                and post
+                and not pre
+                and _cue_distance(cand, preferred_spans, tokens) is not None
+            ):
+                # v2: "X not required but nice to have" is preferred
+                # evidence, not a suppressed mention.
+                preferred_despite_post_negation.add(pos)
+                prev_negated = None
+                continue
+            suppress_reason[pos] = "negation"
+            prev_negated = cand
+            continue
+        prev_negated = None
+
+    # v2 tech support: only surviving unambiguous mentions support a
+    # context rule; a negated or boilerplate mention must not lend
+    # credibility to an ambiguous neighbour, and a mention never
+    # supports itself.
+    tech_positions: dict[int, list[int]] = {}
+    if version >= 2:
+        for pos, c in enumerate(accepted):
+            if pos not in suppress_reason and c.record.match_type in (
+                MatchType.TOKEN,
+                MatchType.NGRAM,
+            ):
+                tech_positions.setdefault(c.segment, []).append(pos)
+
+    for pos, cand in enumerate(accepted):
         section = segments[cand.segment].kind
         start = tokens[cand.first].start
         end = tokens[cand.end_token].end
-        if section is SectionKind.BOILERPLATE:
-            result.boilerplate_suppressed.append(
-                SuppressedMention(
-                    cand.record.skill_id, cand.record.alias_text, start, end,
-                    "boilerplate_section",
-                )
+        reason = suppress_reason.get(pos)
+        if reason is not None:
+            mention = SuppressedMention(
+                cand.record.skill_id, cand.record.alias_text, start, end, reason
             )
+            if reason == "negation":
+                result.negated.append(mention)
+            else:
+                result.boilerplate_suppressed.append(mention)
             continue
-        if any(s <= cand.first and cand.last <= e for s, e in stoplist_spans):
-            result.boilerplate_suppressed.append(
-                SuppressedMention(
-                    cand.record.skill_id, cand.record.alias_text, start, end,
-                    "boilerplate_stoplist",
-                )
-            )
-            continue
-        if _is_negated(cand, tokens, text, pre_spans, post_spans, cfg):
-            result.negated.append(
-                SuppressedMention(
-                    cand.record.skill_id, cand.record.alias_text, start, end, "negation"
-                )
-            )
-            continue
-        # Context is evaluated after negation so a negated mention is
-        # always accounted as suppressed, never silently dropped.
         if cand.record.match_type is MatchType.CONTEXT_REQUIRED or cand.record.context:
+            support_segments = (
+                {
+                    seg
+                    for seg, positions in tech_positions.items()
+                    if any(p != pos for p in positions)
+                }
+                if version >= 2
+                else None
+            )
             if not _context_holds(
-                cand, tokens, seg_ranges[cand.segment], tech_segments
+                cand,
+                tokens,
+                seg_ranges[cand.segment],
+                tech_segments,
+                version=version,
+                tech_support_segments=support_segments,
             ):
                 continue
+        level = (
+            RequirementLevel.PREFERRED
+            if pos in preferred_despite_post_negation
+            else _requirement_level(
+                cand, tokens, section, preferred_spans, required_spans, version=version
+            )
+        )
         result.evidence.append(
             Evidence(
                 skill_id=cand.record.skill_id,
@@ -502,9 +719,7 @@ def extract(
                 start=start,
                 end=end,
                 section=section,
-                requirement_level=_requirement_level(
-                    cand, tokens, section, preferred_spans, required_spans
-                ),
+                requirement_level=level,
             )
         )
     return result

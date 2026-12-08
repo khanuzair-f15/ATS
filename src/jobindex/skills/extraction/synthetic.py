@@ -74,15 +74,22 @@ def _ctx(neighbours: frozenset[str], **kw: bool) -> ContextRule:
     return ContextRule(neighbours=neighbours | _REQ_VOCAB, window=6, **kw)
 
 
-def build_synthetic_dictionary() -> list[AliasRecord]:
-    """The synthetic alias set (stands in for T1 dictionary data)."""
+def build_synthetic_dictionary(dictionary_version: int = 1) -> list[AliasRecord]:
+    """The synthetic alias set (stands in for T1 dictionary data).
+
+    Dictionary v2 (C4) mirrors the v2 handoff for the ``python``
+    tech-neighbour rule: co-occurrence with an unambiguous technology
+    skill satisfies it (``any_tech_skill``). All other records are
+    identical across versions; v1 output is unchanged.
+    """
     t, n, c, x = (
         MatchType.TOKEN, MatchType.NGRAM,
         MatchType.CONTEXT_REQUIRED, MatchType.EXACT_CASE_SENSITIVE,
     )
     records = [
         AliasRecord(1, "python", c, _ctx(_PROG | {"django", "flask", "pandas",
-            "script", "scripting", "data", "machine"}), allow_version_suffix=True),
+            "script", "scripting", "data", "machine"},
+            any_tech_skill=dictionary_version >= 2), allow_version_suffix=True),
         AliasRecord(2, "java", t, allow_version_suffix=True),
         AliasRecord(3, "javascript", t),
         AliasRecord(3, "java script", n),

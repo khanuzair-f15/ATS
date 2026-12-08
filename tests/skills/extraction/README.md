@@ -24,11 +24,25 @@ Wilson intervals, verdicts, split leakage, determinism).
   gates, pass_fragile/fail verdicts, synthetic-set shape,
   generation determinism, split leakage, fixture report labels,
   byte-identical outputs.
+- `test_c4_engine_v2.py` — C4 dictionary-v2 behaviours with v1
+  regression pins (negation lists, `not only`, not-required-but-
+  preferred, nearest-cue levels, surviving-mention tech support,
+  empty/missing descriptions, version-mismatch fail-closed).
+- `test_c4_dictionary_versions.py` — v1 strict vs v2 slash-compound
+  emission, tech-neighbour mapping, alias revocation across
+  dictionary versions with state re-extraction.
+- `test_c4_state_reeligibility.py` — exhausted transient scopes,
+  idempotent refresh, `may_extract` matrix, permission cycles, and
+  an M25-shaped convergence simulation.
+- `test_c4_harness.py` — index-derived per-token ambiguity
+  reporting (incl. multi-skill tokens), informational
+  requirement-level accuracy, fresh-partition fixture labels.
 - `README.md` — this file.
 
 ## Subdirectories and their responsibilities
 
-None. Synthetic fixture data lives in `../fixtures/synthetic_v1/`.
+None. Synthetic fixture data lives in `../fixtures/synthetic_v1/`
+(Gate 2) and `../fixtures/synthetic_v2/` (C4 fresh partition).
 
 ## How the components work
 
@@ -61,3 +75,5 @@ Run `python -m pytest tests/skills/extraction -m "not db"`.
 
 - 2026-12-08 — Created with Gate 2 T2 (engine, state machine,
   synthetic set, harness).
+- 2026-12-08 — C4: `test_c4_*.py` suites (39 tests) + synthetic_v2
+  fresh-partition fixtures.

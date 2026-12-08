@@ -43,8 +43,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
-from jobindex.skills.extraction.dictionary import AliasIndex
-from jobindex.skills.extraction.engine import ENGINE_VERSION, extract
+from jobindex.skills.extraction.dictionary import AliasIndex, MatchType
+from jobindex.skills.extraction.engine import ENGINE_VERSION, EngineConfig, extract
 from jobindex.skills.extraction.synthetic import SKILLS, SyntheticPosting
 
 HARNESS_VERSION = "t2-harness-1"
@@ -70,7 +70,26 @@ FLOORS = {
     "en_parity_gap_pp_max": 15.0,
 }
 
+# Gate 2 ambiguity tokens (synthetic gold tags). C4 generalizes
+# per-token reporting: tokens are the union of these tags and every
+# ambiguous first key in the evaluated index (context_required /
+# exact_case_sensitive / context-carrying records), so a token shared
+# by several skills (e.g. dictionary v2 ``python``) reports once with
+# posting-level counts over its skill set.
 _TOKEN_SKILLS = {"go": 4, "c": 5, "r": 9, "java": 2}
+
+
+def ambiguity_token_skills(index: AliasIndex) -> dict[str, set[int]]:
+    """Map ambiguity token -> skill ids, from gold tags and the index."""
+    mapping: dict[str, set[int]] = {tok: {sid} for tok, sid in _TOKEN_SKILLS.items()}
+    for record in index.records:
+        if (
+            record.match_type
+            in (MatchType.CONTEXT_REQUIRED, MatchType.EXACT_CASE_SENSITIVE)
+            or record.context is not None
+        ):
+            mapping.setdefault(record.keys[0], set()).add(record.skill_id)
+    return mapping
 
 
 class Verdict(StrEnum):
@@ -200,13 +219,16 @@ def evaluate(
     split_name: str,
     kappa: float = 1.0,
     kappa_label: str = "synthetic gold: kappa=1.0 by construction",
+    config: EngineConfig | None = None,
 ) -> tuple[dict[str, object], list[dict[str, object]]]:
     """Run extraction over *postings* and compute every V1 metric."""
     predicted: dict[str, set[int]] = {}
+    predicted_required: dict[str, set[int]] = {}
     negated_pred: dict[str, set[int]] = {}
     prediction_rows: list[dict[str, object]] = []
     for p in postings:
-        result = extract(p.text, index)
+        result = extract(p.text, index, config)
+        predicted_required[p.posting_id] = result.required_skill_ids
         predicted[p.posting_id] = result.skill_ids
         negated_pred[p.posting_id] = {m.skill_id for m in result.negated}
         prediction_rows.append({
@@ -261,16 +283,20 @@ def evaluate(
         FLOORS["negation_suppression"], len(neg_postings), MIN_CLASS_POSTINGS,
         gold_neg, sum(len(predicted[p.posting_id]) for p in neg_postings), kappa))
 
-    for token, skill_id in sorted(_TOKEN_SKILLS.items()):
+    for token, skill_ids in sorted(ambiguity_token_skills(index).items()):
         subset = [p for p in postings if token in p.ambiguity_tokens]
-        tp = sum(1 for p in subset if skill_id in predicted[p.posting_id]
-                 and skill_id in set(p.gold_required) | set(p.gold_preferred))
-        fp = sum(1 for p in subset if skill_id in predicted[p.posting_id]
-                 and skill_id not in set(p.gold_required) | set(p.gold_preferred))
-        fn = sum(1 for p in subset if skill_id in p.gold_required
-                 and skill_id not in predicted[p.posting_id])
-        gold_n = sum(1 for p in subset if skill_id in p.gold_required)
-        pred_n = sum(1 for p in subset if skill_id in predicted[p.posting_id])
+        if not subset:
+            continue
+        tp = sum(1 for p in subset if predicted[p.posting_id] & skill_ids
+                 and predicted[p.posting_id] & skill_ids
+                 & (set(p.gold_required) | set(p.gold_preferred)))
+        fp = sum(1 for p in subset if predicted[p.posting_id] & skill_ids
+                 and not predicted[p.posting_id] & skill_ids
+                 & (set(p.gold_required) | set(p.gold_preferred)))
+        fn = sum(1 for p in subset if set(p.gold_required) & skill_ids
+                 and not predicted[p.posting_id] & skill_ids)
+        gold_n = sum(1 for p in subset if set(p.gold_required) & skill_ids)
+        pred_n = sum(1 for p in subset if predicted[p.posting_id] & skill_ids)
         metrics += _pr_metrics(f"ambiguity[{token}]",
                                _Counts(tp, fp, fn, len(subset), gold_n, pred_n),
                                FLOORS["ambiguity_precision"],
@@ -310,6 +336,44 @@ def evaluate(
                     gap_metric.reason = "EN-parity gap above 15pp"
             metrics.append(gap_metric)
 
+    # Informational only (C4): required/preferred level accuracy over
+    # correctly predicted skills. No accepted V1 floor exists for this
+    # distinction, so it never affects verdicts or the exit code.
+    level_correct = level_total = req_as_pref = pref_as_req = 0
+    for p in postings:
+        pred = predicted[p.posting_id]
+        pred_req = predicted_required[p.posting_id]
+        for sid in pred & set(p.gold_required):
+            level_total += 1
+            if sid in pred_req:
+                level_correct += 1
+            else:
+                req_as_pref += 1
+        for sid in pred & set(p.gold_preferred):
+            level_total += 1
+            if sid not in pred_req:
+                level_correct += 1
+            else:
+                pref_as_req += 1
+    level_ci = wilson_interval(level_correct, level_total)
+    informational: dict[str, object] = {
+        "requirement_level_accuracy": {
+            "correct": level_correct,
+            "total": level_total,
+            "accuracy": (
+                None if level_total == 0 else round(level_correct / level_total, 4)
+            ),
+            "ci95": (
+                None
+                if level_ci is None
+                else [round(level_ci[0], 4), round(level_ci[1], 4)]
+            ),
+            "required_predicted_preferred": req_as_pref,
+            "preferred_predicted_required": pref_as_req,
+            "gated": False,
+        }
+    }
+
     verdicts = [m.verdict for m in metrics]
     if Verdict.FAIL in verdicts:
         exit_code = 1
@@ -320,6 +384,7 @@ def evaluate(
     report: dict[str, object] = {
         "harness_version": HARNESS_VERSION,
         "engine_version": ENGINE_VERSION,
+        "dictionary_version": index.dictionary_version,
         "threshold_table_version": THRESHOLD_TABLE_VERSION,
         "split": split_name,
         "evidence_label": "simulated (synthetic)",
@@ -330,6 +395,7 @@ def evaluate(
         "skills_in_dictionary": len(SKILLS),
         "exit_code": exit_code,
         "metrics": [m.to_json() for m in metrics],
+        "informational": informational,
     }
     return report, prediction_rows
 
@@ -361,6 +427,25 @@ def render_markdown(report: dict[str, object]) -> str:
         )
         verdict = m["verdict"] + (f" ({m['reason']})" if m["reason"] else "")
         lines.append(f"| {m['name']} | {value} | {ci} | {floor} | {support} | {verdict} |")
+    informational = report.get("informational")
+    if isinstance(informational, dict):
+        level = informational.get("requirement_level_accuracy")
+        if isinstance(level, dict):
+            acc = "n/a" if level["accuracy"] is None else f"{level['accuracy']:.4f}"
+            ci = (
+                "n/a"
+                if level["ci95"] is None
+                else f"[{level['ci95'][0]:.3f}, {level['ci95'][1]:.3f}]"
+            )
+            lines += [
+                "",
+                "## Informational (not gated; no accepted V1 floor)",
+                "",
+                f"- Requirement-level accuracy: {acc} ({level['correct']}/"
+                f"{level['total']}), 95% Wilson CI {ci}; "
+                f"required→preferred {level['required_predicted_preferred']}, "
+                f"preferred→required {level['preferred_predicted_required']}.",
+            ]
     lines.append("")
     return "\n".join(lines)
 
