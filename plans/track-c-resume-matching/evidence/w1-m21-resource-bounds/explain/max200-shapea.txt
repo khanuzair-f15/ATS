@@ -1,0 +1,54 @@
+-- class=max200 shape=a n_ids=200 ids=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+-- optimized scoring (intarray intersection + weights join)
+Limit  (cost=3807.92..3820.42 rows=5000 width=28) (actual time=11909.414..11917.206 rows=5000 loops=1)
+  Buffers: shared hit=3536
+  CTE u
+    ->  Result  (cost=0.00..0.01 rows=1 width=32) (actual time=0.003..0.004 rows=1 loops=1)
+  ->  Sort  (cost=3807.91..3836.18 rows=11310 width=28) (actual time=11909.411..11910.345 rows=5000 loops=1)
+        Sort Key: (CASE WHEN (j.skill_count < 5) THEN ((((10000 * (sum(w.weight))) / (COALESCE(sum(weights.weight), '0'::bigint))) * j.skill_count) / 5) ELSE ((10000 * (sum(w.weight))) / (COALESCE(sum(weights.weight), '0'::bigint))) END) DESC, j.sort_at DESC, j.id
+        Sort Method: top-N heapsort  Memory: 979kB
+        Buffers: shared hit=3536
+        ->  Nested Loop  (cost=2490.98..3056.49 rows=11310 width=28) (actual time=10986.644..11436.337 rows=103157 loops=1)
+              Buffers: shared hit=3530
+              ->  Aggregate  (cost=43.17..43.18 rows=1 width=8) (actual time=10.998..11.002 rows=1 loops=1)
+                    Buffers: shared hit=402
+                    ->  Nested Loop  (cost=0.29..43.15 rows=10 width=4) (actual time=0.063..10.961 rows=200 loops=1)
+                          Buffers: shared hit=402
+                          ->  CTE Scan on u  (cost=0.00..0.02 rows=1 width=32) (actual time=0.009..0.013 rows=1 loops=1)
+                          ->  Index Scan using weights_pkey on weights  (cost=0.29..43.03 rows=10 width=8) (actual time=0.048..10.893 rows=200 loops=1)
+                                Index Cond: (skill_id = ANY (u.ids))
+                                Buffers: shared hit=402
+              ->  HashAggregate  (cost=2447.81..2589.18 rows=11310 width=32) (actual time=10975.638..11216.872 rows=103157 loops=1)
+                    Group Key: j.id
+                    Batches: 1  Memory Usage: 18449kB
+                    Buffers: shared hit=3128
+                    ->  Nested Loop  (cost=23.31..2362.98 rows=11310 width=24) (actual time=2667.975..8156.762 rows=368598 loops=1)
+                          Buffers: shared hit=3128
+                          ->  Nested Loop  (cost=23.02..1993.34 rows=11310 width=24) (actual time=2667.890..6595.171 rows=368598 loops=1)
+                                Buffers: shared hit=2528
+                                ->  Nested Loop  (cost=23.01..1767.13 rows=1131 width=107) (actual time=2667.769..3285.648 rows=103157 loops=1)
+                                      Buffers: shared hit=2528
+                                      ->  CTE Scan on u u_1  (cost=0.00..0.02 rows=1 width=32) (actual time=0.012..0.013 rows=1 loops=1)
+                                      ->  Nested Loop  (cost=23.01..1755.80 rows=1131 width=75) (actual time=2667.752..3165.180 rows=103157 loops=1)
+                                            Buffers: shared hit=2528
+                                            ->  CTE Scan on u u_2  (cost=0.00..0.02 rows=1 width=32) (actual time=0.000..0.002 rows=1 loops=1)
+                                            ->  Bitmap Heap Scan on jobs j  (cost=23.01..1744.47 rows=1131 width=75) (actual time=2667.733..2932.396 rows=103157 loops=1)
+                                                  Recheck Cond: ((skill_ids && u_2.ids) AND (status = 'open'::text) AND is_canonical AND provenance_current)
+                                                  Heap Blocks: exact=1850
+                                                  Buffers: shared hit=2528
+                                                  ->  Bitmap Index Scan on jobs_skill_gin  (cost=0.00..22.73 rows=1131 width=0) (actual time=2666.213..2666.213 rows=103157 loops=1)
+                                                        Index Cond: (skill_ids && u_2.ids)
+                                                        Buffers: shared hit=678
+                                ->  Function Scan on unnest s  (cost=0.01..0.11 rows=10 width=4) (actual time=0.020..0.023 rows=4 loops=103157)
+                          ->  Memoize  (cost=0.30..7.91 rows=1 width=8) (actual time=0.002..0.002 rows=1 loops=368598)
+                                Cache Key: s.s
+                                Cache Mode: logical
+                                Hits: 368398  Misses: 200  Evictions: 0  Overflows: 0  Memory Usage: 22kB
+                                Buffers: shared hit=600
+                                ->  Index Scan using weights_pkey on weights w  (cost=0.29..7.90 rows=1 width=8) (actual time=0.003..0.003 rows=1 loops=200)
+                                      Index Cond: (skill_id = s.s)
+                                      Buffers: shared hit=600
+Planning:
+  Buffers: shared hit=348
+Planning Time: 64.917 ms
+Execution Time: 12017.263 ms

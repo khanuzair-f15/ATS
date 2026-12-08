@@ -1,0 +1,7 @@
+weights123=1:w2399:df27787,2:w2694:df20693,3:w2959:df15882
+user_w123=8052
+score_job42_count4=8000 expected=8000
+score_job79_count5=10000 expected=10000
+
+zerodf14001: user_w=15029 expected=15029 score_match_only_skill1=1596 hand=1596
+after_rollback_14001=0

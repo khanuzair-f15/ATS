@@ -9,6 +9,7 @@ worktrees.
 | Directory | Purpose |
 |-----------|---------|
 | `benchmark/` | S4-D large-scale search performance benchmark: dataset generation (`generate_dataset.py`), the HTTP benchmark runner (`run_benchmark.py`), the benchmark app entrypoint (`benchmark_app.py`), and their README. |
+| `skills/` | Track C skill-dictionary tooling (JI-PROMPT-2026-12-08-05): pinned upstream download, dictionary build with Q1–Q6 gates, and curation pilot. See `scripts/skills/README.md`. |
 
 ## Credential tiers (safety)
 

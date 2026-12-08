@@ -1,0 +1,1828 @@
+{
+ "common": {
+  "candidates": 31622,
+  "bounded": true,
+  "recall_b": {
+   "R20": 1.0,
+   "R100": 1.0,
+   "R500": 1.0
+  },
+  "seq_overlap_b": 0.8444,
+  "a_prefix_exact": true,
+  "b_top20_exact": true,
+  "shapes": {
+   "a": {
+    "exec_ms": 978.616,
+    "planning_ms": 13.036,
+    "shared_hit": 1895,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "rows_processed": 328471,
+    "rows_removed": 0,
+    "nodes": [
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Result",
+      1,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      31622,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      3,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      3,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      31622,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      64362,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      64362,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      31622,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      31622,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Bitmap Heap Scan",
+      31622,
+      1,
+      0
+     ],
+     [
+      "Bitmap Index Scan",
+      31622,
+      1,
+      0
+     ],
+     [
+      "Function Scan",
+      2,
+      1,
+      0
+     ],
+     [
+      "Memoize",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ]
+    ],
+    "exec_ms_median": 1200.503,
+    "exec_ms_runs": [
+     1964.725,
+     2560.909,
+     1200.503,
+     1066.635,
+     978.616
+    ],
+    "exec_ms_max": 2560.909,
+    "rows_scored": 31622
+   },
+   "b": {
+    "exec_ms": 378.235,
+    "planning_ms": 12.866,
+    "shared_hit": 1898,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "rows_processed": 169882,
+    "rows_removed": 0,
+    "nodes": [
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Result",
+      1,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      3,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      3,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      15000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      15000,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      15000,
+      1,
+      0
+     ],
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      31622,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Bitmap Heap Scan",
+      31622,
+      1,
+      0
+     ],
+     [
+      "Bitmap Index Scan",
+      31622,
+      1,
+      0
+     ],
+     [
+      "Function Scan",
+      3,
+      1,
+      0
+     ],
+     [
+      "Memoize",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ]
+    ],
+    "exec_ms_median": 390.622,
+    "exec_ms_runs": [
+     365.276,
+     594.877,
+     518.43,
+     390.622,
+     378.235
+    ],
+    "exec_ms_max": 594.877,
+    "rows_scored": 5000
+   }
+  }
+ },
+ "mixed10": {
+  "candidates": 8925,
+  "bounded": true,
+  "recall_b": {
+   "R20": 1.0,
+   "R100": 1.0,
+   "R500": 0.87
+  },
+  "seq_overlap_b": 0.6044,
+  "a_prefix_exact": true,
+  "b_top20_exact": true,
+  "shapes": {
+   "a": {
+    "exec_ms": 294.545,
+    "planning_ms": 6.769,
+    "shared_hit": 1939,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "rows_processed": 82092,
+    "rows_removed": 0,
+    "nodes": [
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Result",
+      1,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      8925,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      10,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      10,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      8925,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      9257,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      9257,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      8925,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      8925,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Bitmap Heap Scan",
+      8925,
+      1,
+      0
+     ],
+     [
+      "Bitmap Index Scan",
+      8925,
+      1,
+      0
+     ],
+     [
+      "Function Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Memoize",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ]
+    ],
+    "exec_ms_median": 294.545,
+    "exec_ms_runs": [
+     216.875,
+     665.217,
+     414.13,
+     209.011,
+     294.545
+    ],
+    "exec_ms_max": 665.217,
+    "rows_scored": 8925
+   },
+   "b": {
+    "exec_ms": 210.038,
+    "planning_ms": 70.074,
+    "shared_hit": 1942,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "rows_processed": 72799,
+    "rows_removed": 0,
+    "nodes": [
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Result",
+      1,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      10,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      10,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      5332,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      5332,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      5332,
+      1,
+      0
+     ],
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      8925,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Bitmap Heap Scan",
+      8925,
+      1,
+      0
+     ],
+     [
+      "Bitmap Index Scan",
+      8925,
+      1,
+      0
+     ],
+     [
+      "Function Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Memoize",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ]
+    ],
+    "exec_ms_median": 403.366,
+    "exec_ms_runs": [
+     504.306,
+     253.206,
+     651.702,
+     403.366,
+     210.038
+    ],
+    "exec_ms_max": 651.702,
+    "rows_scored": 5000
+   }
+  }
+ },
+ "rare": {
+  "candidates": 317,
+  "bounded": false,
+  "recall_b": {
+   "R20": 1.0,
+   "R100": 1.0,
+   "R500": 1.0
+  },
+  "seq_overlap_b": 1.0,
+  "a_prefix_exact": true,
+  "b_top20_exact": true,
+  "shapes": {
+   "a": {
+    "exec_ms": 15.839,
+    "planning_ms": 60.756,
+    "shared_hit": 327,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "rows_processed": 3184,
+    "rows_removed": 0,
+    "nodes": [
+     [
+      "Limit",
+      317,
+      1,
+      0
+     ],
+     [
+      "Result",
+      1,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      317,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      317,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      3,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      3,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      317,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      317,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      317,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      317,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      317,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Bitmap Heap Scan",
+      317,
+      1,
+      0
+     ],
+     [
+      "Bitmap Index Scan",
+      317,
+      1,
+      0
+     ],
+     [
+      "Function Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Memoize",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ]
+    ],
+    "exec_ms_median": 13.942,
+    "exec_ms_runs": [
+     89.572,
+     13.942,
+     5.658,
+     5.794,
+     15.839
+    ],
+    "exec_ms_max": 89.572,
+    "rows_scored": 317
+   },
+   "b": {
+    "exec_ms": 68.755,
+    "planning_ms": 7.928,
+    "shared_hit": 330,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "rows_processed": 3818,
+    "rows_removed": 0,
+    "nodes": [
+     [
+      "Limit",
+      317,
+      1,
+      0
+     ],
+     [
+      "Result",
+      1,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      317,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      317,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      3,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      3,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      317,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      317,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      317,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      317,
+      1,
+      0
+     ],
+     [
+      "Limit",
+      317,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      317,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      317,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Bitmap Heap Scan",
+      317,
+      1,
+      0
+     ],
+     [
+      "Bitmap Index Scan",
+      317,
+      1,
+      0
+     ],
+     [
+      "Function Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Memoize",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ]
+    ],
+    "exec_ms_median": 57.04,
+    "exec_ms_runs": [
+     14.894,
+     60.857,
+     32.88,
+     57.04,
+     68.755
+    ],
+    "exec_ms_max": 68.755,
+    "rows_scored": 317
+   }
+  }
+ },
+ "single": {
+  "candidates": 27787,
+  "bounded": true,
+  "recall_b": {
+   "R20": 1.0,
+   "R100": 1.0,
+   "R500": 1.0
+  },
+  "seq_overlap_b": 0.8016,
+  "a_prefix_exact": true,
+  "b_top20_exact": true,
+  "shapes": {
+   "a": {
+    "exec_ms": 1305.053,
+    "planning_ms": 34.802,
+    "shared_hit": 1871,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "rows_processed": 232306,
+    "rows_removed": 0,
+    "nodes": [
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Result",
+      1,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      27787,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      1,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      27787,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      27787,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      27787,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      27787,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      27787,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Bitmap Heap Scan",
+      27787,
+      1,
+      0
+     ],
+     [
+      "Bitmap Index Scan",
+      27787,
+      1,
+      0
+     ],
+     [
+      "Function Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Memoize",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ]
+    ],
+    "exec_ms_median": 844.682,
+    "exec_ms_runs": [
+     705.539,
+     844.682,
+     899.018,
+     762.194,
+     1305.053
+    ],
+    "exec_ms_max": 1305.053,
+    "rows_scored": 27787
+   },
+   "b": {
+    "exec_ms": 730.188,
+    "planning_ms": 79.315,
+    "shared_hit": 1874,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "rows_processed": 128371,
+    "rows_removed": 0,
+    "nodes": [
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Result",
+      1,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      1,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      5000,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      27787,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Bitmap Heap Scan",
+      27787,
+      1,
+      0
+     ],
+     [
+      "Bitmap Index Scan",
+      27787,
+      1,
+      0
+     ],
+     [
+      "Function Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Memoize",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ]
+    ],
+    "exec_ms_median": 813.424,
+    "exec_ms_runs": [
+     575.382,
+     813.424,
+     823.343,
+     1020.061,
+     730.188
+    ],
+    "exec_ms_max": 1020.061,
+    "rows_scored": 5000
+   }
+  }
+ },
+ "max200": {
+  "candidates": 103157,
+  "bounded": true,
+  "recall_b": {
+   "R20": 1.0,
+   "R100": 1.0,
+   "R500": 1.0
+  },
+  "seq_overlap_b": 0.6586,
+  "a_prefix_exact": true,
+  "b_top20_exact": true,
+  "shapes": {
+   "a": {
+    "exec_ms": 11498.739,
+    "planning_ms": 25.325,
+    "shared_hit": 3536,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "rows_processed": 1366549,
+    "rows_removed": 0,
+    "nodes": [
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Result",
+      1,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      103157,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      200,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      200,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      103157,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      368598,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      368598,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      103157,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      103157,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Bitmap Heap Scan",
+      103157,
+      1,
+      0
+     ],
+     [
+      "Bitmap Index Scan",
+      103157,
+      1,
+      0
+     ],
+     [
+      "Function Scan",
+      4,
+      1,
+      0
+     ],
+     [
+      "Memoize",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ]
+    ],
+    "exec_ms_median": 14586.958,
+    "exec_ms_runs": [
+     15679.764,
+     13259.314,
+     14586.958,
+     14758.265,
+     11498.739
+    ],
+    "exec_ms_max": 15679.764,
+    "rows_scored": 103157
+   },
+   "b": {
+    "exec_ms": 5411.563,
+    "planning_ms": 28.883,
+    "shared_hit": 3539,
+    "shared_read": 0,
+    "temp_read": 0,
+    "temp_written": 0,
+    "rows_processed": 500650,
+    "rows_removed": 0,
+    "nodes": [
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Result",
+      1,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      200,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      200,
+      1,
+      0
+     ],
+     [
+      "Aggregate",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      53587,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      53587,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      53587,
+      1,
+      0
+     ],
+     [
+      "Limit",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Sort",
+      5000,
+      1,
+      0
+     ],
+     [
+      "Nested Loop",
+      103157,
+      1,
+      0
+     ],
+     [
+      "CTE Scan",
+      1,
+      1,
+      0
+     ],
+     [
+      "Bitmap Heap Scan",
+      103157,
+      1,
+      0
+     ],
+     [
+      "Bitmap Index Scan",
+      103157,
+      1,
+      0
+     ],
+     [
+      "Function Scan",
+      11,
+      1,
+      0
+     ],
+     [
+      "Memoize",
+      1,
+      1,
+      0
+     ],
+     [
+      "Index Scan",
+      1,
+      1,
+      0
+     ]
+    ],
+    "exec_ms_median": 5607.472,
+    "exec_ms_runs": [
+     8494.038,
+     5711.039,
+     4774.681,
+     5607.472,
+     5411.563
+    ],
+    "exec_ms_max": 8494.038,
+    "rows_scored": 5000
+   }
+  }
+ },
+ "_deep_page_common_a": {
+  "cursor": [
+   "10000",
+   "2026-09-25 18:49:01.85402+00",
+   "99123"
+  ],
+  "exec_ms": 2787.744,
+  "planning_ms": 12.843,
+  "shared_hit": 1895,
+  "shared_read": 0,
+  "temp_read": 0,
+  "temp_written": 0,
+  "rows_processed": 314510,
+  "rows_removed": 0,
+  "nodes": [
+   [
+    "Limit",
+    20,
+    1,
+    0
+   ],
+   [
+    "Result",
+    1,
+    1,
+    0
+   ],
+   [
+    "Sort",
+    20,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    27621,
+    1,
+    0
+   ],
+   [
+    "Aggregate",
+    1,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    3,
+    1,
+    0
+   ],
+   [
+    "CTE Scan",
+    1,
+    1,
+    0
+   ],
+   [
+    "Index Scan",
+    3,
+    1,
+    0
+   ],
+   [
+    "Aggregate",
+    31622,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    64362,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    64362,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    31622,
+    1,
+    0
+   ],
+   [
+    "CTE Scan",
+    1,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    31622,
+    1,
+    0
+   ],
+   [
+    "CTE Scan",
+    1,
+    1,
+    0
+   ],
+   [
+    "Bitmap Heap Scan",
+    31622,
+    1,
+    0
+   ],
+   [
+    "Bitmap Index Scan",
+    31622,
+    1,
+    0
+   ],
+   [
+    "Function Scan",
+    2,
+    1,
+    0
+   ],
+   [
+    "Memoize",
+    1,
+    1,
+    0
+   ],
+   [
+    "Index Scan",
+    1,
+    1,
+    0
+   ]
+  ],
+  "exec_ms_median": 2221.787
+ },
+ "_first_page_common_a": {
+  "exec_ms": 1145.106,
+  "planning_ms": 64.954,
+  "shared_hit": 1895,
+  "shared_read": 0,
+  "temp_read": 0,
+  "temp_written": 0,
+  "rows_processed": 318511,
+  "rows_removed": 0,
+  "nodes": [
+   [
+    "Limit",
+    20,
+    1,
+    0
+   ],
+   [
+    "Result",
+    1,
+    1,
+    0
+   ],
+   [
+    "Sort",
+    20,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    31622,
+    1,
+    0
+   ],
+   [
+    "Aggregate",
+    1,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    3,
+    1,
+    0
+   ],
+   [
+    "CTE Scan",
+    1,
+    1,
+    0
+   ],
+   [
+    "Index Scan",
+    3,
+    1,
+    0
+   ],
+   [
+    "Aggregate",
+    31622,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    64362,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    64362,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    31622,
+    1,
+    0
+   ],
+   [
+    "CTE Scan",
+    1,
+    1,
+    0
+   ],
+   [
+    "Nested Loop",
+    31622,
+    1,
+    0
+   ],
+   [
+    "CTE Scan",
+    1,
+    1,
+    0
+   ],
+   [
+    "Bitmap Heap Scan",
+    31622,
+    1,
+    0
+   ],
+   [
+    "Bitmap Index Scan",
+    31622,
+    1,
+    0
+   ],
+   [
+    "Function Scan",
+    2,
+    1,
+    0
+   ],
+   [
+    "Memoize",
+    1,
+    1,
+    0
+   ],
+   [
+    "Index Scan",
+    1,
+    1,
+    0
+   ]
+  ],
+  "exec_ms_median": 1145.106
+ },
+ "_guard_examples_raw": "42|4|{1,2,3,4}\n152|4|{1,2,3,52}\n173|4|{1,2,3,4}\n446|4|{1,2,3,4}\n",
+ "_determinism": {
+  "runs": 20,
+  "distinct_hashes": 1
+ }
+}

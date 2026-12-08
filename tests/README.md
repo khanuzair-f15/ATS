@@ -21,6 +21,7 @@ tests/
 ├── test_search_cursor.py          # Signed cursor round trips, tampering, domain isolation (offline)
 ├── test_search_models.py          # Search request/response models, salary precision (offline)
 ├── test_url_security.py           # Source-specific URL security validation (offline)
+├── skills/                        # Track C skills suites: dictionary, extraction, matching, integration (see skills/README.md)
 └── db/
     ├── test_platform_seed.py      # @pytest.mark.db — row-for-row seed verification
     └── test_search.py             # @pytest.mark.db — search repository integration (skipped without PG)
