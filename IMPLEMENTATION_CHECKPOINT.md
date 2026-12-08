@@ -1366,7 +1366,14 @@ boards; hosted NOT MEASURED).**
   persistence at 1,500 contended-local (formula 13.5 s vs 17.3 s min
   measured), and cannot cover modelled dedup at any size. Reserve
   candidate from Step 1: `0.5 + 0.0045·N + k·N²` (k≈3.2e-04
-  contended-local). Operating-point candidates: OP-1 dedup bound
+  contended-local). **Recorded limitation (Uzair, 2026-12-08):** the
+  candidate reserve exceeds the 15 s task budget even at 250 postings
+  (0.5 + 1.125 + 20.0 = 21.6 s at k=0.00032); it fits 15 s only up to
+  ≈205 postings. OP-1's ≤250 single-task bound therefore does not by
+  itself keep a task inside budget under the candidate reserve — the
+  dedup scan must be bounded (or segments shrunk) before any
+  operating point is adopted. Reserve remains a candidate only;
+  OP-1/OP-2/OP-3 are not approved for permanent implementation. Operating-point candidates: OP-1 dedup bound
   first (single-task full refresh ≤≈250 postings until dedup scan is
   bounded); OP-2 500-posting segments ex-dedup; OP-3 adopt re-derived
   reserve + hosted re-measurement. Ex-dedup linear fit
