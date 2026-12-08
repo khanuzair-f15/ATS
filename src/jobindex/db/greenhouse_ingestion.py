@@ -51,6 +51,7 @@ from jobindex.db.enums import (
 from jobindex.db.models import ChangeEvent, FetchRun, Job, JobOccurrence, Source
 from jobindex.db.retention import (
     AdmissionContext,
+    AdmissionFencedError,
     AdmissionPlan,
     apply_tombstone_repost,
     expire_deferred_for_complete_listing,
@@ -59,6 +60,7 @@ from jobindex.db.retention import (
     record_deferred_posting,
     reserve_admission,
     true_up_reservation,
+    validate_persist_claim,
 )
 from jobindex.normalize import NormalizedPosting, normalize_posting
 
@@ -223,6 +225,16 @@ async def persist_greenhouse_posts(
     plan must call ``finalize_admission`` after their transaction
     commits or rolls back.
     """
+    # Persist-time claim validation (E-R05): share-lock the queue row
+    # at the merged-order position before job locks; a stale worker
+    # aborts and the caller finalizes committed=False.
+    if admission_plan is not None and not await validate_persist_claim(
+        session, task_id=admission_plan.task_id, claim_token=admission_plan.claim_token
+    ):
+        raise AdmissionFencedError(
+            "persist claim fenced out (claim stolen or task not running)",
+            admission_plan,
+        )
     jobs = {
         j.origin_external_id: j
         for j in await session.scalars(
@@ -255,6 +267,7 @@ async def persist_greenhouse_posts(
     events: list[tuple[Job, JobOccurrence, str, str | None, str | None]] = []
     fresh_count = 0
     deferred_count = 0
+    overflow_count = 0
     ordered_keys = list(posts)
     if admission_plan is not None:
         existing_keys: list[str] = []
@@ -322,6 +335,12 @@ async def persist_greenhouse_posts(
         if fresh and admission_plan is not None:
             decision = admission_plan.decision_for(key, is_existing=False)
             if not decision.admitted and not decision.identity_mismatch:
+                if decision.overflow:
+                    # E-R02: beyond the record cap; explicit overflow
+                    # accounting at finalize, no tombstone row. The
+                    # key stays in `posts` (seen for closure logic).
+                    overflow_count += 1
+                    continue
                 # Denied new posting: record the deferred tombstone with
                 # the hashes the fresh-job path would have stored; no
                 # job/occurrence is created. The key stays in `posts`,
@@ -491,9 +510,12 @@ async def persist_greenhouse_posts(
             actual_new_occurrences=fresh_count,
             actual_deferred=deferred_count,
             accepted_count=len(posts),
+            actual_deferred_overflow=overflow_count,
         )
         if not trued:
-            raise RuntimeError("admission reservation true-up fenced out")
+            raise AdmissionFencedError(
+                "admission reservation true-up fenced out", admission_plan
+            )
 
 
 # Pay-enrichment detail calls per run, mirroring the generic ingestion

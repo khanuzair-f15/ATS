@@ -60,6 +60,7 @@ from jobindex.db.enums import (
 from jobindex.db.models import ChangeEvent, FetchRun, Job, JobCluster, JobOccurrence, Source
 from jobindex.db.retention import (
     AdmissionContext,
+    AdmissionFencedError,
     AdmissionPlan,
     apply_tombstone_repost,
     expire_deferred_for_complete_listing,
@@ -68,6 +69,7 @@ from jobindex.db.retention import (
     record_deferred_posting,
     reserve_admission,
     true_up_reservation,
+    validate_persist_claim,
 )
 from jobindex.db.url_policies import platform_url_policy
 from jobindex.db.url_security import validate_application_urls, validate_source_url
@@ -155,6 +157,9 @@ class IngestionResult:
     admission_deferred: int = 0
     deferred_admitted: int = 0
     deferred_expired: int = 0
+    # E-R02: denied identities beyond the deferred record cap,
+    # accounted as explicit overflow (no tombstone row written).
+    deferred_overflow: int = 0
     accounting_stale: bool = False
     admission_reservation_id: int | None = None
     admission_persist_duration_ms: float | None = None
@@ -179,6 +184,7 @@ class _Counters:
     admission_deferred: int = 0
     deferred_admitted: int = 0
     deferred_expired: int = 0
+    deferred_overflow: int = 0
 
 
 def _audit_value(value: str | None) -> str | None:
@@ -592,6 +598,22 @@ async def ingest_listing(
             external_ids=[posting.external_id for posting, _verified in accepted],
         )
 
+    # Persist-time claim validation (E-R05): re-read the live queue
+    # claim at the merged-order position before job locks and hold a
+    # share lock on the queue row to commit. A stale worker aborts
+    # here; the caller rolls back and finalizes committed=False.
+    # Runs even with no accepted postings (closure/stale writes below
+    # are persist writes too).
+    if admission_context is not None and not await validate_persist_claim(
+        session,
+        task_id=admission_context.task_id,
+        claim_token=admission_context.claim_token,
+    ):
+        raise AdmissionFencedError(
+            "persist claim fenced out (claim stolen or task not running)",
+            admission_plan,
+        )
+
     live_before = int(
         await session.scalar(
             select(func.count())
@@ -719,6 +741,11 @@ async def ingest_listing(
                     posting.external_id, is_existing=False
                 )
                 if not decision.admitted and not decision.identity_mismatch:
+                    if decision.overflow:
+                        # E-R02: beyond the record cap; counted as
+                        # explicit overflow at finalize, no row.
+                        counters.deferred_overflow += 1
+                        continue
                     await record_deferred_posting(
                         session,
                         plan=admission_plan,
@@ -1006,9 +1033,12 @@ async def ingest_listing(
             actual_new_occurrences=counters.new,
             actual_deferred=counters.admission_deferred,
             accepted_count=len(accepted),
+            actual_deferred_overflow=counters.deferred_overflow,
         )
         if not trued:
-            raise RuntimeError("admission reservation true-up fenced out")
+            raise AdmissionFencedError(
+                "admission reservation true-up fenced out", admission_plan
+            )
 
     if error_class is not ErrorClass.NONE:
         outcome = (
@@ -1080,6 +1110,7 @@ async def ingest_listing(
         admission_deferred=counters.admission_deferred,
         deferred_admitted=counters.deferred_admitted,
         deferred_expired=counters.deferred_expired,
+        deferred_overflow=counters.deferred_overflow,
         accounting_stale=bool(admission_plan.accounting_stale) if admission_plan else False,
         admission_reservation_id=admission_plan.reservation_id if admission_plan else None,
         admission_persist_duration_ms=(
@@ -1186,6 +1217,14 @@ async def ingest_dispatch(
             admission_deferred=int(run.admission_deferred or 0),
             deferred_admitted=int(run.deferred_admitted or 0),
             deferred_expired=int(run.deferred_expired or 0),
+            deferred_overflow=(
+                int(
+                    admission_plan.actual_deferred_overflow
+                    if admission_plan.actual_deferred_overflow is not None
+                    else admission_plan.deferred_overflow
+                )
+                if admission_plan else 0
+            ),
             accounting_stale=bool(admission_plan.accounting_stale) if admission_plan else False,
             admission_reservation_id=admission_plan.reservation_id if admission_plan else None,
             admission_persist_duration_ms=(

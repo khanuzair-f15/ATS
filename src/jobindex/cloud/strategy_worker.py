@@ -364,6 +364,7 @@ async def _finish(
                     admission_context = AdmissionContext(
                         session_factory=admission_session_factory(session),
                         worker_id=worker,
+                        task_id=int(task["id"]),
                         claim_token=str(task["claim_token"]),
                         fetch_run_committed=True,
                     )
@@ -438,6 +439,14 @@ async def _finish(
         "admission_deferred": int(run.admission_deferred or 0),
         "deferred_admitted": int(run.deferred_admitted or 0),
         "deferred_expired": int(run.deferred_expired or 0),
+        "deferred_overflow": (
+            int(
+                plan_for_counts.actual_deferred_overflow
+                if plan_for_counts.actual_deferred_overflow is not None
+                else plan_for_counts.deferred_overflow
+            )
+            if plan_for_counts else 0
+        ),
         "accounting_stale": bool(plan_for_counts.accounting_stale) if plan_for_counts else False,
     }
     evidence = {
@@ -728,6 +737,7 @@ async def _dispatch(session: AsyncSession, worker_id: str, trace: diag.Trace) ->
                 "admission_deferred": 0,
                 "deferred_admitted": 0,
                 "deferred_expired": 0,
+                "deferred_overflow": 0,
                 "accounting_stale": (
                     bool(admission_plan.accounting_stale) if admission_plan else False
                 ),

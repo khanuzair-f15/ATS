@@ -586,7 +586,7 @@ INSERT_PENDING_TASK_IDEMPOTENT_SQL = text(
     """
     INSERT INTO serverless_task_queue (source_id, run_id, task_kind, payload, next_claim_at)
     VALUES (:source_id, :run_id, 'refresh', :payload, now())
-    ON CONFLICT (source_id) WHERE state IN ('pending', 'running') DO NOTHING
+    ON CONFLICT DO NOTHING
     RETURNING id
     """
 )

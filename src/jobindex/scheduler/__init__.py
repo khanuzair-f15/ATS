@@ -55,11 +55,16 @@ _TIER_ORDER = {
 
 DEFAULT_ENQUEUE_LIMIT = 25
 
+# Bare ON CONFLICT DO NOTHING (Gate C integration): migration 0027
+# replaces serverless_task_one_live_per_source with one-running +
+# one-live-refresh partial indexes, so an arbiter predicate naming
+# the old index no longer resolves. The bare form no-ops on either
+# schema's live-task unique violation, preserving idempotent enqueue.
 _INSERT_TASK_SQL = text(
     """
     INSERT INTO serverless_task_queue (source_id, run_id, task_kind, payload, next_claim_at)
     VALUES (:source_id, :run_id, :task_kind, CAST(:payload AS jsonb), now())
-    ON CONFLICT (source_id) WHERE state IN ('pending', 'running') DO NOTHING
+    ON CONFLICT DO NOTHING
     RETURNING id
     """
 )

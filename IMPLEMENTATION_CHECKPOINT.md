@@ -1553,3 +1553,119 @@ socket `/tmp/tracke-pg16-run`), PG17 `harness/pg17-phase3-resume`
 :55437 (17.12, `/usr/lib/postgresql/17`, socket
 `/tmp/tracke-pg17-run`); both left stopped. Phase 4 entry: push
 #4 landed + blob-verified, then file 20 §0.
+
+## §44 — Phase 4 Workstream D: G2 cross-system deadlock + E-R05 fencing + G3 (2026-12-08)
+
+Branch `phase4/gatec` from `94a249e`. B candidates (read-only):
+C1 advisory-lock `track-b-wal-opt` HEAD `0ec4497ed234`; B5
+`track-b-limiter-01` HEAD `a14b7274065f`. Integrated schema fixture
+`tests/db/gatec_schema_fixture.py`: explicit 0024 -> 0025 -> 0026
+(test-only down_revision override to 0025 in the copy) -> 0027 ->
+0028; downgrade/re-upgrade cycle + RLS/revoke parity PASS on PG16
+:55436 and PG17 :55437 (DBs e_gatec_pg16/e_gatec_pg17 dropped after
+the evidence runs; rebuild via the fixture script).
+
+**E-R05 verdict: hole REAL, fixed.** Pre-fix `_TRUE_UP_SQL` fenced
+only on the reservation-row token; a claim stolen after reserve
+still persisted (reproduced by
+`test_e_r05_hole_reproduces_without_persist_validation`). Fix:
+`validate_persist_claim` share-locks the `serverless_task_queue`
+row at the merged-order position before job locks (queue position
+added to `MERGED_LOCK_ORDER` between rate_reservation and job);
+abort raises `AdmissionFencedError(plan)` -> rollback ->
+`finalize_admission(committed=False)` -> worker `LostFence`.
+`AdmissionContext/Plan.task_id` wired in real + strategy workers.
+
+**G2 matrix** `tests/db/test_gatec_cross_system_db.py` (23 tests):
+X1-X8 + C1-C10 + G3 x2 + static audit + hole repro. **23/23 PASS
+PG16 and PG17** vs C1 `0ec4497ed234`; deadlock delta 0 in every
+row; I2 lock-wait sampler clean (X2/X3); invariant sweep clean.
+C8 M28 window: 3/3 deterministic hits via H4, steal durations
+0.018-0.18 s (contended VM, measured); E fencing backstopped every
+hit. Rows to re-run if C1 changes: X1,X2,X5,X7,C1,C2,C4,C8.
+Duplicate-delivery races (C6/C7/X4) resolve via production retry
+semantics (unique-identity / cluster-canonical commit assertion ->
+release + retry -> update path); exactly-once holds.
+
+**G3 E-side:** rate tables in reconciliation decomposition
+(zero-filled when absent, runtime-verified via rename guard test);
+`advisory_storage_band` lock-free claim-time helper (X8 + lock
+test); finalize obligation enforced on the fence path (worker
+catches AdmissionFencedError). Integration break found + fixed:
+0027 replaces the one-live index, so scheduler/queue enqueue
+inserts now use bare `ON CONFLICT DO NOTHING` (both-schema safe).
+
+**Regression:** admission units + storage/reconciliation/quota/
+pressure/scheduler-gated/schema/ingestion/greenhouse/cloud-queue/
+scheduler-fencing 120 passed / 1 seed-parity failure proven
+test-order pollution (passes on pristine DB); strategy/eviction/
+p2/rejoin 59/60, eviction failure isolated-pass (same pollution
+class). Ruff/Mypy clean on changed files. WAL <=2.5GB/day remains
+modelled, not measured. Hosted not measured. No push.
+
+### §44 addendum — Phase 4 coordinator integration (E-R01…E-R06, G1–G10)
+
+Integrated on `ji-2026-12-08-02-storage-retention` over `94a249e`
+(Phase 3 preserved @`4bb9b1b0`): `dff7eef` E-R registration,
+`f33e1ec` E-R04/G6, `4c4a499`+`2041d7a`+`5563b50` E-R01/E-R03/
+E-R06/G1, `2b91740` E-R02/G4, `0307695` G2/E-R05/G3 (above),
+`93f46c2` integration test fixes. Deliverable:
+`21-phase4-gates.md` (track-e-consolidation-2026-12-08).
+
+**E-R01 pass (corrected).** Pre-correction coverage 0.694,
+drift +7,638,462 B. Correction: change-event term 416 B ×
+(1/new + 2/update), conservative retained basis; marginal
+5,519 B/posting. Concurrent proof (8 workers, PG16 @0025):
+coverage 1.235/1.336/1.914, drift −5,575,996 B. Residual:
+lock-timeout fail-closed batches write deferred tombstones
+without reservation charge (bounded, reconcile-absorbed).
+
+**E-R02 pass with ratification residuals.** Pre-fix unbounded
+(measured 776 B/row logical; horizon slides on re-presentation;
+over-hard pauses admission+eviction). Deferred record cap on
+estimated tombstone bytes (default frozen hard cap; 930 B/
+deferred, 596 B/closed charges), refreshes always succeed,
+overflow = explicit exactly-once accounting (per-run +
+cumulative counter across epochs). Capacity 45,100 deferred-only
+rows at frozen caps. Ratification pending: U-6 refinement
+(row or overflow accounting), vanish-during-overflow identities
+counted-not-recoverable, VACUUM-class maintenance for physical
+band exit, expired-audit cap occupancy until 30 d prune.
+
+**E-R03 pass.** 339 = tests/db at frozen HEAD (collect-only
+proven, no dup node IDs); 349 = tests/db + admission units on
+pre-4cf8a4f tree (selection mislabel in file 14). Integrated
+Phase 4 tree collects 384; Phase 5 re-measures, never sums.
+
+**E-R04 pass.** History wipe bug fixed (carry across `_s2`
+replacement); bound = 12 full records + summary (counts,
+≤12 decisions, SHA-256 chain; newest/pending never pruned).
+Measured @1000 appends: 1.82 MB→22.8 KB column, 109.8 MB→13.1 MB
+relation, 1,426→97 ms mean append (contended, labelled).
+
+**E-R05 pass.** See §44 main entry (hole reproduced + fixed;
+C1/C2a/C2b/C8 pass with fix).
+
+**E-R06 pass (guard).** Planning allowance 182 B/job binds
+capacity paths; `assert_trigger_constants_freezable()` raises
+while M18 unmeasured or D-2 breached; triggers provisional.
+
+**Gates:** G1 pass; G2 pass (23/23 PG16+PG17 vs C1
+`0ec4497ed234`, re-run rows X1,X2,X5,X7,C1,C2,C4,C8 if C1
+changes); G3 pass; G4 pass; G5 partial (M18-blocked, guard
+enforced); G6 pass (crash-injection zero phantom bytes; 0025
+rollback 2 cycles PG16+PG17, 12/12 parity); G7 blocked pending
+Uzair decision (packet 22, E recommends Option 1); G8 pass
+(E5 closed); G9 pass by record (latency not measured); G10
+prepared (re-measure at integration). s3_06 fake-clock hardened
+(5/5 repeats under load). B5 RLS parity verified on integrated
+schema (provisional 0026/0027/0028, explicit revisions,
+renumbering at central allocation after 0025). WAL ≤2.5 GB/day
+modelled only. Hosted quota + W1–W17 latency not measured.
+
+**Integrated verification:** units 57 passed; Phase 4 DB suites
+49 passed PG16 fresh @0025; Gate C matrix 23/23 PG16 + 23/23
+PG17 on integrated HEAD; full tests/db regression 359/361
+in-suite, both failures pass fresh-solo (cross-suite pollution
+class; earlier 44-failure run = search-DSN environment artifact,
+dispositioned by rerun). Push #5 requested (base `4bb9b1b0`).

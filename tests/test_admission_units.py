@@ -21,6 +21,7 @@ from jobindex.db.retention import (
     DeferredReason,
     GateABand,
     PressureBand,
+    deferred_record_cap,
     drift_level,
     estimate_admission_bytes,
     evaluate_pressure_transition,
@@ -29,6 +30,7 @@ from jobindex.db.retention import (
     pressure_band,
     pressure_tightening_factor,
     scheduler_enqueue_policy,
+    tombstone_estimated_bytes,
     vanish_threshold_s,
 )
 
@@ -38,20 +40,120 @@ NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
 
 def test_estimate_formula_matches_design() -> None:
     cfg = AdmissionConfig()
-    # Phase 3 calibrated: (2026 job + 0 skill + 771 occurrence) * 1.55
-    # ceil + 256 churn = 4,592 (measured slope 4,857.9 B/posting at
-    # 2k-4k scale; Phase 0 at-scale marginal 3,400.0 B/job).
+    # Phase 4 E-R01/E-R06: (2026 job + 182 skill planning + 771
+    # occurrence + 416 change event) * 1.55 ceil + 256 churn = 5,519.
+    # Current-schema marginal (skill planning excluded) is 5,237.
     assert estimate_admission_bytes(
         new_jobs=1, new_occurrences=1, deferred=0, accepted_count=1, config=cfg
-    ) == 4592
-    # Deferred-only charge: ceil(600*1.55) + 256.
+    ) == 5519
+    # Deferred-only charge: ceil(600*1.55) + 256 (no change event:
+    # a deferred posting writes a tombstone, not an event).
     assert estimate_admission_bytes(
         new_jobs=0, new_occurrences=0, deferred=1, accepted_count=1, config=cfg
     ) == 1186
-    # Safety factor applies to the sum, churn to every accepted posting.
+    # Update-only charge: ceil(2*416*1.55) + 256 = 1,546 (2 measured
+    # events per update; transient dead space is vacuum-reclaimed).
+    assert estimate_admission_bytes(
+        new_jobs=0, new_occurrences=0, deferred=0, accepted_count=1, config=cfg
+    ) == 1546
+    # Safety factor applies to the sum, churn to every accepted
+    # posting; events = 2 new x1 + 2 updates x2 = 6.
     assert estimate_admission_bytes(
         new_jobs=2, new_occurrences=2, deferred=1, accepted_count=5, config=cfg
-    ) == -(-((2 * 2797 + 600) * 155) // 100) + 5 * 256
+    ) == -(-((2 * 3395 + 600 + 4 * 416) * 155) // 100) + 5 * 256
+
+
+def test_estimate_covers_measured_slopes() -> None:
+    """E-R01 conservative coverage vs Phase 3 measured slopes.
+
+    Measured (disposable PG16): Phase 3 bulk slopes 4,857.856
+    B/posting (2k-4k) and 4,927.488 B/posting (batch-1); deferred
+    slope 599.7 B/row at 10k rows (Phase 2 W1). Phase 4 E-R01
+    real-path proof: joec slope 3,911.7 B/new posting (job 3,003.7
+    + occurrence 621.2 + event 286.7, 1.0 event/new), field-change
+    events 415.7 B/event at 2.0 events/update (permanent churn cost
+    831.4 B/update). The current-schema marginal (skill planning
+    excluded, since the skill schema has not landed) must cover
+    every measured slope; the charged marginal including skill
+    planning must cover them with the future skill reserve on top.
+    """
+    cfg = AdmissionConfig()
+    marginal = estimate_admission_bytes(
+        new_jobs=1, new_occurrences=1, deferred=0, accepted_count=1, config=cfg
+    )
+    # Current-schema marginal: ceil((2026+771+416)*1.55) + 256.
+    current_schema_marginal = -(-(3213 * 155) // 100) + 256
+    assert current_schema_marginal == 5237
+    assert marginal > current_schema_marginal
+    assert current_schema_marginal >= 4927.488  # batch-1 bulk slope, measured
+    assert current_schema_marginal >= 4857.856  # 2k-4k bulk slope, measured
+    assert current_schema_marginal >= 3911.7  # E-R01 real-path slope, measured
+    assert marginal >= 4857.856 + 182  # covers slope + skill planning
+    # Batch coverage: 1,000-posting reservation covers slope x N.
+    batch = estimate_admission_bytes(
+        new_jobs=1000, new_occurrences=1000, deferred=0,
+        accepted_count=1000, config=cfg,
+    )
+    assert batch >= 4927.488 * 1000
+    # Deferred charge covers the measured at-scale tombstone slope.
+    deferred = estimate_admission_bytes(
+        new_jobs=0, new_occurrences=0, deferred=1, accepted_count=1, config=cfg
+    )
+    assert deferred >= 599.7
+    # Update-only charge covers permanent churn growth (2 events x
+    # 415.7 B measured); transient dead space is vacuum-reclaimed
+    # and reused (E-R01 waves 2-3).
+    update = estimate_admission_bytes(
+        new_jobs=0, new_occurrences=0, deferred=0, accepted_count=1, config=cfg
+    )
+    assert update >= 2 * 415.7
+    # Per-unit marginal sum never under-charges the batch formula
+    # (admission loop binds on marginals; ledger charges batch).
+    assert marginal * 1000 >= batch
+
+
+def test_skill_planning_guard_e_r06() -> None:
+    """E-R06: unmeasured-zero skill bytes cannot support claims."""
+    cfg = AdmissionConfig()
+    assert cfg.skill_bytes_per_job == 0
+    assert cfg.skill_measured is False
+    # Capacity paths charge the planning allowance, never zero.
+    assert cfg.effective_skill_bytes_per_job == 182
+    assert retention.SKILL_PLANNING_BYTES_PER_JOB == 182
+    # D-2 ceilings unchanged and binding.
+    assert retention.SKILL_D2_PER_JOB_CEILING_BYTES == 200
+    assert retention.SKILL_D2_FIXED_CEILING_BYTES == 8 * MIB
+    assert cfg.effective_skill_bytes_per_job <= 200
+    # Planning reserve: variable + fixed warning (estimated).
+    reserve = retention.skill_planning_reserve_bytes(1000)
+    assert reserve == 1000 * 182 + retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL
+    reserve_coex = retention.skill_planning_reserve_bytes(1000, coexistence=True)
+    assert reserve_coex > reserve
+    assert retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL > 8 * MIB  # warning state
+    # Hard guard: trigger constants cannot freeze while unmeasured.
+    with pytest.raises(RuntimeError, match="unmeasured"):
+        retention.assert_trigger_constants_freezable(cfg)
+    with pytest.raises(RuntimeError, match="unmeasured"):
+        retention.assert_trigger_constants_freezable()
+    # Claiming measured with a zero value is rejected at config level.
+    with pytest.raises(ValueError, match="skill_measured"):
+        AdmissionConfig(skill_measured=True, skill_bytes_per_job=0)
+    # Measured values inside D-2 pass; breaches stop-and-decide.
+    ok = AdmissionConfig(
+        skill_measured=True, skill_bytes_per_job=150, skill_fixed_bytes=4 * MIB
+    )
+    assert ok.effective_skill_bytes_per_job == 150
+    retention.assert_trigger_constants_freezable(ok)
+    breach_job = AdmissionConfig(
+        skill_measured=True, skill_bytes_per_job=201, skill_fixed_bytes=4 * MIB
+    )
+    with pytest.raises(RuntimeError, match="D-2"):
+        retention.assert_trigger_constants_freezable(breach_job)
+    breach_fixed = AdmissionConfig(
+        skill_measured=True, skill_bytes_per_job=150, skill_fixed_bytes=9 * MIB
+    )
+    with pytest.raises(RuntimeError, match="D-2"):
+        retention.assert_trigger_constants_freezable(breach_fixed)
 
 
 def test_gate_a_bands_and_ceilings() -> None:
@@ -273,3 +375,48 @@ def test_lock_order_audit_admission_paths() -> None:
     assert ingest_src.index("lock_rejoin_clusters(") < ingest_src.rindex(
         "await load_occurrences()"
     )
+
+
+def test_e_r02_record_cap_charges() -> None:
+    cfg = AdmissionConfig()
+    # Default record cap derives the frozen U-6 hard cap.
+    assert deferred_record_cap(cfg) == 40 * MIB
+    assert deferred_record_cap(
+        AdmissionConfig(deferred_record_cap_bytes=3000)
+    ) == 3000
+    with pytest.raises(ValueError):
+        AdmissionConfig(deferred_record_cap_bytes=0)
+    # Safety-factored charges: deferred ceil(600*1.55)=930 (Phase 4
+    # PG16 measurement: real snapshot rows 776 B logical + indexes),
+    # closed ceil(384*1.55)=596.
+    assert tombstone_estimated_bytes(
+        closed_rows=0, deferred_rows=0, inflight_deferred=0, config=cfg
+    ) == 0
+    assert tombstone_estimated_bytes(
+        closed_rows=1, deferred_rows=1, inflight_deferred=1, config=cfg
+    ) == 596 + 930 + 930
+    # At the frozen hard cap the deferred-only capacity is finite:
+    # floor(40 MiB / 930) rows, never unbounded.
+    capacity = (40 * MIB) // 930
+    assert tombstone_estimated_bytes(
+        closed_rows=0, deferred_rows=capacity, inflight_deferred=0, config=cfg
+    ) <= 40 * MIB
+    assert tombstone_estimated_bytes(
+        closed_rows=0, deferred_rows=capacity + 1, inflight_deferred=0, config=cfg
+    ) > 40 * MIB
+
+
+def test_g4_pressure_state_carries_history_and_shed_pruned() -> None:
+    cfg = AdmissionConfig()
+    previous = {
+        "armed": {},
+        "artifact_history": [{"trigger": "band_entry:over_hard", "decision": None}],
+        "shed_unreclaimed_pruned_bytes": 12345,
+    }
+    evaluation = evaluate_pressure_transition(
+        tombstone_bytes=0, config=cfg, previous_state=previous, now=NOW
+    )
+    # G4: _s2 rebuild must not drop prior artifacts or the carried
+    # shed-pruned total.
+    assert evaluation.next_state["artifact_history"] == previous["artifact_history"]
+    assert evaluation.next_state["shed_unreclaimed_pruned_bytes"] == 12345

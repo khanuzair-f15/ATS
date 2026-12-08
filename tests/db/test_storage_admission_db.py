@@ -556,6 +556,136 @@ async def test_counter_corruption_fails_closed_then_self_heals(db_engine) -> Non
         await _cleanup(factory, snap, sources)
 
 
+async def test_e_r01_retained_uses_conservative_basis(db_engine) -> None:
+    """E-R01: source-retained estimate uses the conservative basis.
+
+    Seeds 100 retained jobs+occurrences, then sets a source quota
+    that the pre-Phase-4 raw retained sum (100*2026 + 100*771 =
+    279,700 B) would fit one more marginal into, but the
+    conservative retained estimate (safety factor over job + skill
+    planning + occurrence + change event) does not. Admission must
+    defer on source quota and report the conservative retained
+    figure, which itself covers the measured 4,857.856 B/posting
+    slope for the retained stock.
+    """
+    factory = _factory(db_engine)
+    snap = await _snapshot_budget(factory)
+    sources: list[tuple[UUID, str]] = []
+    try:
+        async with factory() as session:
+            sources.append(await _seed_source(session))
+        source_id = sources[0][0]
+        run_id = uuid4()
+        async with factory() as session:
+            await session.execute(
+                text(
+                    "INSERT INTO fetch_run (id, source_id, started_at, worker_id, "
+                    "listing_complete) VALUES (:id, :sid, now(), 'e-r01', true)"
+                ),
+                {"id": run_id, "sid": source_id},
+            )
+            await session.execute(
+                text(
+                    "INSERT INTO job (id, origin_source_id, origin_external_id, title, "
+                    "company, company_normalized, city_raw, region_raw, country_code, "
+                    "location_raw, content_hash, description_hash, status) "
+                    "SELECT gen_random_uuid(), :sid, 'r-' || g, 'Role ' || g, "
+                    "'Company ' || g, 'company ' || g, 'Austin', 'TX', 'US', "
+                    "'Austin, TX, US', decode(md5(g::text) || md5((g+7)::text), 'hex'), "
+                    "decode(md5((g+13)::text) || md5((g+17)::text), 'hex'), 'open' "
+                    "FROM generate_series(1, 100) AS g"
+                ),
+                {"sid": source_id},
+            )
+            await session.execute(
+                text(
+                    "INSERT INTO job_occurrence (id, job_id, source_id, external_id, "
+                    "source_url, apply_urls, title_as_posted, location_as_posted, "
+                    "fetch_run_id, last_seen_at, is_live) "
+                    "SELECT gen_random_uuid(), j.id, :sid, j.origin_external_id, "
+                    "'https://admission.example.com/jobs/' || j.origin_external_id, "
+                    "ARRAY['https://admission.example.com/jobs/' || j.origin_external_id], "
+                    "j.title, 'Austin, TX, US', :run, now(), true FROM job j "
+                    "WHERE j.origin_source_id = :sid"
+                ),
+                {"sid": source_id, "run": run_id},
+            )
+            await session.commit()
+        now = datetime.now(UTC)
+        await _set_budget(factory, measured_bytes=10 * MIB, measured_at=now)
+        raw_retained_old_basis = 100 * 2026 + 100 * 771
+        cfg = AdmissionConfig(
+            source_quota_bytes_override=raw_retained_old_basis + MARGINAL
+        )
+        plan = await reserve_admission(
+            _context(factory, config=cfg),
+            source_id=source_id, fetch_run_id=None, external_ids=["new-1"],
+        )
+        # ceil((100*(2026+182+416) + 100*771) * 1.55) = 526,225.
+        assert plan.source_retained_est_bytes == 526_225
+        assert plan.source_retained_est_bytes >= 100 * 4857.856
+        assert plan.est_new_jobs == 0
+        assert plan.decisions["new-1"].reason is DeferredReason.SOURCE_QUOTA
+    finally:
+        await _cleanup(factory, snap, sources)
+
+
+async def test_e_r01_concurrent_reservations_cover_measured_slope(db_engine) -> None:
+    """E-R01: concurrent batch reservations cover the measured slope.
+
+    Six concurrent workers each reserve a 10-posting batch on one
+    source. Every reservation (and its true-up actual) must cover
+    10 x 4,927.488 B (Phase 3 batch-1 measured slope, disposable
+    PG16) and the ledger sum must equal the budget counter.
+    """
+    engine = create_async_engine(
+        get_settings().database_url, pool_size=10, max_overflow=0, pool_pre_ping=False
+    )
+    factory = _factory(engine)
+    snap = await _snapshot_budget(factory)
+    sources: list[tuple[UUID, str]] = []
+    try:
+        async with factory() as session:
+            sources.append(await _seed_source(session))
+        source_id = sources[0][0]
+        now = datetime.now(UTC)
+        await _set_budget(factory, measured_bytes=10 * MIB, measured_at=now)
+        cfg = AdmissionConfig(source_quota_bytes_override=10**12)
+        batch_est = estimate_admission_bytes(
+            new_jobs=10, new_occurrences=10, deferred=0, accepted_count=10, config=cfg
+        )
+        assert batch_est >= 10 * 4927.488
+
+        async def worker(i: int):
+            ctx = _context(factory, config=cfg, worker_id=f"e-r01-w{i}")
+            plan = await reserve_admission(
+                ctx, source_id=source_id, fetch_run_id=None,
+                external_ids=[f"w{i}-p{j}" for j in range(10)],
+            )
+            async with factory() as session:
+                ok = await true_up_reservation(
+                    session, plan, actual_new_jobs=10, actual_new_occurrences=10,
+                    actual_deferred=0, accepted_count=10,
+                )
+                await session.commit()
+            assert ok
+            assert await finalize_admission(ctx, plan, committed=True)
+            return plan
+
+        plans = await asyncio.gather(*(worker(i) for i in range(6)))
+        for plan in plans:
+            assert plan.est_new_jobs == 10
+            assert plan.est_bytes == batch_est
+            assert plan.actual_bytes == batch_est
+            assert plan.actual_bytes >= 10 * 4927.488
+        budget = await _budget_row(factory)
+        assert int(budget["reserved_bytes"]) == 6 * batch_est
+        assert int(budget["reserved_bytes"]) >= 60 * 4927.488
+    finally:
+        await _cleanup(factory, snap, sources)
+        await engine.dispose()
+
+
 async def test_t_s1_10_concurrent_admission_and_reconcile_no_deadlock(db_engine) -> None:
     """Bounded Phase 3 slice of T-S1-10 (combined gate is Phase 4)."""
     engine = create_async_engine(

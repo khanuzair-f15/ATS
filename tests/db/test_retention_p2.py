@@ -640,27 +640,76 @@ async def test_s3_05_lock_timeout_path(db_engine) -> None:
 # ============================================================================
 
 
+class _FakeClock:
+    """Deterministic clock for the s3_06 stop rule (E-R04 hardening).
+
+    Every read returns the current fake time then advances it by a
+    fixed 10 ms step, so batch durations and elapsed budget are exact
+    regardless of host load; the fake sleep advances time by the
+    requested pause instead of really waiting.
+    """
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        value = self.now
+        self.now += 0.01
+        return value
+
+    async def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+
 async def test_s3_06_budget_stop_rule(db_engine) -> None:
     factory = _factory(db_engine)
     async with factory() as session:
         source_id, platform_key = await _seed_source(session)
         await _seed_closed_eligible(session, source_id, n_jobs=6, occs_per_job=50)
     try:
-        # Fresh controller: first batch always runs, stop rule blocks the rest.
-        report = await prune_closed_job_occurrences(factory, budget_s=0.05)
+        # Fresh controller: first batch always runs, stop rule blocks
+        # the rest. Fake time: batch 1 measures exactly 10 ms
+        # (EWMA 0.2 ms/row -> 10 ms prediction), the 250 ms pause
+        # then pushes elapsed to 290 ms, so 290 + 10 > 50 ms budget
+        # stops batch 2 deterministically. statement_timeout_ms is
+        # decoupled from the fake budget so real DB work under load
+        # cannot turn the stop-rule check into a timeout race.
+        clock = _FakeClock()
+        report = await prune_closed_job_occurrences(
+            factory,
+            budget_s=0.05,
+            statement_timeout_ms=30_000,
+            clock=clock,
+            sleep=clock.sleep,
+        )
         assert len(report.batches) == 1
         assert report.totals["pruned"] == 50
         assert report.reschedule is True
         assert report.scan_complete is False
         batch = report.batches[0]
+        assert batch["duration_ms"] == 10
+        assert batch["timed_out"] is False
         bound_s = 0.05 + batch["duration_ms"] / 1000.0 + batch["pause_ms"] / 1000.0 + 1.0
         assert report.elapsed_s <= bound_s
+        # Exact fake-time accounting: 40 ms of clock steps around the
+        # batch plus the observed pause (250 ms clean, 500 ms if a
+        # cluster-wide lock-wait sample shrank the controller) plus
+        # the final stop-check step.
+        assert report.elapsed_s == pytest.approx(
+            0.05 + batch["pause_ms"] / 1000.0, abs=0.005
+        )
 
         # Seeded EWMA: prediction alone forbids starting any batch.
         seeded = BatchController()
         seeded.observe(duration_ms=1000.0, rows_selected=50, lock_wait_ms=0.0)
+        clock2 = _FakeClock()
         report2 = await prune_closed_job_occurrences(
-            factory, budget_s=0.3, controller=seeded
+            factory,
+            budget_s=0.3,
+            controller=seeded,
+            statement_timeout_ms=30_000,
+            clock=clock2,
+            sleep=clock2.sleep,
         )
         assert report2.batches == []
         assert report2.reschedule is True

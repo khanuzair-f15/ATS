@@ -501,6 +501,7 @@ async def process_task_real(
     from jobindex.db.models import FetchRun, Source
     from jobindex.db.retention import (
         AdmissionContext,
+        AdmissionFencedError,
         admission_session_factory,
         ensure_fresh_accounting,
         finalize_admission,
@@ -552,6 +553,7 @@ async def process_task_real(
         session_factory=admission_session_factory(session),
         worker_id=worker_id,
         claim_token=claim_token,
+        task_id=task_id,
         fetch_run_committed=True,
     )
     # Cadence guard: reconcile once if accounting went stale so a
@@ -613,6 +615,15 @@ async def process_task_real(
             )
         except KeyError:
             failure_detail = "no_connector_registered"
+        except AdmissionFencedError as exc:
+            # Persist-time claim fence (E-R05): this worker is stale.
+            # Roll back the persist, release the reservation promptly
+            # (Gate C finalize obligation), and surface LostFence so
+            # the task is never retried by the stale worker; the new
+            # claim owner re-runs the source.
+            await session.rollback()
+            await _finalize_admission(exc.plan, committed=False)
+            raise LostFence("persist claim fenced out") from exc
         except Exception as exc:  # ingestion defect: fenced failure + retry
             await session.rollback()
             # No admission plan handle exists on this path: ingestion
@@ -668,6 +679,7 @@ async def process_task_real(
                 "admission_deferred": 0,
                 "deferred_admitted": 0,
                 "deferred_expired": 0,
+                "deferred_overflow": 0,
                 "accounting_stale": False,
             },
         )
@@ -679,6 +691,7 @@ async def process_task_real(
             "admission_deferred": 0,
             "deferred_admitted": 0,
             "deferred_expired": 0,
+            "deferred_overflow": 0,
             "accounting_stale": False,
             "admission_finalized": True,
         }
@@ -688,6 +701,7 @@ async def process_task_real(
         "admission_deferred": result.admission_deferred,
         "deferred_admitted": result.deferred_admitted,
         "deferred_expired": result.deferred_expired,
+        "deferred_overflow": result.deferred_overflow,
         "accounting_stale": result.accounting_stale,
     }
     try:
@@ -910,6 +924,7 @@ async def run_real_dispatch(
                     "admission_deferred": 0,
                     "deferred_admitted": 0,
                     "deferred_expired": 0,
+                    "deferred_overflow": 0,
                     "accounting_stale": False,
                     "admission_finalized": True,
                 }

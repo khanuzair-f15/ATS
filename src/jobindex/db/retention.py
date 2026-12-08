@@ -36,6 +36,7 @@ candidate selection is keyset pagination in PostgreSQL (data-pagination).
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import math
 import time
 from collections.abc import Awaitable, Callable, Collection, Mapping
@@ -106,6 +107,9 @@ _MIB = 1024 * 1024
 
 # Approved direction: 400 MiB hard budget, 340 MiB planning-usable (15%
 # headroom). Gate A bands derive from accounted_bytes, never the raw cache.
+# Band thresholds (T-S1 320 / T-S2 360 MiB) freeze only at Phase 4 G5
+# trigger finalization, which the E-R06 skill guard blocks until the
+# Track C M18 measurement lands.
 BUDGET_HARD_BYTES = 400 * _MIB
 BUDGET_USABLE_BYTES = 340 * _MIB
 GATE_A_THROTTLE_BYTES = 320 * _MIB  # <=320 normal; 320-340 throttle
@@ -113,31 +117,47 @@ GATE_A_RESTRICT_BYTES = 340 * _MIB  # 340-360 restrict (hot tier only)
 GATE_A_PAUSE_BYTES = 360 * _MIB  # >360 pause new-job admissions
 
 # Admission byte estimates. EST_JOB_ROW_BYTES is estimated arithmetic on
-# measured marginals (3,259.7 B/job slope - 1.600 x 771 B/occurrence).
+# measured marginals (3,259.7 B/job slope - 1.600 x 771 B/occurrence);
+# re-derive when production row widths are measured (drift review).
 # EST_TOMBSTONE_*_BYTES are measured (Phase 2 W1, disposable PG16,
 # 10,000 representative rows per kind on the S-5 schema: closed_evicted
 # 384.2 B/row all-in, quota_deferred 599.7 B/row all-in; supersedes the
 # D2 287 B/row old-shape measurement and the 350 B/row planning estimate.
 # Representative synthetic rows: 16-char external ids, 32 B hashes, small
-# quota_snapshot jsonb; production widths may differ). SAFETY_FACTOR
-# covers production row-width understatement; CHURN_ALLOWANCE_BYTES has
-# no measured basis yet and is the first Phase 3 calibration target.
-# Per-new-posting admission cost
-# ~= (EST_JOB_ROW_BYTES + EST_OCC_BYTES) * SAFETY_FACTOR
-#    + CHURN_ALLOWANCE_BYTES  (~3,624 B estimated); deferred postings are
-# charged EST_TOMBSTONE_DEFERRED_BYTES so deferral is budget-visible.
+# quota_snapshot jsonb; production widths may differ).
+# EST_CHANGE_EVENT_BYTES is measured (Phase 4 E-R01 proof, disposable
+# PG16 real ingestion path: field-change events 415.7 B/event,
+# status-only events 286.7 B/event; Phase 3 bulk slope 290.816
+# B/posting). EVENTS_PER_UPDATE is measured (E-R01 churn wave: 2.0
+# events per content-changing update; 1.0 status event per new
+# posting). Re-derive both if ingestion event emission changes.
+# SAFETY_FACTOR covers production row-width understatement.
+# Deferred postings are charged EST_TOMBSTONE_DEFERRED_BYTES so deferral
+# is budget-visible.
 EST_JOB_ROW_BYTES = 2026
 EST_TOMBSTONE_CLOSED_EVICTED_BYTES = 384
 EST_TOMBSTONE_DEFERRED_BYTES = 600
+EST_CHANGE_EVENT_BYTES = 416
+EVENTS_PER_UPDATE = 2
 # Phase 3 calibration (disposable PG16, evidence phase3/calibration.json):
-# realized relation slope 4,857.9 B/posting at 2k-4k scale (job 3,964.9 +
-# occurrence 602.1 + change_event 290.8) vs the 3,625 B estimate (+34.0%
-# error); Phase 0 at-scale marginal is 3,400.0 B/job as-generated. The
-# safety factor below is re-derived so the estimate covers the at-scale
-# marginal with headroom and lands within ~6% of the small-scale slope:
-# (2,026 + 771) * 1.55 + 256 = 4,592 B/posting. Update churn measured
-# 1,849 B/update before VACUUM (dead tuples); the 256 B allowance covers
-# in-flight dead space between vacuum cycles, not permanent growth.
+# realized relation slope 4,857.856 B/posting at 2k-4k scale (job
+# 3,964.928 + occurrence 602.112 + change_event 290.816), batch-1 slope
+# 4,927.488 B/posting; Phase 0 at-scale marginal is 3,400.0 B/job
+# as-generated. Phase 4 E-R01 correction: the Phase 3 marginal
+# (2,026 + 771) * 1.55 + 256 = 4,592 B/posting under-covered both
+# measured slopes because change_event growth had no explicit term.
+# The estimate now charges EST_CHANGE_EVENT_BYTES per change event
+# (1 per new posting, EVENTS_PER_UPDATE per update): current-schema
+# marginal ceil((2,026 + 771 + 416) * 1.55) + 256 = 5,237 B/posting
+# covers the batch-1 bulk slope with ~6.3% headroom and the E-R01
+# real-path slope (3,911.7 B/posting joec at 500-1,700 scale) with
+# ~34% headroom. Update churn measured 1,849.344 B/update before
+# VACUUM (dead tuples, transient: plain VACUUM makes the space
+# reusable and reconciliation absorbs the physical size); the 256 B
+# allowance plus the change-event term cover permanent update growth,
+# not the transient dead-space peak. Re-derive SAFETY_FACTOR /
+# CHURN_ALLOWANCE_BYTES on drift review (>8 MiB or >2%) or when
+# production widths are measured.
 SAFETY_FACTOR = 1.55
 CHURN_ALLOWANCE_BYTES = 256
 
@@ -162,6 +182,14 @@ MERGED_LOCK_ORDER = (
     "retention_state",
     "rate_domain",
     "rate_reservation",
+    # Persist-time claim fence (E-R05, Phase 4 G2/G3): the persist
+    # transaction share-locks its serverless_task_queue row here,
+    # after rate tables and before job locks, so a claim steal either
+    # commits before validation (detected, persist aborts) or waits
+    # for the persist commit (the new owner then takes the update
+    # path). Queue-row lockers (claim/reclaim/heartbeat) never take
+    # job locks, so this position introduces no cycle.
+    "serverless_task_queue",
     "job",
     "job_cluster",
     "job_occurrence",
@@ -169,11 +197,27 @@ MERGED_LOCK_ORDER = (
     "job_tombstone",
     "storage_admission_reservation",
 )
-# Skill storage reserve: 0 until the -05 schema lands, then set from the
-# Track C M18 realized measurement (interim planning 174-182 B/job +
-# 3-6 MiB fixed, estimated; never double-counted with the 161 B/job
-# measured -03 basis).
+# Skill storage reserve (E-R06). SKILL_BYTES_PER_JOB is the measured
+# slot: 0 means unmeasured (Track C M18 pending) and must never feed a
+# capacity or trigger claim directly. Until M18 lands, every capacity
+# path charges the conservative planning allowance instead: 182 B/job
+# (estimated interim upper of Track C's 174-182 B/job range) per job,
+# so jobs admitted today reserve the skill rows they will gain when
+# the -05 schema lands. Fixed planning warnings are C5 interim
+# estimates (decision register 2026-12-08): ~10.91 MiB central /
+# ~13.06 MiB coexistence with limiter state; planning warnings, not
+# accepted limits. D-2 Option A ceilings (accepted by Uzair
+# 2026-12-08 02:15 IST) remain binding and unchanged: <=200 B/job and
+# <=8 MiB fixed; measured fixed overhead above 8 MiB at Gate 3a is a
+# stop-and-decide. Re-derive all skill planning values from the M18
+# realized measurement; SKILL_MEASURED flips only then.
 SKILL_BYTES_PER_JOB = 0
+SKILL_MEASURED = False
+SKILL_PLANNING_BYTES_PER_JOB = 182
+SKILL_PLANNING_FIXED_BYTES_CENTRAL = int(10.91 * _MIB)
+SKILL_PLANNING_FIXED_BYTES_COEXISTENCE = int(13.06 * _MIB)
+SKILL_D2_PER_JOB_CEILING_BYTES = 200
+SKILL_D2_FIXED_CEILING_BYTES = 8 * _MIB
 
 # Reservation lifecycle (estimated calibration gates, Phase 3 re-derives):
 # TTL must exceed max observed persist duration by >=3x; admission fails
@@ -191,6 +235,11 @@ ACCOUNTING_STALE_AFTER_S = 900
 LEDGER_DRIFT_TOLERANCE_BYTES = 1 * _MIB
 DRIFT_WARN_BYTES = 2 * _MIB  # <=2 MiB silent reset; 2-8 MiB warning
 DRIFT_REVIEW_BYTES = 8 * _MIB  # >8 MiB or >2%: retention review + recalibration
+# Drift thresholds kept at Phase 3 calibration (injected drift detected
+# at 0.0% error, evidence phase3/calibration_drift.json); re-derive if
+# production drift distribution differs. Admission timeouts are
+# estimated fail-closed bounds (design S-1: timeout defers, never
+# admits); re-derive from hosted lock-wait measurements.
 ADMISSION_LOCK_TIMEOUT_MS = 2000
 ADMISSION_STATEMENT_TIMEOUT_MS = 5000
 
@@ -262,6 +311,8 @@ SHED_STAGE1_OVER_SOFT_AGE_DAYS = 90
 SHED_STAGE2_AGE_DAYS = 730
 SHED_STAGE2_OVER_SOFT_AGE_DAYS = 365
 # F1 (E4 audit): expired closed_evicted prune batching (design §1063).
+# Batch bounds are estimated operational gates (bounded maintenance
+# work per cycle); re-derive from hosted prune-duration measurements.
 EXPIRED_PRUNE_BATCH_SIZE = 1000
 EXPIRED_PRUNE_MAX_BATCHES = 10
 
@@ -294,8 +345,20 @@ REFRESH_TIER_SECONDS = {
 # admission outright (Gate A pause semantics).
 PRESSURE_TIGHTENING_FACTOR = 0.75
 
-# S-2 review cadence while at Pressure or above (design §4.5).
+# S-2 review cadence while at Pressure or above (design §4.5;
+# estimated policy gate, re-derive with the U-6 growth review).
 PRESSURE_REVIEW_INTERVAL_DAYS = 30
+
+# Bounded artifact-history retention (E-R04, Phase 4): the JSONB
+# history in relation_bytes._s2 keeps the most recent full artifacts
+# (12 monthly reviews ~= one year at Pressure+); older records fold
+# into a rolling summary (counts by trigger/band, first/last
+# timestamps, recorded decisions, SHA-256 hash chain over pruned
+# records) so the singleton budget row stays O(1) instead of growing
+# one full artifact per trigger forever. The newest record — and its
+# pending decision slot — is never pruned.
+ARTIFACT_HISTORY_KEEP = 12
+ARTIFACT_SUMMARY_DECISIONS_KEEP = 12
 
 # Jobs displaced per MiB of tombstones at the REINDEX-maintained rate:
 # measured Phase 0 marginal 2,725.7 B/job ~= 385 jobs/MiB. This
@@ -2075,6 +2138,14 @@ class AdmissionConfig:
     source_quota_bytes_override: int | None = None
     tombstone_soft_cap_bytes: int = TOMBSTONE_SOFT_CAP_BYTES
     tombstone_hard_cap_bytes: int = TOMBSTONE_HARD_CAP_BYTES
+    # E-R02 deferred sub-budget: cap on estimated total tombstone
+    # bytes at which a NEW quota_deferred row may still be recorded.
+    # None derives the frozen hard cap. Beyond the cap, denied
+    # identities that hold no active deferred row are accounted as
+    # explicit overflow (counted + surfaced, recoverable on
+    # re-presentation) instead of writing unbounded rows; refreshes
+    # of recorded rows always succeed. Overrides exist for tests.
+    deferred_record_cap_bytes: int | None = None
     reservation_ttl_s: int = RESERVATION_TTL_S
     accounting_stale_after_s: int = ACCOUNTING_STALE_AFTER_S
     ledger_drift_tolerance_bytes: int = LEDGER_DRIFT_TOLERANCE_BYTES
@@ -2083,17 +2154,43 @@ class AdmissionConfig:
     job_row_bytes: int = EST_JOB_ROW_BYTES
     occurrence_bytes: int = EST_OCC_BYTES
     deferred_tombstone_bytes: int = EST_TOMBSTONE_DEFERRED_BYTES
+    change_event_bytes: int = EST_CHANGE_EVENT_BYTES
+    events_per_update: int = EVENTS_PER_UPDATE
     skill_bytes_per_job: int = SKILL_BYTES_PER_JOB
+    skill_fixed_bytes: int = 0
+    skill_measured: bool = SKILL_MEASURED
+    skill_planning_bytes_per_job: int = SKILL_PLANNING_BYTES_PER_JOB
+
+    @property
+    def effective_skill_bytes_per_job(self) -> int:
+        """Skill bytes charged by capacity paths (E-R06).
+
+        The measured value binds only once M18 has measured it;
+        until then the conservative planning allowance binds, so an
+        unmeasured zero can never understate capacity.
+        """
+        if self.skill_measured and self.skill_bytes_per_job > 0:
+            return self.skill_bytes_per_job
+        return self.skill_planning_bytes_per_job
 
     def __post_init__(self) -> None:
         if self.tombstone_soft_cap_bytes <= 0:
             raise ValueError("tombstone soft cap must be positive")
         if self.tombstone_hard_cap_bytes < self.tombstone_soft_cap_bytes:
             raise ValueError("tombstone hard cap must be >= soft cap")
+        if self.deferred_record_cap_bytes is not None and self.deferred_record_cap_bytes <= 0:
+            raise ValueError("deferred record cap must be positive")
         if self.reservation_ttl_s <= 0 or self.accounting_stale_after_s <= 0:
             raise ValueError("reservation TTL / stale bound must be positive")
         if self.usable_bytes <= 0 or self.restrict_ceiling_bytes < self.usable_bytes:
             raise ValueError("budget ceilings must be positive and ordered")
+        if self.skill_measured and self.skill_bytes_per_job <= 0:
+            raise ValueError(
+                "skill_measured requires a positive measured skill_bytes_per_job "
+                "(E-R06: unmeasured zero cannot support capacity claims)"
+            )
+        if self.skill_planning_bytes_per_job <= 0:
+            raise ValueError("skill planning allowance must be positive (E-R06)")
 
 
 @dataclass(frozen=True)
@@ -2103,6 +2200,10 @@ class AdmissionContext:
     session_factory: async_sessionmaker[AsyncSession]
     worker_id: str
     claim_token: str | None = None
+    # Queue task owning this claim; with claim_token it enables
+    # persist-time claim validation (E-R05). None keeps the legacy
+    # unfenced path for direct callers/tests without a queue claim.
+    task_id: int | None = None
     config: AdmissionConfig = field(default_factory=AdmissionConfig)
     # Publication-approved source ids for S-2 tightening; None resolves
     # from the publication policy at reserve time.
@@ -2142,6 +2243,11 @@ class AdmissionDecision:
     reason: DeferredReason | None = None
     deferred_representation: bool = False
     first_deferred_at: datetime | None = None
+    # E-R02: denied identity beyond the deferred record cap. No
+    # tombstone row is written; the denial is counted as explicit
+    # overflow at finalize and the identity stays recoverable via
+    # re-presentation while the source keeps listing it.
+    overflow: bool = False
     # True when job/occurrence identities disagree: persist rejects or
     # raises exactly as before admission existed; never deferred.
     identity_mismatch: bool = False
@@ -2156,6 +2262,7 @@ class AdmissionPlan:
     worker_id: str
     claim_token: str | None
     config: AdmissionConfig
+    task_id: int | None = None
     decisions: dict[str, AdmissionDecision] = field(default_factory=dict)
     reservation_id: int | None = None
     epoch: int | None = None
@@ -2182,6 +2289,11 @@ class AdmissionPlan:
     actual_new_occurrences: int | None = None
     actual_deferred: int | None = None
     actual_bytes: int | None = None
+    # E-R02 deferred sub-budget accounting for this plan.
+    deferred_overflow: int = 0
+    actual_deferred_overflow: int | None = None
+    tombstone_est_bytes: int = 0
+    deferred_record_cap_bytes: int = 0
 
     def decision_for(self, external_id: str, *, is_existing: bool) -> AdmissionDecision:
         """Admission outcome for one accepted posting.
@@ -2208,6 +2320,10 @@ class AdmissionPlan:
         return [d.external_id for d in self.decisions.values() if not d.admitted
                 and not d.identity_mismatch]
 
+    @property
+    def overflow_external_ids(self) -> list[str]:
+        return [d.external_id for d in self.decisions.values() if d.overflow]
+
 
 def estimate_admission_bytes(
     *,
@@ -2217,19 +2333,110 @@ def estimate_admission_bytes(
     accepted_count: int,
     config: AdmissionConfig,
 ) -> int:
-    """Estimated charged bytes (design §3.4, Phase 2 measured tombstone)."""
+    """Estimated charged bytes (design §3.4; Phase 4 E-R01/E-R06).
+
+    Charges job + effective skill + occurrence per new posting, the
+    measured change-event cost per event (1 status event per new
+    posting, ``events_per_update`` per non-deferred update;
+    deferred postings write a tombstone instead), the measured
+    tombstone cost per deferred posting, the safety factor on the
+    sum, and the churn allowance per accepted posting.
+    """
+    updates = max(accepted_count - deferred - new_jobs, 0)
+    event_count = new_jobs + updates * config.events_per_update
     raw = (
-        new_jobs * (config.job_row_bytes + config.skill_bytes_per_job)
+        new_jobs * (config.job_row_bytes + config.effective_skill_bytes_per_job)
         + new_occurrences * config.occurrence_bytes
         + deferred * config.deferred_tombstone_bytes
+        + event_count * config.change_event_bytes
     )
     return math.ceil(raw * config.safety_factor) + accepted_count * config.churn_allowance_bytes
+
+
+def skill_planning_reserve_bytes(jobs: int, *, coexistence: bool = False) -> int:
+    """Conservative skill planning reserve (estimated until M18, E-R06).
+
+    Variable part at the interim upper planning rate plus the C5
+    fixed planning warning (central, or coexistence with limiter
+    state). Planning warning only: D-2 ceilings stay binding.
+    """
+    fixed = (
+        SKILL_PLANNING_FIXED_BYTES_COEXISTENCE
+        if coexistence
+        else SKILL_PLANNING_FIXED_BYTES_CENTRAL
+    )
+    return jobs * SKILL_PLANNING_BYTES_PER_JOB + fixed
+
+
+def assert_trigger_constants_freezable(config: AdmissionConfig | None = None) -> None:
+    """Hard guard (E-R06): trigger constants cannot freeze unmeasured.
+
+    Raises while skill bytes are unmeasured (M18 pending) or the
+    measured skill costs breach the binding D-2 ceilings
+    (stop-and-decide). Callers finalizing trigger constants (G5)
+    must pass this guard first; ``trigger_constants_frozen`` stays
+    False everywhere until it passes.
+    """
+    cfg = config if config is not None else AdmissionConfig()
+    if not cfg.skill_measured or cfg.skill_bytes_per_job <= 0:
+        raise RuntimeError(
+            "trigger constants blocked: skill bytes per job unmeasured "
+            "(Track C M18 pending); planning allowance binds capacity "
+            "paths but cannot support trigger finalization"
+        )
+    if cfg.skill_bytes_per_job > SKILL_D2_PER_JOB_CEILING_BYTES:
+        raise RuntimeError(
+            "trigger constants blocked: measured skill bytes per job "
+            f"{cfg.skill_bytes_per_job} B exceeds D-2 ceiling "
+            f"{SKILL_D2_PER_JOB_CEILING_BYTES} B (stop-and-decide)"
+        )
+    if cfg.skill_fixed_bytes > SKILL_D2_FIXED_CEILING_BYTES:
+        raise RuntimeError(
+            "trigger constants blocked: measured skill fixed overhead "
+            f"{cfg.skill_fixed_bytes} B exceeds D-2 fixed ceiling "
+            f"{SKILL_D2_FIXED_CEILING_BYTES} B (stop-and-decide)"
+        )
 
 
 def _admitted_marginal_bytes(config: AdmissionConfig) -> int:
     return estimate_admission_bytes(
         new_jobs=1, new_occurrences=1, deferred=0, accepted_count=1, config=config
     )
+
+
+# E-R02 sub-budget charges. Cap accounting uses safety-factored
+# per-row charges, not the raw Phase 2 synthetic estimates: Phase 4
+# measurement on disposable PG16 showed real reserve-written
+# deferred rows at 776 B logical (pg_column_size) against the 600 B
+# small-snapshot synthetic basis, before index bytes. The factored
+# deferred charge (600 x 1.55 = 930) covers the measured logical
+# width plus index share; the closed charge applies the same factor
+# to the measured 384 B all-in basis. Churn allowance is excluded:
+# it prices transient dead space, not retained rows.
+def _deferred_row_charge(config: AdmissionConfig) -> int:
+    return math.ceil(config.deferred_tombstone_bytes * config.safety_factor)
+
+
+def _closed_row_charge(config: AdmissionConfig) -> int:
+    return math.ceil(EST_TOMBSTONE_CLOSED_EVICTED_BYTES * config.safety_factor)
+
+
+def tombstone_estimated_bytes(
+    *, closed_rows: int, deferred_rows: int, inflight_deferred: int,
+    config: AdmissionConfig,
+) -> int:
+    """Estimated retained tombstone bytes for the E-R02 record cap."""
+    return (
+        closed_rows * _closed_row_charge(config)
+        + (deferred_rows + inflight_deferred) * _deferred_row_charge(config)
+    )
+
+
+def deferred_record_cap(config: AdmissionConfig) -> int:
+    """Estimated-bytes ceiling for recording a new deferred row."""
+    if config.deferred_record_cap_bytes is not None:
+        return config.deferred_record_cap_bytes
+    return config.tombstone_hard_cap_bytes
 
 
 def gate_a_band(accounted_bytes: int) -> GateABand:
@@ -2323,6 +2530,101 @@ def scheduler_enqueue_policy(
 
 
 
+class AdmissionFencedError(RuntimeError):
+    """Persist aborted by claim fencing; carries the plan to finalize.
+
+    Raised when persist-time claim validation fails or the fenced
+    true-up matches 0 rows. The caller must roll back its persist
+    transaction and call ``finalize_admission(..., committed=False)``
+    with ``plan`` so the reservation is released promptly instead of
+    waiting for the TTL sweep (Gate C joint-flow obligation).
+    """
+
+    def __init__(self, message: str, plan: AdmissionPlan | None = None) -> None:
+        super().__init__(message)
+        self.plan = plan
+
+
+_CLAIM_FENCE_SQL = text(
+    "SELECT state, claim_token FROM serverless_task_queue "
+    "WHERE id = :task_id FOR SHARE"
+)
+
+
+async def validate_persist_claim(
+    session: AsyncSession,
+    *,
+    task_id: int | None,
+    claim_token: str | None,
+) -> bool:
+    """Persist-time claim validation (E-R05 fencing fix, Phase 4 G2).
+
+    The reservation true-up fences only on the token stored on the
+    reservation row, so a claim stolen after reserve would otherwise
+    still true up and commit. This re-reads the live queue claim at
+    the merged-order position before job locks and share-locks the
+    queue row for the rest of the persist transaction: a steal that
+    committed before validation is detected (token/state mismatch),
+    and a steal attempted after validation blocks on the share lock
+    until the persist commits, after which the new owner re-runs and
+    takes the update path (exactly-once via job_origin_identity).
+
+    Returns True when no queue claim is in play (legacy/direct
+    callers with task_id or claim_token None). Callers must abort
+    (rollback + finalize_admission(committed=False)) on False.
+    """
+    if task_id is None or claim_token is None:
+        return True
+    row = (
+        await session.execute(_CLAIM_FENCE_SQL, {"task_id": task_id})
+    ).first()
+    if row is None:
+        return False
+    return str(row.state) == "running" and str(row.claim_token) == str(claim_token)
+
+
+@dataclass(frozen=True)
+class AdvisoryStorageBand:
+    """Claim-time advisory storage read (Gate C: never authoritative)."""
+
+    band: GateABand
+    accounted_bytes: int
+    reserved_bytes: int
+    accounting_stale: bool
+    epoch: int
+
+
+async def advisory_storage_band(
+    session: AsyncSession,
+    *,
+    config: AdmissionConfig | None = None,
+    now: datetime | None = None,
+) -> AdvisoryStorageBand | None:
+    """Read-only storage band for claim-time hints (no locks taken).
+
+    Plain SELECT on the budget singleton (no FOR UPDATE): it never
+    blocks or is blocked by a reserve transaction. The authoritative
+    admission decision remains the post-fetch ``reserve_admission``;
+    this value may be stale the instant it is read and must not gate
+    dispatch. Returns None when the budget row is missing (callers
+    treat that as unknown, not as headroom).
+    """
+    cfg = config or AdmissionConfig()
+    now_ref = now if now is not None else datetime.now(UTC)
+    budget = (await session.execute(_BUDGET_READ_SQL)).first()
+    if budget is None:
+        return None
+    accounted = int(budget.measured_db_bytes) + int(budget.reserved_bytes)
+    stale = (now_ref - budget.measured_at).total_seconds() > cfg.accounting_stale_after_s
+    return AdvisoryStorageBand(
+        band=gate_a_band(accounted),
+        accounted_bytes=accounted,
+        reserved_bytes=int(budget.reserved_bytes),
+        accounting_stale=stale,
+        epoch=int(budget.epoch),
+    )
+
+
 _BUDGET_LOCK_SQL = text(
     "SELECT epoch, measured_db_bytes, measured_at, relation_bytes, reserved_bytes "
     "FROM storage_budget_state WHERE id = 1 FOR UPDATE"
@@ -2399,6 +2701,24 @@ _SOURCE_COUNTS_SQL = text(
 _VALIDATED_WEIGHTED_SQL = text(
     "SELECT refresh_tier, count(*) AS n FROM source "
     "WHERE tenant_status = 'validated' GROUP BY refresh_tier"
+)
+# E-R02 record-cap probe (never-conflate query 5 family: counts are
+# per kind, never summed across kinds in SQL; the Python charge
+# arithmetic is the explicitly labelled storage estimate). One
+# statement = one snapshot, so a persist committing mid-probe is
+# counted exactly once: either its rows are visible, or its
+# reservation is still active and counted as in-flight.
+_TOMBSTONE_RECORD_CAP_SQL = text(
+    """
+    SELECT
+      (SELECT count(*) FROM job_tombstone WHERE kind = 'closed_evicted')
+        AS closed_rows,
+      (SELECT count(*) FROM job_tombstone WHERE kind = 'quota_deferred')
+        AS deferred_rows,
+      (SELECT coalesce(sum(est_deferred), 0)
+         FROM storage_admission_reservation
+        WHERE epoch = :epoch AND state = 'active') AS inflight_deferred
+    """
 )
 _INSERT_RESERVATION_SQL = text(
     """
@@ -2489,10 +2809,19 @@ def _fail_closed_plan(
     probe_failed: bool,
 ) -> AdmissionPlan:
     decisions: dict[str, AdmissionDecision] = {}
+    overflow_count = 0
     for ext in external_ids:
         if ext in existing_jobs:
             continue
         mismatch = ext in existing_occurrences
+        # E-R02: without a budget row / live accounting the record
+        # cap cannot be probed, so brand-new identities overflow
+        # (per-run surfaced; cumulative accounting resumes with
+        # accounting itself). Refreshes of recorded rows still
+        # write: they cannot grow the table.
+        overflow = not mismatch and ext not in deferred
+        if overflow:
+            overflow_count += 1
         decisions[ext] = AdmissionDecision(
             external_id=ext,
             admitted=False,
@@ -2500,17 +2829,21 @@ def _fail_closed_plan(
             deferred_representation=ext in deferred,
             first_deferred_at=deferred.get(ext),
             identity_mismatch=mismatch,
+            overflow=overflow,
         )
     return AdmissionPlan(
         source_id=source_id,
         fetch_run_id=fetch_run_id,
         worker_id=context.worker_id,
         claim_token=context.claim_token,
+        task_id=context.task_id,
         config=context.config,
         decisions=decisions,
         accounting_stale=True,
         probe_failed=probe_failed,
         accepted_count=len(external_ids),
+        deferred_overflow=overflow_count,
+        deferred_record_cap_bytes=deferred_record_cap(context.config),
     )
 
 
@@ -2548,6 +2881,7 @@ async def reserve_admission(
             fetch_run_id=fetch_run_id,
             worker_id=context.worker_id,
             claim_token=context.claim_token,
+            task_id=context.task_id,
             config=config,
             accepted_count=0,
         )
@@ -2689,10 +3023,26 @@ async def _reserve_admission_txn(
                 )
             ).scalar_one()
         )
-        source_retained_est = (
-            int(counts.jobs) * (config.job_row_bytes + config.skill_bytes_per_job)
-            + int(counts.occurrences) * config.occurrence_bytes
-            + int(counts.active_deferred) * config.deferred_tombstone_bytes
+        # Retained bytes use the same conservative basis as the
+        # admission estimate (E-R01): safety factor over job +
+        # effective skill + occurrence + one change event per
+        # retained job + deferred tombstones. The pre-Phase-4 raw
+        # sum (no safety factor, no event term, unmeasured-zero
+        # skill) understated retained bytes and let the source
+        # quota bind late. Churn is per-run transient and is not
+        # charged on retained stock.
+        source_retained_est = math.ceil(
+            (
+                int(counts.jobs)
+                * (
+                    config.job_row_bytes
+                    + config.effective_skill_bytes_per_job
+                    + config.change_event_bytes
+                )
+                + int(counts.occurrences) * config.occurrence_bytes
+                + int(counts.active_deferred) * config.deferred_tombstone_bytes
+            )
+            * config.safety_factor
         )
         multiplier = QUOTA_MULTIPLIERS.get(tier, 1.0)
         if config.source_quota_bytes_override is not None:
@@ -2722,26 +3072,53 @@ async def _reserve_admission_txn(
         decisions: dict[str, AdmissionDecision] = {}
         admitted_est = 0
         admitted_count = 0
+        recorded_deferred = 0
+        overflow_count = 0
+        # E-R02 record-cap probe under the budget lock (position 1
+        # held; plain reads take no row locks). Estimated retained
+        # tombstone bytes include in-flight reserved deferred rows
+        # so concurrent reserves cannot jointly overshoot the cap.
+        cap_row = (
+            await session.execute(_TOMBSTONE_RECORD_CAP_SQL, {"epoch": epoch})
+        ).one()
+        record_cap = deferred_record_cap(config)
+        tombstone_est = tombstone_estimated_bytes(
+            closed_rows=int(cap_row.closed_rows),
+            deferred_rows=int(cap_row.deferred_rows),
+            inflight_deferred=int(cap_row.inflight_deferred),
+            config=config,
+        )
+        tombstone_est_before = tombstone_est
+        deferred_charge = _deferred_row_charge(config)
         # The Gate A ceiling and the source quota bind admitted job
         # bytes. Deferred tombstone charges are still charged to
         # the reservation (budget-visible in reserved_bytes) and
         # count in future source-retained estimates, but they do
-        # not block admission: deferred writes must succeed even
-        # over the hard cap (T-S2-03), and tombstone growth is
-        # bounded by the S-2 sub-budget, not by Gate A headroom.
+        # not block admission. E-R02 bounds deferred growth itself:
+        # a refresh of a recorded row always succeeds (no growth),
+        # a new row is recorded only while estimated tombstone
+        # bytes stay within the record cap (default: the frozen
+        # hard cap), and beyond the cap the denial is explicit
+        # overflow accounting instead of an unbounded row write.
+        # Persist never fails on overflow (T-S2-03 intent kept:
+        # the write succeeds as row or as accounted overflow).
         for ext in deferred_order + brand_new:
             is_deferred = ext in deferred
             if fail_closed:
-                decisions[ext] = AdmissionDecision(
-                    external_id=ext, admitted=False,
-                    reason=DeferredReason.ACCOUNTING_STALE,
-                    deferred_representation=is_deferred,
-                    first_deferred_at=deferred.get(ext),
+                admitted = False
+                reason = DeferredReason.ACCOUNTING_STALE
+            else:
+                global_ok = (
+                    ceiling is not None and admitted_est + marginal <= global_available
                 )
-                continue
-            global_ok = ceiling is not None and admitted_est + marginal <= global_available
-            source_ok = admitted_est + marginal <= source_available
-            if global_ok and source_ok:
+                source_ok = admitted_est + marginal <= source_available
+                admitted = global_ok and source_ok
+                reason = (
+                    DeferredReason.GLOBAL_BUDGET
+                    if (not global_ok and (source_ok or global_available <= source_available))
+                    else DeferredReason.SOURCE_QUOTA
+                )
+            if admitted:
                 admitted_est += marginal
                 admitted_count += 1
                 decisions[ext] = AdmissionDecision(
@@ -2749,26 +3126,29 @@ async def _reserve_admission_txn(
                     deferred_representation=is_deferred,
                     first_deferred_at=deferred.get(ext),
                 )
+                continue
+            overflow = False
+            if is_deferred:
+                recorded_deferred += 1
+            elif tombstone_est + deferred_charge <= record_cap:
+                tombstone_est += deferred_charge
+                recorded_deferred += 1
             else:
-                reason = (
-                    DeferredReason.GLOBAL_BUDGET
-                    if (not global_ok and (source_ok or global_available <= source_available))
-                    else DeferredReason.SOURCE_QUOTA
-                )
-                decisions[ext] = AdmissionDecision(
-                    external_id=ext, admitted=False, reason=reason,
-                    deferred_representation=is_deferred,
-                    first_deferred_at=deferred.get(ext),
-                )
+                overflow = True
+                overflow_count += 1
+            decisions[ext] = AdmissionDecision(
+                external_id=ext, admitted=False, reason=reason,
+                deferred_representation=is_deferred,
+                first_deferred_at=deferred.get(ext),
+                overflow=overflow,
+            )
         for ext in mismatches:
             decisions[ext] = AdmissionDecision(
                 external_id=ext, admitted=False, identity_mismatch=True,
                 deferred_representation=ext in deferred,
                 first_deferred_at=deferred.get(ext),
             )
-        deferred_count = sum(
-            1 for d in decisions.values() if not d.admitted and not d.identity_mismatch
-        )
+        deferred_count = recorded_deferred
         est_bytes = estimate_admission_bytes(
             new_jobs=admitted_count,
             new_occurrences=admitted_count,
@@ -2802,6 +3182,7 @@ async def _reserve_admission_txn(
             fetch_run_id=fetch_run_id,
             worker_id=context.worker_id,
             claim_token=context.claim_token,
+            task_id=context.task_id,
             config=config,
             decisions=decisions,
             reservation_id=reservation_id,
@@ -2821,6 +3202,9 @@ async def _reserve_admission_txn(
             source_count_ms=source_count_ms,
             pressure_band=p_band,
             tombstone_bytes=tombstone_bytes,
+            deferred_overflow=overflow_count,
+            tombstone_est_bytes=tombstone_est,
+            deferred_record_cap_bytes=record_cap,
             quota_snapshot={
                 "tier": tier,
                 "multiplier": multiplier,
@@ -2839,6 +3223,10 @@ async def _reserve_admission_txn(
                 "source_inflight_bytes": source_inflight,
                 "counter_drift_bytes": counter_drift,
                 "accounting_stale": fail_closed,
+                "deferred_record_cap_bytes": record_cap,
+                "tombstone_est_bytes_before": tombstone_est_before,
+                "deferred_row_charge_bytes": deferred_charge,
+                "deferred_overflow": overflow_count,
             },
             reserved_monotonic=time.monotonic(),
         )
@@ -2866,6 +3254,7 @@ async def true_up_reservation(
     actual_new_occurrences: int,
     actual_deferred: int,
     accepted_count: int,
+    actual_deferred_overflow: int = 0,
     now: datetime | None = None,
 ) -> bool:
     """Fenced exactly-once true-up inside the persist transaction.
@@ -2903,6 +3292,7 @@ async def true_up_reservation(
     plan.actual_new_jobs = actual_new_jobs
     plan.actual_new_occurrences = actual_new_occurrences
     plan.actual_deferred = actual_deferred
+    plan.actual_deferred_overflow = actual_deferred_overflow
     plan.actual_bytes = actual_bytes
     if plan.reserved_monotonic is not None:
         plan.persist_duration_ms = (time.monotonic() - plan.reserved_monotonic) * 1000.0
@@ -2949,6 +3339,48 @@ async def apply_reservation_delta(
         delta = int(row.actual_bytes) - int(row.est_bytes)
         if delta:
             await session.execute(_ADJUST_RESERVED_SQL, {"delta": delta})
+        overflow = (
+            plan.actual_deferred_overflow
+            if plan.actual_deferred_overflow is not None
+            else plan.deferred_overflow
+        )
+        if overflow:
+            # E-R02 explicit overflow accounting, exactly once with
+            # the fenced delta application: cumulative presentations
+            # in budget state (O(1) storage), reserve-attributed
+            # reason breakdown. Reconciliation carries the block
+            # forward; artifacts surface it.
+            budget = (
+                await session.execute(
+                    text(
+                        "SELECT relation_bytes FROM storage_budget_state "
+                        "WHERE id = 1 FOR UPDATE"
+                    )
+                )
+            ).first()
+            relation_bytes: dict[str, Any] = {}
+            if budget is not None and isinstance(budget.relation_bytes, dict):
+                relation_bytes = dict(budget.relation_bytes)
+            block = dict(relation_bytes.get("_deferred_overflow") or {})
+            by_reason = dict(block.get("by_reason") or {})
+            for decision in plan.decisions.values():
+                if decision.overflow and decision.reason is not None:
+                    key = str(decision.reason)
+                    by_reason[key] = int(by_reason.get(key) or 0) + 1
+            block["presentations"] = int(block.get("presentations") or 0) + int(overflow)
+            block["by_reason"] = by_reason
+            block.setdefault("first_at", now_ref.isoformat())
+            block["last_at"] = now_ref.isoformat()
+            block["record_cap_bytes"] = plan.deferred_record_cap_bytes
+            relation_bytes["_deferred_overflow"] = block
+            await session.execute(
+                text(
+                    "UPDATE storage_budget_state "
+                    "SET relation_bytes = CAST(:rb AS jsonb), updated_at = now() "
+                    "WHERE id = 1"
+                ),
+                {"rb": _json_dumps(relation_bytes)},
+            )
         await session.commit()
         return True
 
@@ -3018,12 +3450,18 @@ async def ensure_fresh_accounting(
 
 async def finalize_admission(
     context: AdmissionContext,
-    plan: AdmissionPlan,
+    plan: AdmissionPlan | None,
     *,
     committed: bool,
     now: datetime | None = None,
 ) -> bool:
-    """Caller hook after the persist transaction resolves."""
+    """Caller hook after the persist transaction resolves.
+
+    ``plan=None`` (no reservation was made, e.g. a claim fence on an
+    empty listing) is a no-op success.
+    """
+    if plan is None:
+        return True
     if committed:
         return await apply_reservation_delta(context, plan, now=now)
     return await release_reservation(context, plan, now=now)
@@ -3139,6 +3577,10 @@ async def record_deferred_posting(
     reason/snapshot/horizon.
     """
     decision = plan.decision_for(external_id, is_existing=False)
+    if decision.overflow:
+        # E-R02: beyond the record cap the denial is overflow
+        # accounting (counted at finalize), never a row write.
+        return
     reason = decision.reason or DeferredReason.GLOBAL_BUDGET
     snapshot = dict(plan.quota_snapshot)
     snapshot["deferred_reason"] = str(reason)
@@ -3254,6 +3696,13 @@ _RELATION_NAMES = (
     "serverless_execution_log",
     "fetch_run",
     "change_event",
+    # Gate C G3 (joint review Q5): decompose limiter drift instead of
+    # lumping rate tables into the remainder. Guarded when absent
+    # (pre-0026 schemas): _RELATION_SIZES_SQL only returns existing
+    # relations and the reconcile body zero-fills missing names.
+    "rate_domain",
+    "rate_reservation",
+    "rate_waiter",
 )
 _DB_SIZE_SQL = text("SELECT pg_database_size(current_database())")
 _RELATION_SIZES_SQL = text(
@@ -3292,6 +3741,27 @@ _PRUNE_DEFERRED_AUDIT_SQL = text(
       AND ((state = 'admitted' AND admitted_at < CAST(:cutoff AS timestamptz))
            OR (state = 'expired' AND updated_at < CAST(:cutoff AS timestamptz)))
     RETURNING origin_external_id
+    """
+)
+# G4: retention_batch_log carries a documented 30 d retention
+# (models.RetentionBatchLog) that no prune implemented. The CTE
+# aggregates in one statement so the shed est_bytes_reclaimed of
+# pruned rows can be carried into budget state: the artifact's
+# shed-unreclaimed figure must not silently shrink when its
+# batch-log evidence ages out.
+_PRUNE_BATCH_LOG_SQL = text(
+    """
+    WITH del AS (
+        DELETE FROM retention_batch_log
+        WHERE created_at < CAST(:now_ref AS timestamptz)
+            - make_interval(days => CAST(:days AS integer))
+        RETURNING task_kind, est_bytes_reclaimed
+    )
+    SELECT count(*) AS pruned,
+           coalesce(sum(est_bytes_reclaimed)
+               FILTER (WHERE task_kind = 'tombstone_shed'), 0)
+               AS shed_est_pruned
+    FROM del
     """
 )
 _UPDATE_BUDGET_RECONCILED_SQL = text(
@@ -3505,6 +3975,16 @@ def evaluate_pressure_transition(
     next_state = {
         "last_band": band_key,
         "armed": armed,
+        # G4: review-artifact history is append-only across
+        # evaluations; rebuilding _s2 without it silently dropped
+        # prior artifacts (and their pending decision slots).
+        "artifact_history": list(prev.get("artifact_history") or []),
+        # G4: shed est_bytes_reclaimed whose batch-log rows aged
+        # out under the 30 d prune, carried so the artifact's
+        # shed-unreclaimed total survives its evidence.
+        "shed_unreclaimed_pruned_bytes": int(
+            prev.get("shed_unreclaimed_pruned_bytes") or 0
+        ),
         "last_artifact_at": now.isoformat() if trigger else last_artifact_at,
         "last_artifact_band": band_key if trigger else prev.get("last_artifact_band"),
         "last_trigger": trigger or prev.get("last_trigger"),
@@ -3520,6 +4000,13 @@ def evaluate_pressure_transition(
         "last_projected_days_to_hard": projected_hard,
         "last_sudden_growth": sudden,
     }
+    # Carry the persisted artifact record across evaluations: callers
+    # replace relation_bytes._s2 with next_state, so dropping these
+    # keys here would reset the append-only history on every
+    # reconcile/evaluation (E-R04).
+    for key in ("artifact_history", "artifact_summary"):
+        if key in prev:
+            next_state[key] = prev[key]
     return PressureEvaluation(
         band=band,
         tombstone_bytes=tombstone_bytes,
@@ -3577,6 +4064,33 @@ async def tombstone_growth_metrics(
     }
 
 
+def _fold_pruned_artifact(summary: dict[str, Any], record: Mapping[str, Any]) -> None:
+    """Fold one pruned history record into the rolling summary (E-R04)."""
+    generated_at = str(record.get("generated_at"))
+    trigger = str(record.get("trigger"))
+    band = str(record.get("pressure_band"))
+    summary["pruned_count"] = int(summary.get("pruned_count") or 0) + 1
+    if summary.get("first_generated_at") is None:
+        summary["first_generated_at"] = generated_at
+    summary["last_pruned_generated_at"] = generated_at
+    by_trigger = summary.setdefault("by_trigger", {})
+    by_trigger[trigger] = int(by_trigger.get(trigger) or 0) + 1
+    by_band = summary.setdefault("by_band", {})
+    by_band[band] = int(by_band.get(band) or 0) + 1
+    decision = record.get("decision")
+    if decision is not None:
+        summary["decided_count"] = int(summary.get("decided_count") or 0) + 1
+        decisions = summary.setdefault("decisions", [])
+        decisions.append(
+            {"generated_at": generated_at, "trigger": trigger, "decision": decision}
+        )
+        del decisions[:-ARTIFACT_SUMMARY_DECISIONS_KEEP]
+    canonical = _json_dumps(dict(record))
+    summary["digest"] = hashlib.sha256(
+        (str(summary.get("digest") or "") + canonical).encode()
+    ).hexdigest()
+
+
 def _append_artifact_history(
     relation_bytes: dict[str, Any], artifact: dict[str, Any]
 ) -> None:
@@ -3587,6 +4101,14 @@ def _append_artifact_history(
     the full artifact plus a pending decision slot a later review
     decision appends to. (A dedicated table needs a migration window;
     0026 is Track B's reservation.)
+
+    Retention is bounded (E-R04): only the most recent
+    ``ARTIFACT_HISTORY_KEEP`` full records stay in the JSONB history;
+    older records fold into ``_s2.artifact_summary`` (counts by
+    trigger/band, first/last timestamps, recorded decisions, SHA-256
+    hash chain) so the budget singleton row and its per-append
+    rewrite cost stay O(1). The newest record and its pending
+    decision slot are never pruned.
     """
     s2 = relation_bytes.setdefault("_s2", {})
     history = s2.setdefault("artifact_history", [])
@@ -3599,6 +4121,12 @@ def _append_artifact_history(
             "decision": None,
         }
     )
+    excess = len(history) - ARTIFACT_HISTORY_KEEP
+    if excess > 0:
+        summary = s2.setdefault("artifact_summary", {})
+        for record in history[:excess]:
+            _fold_pruned_artifact(summary, record)
+        del history[:excess]
 
 
 async def build_retention_review_artifact(
@@ -3609,6 +4137,8 @@ async def build_retention_review_artifact(
     now: datetime,
     drift_bytes: int | None = None,
     closed_evicted_pruned: int = 0,
+    shed_unreclaimed_pruned_bytes: int = 0,
+    deferred_overflow: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Retention-review artifact contents (design §4.5, T-S2-05).
 
@@ -3631,7 +4161,7 @@ async def build_retention_review_artifact(
     ]
     growth = await tombstone_growth_metrics(session, now=now)
     storage_space = await tombstone_storage_breakdown(session)
-    shed_unreclaimed = int(
+    shed_unreclaimed_live = int(
         (
             await session.execute(
                 text(
@@ -3641,6 +4171,10 @@ async def build_retention_review_artifact(
             )
         ).scalar_one()
     )
+    # G4: batch-log rows prune at 30 d; their shed estimate is
+    # carried in budget state so this total does not shrink when
+    # the evidence ages out.
+    shed_unreclaimed = shed_unreclaimed_live + int(shed_unreclaimed_pruned_bytes)
     eviction_rate = float(growth["lambda_hat_per_day"])
     repost_rate = int(growth["reposts_30d"]) / 30.0
     rejoined_rate = int(growth["reposts_rejoined_30d"]) / 30.0
@@ -3684,12 +4218,38 @@ async def build_retention_review_artifact(
         },
         "shed_unreclaimed": {
             "est_reusable_bytes": {"value": shed_unreclaimed, "label": "estimated"},
+            "live_batch_log_est_bytes": {
+                "value": shed_unreclaimed_live, "label": "estimated"
+            },
+            "pruned_batch_log_est_bytes": {
+                "value": int(shed_unreclaimed_pruned_bytes), "label": "estimated"
+            },
             "basis": (
                 "sum of shed batch-log est_bytes_reclaimed (Phase 2 measured "
-                "post-maintenance savings); becomes physically reclaimed only "
-                "after VACUUM FULL/REINDEX-class maintenance"
+                "post-maintenance savings), including the carried total for "
+                "batch-log rows pruned at 30 d; becomes physically reclaimed "
+                "only after VACUUM FULL/REINDEX-class maintenance"
             ),
             "physically_reclaimed_bytes": {"value": None, "label": "not measured"},
+        },
+        "deferred_overflow": {
+            "presentations": {
+                "value": int((deferred_overflow or {}).get("presentations") or 0),
+                "label": "measured",
+            },
+            "by_reason": {
+                "value": dict((deferred_overflow or {}).get("by_reason") or {}),
+                "label": "measured",
+            },
+            "record_cap_bytes": {
+                "value": deferred_record_cap(config), "label": "measured"
+            },
+            "basis": (
+                "E-R02: denied identities beyond the deferred record cap "
+                "write no tombstone row; presentations are counted exactly "
+                "once at finalize and recover as brand-new on "
+                "re-presentation while listed"
+            ),
         },
         "growth_monitoring": {
             "lambda_hat_per_day": {"value": eviction_rate, "label": "measured"},
@@ -3810,6 +4370,8 @@ class ReconciliationResult:
     deferred_expired: int
     deferred_pruned: int
     closed_evicted_pruned: int
+    batch_logs_pruned: int
+    shed_est_pruned_bytes: int
     relation_bytes: dict[str, Any]
     pressure: PressureEvaluation
     artifact: dict[str, Any] | None
@@ -3879,6 +4441,10 @@ async def _reconcile_txn(
             await session.execute(_RELATION_SIZES_SQL, {"names": list(_RELATION_NAMES)})
         ).all()
     }
+    # Zero-fill relations absent from this schema (e.g. rate tables
+    # before 0026_limiter) so decomposition keys are stable.
+    for _name in _RELATION_NAMES:
+        relation_sizes.setdefault(_name, 0)
     drift = measured - accounted_before
     level = drift_level(drift, accounted_before, cfg)
     # Tombstone lifecycle at position 7 before reservation updates (8).
@@ -3891,11 +4457,27 @@ async def _reconcile_txn(
         list((await session.execute(_PRUNE_DEFERRED_AUDIT_SQL, {"cutoff": cutoff})).scalars())
     )
     closed_evicted_pruned = await prune_expired_closed_evicted(session)
+    # G4 operational-record bound: batch logs prune at 30 d in the
+    # same transaction (telemetry table, unlisted in the merged
+    # lock order; evict/shed write it without holding position 1,
+    # so no lock cycle with the budget row held here).
+    batch_log_row = (
+        await session.execute(
+            _PRUNE_BATCH_LOG_SQL,
+            {"now_ref": now_ref, "days": OPS_RETENTION_DAYS},
+        )
+    ).one()
+    batch_logs_pruned = int(batch_log_row.pruned)
+    shed_est_pruned = int(batch_log_row.shed_est_pruned)
     tombstone_bytes = relation_sizes.get("job_tombstone", 0)
     relation_bytes: dict[str, Any] = dict(relation_sizes)
     previous_s2: dict[str, Any] = {}
+    previous_overflow: dict[str, Any] = {}
     if isinstance(budget.relation_bytes, dict):
         previous_s2 = budget.relation_bytes.get("_s2") or {}
+        previous_overflow = budget.relation_bytes.get("_deferred_overflow") or {}
+    # E-R02: cumulative overflow accounting survives the epoch reset.
+    relation_bytes["_deferred_overflow"] = previous_overflow
     growth = await tombstone_growth_metrics(session, now=now_ref)
     evaluation = evaluate_pressure_transition(
         tombstone_bytes=tombstone_bytes,
@@ -3908,6 +4490,11 @@ async def _reconcile_txn(
         growth_bytes_per_day=growth["growth_bytes_per_day"],
     )
     relation_bytes["_s2"] = evaluation.next_state
+    shed_pruned_cumulative = (
+        int(evaluation.next_state.get("shed_unreclaimed_pruned_bytes") or 0)
+        + shed_est_pruned
+    )
+    relation_bytes["_s2"]["shed_unreclaimed_pruned_bytes"] = shed_pruned_cumulative
     epoch_after = epoch_before + 1
     reconciled = len(
         list(
@@ -3947,6 +4534,8 @@ async def _reconcile_txn(
         artifact = await build_retention_review_artifact(
             session, config=cfg, evaluation=evaluation, now=now_ref,
             drift_bytes=drift, closed_evicted_pruned=closed_evicted_pruned,
+            shed_unreclaimed_pruned_bytes=shed_pruned_cumulative,
+            deferred_overflow=previous_overflow,
         )
         _append_artifact_history(relation_bytes, artifact)
     await session.execute(
@@ -3983,6 +4572,8 @@ async def _reconcile_txn(
         deferred_expired=deferred_expired,
         deferred_pruned=deferred_pruned,
         closed_evicted_pruned=closed_evicted_pruned,
+        batch_logs_pruned=batch_logs_pruned,
+        shed_est_pruned_bytes=shed_est_pruned,
         relation_bytes=relation_bytes,
         pressure=evaluation,
         artifact=artifact,
@@ -4034,7 +4625,11 @@ async def evaluate_tombstone_pressure(
         artifact = None
         if evaluation.artifact_due:
             artifact = await build_retention_review_artifact(
-                session, config=cfg, evaluation=evaluation, now=now_ref
+                session, config=cfg, evaluation=evaluation, now=now_ref,
+                shed_unreclaimed_pruned_bytes=int(
+                    evaluation.next_state.get("shed_unreclaimed_pruned_bytes") or 0
+                ),
+                deferred_overflow=relation_bytes.get("_deferred_overflow") or {},
             )
             _append_artifact_history(relation_bytes, artifact)
         await session.execute(
@@ -4527,10 +5122,36 @@ async def trigger_calibration_inputs(
             "tombstone_bytes": int(pressure["total_bytes"]),
             "label": "measured (disposable local database)",
         },
+        "skill_planning_e_r06": {
+            "skill_measured": SKILL_MEASURED,
+            "skill_bytes_per_job_measured_slot": SKILL_BYTES_PER_JOB,
+            "planning_bytes_per_job": SKILL_PLANNING_BYTES_PER_JOB,
+            "planning_fixed_bytes_central": SKILL_PLANNING_FIXED_BYTES_CENTRAL,
+            "planning_fixed_bytes_coexistence": SKILL_PLANNING_FIXED_BYTES_COEXISTENCE,
+            "planning_reserve_bytes_at_current_jobs": skill_planning_reserve_bytes(
+                int(totals.jobs)
+            ),
+            "planning_reserve_bytes_coexistence_at_current_jobs": (
+                skill_planning_reserve_bytes(int(totals.jobs), coexistence=True)
+            ),
+            "d2_per_job_ceiling_bytes": SKILL_D2_PER_JOB_CEILING_BYTES,
+            "d2_fixed_ceiling_bytes": SKILL_D2_FIXED_CEILING_BYTES,
+            "fixed_planning_exceeds_d2_ceiling": (
+                SKILL_PLANNING_FIXED_BYTES_CENTRAL > SKILL_D2_FIXED_CEILING_BYTES
+            ),
+            "trigger_freeze_blocked": True,
+            "label": (
+                "estimated interim planning (C5); D-2 ceilings binding; "
+                "trigger finalization blocked until M18 measurement "
+                "(assert_trigger_constants_freezable)"
+            ),
+        },
         "required_from_track_c_m18": [
             "realized skill bytes per job (production-shape, replaces interim "
-            "174-182 B/job + 3-6 MiB fixed estimate)",
-            "skill dictionary fixed overhead bytes at production vocabulary size",
+            "174-182 B/job planning allowance)",
+            "skill dictionary fixed overhead bytes at production vocabulary size "
+            "(replaces C5 10.91 MiB central / 13.06 MiB coexistence planning "
+            "warnings; D-2 fixed ceiling 8 MiB binding)",
             "skill storage growth per admission at 8,000-10,000 tenant cardinalities",
             "promotion-triggered skill recompute write amplification (bytes per promotion)",
         ],
@@ -4645,6 +5266,10 @@ class MaintenanceReport:
             "pressure_band": str(self.pressure_band),
             "shed_totals": self.shed.totals if self.shed is not None else None,
             "closed_evicted_pruned": self.closed_evicted_pruned_total,
+            "batch_logs_pruned": (
+                self.reconciliation.batch_logs_pruned
+                if self.reconciliation is not None else None
+            ),
             "artifact_trigger": (
                 self.reconciliation.pressure.trigger
                 if self.reconciliation is not None else None

@@ -1311,6 +1311,18 @@ and an empty publication allowlist.
   convergence/fairness disposition (requeue policy, aging, or a
   bounded-deferral guarantee) before enrichment-dependent
   completeness claims. Checkpoint §37.
+- **E-R01…E-R06 (Track E Phase 4 verification concerns, OPEN;
+  IDs assigned 2026-12-08 18:51 IST, checkpoint §44):**
+  E-R01 admission estimate conservativeness (realized slope
+  4,857.856 vs marginal estimate 4,592 B/posting — complete
+  reservation proof required); E-R02 deferred tombstone growth
+  boundedness at hard cap / near 400 MiB; E-R03 DB collection
+  reconciliation (339 collected vs 349 executed); E-R04
+  `artifact_history` JSONB growth/update amplification bound;
+  E-R05 persist-time claim fencing proof (E6 C1–C10); E-R06
+  `SKILL_BYTES_PER_JOB = 0` placeholder barred from
+  trigger-finalization/production claims until C M18 measured set.
+  Ownership: Track E Phase 4 (G1–G10, file 20). Checkpoint §44.
 - **RM-19 (resume-matching investigation defect) CLOSED
   2026-12-07:** verification under -06 Track E established RM-19 was
   the same `_event(session, …)` defect as CI-2026-12-07-09, fixed
