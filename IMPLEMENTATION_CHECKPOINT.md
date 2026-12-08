@@ -1438,3 +1438,54 @@ operating-point approval → staged persistence (M27) after -02 lookup.
 (4) Gate 5 contract + integration merge A→B1→E#1 via coordinator.
 PERF-06/07/08 + PERF-2026-12-08-01 OPEN. No hosted mutation, extraction,
 publication, deployment, frontend or main change authorized.
+
+### 39.2 Consolidated decisions (Uzair, 2026-12-08 14:50 IST)
+
+- **B3 preservation: LANDED** `421b49606359e439d5d55a8cec36f3a594a85143`
+  on `track-b/gate1b-b1-2026-12-08` (parent f8256a53; remote blob
+  eee60ba1633f9af76d4d04bb6b909355663a3928 exact; main/integration
+  unchanged; sync record advanced).
+- **Gate 1B: APPROVED Option 1A with safeguards.** Configurable
+  source/host/platform/shared domains; per-request PG reservations;
+  atomic multi-domain admission; persistent pacing + mandatory source
+  claim fencing; initial conservative 0.5 RPS defaults for unpublished
+  aggregate quotas (subject to publication approval + stricter
+  constraints); distinct rate/burst/concurrency/daily/polling
+  semantics; round-robin + aging fairness; Gate 2B numeric bounds
+  retained. Slot leasing = fallback requiring evidence + separate
+  selection. Binding Gate 2/2B additions: (1) limiter storage measured
+  at beta + 8,000–10,000-tenant domain cardinalities incl.
+  tenant-specific hosts, indexes, pruning, bloat — 234-domain estimate
+  does not establish the bound; 1 MiB target retained, infeasibility
+  reported not relaxed; (2) measure total admission attempts,
+  rejections, retries, revalidation reads, connections, WAL — not only
+  successful dispatches; (3) resolve 0.973 s gap vs nominal 1 s slot
+  for strict minimum-spacing domains; admission correctness / observed
+  pacing / residual races kept separate; (4) verify request-host
+  attribution, redirects, shared cooldowns, every retry path against
+  applicable domains. **D6 provisional beta disposition:** tier-bound
+  upstream detection accepted as initial beta planning constraint;
+  few-second website-refresh + DB-visibility objectives retained;
+  faster upstream detection remains a product objective; no hot-subset
+  architecture commissioned now — revisit with real tenant
+  distributions, change-rate evidence, quota permissions. No benchmark
+  independently authorizes raising upstream quotas.
+- **Dedup profiling: APPROVED** (bounded, disposable PG): function-level
+  costs, candidate cardinality, ORM materialization, normalization
+  reconstruction, scoring, cluster writes, match rates; EXPLAIN
+  (ANALYZE, BUFFERS) candidate retrieval; isolated reversible
+  optimization experiments with accuracy checks (cross-source recall,
+  canonical integrity, false merges); complete dedup microbenchmark,
+  full-identical-1500, paginated-10000 under controlled resources.
+  PERF-2026-12-08-01 stays suspected until root cause verified. No
+  permanent dedup changes under this authorization.
+- **Gate 3 Step 2: NOT APPROVED.** OP-1/2/3 + candidate reserve remain
+  unapproved; return with profiling results, accuracy trade-offs,
+  improved cost model, evidence-supported operating point before
+  permanent staged persistence.
+- Execution: B3 + Gate 2 implementation + profiling in parallel;
+  separate resource-controlled benchmark environments; Gate 1B notice
+  to Tracks C/D/E/F (DEP-C-30 released; DEP-C-32/33 remain open);
+  shared claim SQL/storage admission/migration order via coordinator;
+  preservation approval requested per milestone. Hosted restrictions
+  unchanged.
