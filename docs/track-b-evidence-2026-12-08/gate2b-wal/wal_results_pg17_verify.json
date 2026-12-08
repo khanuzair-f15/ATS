@@ -1,0 +1,85 @@
+{
+ "label": "pg17",
+ "section": "verify",
+ "loadavg_start": [
+  15.24853515625,
+  14.5380859375,
+  12.59716796875
+ ],
+ "pg_version": "17.12 (Ubuntu 17.12-1.pgdg24.04+1)",
+ "wal_compression": "off",
+ "synchronous_commit": "on",
+ "full_page_writes": "on",
+ "four_domain_shared_binds": {
+  "dispatches": 6,
+  "min_slot_gap_s": 0.5,
+  "expected_min_gap_s": 0.5,
+  "pass": true
+ },
+ "four_domain_shared_cooldown": {
+  "waited_s": 2.01,
+  "pass": true
+ },
+ "accounting_completeness": {
+  "stats": {
+   "admission_attempts": 30,
+   "admissions": 30,
+   "rejections": 0,
+   "readmits": 0,
+   "fairness_waits": 0,
+   "revalidation_txns": 30,
+   "cooldowns_set": 0,
+   "dispatches": 30,
+   "stale_fences": 0,
+   "transactions": 121
+  },
+  "db_reservations": 30,
+  "db_completed": 30,
+  "db_source_admissions_total": 30,
+  "db_waiters_left": 0,
+  "pass": true
+ },
+ "fairness_contention": {
+  "order": [
+   "flood",
+   "flood",
+   "flood",
+   "small1",
+   "small2",
+   "small3",
+   "small1",
+   "flood",
+   "small3",
+   "flood",
+   "flood",
+   "small1",
+   "small2",
+   "small3",
+   "flood",
+   "small2",
+   "flood",
+   "flood",
+   "flood",
+   "flood",
+   "flood"
+  ],
+  "all_small_done_by_position": 15,
+  "flood_third_at": 2,
+  "pass": true
+ },
+ "pruning_safety": {
+  "prune_result": {
+   "expired": 0,
+   "deleted": 100,
+   "waiters_deleted": 0
+  },
+  "rows_left": 5,
+  "live_reserved_left": 5,
+  "pass": true
+ },
+ "loadavg_end": [
+  13.64794921875,
+  14.24609375,
+  12.55419921875
+ ]
+}

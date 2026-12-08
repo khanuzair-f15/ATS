@@ -1,0 +1,29 @@
+{
+ "load": [
+  5.59716796875,
+  5.15966796875,
+  6.88623046875
+ ],
+ "with_all_indexes": [
+  3448.7,
+  3582.4
+ ],
+ "no_source_idx": [
+  3551.7,
+  3316.0
+ ],
+ "partial_dispatch_idx": [
+  3198.9,
+  3533.6
+ ],
+ "next_slot_plan_partial": [
+  "Aggregate  (cost=8.17..8.18 rows=1 width=8)",
+  "  ->  Index Scan using rate_reservation_dispatch_live_idx on rate_reservation  (cost=0.15..8.17 rows=1 width=8)",
+  "        Index Cond: (dispatch_at > now())",
+  "        Filter: (domain_keys && '{host:api.example.com}'::text[])"
+ ],
+ "advisory_partial_dispatch": [
+  3233.1,
+  2624.9
+ ]
+}
