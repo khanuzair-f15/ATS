@@ -1,0 +1,97 @@
+{
+  "downloaded_utc": "2026-12-07 23:56 UTC",
+  "onet": {
+    "source": "USDOL/ETA via O*NET Resource Center",
+    "dataset": "O*NET Database downloadable text files (Technology Skills = Software Skills in 31.0)",
+    "version_pinned": "31.0",
+    "download_urls": [
+      "https://www.onetcenter.org/dl_files/database/db_31_0_text.zip"
+    ],
+    "downloaded_utc": "2026-12-07 23:56 UTC",
+    "files": [
+      {
+        "file": "db_31_0_text.zip",
+        "bytes": 13183034,
+        "sha256": "6883548adf5fde64cf6f801b35d15519c9225f2732c3cab0e281c652d16b23a9"
+      },
+      {
+        "file": "Software Skills.txt",
+        "zip_member": "db_31_0_text/Software Skills.txt",
+        "bytes": 2496686,
+        "sha256": "3fd63fb00251af89bf55eb1d24986e654ff61d0e5214fc238fbb56da7b4c4f4c",
+        "lines_incl_header": 31822
+      }
+    ],
+    "zip_member_count": 47,
+    "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+    "scope": "Downloadable database files only; no OnLine scraping; no Career Exploration Tools content.",
+    "developer_registration": "skipped - optional (D-3(e))"
+  },
+  "esco": {
+    "source": "European Commission (ESCO)",
+    "dataset": "ESCO Skills & Competences pillar via official ESCO web-service API (search type=skill, full=true, language=en) + concept/taxonomy resources",
+    "version_pinned": "1.2.1 (latest full version per ESCO versions page snapshot; API serves the current dataset)",
+    "download_urls": [
+      "https://ec.europa.eu/esco/api/search?type=skill&language=en&limit=100&offset=<page 0..134>&full=true",
+      "https://ec.europa.eu/esco/api/resource/concept?uri=<concept-uri>&language=en",
+      "https://ec.europa.eu/esco/api/resource/taxonomy?uri=<scheme-uri>&language=en"
+    ],
+    "stored_fields_note": "Stored skill records keep English (en/en-us) labels and the link types the build consumes (isInScheme, hasReuseLevel, hasSkillType, broaderSkill, broaderHierarchyConcept), mirroring the English CSV download scope; the full multilingual API payload was not retained.",
+    "downloaded_utc": "2026-12-07 23:56 UTC",
+    "api_total_skills_view_obsolete_false": 13485,
+    "files": [
+      {
+        "file": "esco_skills_v1.2.1.jsonl.gz",
+        "bytes_gz": 1588303,
+        "bytes_raw": 15781597,
+        "sha256_raw": "a77afe3f56d034efb714fd6a2929b3dbecf27272dd01e8181da7a80f32ac4e08",
+        "records": 13485
+      },
+      {
+        "file": "esco_concepts_v1.2.1.jsonl.gz",
+        "bytes_gz": 1015909,
+        "bytes_raw": 6648219,
+        "sha256_raw": "6594b8ec31d921f00517a6bb5fc31a4859aa479fa6cdbf04aa229b8838b02470",
+        "records": 673
+      },
+      {
+        "file": "esco_taxonomies_v1.2.1.json",
+        "bytes": 6208,
+        "sha256": "4b786c515222e73c8a0b74bb5602ec6b4815981d775041f83790bc06134e6f1b"
+      }
+    ],
+    "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) under Commission Decision 2011/833/EU; transversal hierarchy CC BY-SA 4.0 excluded at ingest",
+    "scope": "Skills pillar only (search type=skill). Occupation pillar not ingested. Transversal concepts harvested only as segregation audit evidence and excluded from the dictionary.",
+    "portal_file_download_note": "Portal CSV download requires accepting a privacy statement and an e-mailed link; the official API route was used instead. No unofficial mirror used."
+  },
+  "licence_snapshots": [
+    {
+      "file": "esco_copyright_notice.html",
+      "url": "https://esco.ec.europa.eu/en/copyright-notice-esco-skills-competences",
+      "bytes": 50866,
+      "sha256": "9e14b3a8b897d61630c994895368ff5d13923a599f6743b396c637e86b6b36df",
+      "retrieved_utc": "2026-12-07 23:56 UTC"
+    },
+    {
+      "file": "esco_versions.html",
+      "url": "https://esco.ec.europa.eu/en/about-esco/escopedia/escopedia/esco-versions",
+      "bytes": 86737,
+      "sha256": "41cbc920ec645d65e9bb922ac533792ab1e123ea8648806ce0b7ffebf371d8aa",
+      "retrieved_utc": "2026-12-07 23:56 UTC"
+    },
+    {
+      "file": "onet_license_db.html",
+      "url": "https://www.onetcenter.org/license_db.html",
+      "bytes": 40673,
+      "sha256": "c5713b54238da9640d7cad86b08ce00aa6e32b78596a40543af35878a10810b3",
+      "retrieved_utc": "2026-12-07 23:56 UTC"
+    },
+    {
+      "file": "cc_by_4.0_legalcode.html",
+      "url": "https://creativecommons.org/licenses/by/4.0/legalcode.en",
+      "bytes": 49500,
+      "sha256": "af85d252aa55c8ccc33d2a89f2e16b766a1868e634f1d0ba1d401ab69320eca2",
+      "retrieved_utc": "2026-12-07 23:56 UTC"
+    }
+  ]
+}
