@@ -1,0 +1,10 @@
+# SHA-256 of decoded artefacts (decode each .b64 wrapper, then verify).
+# dictionary_v1.json.gz decompresses to dictionary_v1.json (second line).
+5045ede0d6da396c7c7f8032e0c6edea62b9e19bc267f39681ed88b7cdec509f  dictionary_v1.json.gz
+3b9f3598b26131d1867cc2ff2f173c69904670f088a8e206e3c7f94af9dc984e  dictionary_v1.json
+6f9d18df77bc0c94ec6dbebf9acddb5e8e17c809d94c31df25576bc692a79418  esco_skills_v1.2.1.jsonl.gz
+cae8ccb6dadde15daab105cf0a6998d76e980d16366f02ee272a71b315141ed7  esco_concepts_v1.2.1.jsonl.gz
+# Referenced, preserved elsewhere in this repository (milestone 2):
+dabc05461676b589e5b17bcb6d7aa774d0c972a4392c6eca6b1098536e6f8d8e  ../build/id_registry.json
+# Omitted by recorded decision; re-download verified byte-exact 2026-12-08:
+6883548adf5fde64cf6f801b35d15519c9225f2732c3cab0e281c652d16b23a9  db_31_0_text.zip
