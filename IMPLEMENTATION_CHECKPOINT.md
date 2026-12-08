@@ -1668,3 +1668,30 @@ then Gate 4 enrichment.
   numeric unpublished (priority clarification).
 - Clarification requirements drafted for 71 platforms; none sent
   (sending needs U-03 approval). No defaults changed by research.
+
+### 39.9 D7 gap dispositions G1–G5 + merge behaviours (2026-12-08)
+
+- G1 closed: SELF_HOSTED_PLATFORMS {wpjobmanager,
+  ejobsitesoftwarecom, jobkit} get source+host only (no platform
+  domain in admission or cooldowns).
+- G2 closed: SHARED_CORE_KEYS provisions applicantpro/isolvedhire
+  shared core + comeet operator domain by default; explicit
+  source.config shared_domain_key overrides.
+- G3 closed (admission side): DomainConfig.crawl_delay_s floors
+  spacing + caps rate at 1/delay; csod encoded crawl_delay 10;
+  jobiqo/talenetic floor 10 pending per-board robots read (may only
+  tighten). Scheduler poll floors remain D/scheduler-side.
+- G4 closed: host_of strips trailing dots.
+- G5 closed: note_rate_limited caps domain cooldown at 300 s and
+  returns the full Retry-After for caller deferral; public-read
+  long-Retry-After deferrals now also record the capped domain
+  cooldown (L6) — composition never admits early.
+- Merge behaviours: public_read 3xx passthrough in both paths
+  (raise_for_status no longer raises on redirects); cross-origin
+  redirects strip Authorization/Cookie/auth/cookies; 307/308
+  cross-origin bodies fail closed (3xx returned unfollowed).
+  A21/A24 remain D-tree surfaces to merge at integration — B loop
+  no longer regresses the three named behaviours.
+- B4-driven encodings added: trakstar 100/300 s rate cap.
+- Tests: limiter DB 19/19 (fairness flake under load 12, passes
+  isolated — documented timing class); Ruff + mypy strict clean.

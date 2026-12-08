@@ -117,6 +117,25 @@ class DomainConfig:
     daily_quota: int | None = None
     min_spacing_s: float | None = None
     poll_interval_s: float | None = None
+    crawl_delay_s: float | None = None
+
+    @property
+    def effective_spacing_s(self) -> float | None:
+        """Spacing floor incl. robots Crawl-delay (D7 gap G3).
+
+        Crawl-delay is binding on the public route: it floors the
+        minimum spacing and caps the sustained rate at 1/delay.
+        """
+        floors = [
+            v for v in (self.min_spacing_s, self.crawl_delay_s) if v is not None
+        ]
+        return max(floors) if floors else None
+
+    @property
+    def effective_rate_rps(self) -> float:
+        if self.crawl_delay_s:
+            return min(self.rate_rps, 1.0 / float(self.crawl_delay_s))
+        return self.rate_rps
 
 
 # Documented caps from the Gate 1B domain table
@@ -125,10 +144,33 @@ class DomainConfig:
 # the default is an operating default, not permanent policy, and no
 # PostgreSQL benchmark justifies raising an upstream quota.
 _PLATFORM_CAPS: dict[str, dict[str, Any]] = {
-    "csod": {"rate_rps": 0.1, "min_spacing_s": 10.0},
+    # Crawl-delay 10 (robots, verified) — binding on the public route.
+    "csod": {"rate_rps": 0.1, "min_spacing_s": 10.0, "crawl_delay_s": 10.0},
     "leverco": {"rate_rps": 1.0, "min_spacing_s": 1.0},
     "smartrecruiters": {"rate_rps": 10.0, "max_concurrency": 8},
-    "jazzhr": {"rate_rps": 4.0},  # 240/min keyed
+    "jazzhr": {"rate_rps": 4.0},  # 240/min keyed (API ceiling, zero headroom)
+    # 100 requests / 5 min per egress IP (B4 research; jsapi
+    # applicability unverified — cap conservatively until confirmed).
+    "trakstar": {"rate_rps": 100.0 / 300.0},
+    # Boards declaring Crawl-delay 10 (B4 research): floor pending the
+    # per-board robots read at activation, which may only tighten.
+    "jobiqo": {"crawl_delay_s": 10.0},
+    "talenetic": {"crawl_delay_s": 10.0},
+}
+
+# Self-hosted board engines (Gate 1B selection; D7 gap G1): source +
+# host domains only — a platform domain would serialize unrelated
+# boards against each other. JobKit is a board engine with per-board
+# canonical hosts, treated as self-hosted.
+SELF_HOSTED_PLATFORMS = frozenset({"wpjobmanager", "ejobsitesoftwarecom", "jobkit"})
+
+# Shared operator/IP cores (Gate 1B; D7 gap G2): provisioned by
+# default so the shared domain cannot silently vanish; an explicit
+# source.config["shared_domain_key"] overrides.
+SHARED_CORE_KEYS: dict[str, str] = {
+    "applicantpro": "applicantpro-isolvedhire-core",
+    "isolvedhire": "applicantpro-isolvedhire-core",
+    "comeet": "comeet-operator",
 }
 _SOURCE_CAPS: dict[str, dict[str, Any]] = {
     "jazzhr": {"poll_interval_s": 86400.0},  # feed once/day/account
@@ -143,9 +185,13 @@ def platform_caps(platform_key: str) -> dict[str, Any]:
 
 
 def host_of(url: str) -> str:
-    """Actual request host for attribution (lowercase hostname[:port])."""
+    """Actual request host for attribution (lowercase hostname[:port]).
+
+    Trailing-dot FQDNs canonicalize to the bare host (D7 gap G4) so
+    ``host.`` and ``host`` cannot split into two domains.
+    """
     parsed = urlparse(url)
-    host = (parsed.hostname or "").lower()
+    host = (parsed.hostname or "").lower().rstrip(".")
     if not host:
         raise ValueError(f"URL has no host: {url!r}")
     port = parsed.port
@@ -320,7 +366,9 @@ class PgRateLimiter:
         self.platform_key = platform_key
         self.source_rate_rps = max(0.1, source_rate_rps)
         self.source_max_concurrency = max(1, source_max_concurrency)
-        self.shared_key = shared_key
+        # G2: shared-core platforms provision their shared domain by
+        # default; explicit shared_key (source onboarding) overrides.
+        self.shared_key = shared_key or SHARED_CORE_KEYS.get(platform_key)
         self.task_id = task_id
         self.claim_token = claim_token
         self.stats = stats or LimiterStats()
@@ -339,8 +387,13 @@ class PgRateLimiter:
                 **{k: v for k, v in source_caps.items()},
             ),
             DomainConfig(key=f"host:{host_of(url)}", kind="host", **caps),
-            DomainConfig(key=f"platform:{self.platform_key}", kind="platform", **caps),
         ]
+        # G1: self-hosted board engines get source + host only; a
+        # platform domain would serialize unrelated boards.
+        if self.platform_key not in SELF_HOSTED_PLATFORMS:
+            configs.append(
+                DomainConfig(key=f"platform:{self.platform_key}", kind="platform", **caps)
+            )
         if self.shared_key:
             configs.append(DomainConfig(key=f"shared:{self.shared_key}", kind="shared", **caps))
         return configs
@@ -358,9 +411,9 @@ class PgRateLimiter:
                 await session.execute(
                     _UPSERT_DOMAIN_SQL,
                     {
-                        "key": c.key, "kind": c.kind, "rate": c.rate_rps,
+                        "key": c.key, "kind": c.kind, "rate": c.effective_rate_rps,
                         "burst": c.burst, "conc": c.max_concurrency,
-                        "quota": c.daily_quota, "spacing": c.min_spacing_s,
+                        "quota": c.daily_quota, "spacing": c.effective_spacing_s,
                         "poll": c.poll_interval_s, "tokens": float(c.burst),
                     },
                 )
@@ -762,10 +815,21 @@ class PgRateLimiter:
             finally:
                 await self._finish(permit, dispatched=dispatched)
 
-    async def note_rate_limited(self, url: str, retry_after_s: float | None) -> None:
-        """Propagate a 429 as a shared cooldown on host+platform (+shared)."""
-        seconds = min(max(retry_after_s or 1.0, 0.1), MAX_COOLDOWN_S)
-        keys = [f"host:{host_of(url)}", f"platform:{self.platform_key}"]
+    async def note_rate_limited(
+        self, url: str, retry_after_s: float | None
+    ) -> float:
+        """Propagate a 429 as a shared cooldown on host+platform (+shared).
+
+        G5 composition: the domain cooldown is capped at MAX_COOLDOWN_S;
+        a longer Retry-After is returned to the caller as the required
+        run deferral so domain cooldown + deferral never admits early.
+        Returns the full Retry-After seconds the caller must defer.
+        """
+        requested = max(retry_after_s or 1.0, 0.1)
+        seconds = min(requested, MAX_COOLDOWN_S)
+        keys = [f"host:{host_of(url)}"]
+        if self.platform_key not in SELF_HOSTED_PLATFORMS:
+            keys.append(f"platform:{self.platform_key}")
         if self.shared_key:
             keys.append(f"shared:{self.shared_key}")
         async with self._factory() as session:
@@ -785,6 +849,7 @@ class PgRateLimiter:
             await session.commit()
         self.stats.transactions += 1
         self.stats.cooldowns_set += 1
+        return requested
 
     async def snapshot(self, url: str) -> tuple[float, float, float]:
         """(available_tokens, rate, burst) for the URL's host domain."""

@@ -571,3 +571,91 @@ async def test_strict_spacing_send_margin_hold(limiter_env) -> None:
         assert permit.dispatch_mark is not None
         held = (datetime.now(UTC) - permit.dispatch_mark).total_seconds()
         assert held >= 0.08  # 100 ms margin, 20 ms tolerance
+
+
+@pytest.mark.asyncio
+async def test_d7_gap_dispositions(limiter_env) -> None:
+    """D7 gaps G1-G5: self-hosted domain set, shared provisioning,
+    Crawl-delay floor, trailing-dot canonicalization, cooldown cap
+    composition."""
+    from jobindex.cloud.ratelimit import host_of
+
+    assert host_of("https://API.Example.COM./jobs") == "api.example.com"
+    factory = limiter_env
+    # G1: self-hosted platforms get source + host only.
+    wp = PgRateLimiter(factory, source_id=str(uuid.uuid4()), platform_key="wpjobmanager")
+    keys = [c.key for c in wp._configs_for("https://board.example.org/jobs")]
+    assert not any(k.startswith("platform:") for k in keys), keys
+    # G2: shared core provisioned by default.
+    ap = PgRateLimiter(factory, source_id=str(uuid.uuid4()), platform_key="applicantpro")
+    assert ap.shared_key == "applicantpro-isolvedhire-core"
+    keys = [c.key for c in ap._configs_for("https://t.applicantpro.com/jobs")]
+    assert "shared:applicantpro-isolvedhire-core" in keys
+    # G3: Crawl-delay floors spacing + caps rate (csod encoding).
+    csod = PgRateLimiter(factory, source_id=str(uuid.uuid4()), platform_key="csod")
+    cfgs = {c.key: c for c in csod._configs_for("https://x.csod.com/jobs")}
+    host_cfg = cfgs["host:x.csod.com"]
+    assert host_cfg.effective_spacing_s == 10.0
+    assert host_cfg.effective_rate_rps == 0.1
+    # G5: cooldown capped at 300 s; full Retry-After returned for
+    # caller deferral; admission respects the capped cooldown.
+    limiter = PgRateLimiter(factory, source_id=str(uuid.uuid4()), platform_key="testplat")
+    await limiter.ensure_domains(limiter._configs_for(URL))
+    returned = await limiter.note_rate_limited(URL, 900.0)
+    assert returned == 900.0
+    row = await _domain_row(factory, "host:api.example.com")
+    assert row["cooldown_until"] is not None
+    remaining = (row["cooldown_until"] - datetime.now(UTC)).total_seconds()
+    assert 250.0 < remaining <= 300.0
+
+
+@pytest.mark.asyncio
+async def test_public_read_3xx_passthrough_and_cross_origin_rules(limiter_env) -> None:
+    """D7 merge findings: public_read 3xx unfollowed; cross-origin
+    redirects strip credentials; 307 cross-origin bodies not forwarded."""
+    factory = limiter_env
+    limiter = PgRateLimiter(factory, source_id=str(uuid.uuid4()), platform_key="testplat")
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.host == "api.example.com":
+            return httpx.Response(
+                302, headers={"Location": "https://marketing.example.com/"}
+            )
+        return httpx.Response(200, json={"ok": True})
+
+    config = ConnectorConfig(
+        platform_key="testplat",
+        tenant=Tenant(tenant_key="t", entry_url="https://api.example.com"),
+        source_id=limiter.source_id,
+        rate_limit_config=RateLimitConfig(requests_per_second=100.0),
+        distributed_limiter=limiter,
+        max_attempts=1,
+    )
+    async with ConnectorContext(config) as ctx:
+        ctx._client = _mock_client(handler)
+        ctx.deadline = time.monotonic() + 15
+        response = await ctx.get(URL, operation="test", public_read=True)
+        assert response.status_code == 302  # passthrough, unfollowed
+        assert len(seen) == 1
+
+    seen.clear()
+
+    def handler307(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.host == "api.example.com":
+            return httpx.Response(
+                307, headers={"Location": "https://other.example.net/hook"}
+            )
+        return httpx.Response(200, json={"ok": True})
+
+    async with ConnectorContext(config) as ctx:
+        ctx._client = _mock_client(handler307)
+        ctx.deadline = time.monotonic() + 15
+        response = await ctx.post(
+            URL, operation="test", json={"x": 1},
+            headers={"Authorization": "Bearer secret"},
+        )
+        assert response.status_code == 307  # body not forwarded cross-origin
+        assert len(seen) == 1

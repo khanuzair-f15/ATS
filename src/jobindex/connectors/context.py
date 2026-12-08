@@ -1025,6 +1025,11 @@ class ConnectorContext:
                     or delay > min(self.config.retry_max_wait, MAX_RETRY_AFTER)
                 ):
                     return response  # Caller handles deferral beyond the retry budget.
+                if response.is_redirect:
+                    # 3xx passthrough (D7): public reads surface
+                    # redirects unfollowed (e.g. invalid-tenant
+                    # marketing redirects); callers classify them.
+                    return response
                 response.raise_for_status()
                 return response
             request_kwargs = {**send_kwargs, "follow_redirects": follow_redirects}
@@ -1037,7 +1042,9 @@ class ConnectorContext:
             limiter = self.config.distributed_limiter
             if limiter is not None:
                 return await self._do_request_distributed(
-                    limiter, method, url, kwargs, _send_once, log_ctx
+                    limiter, method, url,
+                    {**kwargs, "_public_read": public_read},
+                    _send_once, log_ctx
                 )
             async with self._rate_limiter.acquire(url, rate_config, self.deadline):
                 self._logger.debug(
@@ -1111,11 +1118,17 @@ class ConnectorContext:
         hop's host/platform domains. StaleWorker (claim fence, M19)
         and DeadlineExceeded propagate without dispatching.
         """
-        from urllib.parse import urljoin
+        from urllib.parse import urljoin, urlparse
 
         current_method = method.upper()
         current_url = url
         current_kwargs = dict(kwargs)
+        # public_read 3xx passthrough (D7 merge finding): the legacy
+        # public-read path returns 3xx responses unfollowed (invalid
+        # tenants surface as marketing redirects); the distributed
+        # loop must not follow them either. The 3xx itself is still
+        # admitted/charged.
+        public_read = bool(current_kwargs.pop("_public_read", False))
         for hop in range(6):
             self._check_deadline()
             self._logger.debug(
@@ -1152,15 +1165,47 @@ class ConnectorContext:
                     current_url,
                     parse_retry_after(response.headers.get("Retry-After", "")),
                 )
+            elif public_read and response.is_error:
+                # G5/L6 composition: a long Retry-After returned for
+                # caller deferral still records the (capped) domain
+                # cooldown, so cooldown + deferral never admits early.
+                delay = parse_retry_after(response.headers.get("Retry-After", ""))
+                if delay is not None and delay > 0:
+                    await limiter.note_rate_limited(current_url, delay)
             location = response.headers.get("Location")
             if response.status_code in (301, 302, 303, 307, 308) and location and hop < 5:
+                if public_read:
+                    return response  # 3xx passthrough; never followed
+                next_url = urljoin(current_url, location)
+                cross_origin = (urlparse(next_url).hostname or "") != (
+                    urlparse(current_url).hostname or ""
+                )
+                if cross_origin:
+                    # Never forward credentials cross-origin (A24).
+                    headers = dict(current_kwargs.get("headers") or {})
+                    for sensitive in (
+                        "Authorization", "Cookie", "Proxy-Authorization",
+                        "X-Api-Key", "X-Auth-Token",
+                    ):
+                        headers.pop(sensitive, None)
+                        headers.pop(sensitive.lower(), None)
+                    current_kwargs["headers"] = headers
+                    current_kwargs.pop("auth", None)
+                    current_kwargs.pop("cookies", None)
+                    if response.status_code in (307, 308) and any(
+                        k in current_kwargs
+                        for k in ("content", "data", "json", "files")
+                    ):
+                        # Fail closed: bodies are never forwarded
+                        # cross-origin; caller sees the 3xx.
+                        return response
                 if response.status_code in (301, 302, 303) and current_method not in (
                     "GET", "HEAD"
                 ):
                     current_method = "GET"
                     for body_key in ("content", "data", "json", "files"):
                         current_kwargs.pop(body_key, None)
-                current_url = urljoin(current_url, location)
+                current_url = next_url
                 continue
             return response
         raise httpx.TooManyRedirects("exceeded 5 redirect hops", request=response.request)
