@@ -1,0 +1,35 @@
+Track C C5 preservation manifest (JI-PROMPT-2026-12-08-07 under -05)
+branch: track-c/c5-schema-prep
+snapshot HEAD: e4363a1c3053084ada2183452fcd4b7b2a2a69a9
+base: 2b996019c04c004f94397c718972a52c93a937c0
+expected remote parent: a274dce4... (remote milestone-2 head per coordinator instruction; not present in this local clone - re-verify full SHA + destination branch state at push time; any drift = stop-and-report)
+push route: push-files CLI raw bytes -> remote branch track-c/c5-schema-prep only; per-file blob equality hard stop (13/13); final-backend-integration + main untouched check; fresh-checkout verify; record remote SHA + sync evidence. NO push before Uzair approval of this hash-bound package.
+
+push files: 12 (+ this manifest = 13); listed bytes 196000 (0.19 MiB, ceiling 16 MiB)
+
+SCOPE: C5 Gate 3 schema preparation only (schema design, storage model, migration dependency, M24 execution specs + schema-free test scaffolding). No permanent migration authored or applied; Gate 3 entry prerequisites + central reservation pending (order 0025 E -> B limiter -> C).
+
+VERIFICATION (measured, re-run at package preparation 2026-12-08):
+- tests/skills/schema_prep: 44 passed, 1 skipped (PG harness smoke skips without disposable DSN) - PYTHONPATH=src venv pytest -q
+- Ruff: all checks passed (tests/skills/schema_prep)
+- Secret scan (content, 12 files): no credential values. Only synthetic repeated-char test keys (b"k"*32 / b"s"*32 in test_cursor_binding_spec.py), match-mode vocabulary ("token"), and M23 policy prose naming figma/boulevard as restricted classes. No retained descriptions, no restricted source data, no high-entropy strings beyond recorded SHAs.
+- Working tree clean at snapshot; __pycache__ untracked/ignored, excluded.
+
+HEADLINE FINDING CARRIED (estimated, decision pending - not amended by this package):
+Bottom-up storage model: fixed approx 10.91 MiB vs accepted <=8 MiB ceiling - FAIL (estimated); marginal 178 B/job at p=1 passes <=200 centrally; displacement at p=1 breaches all four D-2 Option A ceilings, p<=0.5 passes. Options S1-S4 priced in STORAGE_MODEL.md section 4.3 (S1 build+measure sequencing recommended; S3 only option passing all accepted ceilings). Coordinator/Uzair decision required before/at Gate 3 entry.
+
+EXCLUDED from snapshot: none. All 12 changed files vs base are listed below.
+
+FILES (blob bytes path):
+342fc62ca7edca039bcb6c1051bba6e1d8e8e5cf 37854 plans/track-c-resume-matching/c5-schema-prep/M24_EXECUTION_SPECS.md
+de35e65a175cdf2ece574fcffbb944e105764b96 24590 plans/track-c-resume-matching/c5-schema-prep/MIGRATION_DEPENDENCY.md
+e105acc6d4afbb6d28e4879aaa824e465de07909 3014 plans/track-c-resume-matching/c5-schema-prep/README.md
+5cbf6263c89d5fd045676727a5443066fcb9de49 88633 plans/track-c-resume-matching/c5-schema-prep/SCHEMA_DESIGN.md
+10379a3acd060f53b8f88325066be0fce9cf9958 21304 plans/track-c-resume-matching/c5-schema-prep/STORAGE_MODEL.md
+49842a35e2a5043175fc5ab10ee3d72da54c1c43 3588 tests/skills/schema_prep/README.md
+e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0 tests/skills/schema_prep/__init__.py
+2a40eb39b64775b6721a8338ea7016ebaff89e86 2099 tests/skills/schema_prep/conftest.py
+ab39fd80dc687ea9e7132a5f662f868c294a82bc 4321 tests/skills/schema_prep/test_cursor_binding_spec.py
+1b83e2315e8120d5e3834d8824ac6f8d208b2ae7 4148 tests/skills/schema_prep/test_epoch_servability_spec.py
+bd3cce975bc09f32ed15c8248fb222fccdff5721 5552 tests/skills/schema_prep/test_m19_state_spec.py
+f8c5bd2c683b67acf443550224d15c91f98f829c 897 tests/skills/schema_prep/test_pg_harness_smoke.py
