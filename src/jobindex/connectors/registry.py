@@ -33,6 +33,7 @@ from jobindex.connectors.leverco import LeverConnector
 from jobindex.connectors.manatal import ManatalConnector
 from jobindex.connectors.oracle import OracleConnector
 from jobindex.connectors.personio import PersonioConnector
+from jobindex.connectors.phenom import PhenomConnector
 from jobindex.connectors.pinpoint import PinpointConnector
 from jobindex.connectors.polymer import PolymerConnector
 from jobindex.connectors.recruitee import RecruiteeConnector
@@ -183,6 +184,7 @@ _registry.register("csod", CSODConnector)
 _registry.register("workday", WorkdayConnector)
 _registry.register("oraclerecruiting", OracleConnector)
 _registry.register("taleo", TaleoConnector)
+_registry.register("phenompeople", PhenomConnector)
 
 
 def get_registry() -> ConnectorRegistry:

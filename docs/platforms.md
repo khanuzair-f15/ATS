@@ -109,7 +109,7 @@ evidence reason (see `docs/coverage.md`).
 | 37 | Paycor | ATS | C3 | S13 | `recruiting.paycor.com` HTML listing → detail | none | 1 + pages + N | H | outstanding |
 | 38 | Paylocity | ATS | C2 | S11 | `recruiting.paylocity.com/Recruiting/Jobs/GetJobListings` POST → detail | none | 1 + pages + N | M | outstanding |
 | 39 | Personio | ATS | C1 | S7 | `{co}.jobs.personio.com/xml` (full feed, includes descriptions) | none | 1 | L | implemented |
-| 40 | Phenom People | ATS | C2 | S10 | `{host}/api/apply/v2/jobs?domain=...` → detail | none | 1 + pages + N | M | outstanding |
+| 40 | Phenom People | ATS | C2 | S10 | `POST {widgetsHost}/widgets` refineSearch (facet partition proof) → JSON-LD detail | none | 1 + pages + N | M | implemented |
 | 41 | Pinpoint | ATS | C1 | S7 | `{co}.pinpointhq.com/postings.json` | none | 1 | L | implemented |
 | 42 | Polymer | ATS | C3 | S13 | `api.polymer.co/v1/hire/organizations/{slug}/jobs` JSON → detail JSON | none | 1 + pages + N | H | implemented |
 | 43 | Recooty | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
