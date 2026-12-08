@@ -1,9 +1,10 @@
 # Admission design — at most 2 concurrent match executions, globally
 
 **Workstream:** Track C Gate 2 T3 (JI-PROMPT-2026-12-08-05), work item 6.
-**Status:** prototype design; Track B coordination **provisional** until
-Track B's DEP-C-30 approval notice (Gate 1B selection presented to Uzair,
-awaiting approval at this writing). Hosted behaviour **not measured**.
+**Status:** prototype design **re-based 2026-12-08** onto the approved
+Track B Gate 1B selection (DEP-C-30 released 14:50 IST — see re-base
+section below; supersedes the provisional coordination section, retained
+for history). Hosted behaviour **not measured**.
 
 ## Why the bound exists
 
@@ -75,7 +76,84 @@ if B adopts leasing instead, match admission is unaffected (different
 concern, different mechanism), but the joint lock-order table at Gate 3
 must still list the admission keys.
 
-## M18 accounting
+
+## Re-base onto approved Gate 1B selection (2026-12-08, DEP-C-30 released)
+
+Uzair approved B Gate 1B **Option 1A + safeguards**. Frozen selection:
+per-request PostgreSQL reservations; atomic multi-domain admission
+(source/host/platform/shared); initial 0.5 RPS defaults for unpublished
+aggregate quotas (pending U-03 + publication approval — defaults, not
+permanent policy; documented caps govern where published); distinct
+rate/burst/concurrency/daily/polling semantics; round-robin + aging
+fairness; slot leasing fallback only with evidence + separate selection.
+B Gate 2 publishes the admission interface; B limiter migration lands
+after E 0025, before C's Gate 3 reservation.
+
+### What the re-base changes for C
+
+| Point | Before (provisional) | After re-base |
+|---|---|---|
+| Match ≤2 bound mechanism | two advisory xact locks, provisional pending DEP-C-30 | **unchanged mechanism, now settled**: B concurred it is DB-internal concurrency control (zero storage), distinct from upstream limiter domains; selection does not replace it. Bound stays C-owned |
+| Skill-derivation detail fetches | "via B limiter domains" (assumed) | **frozen path**: admit through B per-request reservations across source/host/platform/shared domains atomically, under the `enrichment_followup` contract (DEP-C-31); shared 20/run counter unchanged |
+| Admission accounting | admission costs in M18 (advisory locks: 0 storage) | joint accounting: match admission 0 B/job by construction; detail-fetch reservation rows are B-owned state (≤1 MiB + jobs displaced per Gate 2B bound) — C claims **no** reservation storage in M18, but counts detail-fetch WAL/latency effects in Gate 5 measurements |
+| Fairness interaction | n/a | B round-robin + aging governs fetch admission order; match admission keeps try-lock + client retry (no FIFO claim). No shared queue |
+| Lock-order inventory | register namespace 20261208 at Gate 3 | register alongside B reservation lock order at Gate 3: match admission locks taken **before** any B-domain row locks in a request path that touches both (match path touches none today — recorded as invariant, tested) |
+| Defaults risk | 0.5 rps provisional | 0.5 RPS unpublished-quota defaults are **not** C planning constants: C convergence (M25) models detail-fetch throughput at documented caps where published, and at the default only as a labelled sensitivity case until U-03 resolves |
+
+### Interface-dependent points (B Gate 2 publication pending)
+
+Marked **[B-G2]** — design assumes selection semantics; exact call
+shape awaits B's published interface. C must not hard-code these:
+
+1. **[B-G2]** Reservation request/response shape for a skill-derivation
+   detail fetch (domains claimed, burst/concurrency token fields,
+   rejection codes) — C codes against a local adapter stub until
+   publication; adapter is the only B-facing surface.
+2. **[B-G2]** Whether a joint pay+skill fetch claims one reservation or
+   two domain sets (C assumes one fetch = one atomic multi-domain
+   admission; if B splits, C budget accounting splits with it).
+3. **[B-G2]** Reservation lifetime vs detail-fetch deadline interplay
+   (C assumes reservation held only across dispatch, released on
+   completion/timeout; C extraction deadline checks remain C-side).
+4. **[B-G2]** Rejection semantics mapping to extraction states:
+   rate-rejected ⇒ `budget_deferred` (retryable, next run); quota-
+   exhausted (daily) ⇒ `budget_deferred` with next-eligible time from
+   B response if provided, else next run. Terminal states never result
+   from limiter rejection.
+
+### Gate 5 conformance test plan (B contract restatement)
+
+C-side tests to add when B publishes the versioned contract (Gate 5):
+
+1. Adapter contract tests: every [B-G2] point pinned against the
+   published interface (request shape, rejection codes, lifetime).
+2. Atomicity: multi-domain admission either claims all domains or
+   none — forced partial-failure injection leaves zero partial claims.
+3. Budget composition: skill detail fetches + pay enrichment share the
+   20/run counter under B admission; no parallel path (counter audit
+   across a mixed run).
+4. State mapping: limiter rejection ⇒ retryable states only
+   (`budget_deferred`); convergence re-proven under B-admitted fetch
+   rates (M25 production-shaped case).
+5. Match-bound independence: ≤2 match admission unaffected by limiter
+   saturation (saturate fetch domains, match p95 within budget), and
+   vice versa.
+6. Fairness smoke: round-robin + aging ordering observable across two
+   sources competing for a shared domain (B-owned assertion; C asserts
+   skill-fetch progress, not starvation, within bounded runs).
+7. M18 re-measurement hooks: reservation-state bytes reported by B;
+   C records detail-fetch latency/WAL deltas in Gate 5 evidence.
+
+### Costs feeding M18 (updated)
+
+| Line | Value | Label |
+|---|---|---|
+| Match admission storage | 0 bytes | by construction (unchanged) |
+| B reservation state attributable to C fetches | inside B's ≤1 MiB + displaced bound; C claims 0 incremental B/job | B-owned; C records, does not double-count |
+| Detail-fetch latency under admission | Gate 5 measured (disposable); hosted not measured | pending |
+| Adapter code | one module, no new tables | by construction |
+
+## M18 accounting (original prototype accounting; re-base table above governs)
 
 | Line | Value | Label |
 |---|---|---|
