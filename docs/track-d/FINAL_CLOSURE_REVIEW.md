@@ -13,7 +13,7 @@ integrated, CI and hosted scopes are never conflated.
 |---|---|---|
 | IMPLEMENTATION COMPLETE | **pass** (local milestone) | 66/78 implemented, 12 BLOCKED with blocker packs; accepted by Uzair 2026-12-09 15:07 IST for the local milestone only |
 | PRESERVATION COMPLETE | **pass** | 349-file milestone @ `34389aad`, 349/349 blob-verified; 8-path cleanup @ `a070b3f6`, tree 939 = 947 − 8; this documentation batch preserved with the same 100% standard (SHA recorded in the preservation evidence) |
-| LOCAL VERIFICATION COMPLETE | **pass with one recorded contention failure** | Regression suites green (below); greenhouse scale wall-clock ceiling failed under measured shared-VM contention (ERR-D-2026-183, occurrence 9) — functional assertions passed in every run; an uncontended local pass of that ceiling is **not measured** |
+| LOCAL VERIFICATION COMPLETE | **pass with one recorded contention failure** | Regression suites green (below); greenhouse scale wall-clock ceiling failed under measured shared-VM contention (ERR-D-2026-183, occurrences 9–10) — functional assertions passed in every run; the identical candidate code passed this test in the DB-fix-pass full runs (383/0/12 both engines) with no ingest-path src change since, so environment/host variance is the supported explanation and S1 CI is the closure evidence |
 | INTEGRATION READY | **partial** | D-owned Step 6 items complete; cross-track landings (B Gate 5 contract, E 0025, C §45, F landings) and the §2.6 merged-context matrix remain — see `STEP6_HANDOFF.md` |
 | INTEGRATION ACCEPTED | **no** | Step 6 landing has not executed |
 | PRODUCTION READY | **no** | Extraction off, zero publication approvals, SEC-08 hosted blocker open, hosted behaviour not measured |
@@ -101,9 +101,13 @@ recount matches).
   ERR-178 Wave 1b policy routes (DB-proven 17/17), ERR-179
   search-route mocks, ERR-187 S1 skip correction (collection 383,
   0 skipped), ERR-186 stale-path cleanup.
-- ERR-D-2026-183 (contention flakes) stands at **9 occurrences**,
+- ERR-D-2026-183 (contention flakes) stands at **10 occurrences**,
   NOT_REPRODUCIBLE without contention; contended runs are not
-  acceptance evidence.
+  acceptance evidence. Code-identity note: the identical
+  candidate code passed the scale test in the DB-fix-pass full
+  runs (383/0/12 both engines) and no ingest-path src change has
+  landed since — environment/host variance is the supported
+  explanation; S1 on uncontended CI is the closure evidence.
 
 ## 4. Test verification (measured, local candidate `db035828` + skip correction)
 
@@ -117,11 +121,16 @@ recount matches).
 - The single failure on each engine is
   `test_1500_posting_parse_and_ingest_bounds`' wall-clock ceiling
   under measured shared-VM load (4.4–6.8, solo rerun 5.0, on 1.5
-  CPUs): parse 6.06 s pass (< 10 s), first ingest 67.7 s vs 60 s
-  ceiling. All functional assertions (1,500 postings, exact
-  counts) passed in every attempt. Recorded as ERR-D-2026-183
-  occurrence 9 — **fail (contended)**; uncontended local pass
-  **not measured**; S1 on uncontended CI is the closure evidence.
+  CPUs): solo rerun 1 — parse 6.06 s pass (< 10 s), first ingest
+  67.7 s vs 60 s ceiling; solo rerun 2 — parse 5.01 s pass, first
+  ingest 68.5 s, unchanged refresh 63.3 s. All functional
+  assertions (1,500 postings, exact counts) passed in every
+  attempt. Recorded as ERR-D-2026-183 occurrences 9–10 —
+  **fail (contended)**. The identical candidate code passed this
+  test in the DB-fix-pass full runs (383/0/12 on both engines)
+  and no ingest-path src change has landed since, so
+  environment/host variance is the supported explanation; S1 on
+  uncontended CI is the closure evidence.
   Pre-correction runs were 383 passed / 0 failed / 12 skipped on
   both engines; the 12 skips were unconditional code-path skips
   that would have failed S1's `skipped == 0` assertion —
@@ -270,3 +279,9 @@ handoff), `docs/coverage.md`, `IMPLEMENTATION_CHECKPOINT.md`,
   (JI-PROMPT-2026-12-09-03 acceptance); supersedes the interim
   final-review draft (remote-SHA and blob-verification fields
   filled with measured results).
+- 2026-12-09: ERR-D-2026-183 occurrence 10 recorded (second solo
+  rerun: parse 5.01 s pass, ingest 68.5 s, refresh 63.3 s) with
+  the code-identity note (identical candidate code passed in the
+  DB-fix-pass 383/0/12 runs; no ingest-path src change since —
+  environment/host variance; S1 CI closure evidence). Counts
+  adjusted 9 → 10 throughout.

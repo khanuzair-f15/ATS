@@ -188,7 +188,10 @@ ee70065d. Implementation coordinator: main chat.
 - Coverage 66/78 implemented, 12 BLOCKED, 0 activated. Register
   187 entries. tests/db collection 383 (skip correction
   ERR-D-2026-187); one contention wall-clock failure recorded
-  (ERR-D-2026-183 occurrence 9), functional assertions passed.
+  (ERR-D-2026-183 occurrences 9–10; identical code passed in the
+  DB-fix-pass 383/0/12 runs, no ingest-path src change since —
+  environment/host variance, S1 CI closure evidence), functional
+  assertions passed.
 - Resume: Step 6 landing per `docs/track-d/STEP6_HANDOFF.md`;
   closure verdicts in `docs/track-d/FINAL_CLOSURE_REVIEW.md`.
   GitHub ops per JI-PROMPT-2026-12-09-01 (reads via

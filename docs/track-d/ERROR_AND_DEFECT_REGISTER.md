@@ -5502,7 +5502,7 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Severity / priority:** low / P3
 - **Classification:** environmental (test contention)
 - **Evidence label:** environmental
-- **Occurrences:** 9
+- **Occurrences:** 10
 - **Aliases (proposed IDs / cross-references):** —
 - **Status:** NOT_REPRODUCIBLE
 - **Expected behaviour:** Timing-ceiling tests pass when run without sibling-suite contention
@@ -5510,13 +5510,13 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Sanitized message:** 382 passed / 1 failed (timing ceiling only; all correctness assertions passed)
 - **Reproduction:** Run tests/db concurrently with a sibling tests/db suite on the shared VM
 - **Evidence location:** integration/evidence/comprehensive-2026-12-09/coordinator-db-fix/EVIDENCE.md (contention record); coordinator-err178-179/EVIDENCE.md (bamboohr flake); integration/evidence/comprehensive-2026-12-09/skip-correction/EVIDENCE.md (occurrences 4-9)
-- **Root cause:** Confirmed environmental: passes isolated (PG17 1 passed) and in final full run (383/0/12); no ceiling changed; correctness assertions never failed.
+- **Root cause:** Confirmed environmental: passes isolated (PG17 1 passed) and in final full run (383/0/12); no ceiling changed; correctness assertions never failed. Code-identity check: identical candidate code passed this test in the DB-fix-pass full runs (383/0/12 both engines); no ingest-path src change since — environment/host variance is the supported explanation for the later ceiling trips.
 - **Affected platforms/components:** Test-signal reliability under parallel execution
 - **Proposed resolution:** Record occurrences; serialize heavy PG suites (standing rule); no ceiling change
 - **Implemented resolution:** No code change (correctly); occurrences recorded here
 - **Fixing commit:** — (no fix; environmental)
 - **Regression test:** Isolated reruns + final full-suite runs PG16/PG17
-- **Verification results:** Not reproducible without contention (pass isolated + final runs). Recurred 2026-12-09 during skip-correction verification: 5 further occurrences (PG16 full suite parse 10.6s>10s; PG16 rerun parse 12.0s; PG17 full suite ingest 83.2s>60s; PG16 rerun2 ingest 72.2s; PG16 rerun3 ingest 74.4s) under measured shared-VM load 4.4–6.8 on 1.5 CPUs; all functional assertions passed in every run. Recorded so future contention flakes reopen this ID instead of spawning duplicates. Occurrence 9 (2026-12-09, solo rerun after skip correction): parse 6.06s pass (<10s), first ingest 67.7s vs 60s ceiling under measured load 5.0 on 1.5 CPUs; all functional assertions passed (1500 postings, counts exact). Evidence: integration/evidence/comprehensive-2026-12-09/skip-correction/pg16-pytest.txt.
+- **Verification results:** Not reproducible without contention (pass isolated + final runs). Recurred 2026-12-09 during skip-correction verification: 5 further occurrences (PG16 full suite parse 10.6s>10s; PG16 rerun parse 12.0s; PG17 full suite ingest 83.2s>60s; PG16 rerun2 ingest 72.2s; PG16 rerun3 ingest 74.4s) under measured shared-VM load 4.4–6.8 on 1.5 CPUs; all functional assertions passed in every run. Recorded so future contention flakes reopen this ID instead of spawning duplicates. Occurrence 9 (2026-12-09, solo rerun after skip correction): parse 6.06s pass (<10s), first ingest 67.7s vs 60s ceiling under measured load 5.0 on 1.5 CPUs; all functional assertions passed (1500 postings, counts exact). Evidence: integration/evidence/comprehensive-2026-12-09/skip-correction/pg16-pytest.txt. Occurrence 10 (2026-12-09, second solo rerun): parse 5.01s pass (<10s), first ingest 68.5s vs 60s ceiling, unchanged refresh 63.3s; all functional assertions passed. Code-identity note: the identical candidate code passed this test in the DB-fix-pass full runs (383/0/12 on both engines) and no ingest-path src change has landed since — environment/host variance is the supported explanation; S1 on uncontended CI is the closure evidence.
 - **Remaining limitations:** May recur under parallel load; contended runs are not acceptance evidence.
 - **Cross-track dependencies:** Shared-VM scheduling (heavy PG benchmarks serialized rule)
 - **Closure justification:** Not closed: NOT_REPRODUCIBLE under uncontended conditions; reopen on recurrence.

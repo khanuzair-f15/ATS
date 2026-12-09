@@ -1359,7 +1359,10 @@ state untouched (revision 0021, extraction off).
   (66 implemented / 12 BLOCKED / 78 addressed / 0 activated).
   States: IMPLEMENTATION COMPLETE, PRESERVATION COMPLETE, LOCAL
   VERIFICATION COMPLETE (one recorded contention wall-clock
-  failure, ERR-D-2026-183 occurrence 9), INTEGRATION READY
+  failure, ERR-D-2026-183 occurrences 9–10; identical candidate
+  code passed the test in the DB-fix-pass full runs 383/0/12 with
+  no ingest-path src change since — environment/host variance;
+  S1 CI is closure evidence), INTEGRATION READY
   partial (cross-track landings pending), not INTEGRATION
   ACCEPTED, not PRODUCTION READY. Detail:
   `docs/track-d/FINAL_CLOSURE_REVIEW.md`.
