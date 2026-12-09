@@ -10,6 +10,14 @@ Durable staged persistence implementation + verification evidence
   peak/reuse/abandoned-generation cleanup/concurrent peaks/
   admission bounds + pool liveness bound (~19.3k) finding
   (staging_storage_bench.py, staging_storage_results.json).
+- ADDENDUM_STAGING_BOUND.md — B37 global byte-aware staging
+  concurrency bound (≤3 boards, 30 MiB charge envelope, drain
+  accounting, FIFO admission) + full-scale verification
+  (staging_bound_bench.py, staging_bound_results.json).
+- ADDENDUM_ER08.md — B43 E-R08 lone oversized-board admission
+  vs the 400 MiB contract: 25k–100k lone peaks, drain overlap,
+  unknown-size growth, ~103 MiB resident corpus headroom,
+  supported-size boundary (er08_bench.py, er08_results.json).
 - b24_bench_summary.json — consolidated B25 run summary.
 - phased_bench.py — independent-invocation benchmark harness
   (fresh process per segment).
@@ -21,3 +29,10 @@ Environments: disposable PG16.16/PG17.12 only; hosted NOT measured.
 - memory_timing_bench.py — instrumented independent-invocation
   harness (RSS sampling, phase timing, rollback probes).
 - memory_timing_summary.json — consolidated B28 data.
+- ADDENDUM_PARTITIONED.md — B36 oversized-pool partitioned dedup:
+  liveness-bound reconciliation (18,252 touched / 18,288
+  zero-touched), structural blocking record + bounded retry
+  cadence, signature-partitioned prototype exactness at
+  25,000/40,000/degenerate pools, adoption requirements.
+  Artifacts: liveness_bound_b36.json, partitioned_bench_b36.py,
+  partitioned_bench_{25000,40000,degenerate25000}.json.

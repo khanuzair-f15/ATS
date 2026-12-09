@@ -2446,3 +2446,229 @@ coefficient 0.001 pending approval.
   Checkpoint reconciliation: §39.36 + §39.40 each exactly once,
   no conflict markers. Cumulative supersession: checkpoint =
   final §39.41 state. Push NOT issued (lead issues single card).
+
+### 39.42 B35 preservation LANDED + verified (2026-12-09)
+
+- track-b/gate2-limiter-2026-12-08 @ 701eb73cd78259b72ce1a953ae2b9dce141352f2;
+  verify_tree 11/11 + manifest blob matched. B35 remotely verified.
+  B36/B37 in flight.
+### 39.37 B36 partitioned dedup prototype + oversized-pool blocking (2026-12-09)
+
+- Liveness arithmetic corrected: implementation-exact touched
+  bound N=18,252 (T=1), zero-touched 18,288, 14 s-remaining bound
+  16,552, memory structural 31,208. B30's 19,318 implies a 12.6 s
+  ceiling (arithmetic error). Grid: liveness_bound_b36.json.
+- Blocking implemented (migration 0031 provisional): structural
+  oversized-pool record (reason/pool/attempts/next_retry_at),
+  exponential backoff 300 s→3600 s cap, immediate blocked return
+  inside the retry window, retained staged count+bytes accounted,
+  generation_status() exposes coverage limitation, explicit
+  finalize proof term, supersession releases payloads.
+  Deadline-only deferral unchanged.
+- Partitioned prototype (feature-flagged, not default): stored
+  lexicographic prefix tokens + token count (GIN), frontier-
+  driven exact fetch closure (prefix-filter theorem + count
+  bound + widened-bounds refetch + NULL-prefix fetch),
+  partition-local title-ordered segments, per-size admission
+  estimates with fixed-point refinement, production union
+  machinery. No serialized index snapshots.
+- Verification: exact components vs full-pool reference at
+  25,000 / 40,000 / degenerate-25,000 (0 mismatches); segments
+  progress on all pools (default path blocks); reserve priced at
+  N_eff bounds most segments, exceedances to 1.47x from closure
+  expansion + contention (one degenerate final segment 22.8 s
+  local) — adoption requires partitioned reserve re-derivation.
+  Prefix storage ~100 B/job incl. GIN (E accounting at adoption).
+- Tests: 5 new + regressions 75/75 PG16; 0031 up/down/re-up;
+  ruff clean (pre-existing models E501), mypy clean except 2
+  pre-existing Greenhouse union-attr. Evidence:
+  gate3-phased/ADDENDUM_PARTITIONED.md. Hosted NOT measured;
+  PG17 spot skipped (recorded).
+
+### 39.43 B35/B36 merge resolution (B42, 2026-12-09)
+
+- Merged ji-2026-12-08-01-partitioned (B36 ac5e33b) into
+  ji-2026-12-08-01-limiter @ 8ee5839. Resolution: B35's
+  conflict-free partition is the production grouping path for
+  BOTH candidate generators. Extracted `_partition_and_apply`
+  (sig indexing, co-membership edges, partition_conflict_free,
+  _apply_partition) from _assign_dedup; the B36 partitioned path
+  now closes its node set across partitions (fetch closure
+  unchanged) and feeds it into the same helper instead of
+  per-component _union_component (removed by B35). B35 semantics
+  preserved (Kruskal edge order, signature tie-breaks, split
+  reconciliation, canonical clearing); B36 blocking + migration
+  0031 + feature flag default OFF preserved. B36 test sanity
+  assertion updated to C-3 amendment bridge semantics
+  (partitioned == production exactness assertion unchanged).
+- Verification (disposable PG16 @55479, chain to 0031): first
+  combined run conflict-free + adversarial + OP-A + partitioned
+  39 passed; staged/enrichment/greenhouse/generic regressions
+  50/50. PG17 spot @55481: conflict-free + partitioned
+  matches-production/null-prefix/liveness + OP-A 22/22.
+- Load-timing flakes (environment, not merge): under sibling
+  load 5–9 on 1.5 CPUs, test_partitioned_progresses_oversized_pool
+  intermittently hits asyncpg TimeoutError at the 25k bulk-insert
+  COMMIT (test line 467) — reproduced identically on pre-merge
+  B36 ac5e33b; passes solo. Adversarial reserve-ratio tests
+  (skew50/chain5000/variants) scale with load (chain ratio 0.90
+  B29 → 1.36 solo → 3.09 batch); all passed in the first combined
+  run. VM restarts + /tmp tmpfs exhaustion interrupted two runs;
+  clusters rebuilt on workspace disk. Re-verify timing tests at
+  integration gate under controlled load.
+### 39.38 Global byte-aware staging concurrency bound (B37, 2026-12-09)
+
+- Envelope: ≤3 admitted staged boards AND ≤30 MiB effective
+  charges, DB-enforced under one advisory xact lock in
+  stage_postings (before generation row lock; persist path never
+  takes it — no lock cycle). Charge per generation =
+  max(count_est×700 B, logical×1.40)×1.47 (B30-derived; drain
+  factor prices the drain-phase transient up front).
+  count_est = total_expected when known, refined by actual
+  payload sizes; unknown boards reserve 10k default.
+- Drain accounting: finalization/supersession convert the
+  reservation to a drain charge (actual-payload recompute at
+  finalization) for a provisional 300 s window; drains count
+  against the budget and release via admission sweep.
+- Reservations idempotent per generation (recomputed, stored on
+  the row): retries/claim reclamation never double-reserve.
+  Crash → dormant expiry (3600 s TTL + cap 8 idle) supersedes
+  via B30 cleanup; persist deferrals bump last_progress_at so
+  actively-retried B36-blocked generations are not expired.
+- Fairness: FIFO initial admission by first-deferral stamp;
+  admitted growth ahead of unadmitted; oldest-admitted growth
+  backstop; lone oversized board admitted on empty system.
+  Deferral = StagingDeferred 'concurrency-deferred', 60 s
+  bounded cadence via retry_after_seconds (distinct from B36
+  oversized-pool blocking). No deletion outside
+  finalization/supersession paths.
+- Migration 0031_staging_bound (provisional, down 0030):
+  reserved_bytes/admission_requested_at/admission_deferrals/
+  drain_until/last_progress_at + 2 partial indexes;
+  up/down/re-up PASS PG16.
+- Verification: tests 8/8 new + staged 8/8 (16/16 PG16);
+  full-scale bench 3x10k+25k+5k: peak charge 29.44 MiB (0
+  samples over budget), peak boards 3, peak staged physical
+  28.297 MiB (≈12,100 jobs displaced transiently), drain
+  overlap max total 29.44 MiB, FIFO order a/b/c/25k/5k, b25k
+  persist oversized_blocked at n_pool 25,000 (B36, distinct),
+  crash reclaim PASS. Evidence gate3-phased/
+  ADDENDUM_STAGING_BOUND.md. For E G5: staging peak term =
+  measured 28.297 MiB under envelope. Drain window/TTL
+  provisional; hosted NOT measured.
+
+### 39.44 E-R08 lone oversized-board admission verification (B43, 2026-12-09)
+
+- Question (Uzair via Track E): can B37 lone-board admission /
+  oldest-admitted growth backstop bypass the 400 MiB contract?
+  Evidence gate3-phased/ADDENDUM_ER08.md + er08_results.json
+  (disposable PG16 @55480, chain 0031; hosted NOT measured).
+- Envelope: exceeded by design above 30,570 postings (charge
+  boundary). S1 lone peaks: 40k charge 39.253 (+9.253), 60k
+  58.880 (+28.880), 100k 98.234 (+68.234); staged physical
+  29.406/44.102/73.328 MiB (~770 B/posting; charge prices
+  1,029 B/posting, physical/charge ~0.75). All classes
+  persist-deferred explicitly (pool >18,298 processing
+  boundary; reserve 15.97–60.09 s reported per invocation).
+- 400 MiB: at measured corpus (DB 112.608 MiB, delta 102.812)
+  100k lone peak DB 183.452 MiB; headroom 207.268 MiB after
+  9.28 MiB limiter reservation — inside contract. BUT staging
+  admission never consults resident corpus/DB size (storage
+  seam gates persist only): at E-cap corpus 362.4 MiB
+  (400−9.28−28.297), N_max ≈ 40,000; 60k totals ~415.9 MiB,
+  100k ~445 MiB — bypass reachable in accounting terms.
+  Boundary: N_max 392,544 @112.6 corpus; 99,818 @320;
+  39,972 @362.4 (742.9 B/posting measured; ~4% smaller at
+  conservative 770). Alternatives reported, none adopted:
+  storage-aware lone cap; partitioned staging tranches (needs
+  B42); E G5 staging-term alignment. No ceiling/envelope
+  change.
+- Drain overlap: live drain charge blocks the lone exception
+  (40k deferred behind 10k drain 9.813 MiB); post-expiry
+  overlap physical 29.633 MiB (heap reuse, ~0.23 MiB cost);
+  superseded 40k drain (39.253) blocks 5k until expiry, then
+  5k finalizes. Unknown-size: charge refinement exact
+  (declared 5k→40k tracks seen; None→25k grows past 10k
+  default); with competitor, backstop exceedance +19.067 MiB
+  total charges, competitor growth safely deferred, eventual
+  finalize after supersede+drain expiry. Retries/crashes:
+  replay 0 added, 5-way storm single charge, dormant expiry
+  supersedes + drain charge + release; reservations bounded
+  at one per generation. Index high-water retained post-vacuum
+  (100k → 13.203 MiB; inside peaks, REINDEX ops item).
+  Finding: oversized-blocked reason is invocation-level only;
+  generation row persists no blocked flag.
+- Incidents: VM restart interrupted run 1 mid-S1-100k; PG
+  crash recovery OK; resumed from checkpointed results.
+
+### 39.45 B37+B43 staging-bound merge (B44, 2026-12-09)
+
+- Merged ji-2026-12-08-01-staging-bound (B37 1aadf37 + B43
+  9acafc0) into ji-2026-12-08-01-limiter @1d9359f (B42).
+- Migration collision resolved: B36 landed
+  0031_partitioned_dedup_proto, so B37's staging-bound migration
+  renumbered 0031_staging_bound -> 0032_staging_bound
+  (down_revision 0031_partitioned_dedup_proto). §39.38's "0031"
+  references are superseded by this renumbering; final ids at
+  integration reservation. Chain: 0030 -> 0031 -> 0032.
+- Conflict resolutions: models.py keeps B36 blocked_* columns
+  AND B37 reservation columns; staged.py no-feasible-segment
+  path keeps B36 structural blocking (state=blocked, backoff,
+  retained accounting) AND B37 last_progress_at refresh
+  (blocked/deferred live worker counts as progress for dormant
+  expiry); feasible-segment path clears block AND refreshes
+  last_progress_at. B35 conflict-free partition, B36 blocking,
+  partitioned flag OFF all preserved.
+- Merged lock order (verified in code, no cycle):
+  1. Admission paths (create_generation, stage_postings,
+     expire_dormant_generations): staging-bound advisory lock
+     (jobindex:staging_bound) -> generation row lock(s)
+     (FOR UPDATE / UPDATE; dormant sweep SKIP LOCKED).
+  2. Persist path (persist_next_segment): generation claim lock
+     (_lock_generation FOR UPDATE) -> dedup:<company> advisory
+     locks (sorted) -> job rows (id order) -> occurrence rows ->
+     cluster rows (Gate C order). The persist path NEVER takes
+     the staging-bound lock, so admission waiting on a
+     persist-held generation row cannot cycle: persist never
+     waits on staging admission. Claim/share -> staging-bound
+     ordering question resolved: staging-bound precedes
+     generation rows only on admission paths; generation claim
+     precedes dedup advisory on persist paths; the two advisory
+     domains are never held in opposite orders.
+- Verification: migration chain up/down/re-up 0030->0031->0032
+  and suites (staged, staging-bound, conflict-free, partitioned,
+  adversarial, enrichment, greenhouse) on disposable PG16 +
+  PG17 spot — results appended below at B44 commit.
+- Verification results (B44): migration chain up/down/re-up
+  0030->0031->0032 PASS on PG16 and PG17. PG16 combined suites
+  (staged, staging-bound, conflict-free, partitioned,
+  adversarial, enrichment, greenhouse): 68 passed, 4 failed in
+  the contended full run (load 4-6). Re-runs: partitioned
+  oversized tests PASS (1 timeout flake at commit under load,
+  passes solo); adversarial timing tests
+  test_chain_skew_distinct_titles_giant_component and
+  test_variant_dense_pool_pairs_adequacy FAIL on dedup-phase
+  reserve ratios (1.52-1.63) — reproduced identically on the
+  pre-merge B42 tree (1d9359f), so NOT merge-caused; recorded
+  as an open timing finding against the B35 conflict-free
+  dedup cost under VM contention (B29 pre-B35 ratios were
+  0.87-0.90). Functional assertions pass. PG17 spot:
+  staging-bound + staged + conflict-free 21/21 PASS.
+
+### 39.46 Preservation package B36–B44 (B45, 2026-12-09)
+
+- Remote base re-verified fresh (call-read-tool list_commits):
+  track-b/gate2-limiter-2026-12-08 @
+  701eb73cd78259b72ce1a953ae2b9dce141352f2 — no drift.
+- Manifest PRESERVATION_MANIFEST_B36_B43.txt: 24 milestone-range
+  entries (17 absent remotely, 7 changed, 0 already matching;
+  quota_research.csv excluded) + manifest itself = 25 push
+  files. Carried: B36 ac5e33b, B42 1d9359f, B37 1aadf37,
+  B43 9acafc0, B44 c847c6a. Cumulative supersession: checkpoint
+  = final state through this section.
+- Secret scan: CLEAN (24 files, pattern-based, no values).
+- Push NOT issued by this package step; lead issues one
+  push-files card after pending-card checks, then 100%
+  verify_tree.py verification. Open timing finding from §39.45
+  (adversarial reserve ratios under contention, reproduced on
+  pre-merge baseline) carries into preservation unchanged.

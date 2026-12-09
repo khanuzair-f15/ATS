@@ -472,7 +472,72 @@ async def _apply_partition(session: AsyncSession, id_groups: list[list[Any]]) ->
                 session.expunge(cluster_row)
 
 
-async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
+async def _partition_and_apply(
+    session: AsyncSession,
+    *,
+    nodes: set[Any],
+    order: list[Any],
+    normalized_by_id: dict[Any, NormalizedPosting],
+    sig_by_id: dict[Any, tuple[Any, ...]],
+    neighbour_sigs: Any,
+    first_seen_by_id: dict[Any, Any],
+    expanded_clusters: set[Any],
+    members_of_cluster: dict[Any, set[Any]],
+) -> None:
+    """Partition a closed dedup node set conflict-free and persist it.
+
+    Shared by the production V3fix path and the B36 partitioned
+    prototype: candidate generation differs, but grouping policy
+    (C-3 amendment) and persistence are identical. Deterministic
+    and ingestion-order independent; unknown-attribute bridges
+    attach to at most one conflict-free side and never merge
+    conflicting components. See `dedup.partition_conflict_free`
+    for the policy.
+    """
+    node_ids = [jid for jid in order if jid in nodes]
+    sig_index_of: dict[tuple[Any, ...], int] = {}
+    sig_of: list[int] = []
+    for jid in node_ids:
+        sig = sig_by_id[jid]
+        sig_of.append(sig_index_of.setdefault(sig, len(sig_index_of)))
+    sig_neighbours: dict[int, frozenset[int]] = {}
+    for sig, idx in sig_index_of.items():
+        sig_neighbours[idx] = frozenset(
+            sig_index_of[nsig] for nsig in neighbour_sigs(sig) if nsig in sig_index_of
+        )
+    order_keys = [
+        (
+            first_seen_by_id[jid].isoformat()
+            if first_seen_by_id.get(jid) is not None
+            else "\uffff",
+            str(jid),
+        )
+        for jid in node_ids
+    ]
+    # Co-membership edges (weaker than duplicate edges): signatures
+    # sharing an existing cluster, for steal-case union preservation
+    # without keeping conflicting clusters together.
+    co_neighbours: dict[int, set[int]] = {}
+    for cid in expanded_clusters:
+        member_sigs = {
+            sig_index_of[sig_by_id[mid]] for mid in members_of_cluster.get(cid, ()) if mid in nodes
+        }
+        for s in member_sigs:
+            co_neighbours.setdefault(s, set()).update(member_sigs - {s})
+    index_groups = partition_conflict_free(
+        [normalized_by_id[jid] for jid in node_ids],
+        sig_of,
+        sig_neighbours,
+        order_keys,
+        co_neighbours={s: frozenset(v) for s, v in co_neighbours.items()},
+    )
+    id_groups = [[node_ids[i] for i in g] for g in index_groups]
+    await _apply_partition(session, id_groups)
+
+
+async def _assign_dedup(
+    session: AsyncSession, touched: list[Job], *, partitioned: bool = False
+) -> dict[str, Any] | None:
     """Cluster touched jobs with existing duplicates; never delete occurrences.
 
     V3fix (OP-A): the same-company candidate pool is fetched once
@@ -487,14 +552,29 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
     at most one conflict-free side, and pre-amendment clusters
     containing conflicts are split. The 0.85 duplicate decision
     itself is unchanged; sub-threshold pairs never link.
+
+    ``partitioned=True`` selects the B36 prototype path
+    (feature-flagged, not default): exact signature-partitioned
+    candidate generation closes the same node set across
+    partitions, then feeds it into the same conflict-free
+    partition and `_apply_partition` persistence as production.
     """
+    if partitioned:
+        from jobindex.db.dedup_partitioned import assign_dedup_partitioned
+
+        return await assign_dedup_partitioned(session, touched)
+    # Default V3fix path: the same-company candidate pool is
+    # fetched once per call (column-light), each title tokenized
+    # once, an in-call inverted token index restricts scoring to
+    # candidates that can reach the Jaccard threshold, and each
+    # touched job's whole duplicate component is unioned.
     jobs = [j for j in touched if j.status is not JobStatus.CLOSED]
     if not jobs:
-        return
+        return None
     await session.flush()
     companies = {j.company_normalized for j in jobs if j.company_normalized}
     if not companies:
-        return
+        return None
     await _lock_dedup_companies(session, companies)
     rows = (
         await session.execute(
@@ -700,51 +780,19 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
                     nodes.add(mid)
                     stack.append(mid)
     if len(nodes) < 2:
-        return
-    # Conflict-free partition (C-3 amendment): deterministic,
-    # ingestion-order independent; unknown-attribute bridges attach
-    # to at most one conflict-free side and never merge conflicting
-    # components. See dedup.partition_conflict_free for the policy.
-    node_ids = [jid for jid in order if jid in nodes]
-    sig_index_of: dict[tuple[Any, ...], int] = {}
-    sig_of: list[int] = []
-    for jid in node_ids:
-        sig = sig_by_id[jid]
-        sig_of.append(sig_index_of.setdefault(sig, len(sig_index_of)))
-    sig_neighbours: dict[int, frozenset[int]] = {}
-    for sig, idx in sig_index_of.items():
-        sig_neighbours[idx] = frozenset(
-            sig_index_of[nsig] for nsig in neighbour_sigs(sig) if nsig in sig_index_of
-        )
-    first_seen_by_id = {row.id: row.first_seen_at for row in rows}
-    order_keys = [
-        (
-            first_seen_by_id[jid].isoformat()
-            if first_seen_by_id.get(jid) is not None
-            else "\uffff",
-            str(jid),
-        )
-        for jid in node_ids
-    ]
-    # Co-membership edges (weaker than duplicate edges): signatures
-    # sharing an existing cluster, for steal-case union preservation
-    # without keeping conflicting clusters together.
-    co_neighbours: dict[int, set[int]] = {}
-    for cid in expanded_clusters:
-        member_sigs = {
-            sig_index_of[sig_by_id[mid]] for mid in members_of_cluster.get(cid, ()) if mid in nodes
-        }
-        for s in member_sigs:
-            co_neighbours.setdefault(s, set()).update(member_sigs - {s})
-    index_groups = partition_conflict_free(
-        [normalized_by_id[jid] for jid in node_ids],
-        sig_of,
-        sig_neighbours,
-        order_keys,
-        co_neighbours={s: frozenset(v) for s, v in co_neighbours.items()},
+        return None
+    await _partition_and_apply(
+        session,
+        nodes=nodes,
+        order=order,
+        normalized_by_id=normalized_by_id,
+        sig_by_id=sig_by_id,
+        neighbour_sigs=neighbour_sigs,
+        first_seen_by_id={row.id: row.first_seen_at for row in rows},
+        expanded_clusters=expanded_clusters,
+        members_of_cluster=members_of_cluster,
     )
-    id_groups = [[node_ids[i] for i in g] for g in index_groups]
-    await _apply_partition(session, id_groups)
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -878,6 +926,12 @@ async def _persist_accepted(
         else:
             counters.unchanged += 1
         job.title = normalized.title
+        # B36 prototype partition key, maintained with the title so
+        # the partitioned candidate fetch never sees a stale prefix.
+        from jobindex.dedup import prefix_tokens, title_tokens
+
+        job.dedup_prefix = list(prefix_tokens(normalized.title))
+        job.dedup_token_count = len(title_tokens(normalized.title))
         job.company = normalized.company
         job.company_normalized = normalized.company_normalized
         job.city_raw = normalized.city_raw

@@ -60,6 +60,29 @@ def title_tokens(title: str) -> frozenset[str]:
     return _title_tokens(title)
 
 
+def prefix_tokens(title: str, *, threshold: float = 0.85) -> tuple[str, ...]:
+    """Partition prefix of a title (B36 partitioned-dedup prototype).
+
+    Prefix-filter theorem: for ANY fixed global token order, two
+    token sets with Jaccard >= threshold have intersecting prefixes
+    of length |X| - ceil(threshold*|X|) + 1 (a matching pair shares
+    >= ceil(threshold*max(|A|,|B|)) tokens, so at most
+    |X| - ceil(threshold*|X|) tokens of X can precede the first
+    shared token). Production V3fix orders by pool frequency; the
+    partitioned design orders lexicographically so the prefix is
+    computable per job at write time, without a pool scan, and can
+    be stored as the partition key. Exactness is identical; only
+    candidate-set sizes differ.
+    """
+    import math
+
+    toks = _title_tokens(title)
+    if not toks:
+        return ()
+    keep = len(toks) - math.ceil(threshold * len(toks)) + 1
+    return tuple(sorted(toks)[: max(1, keep)])
+
+
 def token_similarity(tokens_a: frozenset[str], tokens_b: frozenset[str]) -> float:
     if not tokens_a or not tokens_b:
         return 0.0
@@ -501,6 +524,7 @@ __all__ = [
     "is_duplicate_with_tokens",
     "match_score",
     "partition_conflict_free",
+    "prefix_tokens",
     "title_fingerprint",
     "title_tokens",
     "token_similarity",

@@ -284,6 +284,15 @@ class Job(Base):
     live_occurrence_count: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("0")
     )
+    # B36 partitioned-dedup prototype (migration 0031, provisional):
+    # lexicographic prefix tokens of the title (prefix-filter
+    # partition key). NULL = not yet backfilled; the prototype
+    # candidate fetch treats NULL as "must fetch" so exactness holds
+    # in mixed state. Not used by the default dedup path.
+    dedup_prefix: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    # B36 prototype: title token-set size, for the exact
+    # Jaccard length-compatibility fetch bound (|B| in [t|A|, |A|/t]).
+    dedup_token_count: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 
@@ -367,6 +376,8 @@ class Job(Base):
             postgresql_using="gin",
             postgresql_ops={"company_normalized": "gin_trgm_ops"},
         ),
+        # B36 prototype: partition fetch by prefix-token overlap.
+        Index("job_dedup_prefix_gin", "dedup_prefix", postgresql_using="gin"),
         # Migration 0001: expression carries gin_trgm_ops; the text below is
         # PostgreSQL's normalized rendering of that expression so metadata
         # matches the catalog form (autogenerate compares it literally).
@@ -687,6 +698,31 @@ class IngestGeneration(Base):
         DateTime(timezone=True), nullable=False, server_default=func.clock_timestamp()
     )
     finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # B36 oversized-pool blocking record (migration 0031): set when
+    # no feasible segment exists structurally (reserve index term
+    # alone exceeds the ceiling). next_retry_at bounds retry
+    # cadence so blocked generations are not retried at scheduler
+    # frequency; blocked_attempts drives exponential backoff.
+    blocked_reason: Mapped[str | None] = mapped_column(Text)
+    blocked_pool_size: Mapped[int | None] = mapped_column(Integer)
+    blocked_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    next_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # B37 global staging bound (migration 0032).
+    reserved_bytes: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default=text("0")
+    )
+    admission_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+    admission_deferrals: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    drain_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_progress_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.clock_timestamp()
+    )
 
     __table_args__ = (
         CheckConstraint(

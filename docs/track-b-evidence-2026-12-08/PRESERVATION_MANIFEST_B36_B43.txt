@@ -1,0 +1,29 @@
+# Track B consolidated preservation B36+B37+B42+B43+B44+B45
+# Destination: track-b/gate2-limiter-2026-12-08 @ 701eb73cd78259b72ce1a953ae2b9dce141352f2
+# Carried milestones: B36 ac5e33b (oversized blocking + partitioned prototype), B42 1d9359f (B35/B36 merge), B37 1aadf37 (staging bound, migration renumbered 0032 at B44), B43 9acafc0 (E-R08 verification), B44 c847c6a (staging-bound merge), B45 (this package)
+# Cumulative supersession: IMPLEMENTATION_CHECKPOINT.md is the final cumulative state (through 39.46)
+# Method: milestone-range files (changed since B41 8ee5839) cross-verified against remote tree 701eb73c
+6d9a60d4c5791021526ffa430f625afee4f7a6d4	IMPLEMENTATION_CHECKPOINT.md
+a55ac534293f29326f4dd1be10b6aa55e0be200d	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_ER08.md
+3d81aba71558bafe0ed041c696380fcd491be9d1	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_PARTITIONED.md
+fd90e59ea6b6a42f38863475efc1265570763327	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_STAGING_BOUND.md
+cef891bec29295882003184362b834ae8045d7fb	docs/track-b-evidence-2026-12-08/gate3-phased/README.md
+57dbc9b27697ce6f921f90be345dcc149be7f57f	docs/track-b-evidence-2026-12-08/gate3-phased/er08_bench.py
+e4553703d92190748722e94c0e34e66e3de84ab2	docs/track-b-evidence-2026-12-08/gate3-phased/er08_results.json
+127ac62eb4c100f3437c5abf34ddf9f9c6b118f7	docs/track-b-evidence-2026-12-08/gate3-phased/liveness_bound_b36.json
+c33ac7c91dd4cca721e17cd97280410e14d4237c	docs/track-b-evidence-2026-12-08/gate3-phased/partitioned_bench_25000.json
+eb1b712075ae598f59b9dd4cfb3696e95ecdcd0d	docs/track-b-evidence-2026-12-08/gate3-phased/partitioned_bench_40000.json
+db9bc44846199fa2ff6b963f6003740e03fcf493	docs/track-b-evidence-2026-12-08/gate3-phased/partitioned_bench_b36.py
+edc2dc7fa8e7c9ad598101568307ea554429bdda	docs/track-b-evidence-2026-12-08/gate3-phased/partitioned_bench_degenerate25000.json
+4855a70b3663c2fa4c7813212a8883e98d994819	docs/track-b-evidence-2026-12-08/gate3-phased/staging_bound_bench.py
+ecb8b72b1b99b510e8375021abd7df3728a2e145	docs/track-b-evidence-2026-12-08/gate3-phased/staging_bound_results.json
+ee4f6fcf13ec058bcf05c71b8d9320260e18b2a5	migrations/versions/0031_partitioned_dedup_proto.py
+95d1e1db4978d189fc8f4c29e757110dde192dc4	migrations/versions/0032_staging_bound.py
+c88274afbdbe8efb23b095577e56bce4688a45d2	src/jobindex/db/dedup_partitioned.py
+875b5c72d2eb08015a0a89ad10d9151def209a60	src/jobindex/db/greenhouse_ingestion.py
+e070f97dfae6190e6a6cc637252b1ea03e2a4304	src/jobindex/db/ingestion.py
+d6f4d8f448cb69cd6e6c0e99213bd414004721e9	src/jobindex/db/models.py
+d04dc5cd9e67c8a4825a1f77c438ce82f71bfa98	src/jobindex/db/staged.py
+4fa41205d08dc0bc0a46ec9a9cbb0665e00a3ea3	src/jobindex/dedup/__init__.py
+0cb35840bfb5feca61ca1e91dae1519f759adfed	tests/db/test_partitioned_dedup_db.py
+837a32bc0156af68f162e6588c4f9027b638add5	tests/db/test_staging_bound_db.py

@@ -308,6 +308,11 @@ async def persist_greenhouse_posts(
         else:
             run.jobs_unchanged += 1
         job.title, job.company = post.title, company
+        # B36 prototype partition key (see ingestion._persist_accepted).
+        from jobindex.dedup import prefix_tokens, title_tokens
+
+        job.dedup_prefix = list(prefix_tokens(post.title))
+        job.dedup_token_count = len(title_tokens(post.title))
         for name, normalized_value in _normalized_fields(normalized).items():
             setattr(job, name, normalized_value)
         # Transient description processing: persist only hash
