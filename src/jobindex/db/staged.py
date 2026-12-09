@@ -140,13 +140,28 @@ STAGING_RETRY_AFTER_S = 60.0  # bounded deferral cadence
 # Fail-closed scope: missing/stale (>120 s lone bound)/drifted
 # (>1 MiB) accounting defers only the lone/growth path
 # (accounting_stale); ordinary in-envelope admission continues
-# under B37 + E's persist seam. Cadence integration requirement:
-# E reconciles every 300 s (RECONCILE_CADENCE_S) but the lone
-# staleness bound is 120 s, so lone admission fails closed
-# between reconciliations unless integration aligns the cadence
-# (reconcile at <=120 s or refresh measured_at on reserve). The
-# bound is NOT widened here.
+# under B37 + E's persist seam. Cadence resolution (B55): E
+# reconciles every 300 s but the lone staleness bound is 120 s;
+# on an accounting_stale outcome B triggers E's on-demand
+# measurement refresh (refresh_lone_footprint: re-measure +
+# absorb + carry under the budget lock) and retries the reserve
+# once. The 120 s bound is NOT widened -- the measurement is
+# genuinely fresh; refresh is a no-op when already fresh, so at
+# most one refresh runs per staleness window across workers.
 STORAGE_NONFIT_ATTEMPTS = 5  # bounded attempts before boundary report
+# Blocked-generation reclamation (B55): a generation persistently
+# storage-blocked with no progress cannot retain staging capacity
+# indefinitely through non-progress retries. The sweep supersedes
+# it (B30 semantics: staged payloads deleted, reservation -> drain
+# charge, lone token released post-commit, generation row kept as
+# audit with its storage boundary report) once either bound hits.
+# Progress (last_progress_at) is only stamped by successful
+# staging/persist work, never by deferrals, so a generation that
+# is still making progress is never reclaimed. The source's next
+# poll creates a fresh generation; closures are never evaluated
+# for a superseded generation (fencing preserved).
+STORAGE_BLOCKED_MAX_DEFERRALS = 20  # non-progress admission attempts
+STORAGE_BLOCKED_RETENTION_S = 3600.0  # no-progress retention bound
 STORAGE_ALTERNATIVES = (
     "wait for retention/drain to free resident space",
     "reduce board scope (per-source listing split)",
@@ -262,6 +277,22 @@ async def _sweep_staging(
         if gen.id not in seen_ids:
             dormant.append(gen)
             seen_ids.add(gen.id)
+    # Blocked-generation reclamation (B55): persistently
+    # storage-blocked generations with no progress are superseded
+    # on the same B30 path once either bound hits, so repeated
+    # non-progress retries cannot retain staging capacity (or a
+    # lone reservation) indefinitely. Deferrals never stamp
+    # last_progress_at, so progressing generations are exempt.
+    blocked_cutoff = now - timedelta(seconds=STORAGE_BLOCKED_RETENTION_S)
+    for gen in idle:
+        if gen.id in seen_ids or gen.storage_blocked_reason is None:
+            continue
+        if (
+            gen.storage_deferrals >= STORAGE_BLOCKED_MAX_DEFERRALS
+            or gen.last_progress_at < blocked_cutoff
+        ):
+            dormant.append(gen)
+            seen_ids.add(gen.id)
     drain_until = now + timedelta(seconds=STAGING_DRAIN_WINDOW_S)
     for gen in dormant:
         if gen.lone_reservation_id is not None:
@@ -352,6 +383,8 @@ async def _reserve_lone_token(
     StagingDeferred with E's aligned reason names on deferral.
     """
     from jobindex.db.storage_admission import (
+        LoneDeferralReason,
+        refresh_lone_footprint,
         reserve_lone_board,
         revalidate_lone_board,
     )
@@ -359,32 +392,49 @@ async def _reserve_lone_token(
     context = _lone_context(
         session, worker_id=f"staged:{gen_id}", claim_token=claim_token
     )
-    outcome = None
-    if existing_reservation_id is not None:
-        stored_token = await session.scalar(
-            text(
-                "SELECT claim_token FROM storage_admission_reservation "
-                "WHERE id = :rid"
-            ),
-            {"rid": existing_reservation_id},
-        )
-        if stored_token is not None and str(stored_token) == claim_token:
-            outcome = await revalidate_lone_board(
-                context,
-                reservation_id=existing_reservation_id,
-                new_peak_bytes=charge_new,
+
+    async def _attempt() -> Any:
+        outcome = None
+        if existing_reservation_id is not None:
+            stored_token = await session.scalar(
+                text(
+                    "SELECT claim_token FROM storage_admission_reservation "
+                    "WHERE id = :rid"
+                ),
+                {"rid": existing_reservation_id},
             )
-        # Claim-token rotation (reclaim) or a vanished row: the
-        # old reservation is unusable for revalidation; reserve
-        # fresh under the current claim. The orphaned row expires
-        # via E's TTL sweep (bounded double-charge window).
-    if outcome is None:
-        outcome = await reserve_lone_board(
-            context,
-            source_id=source_id,
-            candidate_postings=count_est,
-            candidate_peak_bytes=charge_new,
-        )
+            if stored_token is not None and str(stored_token) == claim_token:
+                outcome = await revalidate_lone_board(
+                    context,
+                    reservation_id=existing_reservation_id,
+                    new_peak_bytes=charge_new,
+                )
+            # Claim-token rotation (reclaim) or a vanished row: the
+            # old reservation is unusable for revalidation; reserve
+            # fresh under the current claim. The orphaned row expires
+            # via E's TTL sweep (bounded double-charge window).
+        if outcome is None:
+            outcome = await reserve_lone_board(
+                context,
+                source_id=source_id,
+                candidate_postings=count_est,
+                candidate_peak_bytes=charge_new,
+            )
+        return outcome
+
+    outcome = await _attempt()
+    if (
+        not outcome.decision.admitted
+        and outcome.decision.reason is LoneDeferralReason.ACCOUNTING_STALE
+    ):
+        # Cadence resolution (B55): E reconciles every 300 s, the
+        # lone bound is 120 s. Trigger E's on-demand measurement
+        # refresh (genuinely fresh measurement; bound unchanged)
+        # and retry exactly once. A still-stale outcome (missing
+        # budget row, timeout) defers fail-closed as before.
+        refreshed = await refresh_lone_footprint(context)
+        if refreshed is not None:
+            outcome = await _attempt()
     decision = outcome.decision
     if not decision.admitted:
         assert decision.reason is not None
@@ -637,7 +687,11 @@ async def _admit_staging(
                     raise StagingDeferred(
                         "concurrency_deferred",
                         retry_after_s=1.0,
-                        lone_reservation_id=gen.lone_reservation_id,
+                        lone_reservation_id=(
+                            lone_token[0]
+                            if lone_token is not None
+                            else gen.lone_reservation_id
+                        ),
                     )
                 if not await _verify_lone_token(session, lone_token[0]):
                     raise StagingDeferred("accounting_stale")
@@ -647,7 +701,12 @@ async def _admit_staging(
             gen.admission_requested_at = None
             _clear_storage_block(gen)
             return
-        raise StagingDeferred("concurrency-deferred")
+        raise StagingDeferred(
+            "concurrency-deferred",
+            lone_reservation_id=(
+                lone_token[0] if lone_token is not None else gen.lone_reservation_id
+            ),
+        )
     # Initial admission: FIFO among unadmitted generations.
     effective_request = gen.admission_requested_at or now
     older_waiting = await session.scalar(
@@ -668,9 +727,19 @@ async def _admit_staging(
         )
     )
     if int(older_waiting or 0) > 0:
-        raise StagingDeferred("concurrency-deferred")
+        raise StagingDeferred(
+            "concurrency-deferred",
+            lone_reservation_id=(
+                lone_token[0] if lone_token is not None else gen.lone_reservation_id
+            ),
+        )
     if boards >= STAGING_MAX_BOARDS:
-        raise StagingDeferred("concurrency-deferred")
+        raise StagingDeferred(
+            "concurrency-deferred",
+            lone_reservation_id=(
+                lone_token[0] if lone_token is not None else gen.lone_reservation_id
+            ),
+        )
     if total_after <= STAGING_BYTE_BUDGET:
         gen.reserved_bytes = charge_new
         gen.admission_requested_at = None
@@ -688,7 +757,11 @@ async def _admit_staging(
             raise StagingDeferred(
                 "concurrency_deferred",
                 retry_after_s=1.0,
-                lone_reservation_id=gen.lone_reservation_id,
+                lone_reservation_id=(
+                            lone_token[0]
+                            if lone_token is not None
+                            else gen.lone_reservation_id
+                        ),
             )
         if not await _verify_lone_token(session, lone_token[0]):
             raise StagingDeferred("accounting_stale")
@@ -698,7 +771,12 @@ async def _admit_staging(
         gen.admission_requested_at = None
         _clear_storage_block(gen)
         return
-    raise StagingDeferred("concurrency-deferred")
+    raise StagingDeferred(
+            "concurrency-deferred",
+            lone_reservation_id=(
+                lone_token[0] if lone_token is not None else gen.lone_reservation_id
+            ),
+        )
 
 
 def reserve_s(
@@ -1243,6 +1321,12 @@ async def generation_status(
         "storage_deferrals": gen.storage_deferrals,
         "storage_supported_max_postings": gen.storage_supported_max,
         "storage_blocked_reason": gen.storage_blocked_reason,
+        # B55: a storage-blocked generation superseded by the
+        # reclamation sweep keeps its boundary report as audit;
+        # capacity was returned and no closures were evaluated.
+        "storage_reclaimed": (
+            gen.state == "superseded" and gen.storage_blocked_reason is not None
+        ),
         "storage_coverage_limited": gen.storage_blocked_reason is not None,
         "storage_alternatives": (
             list(STORAGE_ALTERNATIVES) if gen.storage_blocked_reason else []

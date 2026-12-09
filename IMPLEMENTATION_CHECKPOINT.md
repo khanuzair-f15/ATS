@@ -2789,3 +2789,277 @@ coefficient 0.001 pending approval.
 - Checkpoint reconciliation: 39.47–39.50 each exactly once, no
   conflict markers. Push NOT issued by B50; lead issues the
   single card after pending-card checks.
+
+### 39.52 B46–B50 preservation LANDED + verified (2026-12-09)
+
+- track-b/gate2-limiter-2026-12-08 @ 3bb9c3a7dc182c969b608080d7200c1dfe8cac64;
+  verify_tree 9/9, 0 mismatch; manifest blob matched. Remote
+  verified: B1–B50.
+- Open: partitioned reserve re-derivation decision (Uzair); Gate 5
+  contract publication; integrated Step 6; hosted set; E-R10
+  (E-side); reconcile cadence alignment at integration.
+
+### 39.53 Uzair decisions 2026-12-09 23:48 IST (partitioned reserve + final integration prep)
+
+- D1: B46–B50 landing independently confirmed by Uzair (remote
+  3bb9c3a7, parent 227dd2be); push NOT repeated; frozen-manifest
+  verification against immutable SHA already complete (§39.52:
+  9/9 matched, 0 mismatch). Coordinator notified.
+- D2: partitioned reserve re-derivation APPROVED (research +
+  disposable PG16/PG17; activation NOT approved; flag OFF).
+- D3: B35 conflict-free policy accepted locally; 0.85 retained;
+  recall trade-off recorded (530→53 false merges, 0→35 false
+  splits, recall 1.000→0.735 synthetic corpus — not production
+  proof). Convergence across histories + reconciliation plan for
+  untouched pre-amendment clusters required; no hosted backfill.
+- D4: B49 storage-aware admission accepted as integration
+  candidate; 340/400 MiB preserved; cadence mismatch resolved
+  without relaxing freshness; blocked-generation reclamation
+  policy; prefix-index ~100 B/job coordinated with E; selective
+  prefix indexing research-only.
+- D5: Gate 5 contracts published immediately (limiter, adaptive
+  sizing, persistence, dedup, enrichment, storage admission);
+  verified vs flagged-experimental vs integrated/hosted
+  requirements separated; handoff updated through B50+.
+
+### 39.55 B35 convergence + reconciliation plan (Decision 3, 2026-12-09)
+
+- Convergence verified (`tests/db/test_dedup_convergence_db.py`,
+  7 tests; reference = from-scratch `partition_conflict_free`,
+  duplicate edges only): from-scratch, (a) forged pre-amendment,
+  (a′) forged canonical-pointer collision, (b) first-match
+  histories, (c) partially enriched histories with staged
+  enrichment flips, concurrent cross-source updates, and 6
+  touch-order permutations all converge to the identical
+  partition + canonicals, conflict-free, idempotent. PG16 7/7,
+  PG17 7/7; post-fix B35+OP-A 19/19 both engines.
+- Defect found + fixed in `_apply_partition`: plan-phase cluster
+  insert could violate `job_cluster.canonical_job_id` unique and
+  write-phase canonical-True could violate
+  `job_one_canonical_per_cluster` when a forged cluster's
+  canonical lands in a later group (ingest transaction abort on
+  exactly the pre-amendment histories B35 must reconcile). Fix:
+  repoint claimed survivor to its planned canonical before
+  insert; clear all locked canonical flags before writes.
+  Regression test included. Partition policy unchanged.
+- Recall trade-off recorded in problem register (handoff §4 C-3
+  row) + C-3 contract text (dedup README + module docstring):
+  false merges 530→53, false splits 0→35, recall 1.000→0.735 —
+  synthetic-corpus evidence, NOT production-quality proof.
+- Reconciliation plan (`gate3-opa/ADDENDUM_CONVERGENCE.md`):
+  measured sweep costs at 10k/50k/100k (batched 500/call:
+  44.9/258.2/659.9 MB WAL one-off, ≈22–33 KB/cluster; naive
+  10× rows scanned; wall times contended upper bounds, loadavg
+  up to 9.7/1.5 CPU — re-measure uncontended at integration).
+  Recommendation: integration-time one-off (C) with scheduled
+  sweep (B) as recurring backstop; touch-driven only (A)
+  insufficient (dormant boards never reconcile). No hosted
+  backfill authorized.
+- Hosted NOT measured. DB collection +7 tests (S1 guard
+  re-measure at integration).
+
+### 39.56 Storage coordination completion (B55, Uzair Decision 4)
+
+Branch ji-2026-12-08-01-storage-coord from cae4071 (B52);
+§39.54/§39.55 are B54's on the main branch — numbering
+coordinated at merge. Evidence: gate3-phased/
+ADDENDUM_STORAGE_COORD.md + prefix_bench_b55.{py,json}.
+
+- Path audit: two token-orphan bypasses fixed — _admit_staging
+  FIFO/board-cap and token-insufficient deferrals now carry the
+  committed E lone token so record_storage_deferral persists it
+  (previously orphaned to E TTL). All other paths (lone initial,
+  oldest-growth backstop, Phase C charge growth, supersession,
+  dormant expiry, finalization) verified consuming E's
+  reserve/revalidate/release contract under lock order 1→4.
+- Cadence resolved without relaxing freshness: on
+  accounting_stale, _reserve_lone_token triggers E's on-demand
+  refresh_lone_footprint (re-measure + absorb committed + carry
+  active + ledger recompute under budget lock; no-op when
+  fresh) and retries once. 120 s bound met by genuine fresh
+  measurement; missing row/timeout still fail closed.
+  relation_bytes decomposition stays E full-reconcile duty.
+- Blocked-generation reclamation: sweep supersedes
+  storage-blocked generations at 20 non-progress deferrals or
+  3600 s without progress (B30 path: payloads deleted, drain
+  charge, token released, audit row + boundary report kept,
+  generation_status storage_reclaimed). Progressing generations
+  exempt; no closures; next poll re-creates.
+- Prefix index (E coordination): steady 39.3 B/job measured
+  @100k synthetic (29.0 column + 6.3 GIN + 4 count); backfill
+  80.3 s/100k contended, transient row-version bloat ~435 B/job
+  until VACUUM FULL; index build 0.95 s. B36 ~100 B/job retained
+  as planning bound. Selective indexing (oversized employers
+  only) recommended as research outcome if partitioned dedup
+  activates; NOT implemented.
+- Suites: PG16 49/49 (coord+aware+bound+staged), PG17 33/33
+  (coord+aware). B49 stale/drift tests updated to B55 refresh
+  semantics. Hosted NOT measured.
+### 39.57 Gate 5 contract publication + handoff update (B56, 2026-12-09)
+
+- Uzair Decision 5 (2026-12-09 23:48 IST): versioned contracts
+  published NOW, not gated on partitioned-reserve research.
+  Worktree track-b-gate5 (branch ji-2026-12-08-01-gate5) from
+  cae4071 (B52); B53–B55 parallel workstreams unaffected.
+- docs/track-b-evidence-2026-12-08/GATE5_CONTRACTS_V1.md: six
+  contracts — (1) limiter (domains, M24 admission, pacing,
+  strict spacing, fairness, full-Retry-After cooldown, claim
+  fencing, WAL bounds, 9.28 MiB storage reservation); (2)
+  adaptive segment sizing — COMPLETE choose_segment_size
+  contract for Track C (inputs N/T/pairs-0.001/remaining
+  deadline/memory, reserve formula, S≈230–250 @N=10,000,
+  liveness 18,298/18,252, B36 blocking; fixed-500 recorded as
+  not an approved mode, §39.48); (3) persistence (staged
+  generations, atomic segment+checkpoint, complete-generation
+  proof incl. blocked_reason term, mass-closure guard); (4)
+  dedup (0.85, C-3 conflict-freedom, canonical determinism,
+  recall trade-off 530→53/0→35/0.735 synthetic); (5)
+  enrichment (six-state machine, 20/run claim-time budget,
+  DEP-C-33 f=0.20); (6) storage admission (B37 envelope, E S-1
+  lone path, 340/400 MiB, lock order 1→4, cadence requirement).
+  Each contract separates approved+locally verified /
+  feature-flagged experimental (partitioned dedup) / integrated
+  requirements / hosted requirements / unresolved blockers.
+  §7 republishes the §2.6 merged-context conformance matrix
+  (M1–M20 incl. live-gzip cell M4) for D's Step 6 execution.
+- TRACK_B_HANDOFF.md updated through B50+: remote SHAs
+  (ebc1db70, 701eb73c, 227dd2be, 3bb9c3a7), migration
+  allocation 0031_partitioned_dedup_proto +
+  0032_staging_bound (renumbered B44) + 0033/0034 provisional,
+  291-file base divergence + coordinator disposition, remaining
+  performance failures (B35 contention ratios 1.52–1.63,
+  partitioned reserve exceedances 1.47×/22.8 s, ERR-D-2026-183
+  open until integrated CI), exact reproduction instructions
+  (ports 55470–55485, chain to 0034, suite commands).
+- Evidence README updated (Gate 5 entry point + manifests).
+  Hosted NOT measured. Push NOT issued (lead issues the
+  consolidated B51+B52+B56 card after pending-card checks).
+
+### 39.58 Gate 5 R1–R5 dispositions + pending encodings (B57, 2026-12-09)
+
+- R1 Trakstar 100/300 s stands (no code change; D adds the
+  connector declaration D-side). R2 JazzHR route split encoded:
+  route derives from actual host (api.resumatorapi.com → API,
+  verified official 240/min); platform:jazzhr:api @4.0; public
+  routes 0.5 rps default + source daily-poll; public requests can
+  never admit under the API domain (host-derived classification,
+  unknown hosts fail closed to public). R3 Jobvite 500/day scoped
+  to platform:jobvite:api (api.jobvite.com, official Job Feed API
+  guidelines); public route 0.5 rps, no quota. R4
+  SELF_HOSTED_PLATFORMS extended to D's declared 9 (wpjobmanager,
+  ejobsitesoftwarecom, jobkit, exenzo, jobboardhq, nodex, artha,
+  jobmount, talenetic); source+host only, caps still apply to host
+  (talenetic crawl-delay floor). R5 §7.2 over 66 connectors.
+- Pending encodings landed: icims daily_quota 10000; taleo 25000;
+  sapsuccessfactors rate 25/60 burst 1 (rolling-minute safe);
+  teamtailor source poll 28800 s (<=3/day); freshteam rate 10/60
+  burst 1 (Trial, conservative pending plan evidence).
+- Verification: provisioning unit 11/11; gate5 DB 6/6 PG16
+  (:55490, chain 0034) + 6/6 PG17 spot (:55491); ratelimit +
+  walopt regression 41/41 PG16; ruff clean, mypy 2 pre-existing
+  greenhouse errors only. Clusters stopped, 0 DBs remain; hosted
+  NOT measured. Evidence gate2b/GATE5_R1_R5.md; contract Amendment
+  B57 in GATE5_CONTRACTS_V1.md (§1A/§1C/§1E/§7.2/§7.3/§9).
+- Residuals: R1 D declaration (D-owned); JazzHR API scope U-03
+  gated; Freshteam plan evidence; integrated §7.2 traces Step 6.
+### 39.59 Landing-prep fixes: 0027 role guards + S-1 de-duplication (B58, 2026-12-10)
+
+- C Gate 3a chain audit dispositions applied. 0027_enrichment:
+  bare multi-role REVOKE replaced with 0026-pattern guarded DO
+  blocks (anon/authenticated/search_reader/search_limiter);
+  downgrade symmetric (table drop removes ACLs).
+- 0033_storage_footprint + 0034_e_s1_contract REMOVED (E 0025
+  canonical for storage_budget_state /
+  storage_admission_reservation / footprint). New head
+  **0033_lone_reservation_token** (down 0032_staging_bound):
+  B-owned columns only + guarded FK to E ledger (SET NULL,
+  added only where E table exists). ORM FK declared.
+  storage_admission.py vendored E code unchanged.
+- Tests: conftest e_s1_tables fixture seeds E 0025 DDL verbatim;
+  storage-aware + staging-bound suites consume it.
+- Verification PG16 :55492 + PG17 :55493: 0027 cycle PASS
+  roles-absent + roles-present both engines (revoke bites:
+  search_reader/anon no SELECT); full 0026→0033 up/down/re-up
+  PASS both; head 0033_lone_reservation_token; E tables absent
+  from B chain; FK 0→1 across E seeding; suites 52/52 + 52/52,
+  post-FK 25/25 both. Evidence ADDENDUM_STORAGE_AWARE.md B58
+  section. 0 test DBs remain. Hosted NOT measured.
+- C notify-ready: re-derive R-a/R-b against head
+  0033_lone_reservation_token; integration order E 0025 → B
+  0026…0033.
+
+### 39.60 Uzair acceptance + closeout directive (2026-12-10 02:08 IST)
+
+- B54–B58 local implementation + verification results ACCEPTED.
+- B53 continues without interruption; flag OFF; adoption gated
+  on measured formula + envelope.
+- Closeout: (1) GATE5_CONTRACTS versioned supersession vs
+  B54/B55/B57/B58; (2) publish to C/D/E/F/coordinator, consumers
+  pin new version; (3) lock-order descriptions reconciled vs
+  implementation + integrated deadlock tests; (4) B54 sweep plan
+  retained, bounded batches/checkpoints/WAL/memory/storage priced;
+  (5) B55 refresh + 20/3600 reclamation recorded, failure
+  evidence retained; (6) B58 head 0033_lone_reservation_token,
+  E 0025 canonical, role privileges verified both orders;
+  (7) B57 route-aware caps retained; polling caps verified to
+  govern polling events only (not pagination/detail);
+  (8) B53 returns formula/envelope/timing/memory/exactness/
+  liveness limits. Consolidated B51–B58 preservation manifest;
+  preserve without B53 if token risk significant. No closure,
+  hosted mutation, merge, extraction or deployment authorized.
+
+### 39.61 Gate 5 V2 reconciliation (B59, 2026-12-10)
+
+- Merges into ji-2026-12-08-01-gate5: B54+B58+B59-prep (d4eab30),
+  B55 (7d206ba); checkpoint sections reordered numerically
+  (§39.55/§39.56 restored in sequence).
+- GATE5_CONTRACTS_V2.md published; V1 (e2c78dae…) superseded and
+  banner-marked. Deltas: B54 convergence guarantee +
+  _apply_partition fix + sweep plan (§4); B55 on-demand
+  refresh_lone_footprint, token-carry fixes, 20/3600 s
+  reclamation with original failure evidence (§3/§6); B57
+  route-aware caps folded in; B58 head
+  0033_lone_reservation_token, E 0025 canonical (§3/§6/§8);
+  stale 0033/0034 S-1, cadence-blocker and reclamation-pending
+  text removed.
+- Lock-order reconciliation (item 3): per-path acquisition
+  sequences verified against ratelimit.py/staged.py/
+  storage_admission.py/ingestion.py (limiter advisory→reservation
+  FOR UPDATE; staging Phase A/B/C 1→4; persist claim→dedup
+  advisory→job→occurrence→cluster; releases post-commit;
+  deferral bookkeeping generation-row only). No code divergence;
+  V1 summary gaps filled. Integrated deadlock re-proof remains
+  §1C.7.
+- Role-privilege verification (item 6): has_table_privilege
+  matrix identical under roles-first and roles-after orders,
+  PG16+PG17; none for search_reader/search_limiter/anon/
+  authenticated on enrichment/staged/rate/S-1/job tables.
+  Defect found+fixed: 0030 per-role revokes were unguarded
+  (chain failed roles-absent); now 0026-pattern guarded.
+- Suites on merged tree PG16: storage-aware+coord+bound+
+  convergence 48/48; gate5 ratelimit+staged 14/14.
+- Handoff updated B51–B59, V2 pin.
+
+### 39.64 Consolidated preservation package B51–B59 (2026-12-10)
+
+- Destination re-verified fresh: track-b/gate2-limiter-2026-12-08
+  @ 3bb9c3a7dc182c969b608080d7200c1dfe8cac64, no drift.
+- Manifest PRESERVATION_MANIFEST_B51_B59.txt: 32 entries
+  (15 absent remotely, 17 changed incl. checkpoint, 0 matching);
+  entries SHA-256 (31 non-checkpoint lines):
+  5b397bd244ec3eaf1009fc1b21ecc8ddb2e9fdb5d6353026d53468f095460cba.
+  Secret scan CLEAN (32 files, 8 pattern classes, 0 hits).
+- Carried: B51 f1545d9, B52 cae4071, B54 ffeb45f, B55 34dc000,
+  B56 21a1948, B57 61911e0, B58 f9e34a6, B59 88c38d7 (+ merges
+  d4eab30/7d206ba). B53 incomplete — preserved without it per
+  overnight directive §15; §39.54 reserved to B53, §39.62/§39.63
+  to B60/B61 (numbering gaps intentional until those land).
+- Checkpoint reconciliation: §39.47–§39.53, §39.55–§39.61 each
+  exactly once, no conflict markers.
+- DELETIONS (push-files cannot express): migrations/versions/
+  0033_storage_footprint.py and 0034_e_s1_contract.py deleted
+  locally by B58 but present remotely at 3bb9c3a7. The push
+  leaves them stale (duplicate revision 0033 vs new
+  0033_lone_reservation_token); a delete-capable write must
+  remove both before the remote tree is treated as a runnable
+  chain. Manifest verification covers the 32 entries only.

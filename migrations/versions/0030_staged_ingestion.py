@@ -70,8 +70,32 @@ UPGRADE_STATEMENTS = (
     "ALTER TABLE public.ingest_staged_posting ENABLE ROW LEVEL SECURITY",
     "REVOKE ALL ON public.ingest_generation FROM PUBLIC",
     "REVOKE ALL ON public.ingest_staged_posting FROM PUBLIC",
-    "REVOKE ALL ON public.ingest_generation FROM anon, authenticated, search_reader, search_limiter",
-    "REVOKE ALL ON public.ingest_staged_posting FROM anon, authenticated, search_reader, search_limiter",
+    # Guarded per-role revokes (0026/0027 pattern; B59 privilege
+    # verification): platform/search roles may not pre-exist on
+    # every target, so revoke only where the role exists.
+    # Idempotent under either role-creation order.
+    """
+    DO $$
+    BEGIN
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+            REVOKE ALL ON TABLE public.ingest_generation FROM anon;
+            REVOKE ALL ON TABLE public.ingest_staged_posting FROM anon;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+            REVOKE ALL ON TABLE public.ingest_generation FROM authenticated;
+            REVOKE ALL ON TABLE public.ingest_staged_posting FROM authenticated;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
+            REVOKE ALL ON TABLE public.ingest_generation FROM search_reader;
+            REVOKE ALL ON TABLE public.ingest_staged_posting FROM search_reader;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_limiter') THEN
+            REVOKE ALL ON TABLE public.ingest_generation FROM search_limiter;
+            REVOKE ALL ON TABLE public.ingest_staged_posting FROM search_limiter;
+        END IF;
+    END
+    $$
+    """,
 )
 
 DOWNGRADE_STATEMENTS = (

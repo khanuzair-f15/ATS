@@ -39,7 +39,7 @@ from jobindex.db.staged import (
 from jobindex.db.url_policies import register_platform_policy
 from jobindex.db.url_security import SourceUrlPolicy
 
-pytestmark = pytest.mark.db
+pytestmark = [pytest.mark.db, pytest.mark.usefixtures("e_s1_tables")]
 
 PLATFORM = "fakeats"
 register_platform_policy(

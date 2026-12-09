@@ -776,6 +776,117 @@ async def _sweep_expired_locked(
     return swept_bytes
 
 
+_REFRESH_ABSORB_COMMITTED_SQL = text(
+    """
+    UPDATE storage_admission_reservation
+    SET state = 'reconciled',
+        delta_applied_at = coalesce(delta_applied_at, CAST(:now_ref AS timestamptz))
+    WHERE epoch = :epoch AND state = 'committed'
+    RETURNING id
+    """
+)
+_REFRESH_CARRY_ACTIVE_SQL = text(
+    "UPDATE storage_admission_reservation SET epoch = :new_epoch "
+    "WHERE epoch = :epoch AND state = 'active' RETURNING id"
+)
+_REFRESH_UPDATE_BUDGET_SQL = text(
+    """
+    UPDATE storage_budget_state
+    SET epoch = :new_epoch, measured_db_bytes = :measured,
+        measured_at = CAST(:now_ref AS timestamptz),
+        reserved_bytes = :reserved, drift_bytes = :drift,
+        drift_at = CAST(:now_ref AS timestamptz), updated_at = now()
+    WHERE id = 1
+    """
+)
+
+
+async def refresh_lone_footprint(
+    context: AdmissionContext,
+    *,
+    now: datetime | None = None,
+) -> StorageFootprintSnapshot | None:
+    """On-demand S-1 measurement refresh for lone admission (B55).
+
+    E reconciles on a 300 s cadence while the lone staleness
+    bound is 120 s, so between cadences lone admission would
+    fail closed on accounting age alone. This is the
+    measurement core of E's reconcile (E-owned; vendored with
+    the B49 contract, replaced by E's retention module at
+    integration): under the budget lock (position 1), re-measure
+    the database size, absorb committed reservations into the
+    measured size, carry active reservations to the new epoch,
+    and recompute the reserved counter from the ledger. The
+    120 s freshness bound is NOT relaxed -- the measurement is
+    genuinely fresh. No-op (no writes) when the snapshot is
+    already fresh and reliable, so concurrent workers refresh
+    at most once per staleness window. The relation_bytes
+    decomposition is left to E's full reconcile. Returns the
+    post-refresh snapshot, or None when the budget singleton is
+    missing (callers fail closed). Timeouts fail closed (None).
+    """
+    config = context.config
+    now_ref = now if now is not None else datetime.now(UTC)
+    try:
+        async with context.session_factory() as session:
+            await _set_admission_timeouts(session)
+            budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+            if budget is None:
+                await session.rollback()
+                return None
+            swept = await _sweep_expired_locked(session, budget, now_ref=now_ref)
+            snapshot = await _footprint_from_budget(
+                session, budget, config=config, now_ref=now_ref,
+                reserved_override=int(budget.reserved_bytes) - swept,
+            )
+            if snapshot.reliable and not snapshot.stale_for_lone(now_ref, config):
+                await session.commit()
+                return snapshot
+            epoch = int(budget.epoch)
+            measured = int(
+                (
+                    await session.execute(
+                        text("SELECT pg_database_size(current_database())")
+                    )
+                ).scalar_one()
+            )
+            await session.execute(
+                _REFRESH_ABSORB_COMMITTED_SQL,
+                {"epoch": epoch, "now_ref": now_ref},
+            )
+            await session.execute(
+                _REFRESH_CARRY_ACTIVE_SQL,
+                {"epoch": epoch, "new_epoch": epoch + 1},
+            )
+            reserved = int(
+                (
+                    await session.execute(
+                        _LEDGER_EXPECTED_SQL, {"epoch": epoch + 1}
+                    )
+                ).scalar_one()
+            )
+            await session.execute(
+                _REFRESH_UPDATE_BUDGET_SQL,
+                {
+                    "new_epoch": epoch + 1,
+                    "measured": measured,
+                    "now_ref": now_ref,
+                    "reserved": reserved,
+                    "drift": snapshot.counter_drift_bytes,
+                },
+            )
+            budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+            refreshed = await _footprint_from_budget(
+                session, budget, config=config, now_ref=now_ref
+            )
+            await session.commit()
+            return refreshed
+    except DBAPIError as exc:
+        if not _is_timeout(exc):
+            raise
+        return None
+
+
 async def reserve_lone_board(
     context: AdmissionContext,
     *,

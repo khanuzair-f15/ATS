@@ -82,6 +82,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from jobindex.connectors.context import DeadlineExceeded
 
 __all__ = [
+    "ROUTE_API",
+    "ROUTE_PUBLIC",
+    "SELF_HOSTED_PLATFORMS",
     "DomainConfig",
     "LimiterStats",
     "PgRateLimiter",
@@ -92,6 +95,8 @@ __all__ = [
     "host_of",
     "lock_domains",
     "platform_caps",
+    "platform_domain_key",
+    "route_of",
 ]
 
 EPS = 1e-9
@@ -163,26 +168,84 @@ class DomainConfig:
 # initial 0.5 rps platform+host default pending U-03 vendor evidence;
 # the default is an operating default, not permanent policy, and no
 # PostgreSQL benchmark justifies raising an upstream quota.
+#
+# Route awareness (Gate 5 R2/R3 dispositions, 2026-12-09): caps that
+# govern an authenticated API route live in _PLATFORM_ROUTE_CAPS and
+# apply ONLY to requests whose actual host is that platform's API
+# host (route_of). The public route never inherits an API ceiling:
+# route classification derives from the request URL's host, never
+# from a caller assertion, so a public request cannot be admitted
+# under an API domain. Unknown hosts are public (fail-closed: the
+# stricter default governs).
+ROUTE_PUBLIC = "public"
+ROUTE_API = "api"
+
+# Authenticated API hosts per platform (official docs, verified
+# 2026-12-09): JazzHR keyed API https://api.resumatorapi.com/v1/
+# (help.jazzhr.com API Overview); Jobvite Job Feed API
+# https://api.jobvite.com/api/v2/job (official Job Feed API
+# guidelines, careers.jobvite.com).
+_ROUTE_API_HOSTS: dict[str, frozenset[str]] = {
+    "jazzhr": frozenset({"api.resumatorapi.com"}),
+    "jobvite": frozenset({"api.jobvite.com"}),
+}
+
 _PLATFORM_CAPS: dict[str, dict[str, Any]] = {
     # Crawl-delay 10 (robots, verified) — binding on the public route.
     "csod": {"rate_rps": 0.1, "min_spacing_s": 10.0, "crawl_delay_s": 10.0},
     "leverco": {"rate_rps": 1.0, "min_spacing_s": 1.0},
     "smartrecruiters": {"rate_rps": 10.0, "max_concurrency": 8},
-    "jazzhr": {"rate_rps": 4.0},  # 240/min keyed (API ceiling, zero headroom)
     # 100 requests / 5 min per egress IP (B4 research; jsapi
     # applicability unverified — cap conservatively until confirmed).
+    # Gate 5 R1: encoding stands; D adds the connector declaration.
     "trakstar": {"rate_rps": 100.0 / 300.0},
+    # Conditional caps from D DEP_C_16 declarations (Gate 5 §4):
+    "icims": {"daily_quota": 10000},  # 10,000/day conditional (D-declared)
+    "taleo": {"daily_quota": 25000},  # 25,000/day conditional (D-declared)
+    # 25/min sustained: rate 25/60 rps burst 1 never admits more than
+    # 25 dispatches in any rolling minute (token bucket, burst 1:
+    # dispatches are spaced >= 2.4 s apart sustained).
+    "sapsuccessfactors": {"rate_rps": 25.0 / 60.0},
+    # Trial-plan 10/min (plan-dependent; Trial encoded conservatively
+    # pending plan evidence): rate 10/60 rps burst 1, same rolling-
+    # minute argument. D's connector uses the public HTML route,
+    # whose limit is unpublished; the Trial ceiling only tightens.
+    "freshteam": {"rate_rps": 10.0 / 60.0},
     # Boards declaring Crawl-delay 10 (B4 research): floor pending the
     # per-board robots read at activation, which may only tighten.
     "jobiqo": {"crawl_delay_s": 10.0},
     "talenetic": {"crawl_delay_s": 10.0},
 }
 
-# Self-hosted board engines (Gate 1B selection; D7 gap G1): source +
-# host domains only — a platform domain would serialize unrelated
-# boards against each other. JobKit is a board engine with per-board
-# canonical hosts, treated as self-hosted.
-SELF_HOSTED_PLATFORMS = frozenset({"wpjobmanager", "ejobsitesoftwarecom", "jobkit"})
+# Authenticated-API-route caps (Gate 5 R2/R3): scoped to the API
+# route domain only; the public route keeps the 0.5 rps default +
+# robots floors. Encoding never loosens a public-route constraint.
+_PLATFORM_ROUTE_CAPS: dict[tuple[str, str], dict[str, Any]] = {
+    # 240 calls/min keyed API (official, zero headroom, scope
+    # unstated). Public feed/board routes: 0.5 rps default +
+    # source daily-poll (below) — the 4.0 encoding must never
+    # govern them (B7 finding).
+    ("jazzhr", ROUTE_API): {"rate_rps": 4.0},
+    # 500 calls/day Job Feed API (paid add-on, key + secret,
+    # per-customer). The public jobs.jobvite.com route has no
+    # published numeric limit and stays on the 0.5 rps default;
+    # per-board crawl-delay may only tighten (G3 mechanism).
+    ("jobvite", ROUTE_API): {"daily_quota": 500},
+}
+
+# Self-hosted board engines (Gate 1B selection; D7 gap G1; Gate 5
+# R4 extension to D's declared 9): source + host domains only — a
+# platform domain would serialize unrelated boards against each
+# other. JobKit is a board engine with per-board canonical hosts,
+# treated as self-hosted. The six Wave 3 engines (exenzo,
+# jobboardhq, nodex, artha, jobmount, talenetic) declare
+# source+host-only in their DEP_C_16 rate_domain entries ("self-
+# hosted board engine; no platform aggregate"). Platform caps still
+# apply to the host domain (e.g. talenetic crawl_delay floor).
+SELF_HOSTED_PLATFORMS = frozenset({
+    "wpjobmanager", "ejobsitesoftwarecom", "jobkit",
+    "exenzo", "jobboardhq", "nodex", "artha", "jobmount", "talenetic",
+})
 
 # Shared operator/IP cores (Gate 1B; D7 gap G2): provisioned by
 # default so the shared domain cannot silently vanish; an explicit
@@ -192,15 +255,43 @@ SHARED_CORE_KEYS: dict[str, str] = {
     "isolvedhire": "applicantpro-isolvedhire-core",
     "comeet": "comeet-operator",
 }
+# Source-domain caps are public-route semantics (poll cadences of
+# the public extraction routes). An API-route source does not
+# inherit a public feed poll floor (Gate 5 R2); API-route source
+# caps, if ever needed, belong in _SOURCE_ROUTE_CAPS.
 _SOURCE_CAPS: dict[str, dict[str, Any]] = {
     "jazzhr": {"poll_interval_s": 86400.0},  # feed once/day/account
     "personio": {"poll_interval_s": 900.0},  # <=1 poll/15min/board
     "hirebridge": {"poll_interval_s": 86400.0},  # <=1/day, inferred (U-03)
-    "jobvite": {"daily_quota": 500},
+    # <=3 polls/day (D MAX_POLLS_PER_DAY = 3): poll floor 86,400/3.
+    "teamtailor": {"poll_interval_s": 28800.0},
 }
+_SOURCE_ROUTE_CAPS: dict[tuple[str, str], dict[str, Any]] = {}
 
 
-def platform_caps(platform_key: str) -> dict[str, Any]:
+def route_of(platform_key: str, url: str) -> str:
+    """Route class of a request, from its actual host (Gate 5 R2/R3).
+
+    ``ROUTE_API`` iff the URL's host is the platform's documented
+    authenticated API host; every other host — including unknown
+    ones — is ``ROUTE_PUBLIC``. Classification never trusts a caller
+    assertion, so public traffic cannot claim API-route caps.
+    """
+    return ROUTE_API if host_of(url) in _ROUTE_API_HOSTS.get(platform_key, ()) else ROUTE_PUBLIC
+
+
+def platform_domain_key(platform_key: str, route: str = ROUTE_PUBLIC) -> str:
+    """Platform domain key; the API route gets its own domain so API
+    admissions can never consume (or be paced by) public-route state,
+    and vice versa."""
+    if route == ROUTE_PUBLIC:
+        return f"platform:{platform_key}"
+    return f"platform:{platform_key}:{route}"
+
+
+def platform_caps(platform_key: str, route: str = ROUTE_PUBLIC) -> dict[str, Any]:
+    if route != ROUTE_PUBLIC:
+        return dict(_PLATFORM_ROUTE_CAPS.get((platform_key, route), {}))
     return dict(_PLATFORM_CAPS.get(platform_key, {}))
 
 
@@ -226,9 +317,17 @@ def domain_keys_for(
     url: str,
     shared_key: str | None = None,
 ) -> list[str]:
-    keys = [f"source:{source_id}", f"host:{host_of(url)}", f"platform:{platform_key}"]
-    if shared_key:
-        keys.append(f"shared:{shared_key}")
+    """Domain keys a request derives (mirrors _configs_for).
+
+    Self-hosted platforms derive source + host only (G1/R4); the
+    platform key is route-distinct (R2/R3).
+    """
+    keys = [f"source:{source_id}", f"host:{host_of(url)}"]
+    if platform_key not in SELF_HOSTED_PLATFORMS:
+        keys.append(platform_domain_key(platform_key, route_of(platform_key, url)))
+    shared = shared_key or SHARED_CORE_KEYS.get(platform_key)
+    if shared:
+        keys.append(f"shared:{shared}")
     return sorted(set(keys))
 
 
@@ -466,8 +565,15 @@ class PgRateLimiter:
     # -- domain provisioning -------------------------------------------------
 
     def _configs_for(self, url: str) -> list[DomainConfig]:
-        caps = platform_caps(self.platform_key)
-        source_caps = dict(_SOURCE_CAPS.get(self.platform_key, {}))
+        # Route derives from the actual host (R2/R3): API caps and
+        # the route-distinct platform domain apply only on the
+        # platform's authenticated API host.
+        route = route_of(self.platform_key, url)
+        caps = platform_caps(self.platform_key, route)
+        if route == ROUTE_PUBLIC:
+            source_caps = dict(_SOURCE_CAPS.get(self.platform_key, {}))
+        else:
+            source_caps = dict(_SOURCE_ROUTE_CAPS.get((self.platform_key, route), {}))
         configs = [
             DomainConfig(
                 key=f"source:{self.source_id}", kind="source",
@@ -477,11 +583,14 @@ class PgRateLimiter:
             ),
             DomainConfig(key=f"host:{host_of(url)}", kind="host", **caps),
         ]
-        # G1: self-hosted board engines get source + host only; a
+        # G1/R4: self-hosted board engines get source + host only; a
         # platform domain would serialize unrelated boards.
         if self.platform_key not in SELF_HOSTED_PLATFORMS:
             configs.append(
-                DomainConfig(key=f"platform:{self.platform_key}", kind="platform", **caps)
+                DomainConfig(
+                    key=platform_domain_key(self.platform_key, route),
+                    kind="platform", **caps,
+                )
             )
         if self.shared_key:
             configs.append(DomainConfig(key=f"shared:{self.shared_key}", kind="shared", **caps))
@@ -1005,7 +1114,9 @@ class PgRateLimiter:
         seconds = min(requested, MAX_COOLDOWN_S)
         keys = [f"host:{host_of(url)}"]
         if self.platform_key not in SELF_HOSTED_PLATFORMS:
-            keys.append(f"platform:{self.platform_key}")
+            # Route-distinct (R2/R3): a public-route 429 cools the
+            # public platform domain, an API-route 429 the API one.
+            keys.append(platform_domain_key(self.platform_key, route_of(self.platform_key, url)))
         if self.shared_key:
             keys.append(f"shared:{self.shared_key}")
         async with self._factory() as session:

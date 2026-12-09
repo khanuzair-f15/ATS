@@ -1,0 +1,46 @@
+[
+  {
+    "n": 25000,
+    "seed_s": 20.94,
+    "prefix_compute_s": 1.35,
+    "backfill_update_s": 17.8,
+    "relation_bytes_before": 26501120,
+    "relation_bytes_after_backfill": 41984000,
+    "relation_bytes_after_vacuum": 41156608,
+    "index_bytes_empty": 720896,
+    "index_bytes_after_backfill": 1228800,
+    "index_bytes_rebuilt": 212992,
+    "index_build_s": 0.09,
+    "steady_bytes_per_job": 586.2,
+    "jobs_displaced_steady": 5979,
+    "jobs_displaced_peak": 6317
+  },
+  {
+    "n": 100000,
+    "seed_s": 96.48,
+    "prefix_compute_s": 5.69,
+    "backfill_update_s": 80.31,
+    "relation_bytes_before": 77856768,
+    "relation_bytes_after_backfill": 124510208,
+    "relation_bytes_after_vacuum": 121372672,
+    "index_bytes_empty": 2834432,
+    "index_bytes_after_backfill": 3743744,
+    "index_bytes_rebuilt": 630784,
+    "index_build_s": 0.95,
+    "steady_bytes_per_job": 435.2,
+    "jobs_displaced_steady": 17754,
+    "jobs_displaced_peak": 19034
+  },
+  {
+    "supplementary_100k": {
+      "prefix_column_bytes": 2900000,
+      "prefix_column_per_job": 29.0,
+      "index_bytes": 630784,
+      "index_per_job": 6.3,
+      "token_count_per_job": 4,
+      "steady_total_per_job": 39.3,
+      "relation_after_vacuum_full": 54812672,
+      "note": "relation delta in main runs is dominated by UPDATE row-version bloat; steady prefix cost = column+index+count. Synthetic short titles (prefix 1-2 tokens); B36 ~100 B/job retained as planning bound for longer titles."
+    }
+  }
+]

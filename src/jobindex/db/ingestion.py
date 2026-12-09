@@ -380,6 +380,34 @@ async def _apply_partition(session: AsyncSession, id_groups: list[list[Any]]) ->
         if survivor_id is None or survivor_id in claimed:
             survivor_id = next((cid for cid in involved if cid not in claimed), None)
         if survivor_id is None:
+            # The new cluster's canonical may still be the
+            # canonical_job_id of an involved cluster claimed by an
+            # earlier plan (e.g. a forged pre-amendment cluster whose
+            # canonical lands in a later group): inserting now would
+            # violate the unique canonical pointer before the write
+            # phase repoints that survivor. Repoint it to its planned
+            # canonical first (B54 convergence defect). Under the
+            # maintained invariant (a cluster's canonical_job_id is a
+            # member of that cluster), the planned canonical is not
+            # itself a current pointer elsewhere, so this update
+            # cannot collide.
+            for cid in involved:
+                holder = cluster_by_id.get(cid)
+                if holder is not None and holder.canonical_job_id == canonical.id:
+                    planned = next(
+                        (c.id for _, c, s in plans if s == cid), None
+                    )
+                    if planned is not None and planned != canonical.id:
+                        await session.execute(
+                            sa_update(JobCluster)
+                            .where(JobCluster.id == cid)
+                            .values(canonical_job_id=planned)
+                            .execution_options(synchronize_session=False)
+                        )
+                        orm_attributes.set_committed_value(
+                            holder, "canonical_job_id", planned
+                        )
+                    break
             cluster = JobCluster(
                 id=uuid4(),
                 canonical_job_id=canonical.id,
@@ -391,15 +419,15 @@ async def _apply_partition(session: AsyncSession, id_groups: list[list[Any]]) ->
             cluster_by_id[survivor_id] = cluster
         claimed.add(survivor_id)
         plans.append((members, canonical, survivor_id))
-    # Clear canonical flags only where they would collide: current
-    # canonicals that are not their group's new canonical (bounded
-    # by the number of involved clusters, not the component size).
-    new_canonical_ids = {canonical.id for _, canonical, _ in plans}
-    clear_ids = [
-        m.id
-        for m in locked.values()
-        if m.is_canonical and m.id not in new_canonical_ids
-    ]
+    # Clear every current canonical flag among locked jobs before
+    # the write phase sets the new ones. Exempting new canonicals
+    # (the previous optimization) breaks when a new canonical still
+    # sits in a cluster an earlier plan writes first: that plan's
+    # canonical-True update then collides with the not-yet-moved
+    # canonical under job_one_canonical_per_cluster (B54). The
+    # cleared set is bounded by the involved clusters' canonicals,
+    # and every planned canonical is re-set in its plan's write.
+    clear_ids = [m.id for m in locked.values() if m.is_canonical]
     if clear_ids:
         await session.execute(
             sa_update(Job)

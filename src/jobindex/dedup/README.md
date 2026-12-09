@@ -50,6 +50,15 @@ decisions to assign `job.cluster_id`, `job.is_canonical`, and
   Ingestion re-partitions existing clusters whenever dedup touches a
   member, splitting pre-amendment conflicting clusters
   deterministically.
+- **Measured recall trade-off (synthetic corpus only)**: on the
+  supplied ground-truth corpus (125 postings, 44 truth groups, 132
+  true pairs; `conflict_recall.py`), conflict-freedom moved false
+  merges 530 → 53 and false splits 0 → 35 (recall 1.000 → 0.735).
+  This is synthetic-corpus evidence of the policy trade-off, **not**
+  proof of production matching quality; residuals are the inherent
+  ambiguity of unknown-attribute postings. Production quality
+  remains to be measured on real boards at integrated/hosted
+  verification.
 - `choose_canonical` prefers, in order: live occurrence, earliest
   `first_seen`, richest description, lowest id, lowest index. Candidates
   may be `CanonicalCandidate`, ORM `Job` rows, mappings, or any object

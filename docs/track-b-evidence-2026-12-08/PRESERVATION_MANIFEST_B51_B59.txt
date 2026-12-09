@@ -1,0 +1,40 @@
+#Track-B-preservation-manifest-B51-B59-(JI-PROMPT-2026-12-08-01)
+#Destination:-track-b/gate2-limiter-2026-12-08-@-3bb9c3a7dc182c969b608080d7200c1dfe8cac64
+#Carried:-B51-f1545d9-B52-cae4071-B54-ffeb45f-B55-34dc000-B56-21a1948-B57-61911e0-B58-f9e34a6-B59-88c38d7-B62-this-package
+#B53-incomplete-preserved-without-it-per-overnight-directive-15
+#Method:-milestone-range-66830c0..88c38d7-cross-verified-vs-remote-tree-3bb9c3a7;-15-absent-17-changed-0-matching
+#Deletions-not-expressible-via-push-files:-migrations/versions/0033_storage_footprint.py+migrations/versions/0034_e_s1_contract.py-(B58;-delete-capable-write-required)
+#Entries-SHA256-(31-non-checkpoint-lines):-5b397bd244ec3eaf1009fc1b21ecc8ddb2e9fdb5d6353026d53468f095460cba
+#Format:-blob_sha<TAB>path-(verify_tree.py)
+95a21b5d0c78058ddb85cc29831f728b0c2260ff	IMPLEMENTATION_CHECKPOINT.md
+cc65e56e7dd2c375f4344ab9af313dcc676b5661	docs/track-b-evidence-2026-12-08/GATE5_CONTRACTS_V1.md
+0732ec647a77484e2bc749b4815622ee743d2009	docs/track-b-evidence-2026-12-08/GATE5_CONTRACTS_V2.md
+d0e30e8525ce372efe20dbd6bdd862785d399932	docs/track-b-evidence-2026-12-08/README.md
+e54597823f082cf7b6efcb7a727810fc51fdb8e1	docs/track-b-evidence-2026-12-08/TRACK_B_HANDOFF.md
+db3ea2d461759959ce919c920cc66e0c71804d69	docs/track-b-evidence-2026-12-08/gate2b/GATE5_R1_R5.md
+3efc1ba53a7fd9a213c0581e50b99f2c6d18e7ab	docs/track-b-evidence-2026-12-08/gate2b/README.md
+4cf27cf0319577ed15232904bcf2c7af703e72a0	docs/track-b-evidence-2026-12-08/gate3-opa/ADDENDUM_CONVERGENCE.md
+a23022009a5fa32e2a2c57315d79fbdda300be95	docs/track-b-evidence-2026-12-08/gate3-opa/README.md
+074c1c92912c123ec4dbc8bde4b418ee29ac0e65	docs/track-b-evidence-2026-12-08/gate3-opa/reconcile_cost_b54.py
+eba23d016d551e78a79bc3764acbeb078f1b7875	docs/track-b-evidence-2026-12-08/gate3-opa/reconcile_cost_b54_results.json
+fb98b6c0d0c16673242149f003211b52850e880a	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_STORAGE_AWARE.md
+a10df2c8a0fb7cf1007ad1a485dc16504639eb20	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_STORAGE_COORD.md
+df6c840d69151ea885d1c04ee62ecf32704d0349	docs/track-b-evidence-2026-12-08/gate3-phased/prefix_bench_b55.json
+57af536a7b19c30a1a31c54d2b6cfcdf9a3aafc0	docs/track-b-evidence-2026-12-08/gate3-phased/prefix_bench_b55.py
+efa635600b1b3df7d19e22aabd45efda441c6c1d	migrations/versions/0027_enrichment.py
+3704a799ef68e57075003969fc56268a5374b9b9	migrations/versions/0030_staged_ingestion.py
+8c9c313502ce8145037bcc3f5afc4935736084a8	migrations/versions/0033_lone_reservation_token.py
+d219239b93fa19ee0153fe7daee0ac5d7f38987c	src/jobindex/cloud/ratelimit.py
+0a0d7513d557fb9a1251fe49b31bc028886363f1	src/jobindex/db/ingestion.py
+2dc7403f6b46a186112e527d0a170461aa576eb3	src/jobindex/db/models.py
+67948b3e1c61bc6f59881814a61dd21f48157698	src/jobindex/db/staged.py
+7530b90628d60e36d544f53247761b4e0bff2b87	src/jobindex/db/storage_admission.py
+18eeb91c34df4300b68f5f5d278f3f99dc730f63	src/jobindex/dedup/README.md
+5703160599179acd962da04fc3473eee2f3ec9c6	src/jobindex/dedup/__init__.py
+e47c91b46357ca223821ac6baffcdd1f8f3a3b4a	tests/db/conftest.py
+2b4ab1f148ff4a6c831e1a1d90e111dab7710dd8	tests/db/test_dedup_convergence_db.py
+f8f67d98075042a5652172511f1102b326e2e62f	tests/db/test_ratelimit_gate5_db.py
+b805bbabb0a01e55a1cf1c7450e3d93b78aa3dd3	tests/db/test_staging_bound_db.py
+0f2f8003a4ebf724582da855425d0348143cd9cf	tests/db/test_storage_aware_db.py
+c440e1ae838686b7d402d0f60fcb9ca05347097e	tests/db/test_storage_coord_db.py
+de9014ef4d08ab4201ce86ffff8051ed7da17c86	tests/test_ratelimit_provisioning.py

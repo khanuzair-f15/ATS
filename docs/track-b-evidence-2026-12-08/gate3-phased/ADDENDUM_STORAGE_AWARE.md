@@ -184,3 +184,56 @@ PASS PG16 (0033 restored, 0034 re-applied, suite re-passed).
 Ruff clean on touched files (1 pre-existing E501 models.py
 untouched); mypy clean except 2 pre-existing Greenhouse
 union-attr errors. Hosted NOT measured.
+
+## B58 landing-prep de-duplication (2026-12-10)
+
+C Gate 3a chain audit dispositions R-a/R-b applied:
+
+- **0027_enrichment**: bare REVOKE from anon/authenticated/
+  search_reader/search_limiter replaced with the 0026 guarded
+  DO-block pattern (per-role `pg_roles` existence checks).
+  Downgrade drops the table (ACLs vanish with it), so no
+  role-dependent downgrade statement exists — symmetric under
+  role presence/absence.
+- **S-1 de-duplication**: 0033_storage_footprint (B48) and
+  0034_e_s1_contract (B49) removed; E 0025_storage_retention is
+  canonical for storage_budget_state +
+  storage_admission_reservation + footprint snapshot. New
+  **0033_lone_reservation_token** (down 0032_staging_bound,
+  chain head) keeps only B-owned ingest_generation columns
+  (storage_deferrals/storage_supported_max/
+  storage_blocked_reason/lone_reservation_id/
+  lone_reservation_epoch) plus a guarded FK
+  fk_ingest_generation_lone_reservation → E ledger (added only
+  where E's table exists; ON DELETE SET NULL). ORM
+  lone_reservation_id now declares the same FK.
+  storage_admission.py vendored E functions unchanged (marked
+  replaced by E retention.py at integration).
+- **Test setup**: conftest `e_s1_tables` fixture seeds E-shaped
+  tables from E 0025 DDL verbatim (IF NOT EXISTS + singleton
+  seed); storage-aware + staging-bound suites use it. B
+  migrations no longer create E tables.
+
+Verification (disposable PG16 :55492 + PG17 :55493, fresh
+clusters, roles initially absent): 0027 up/down/re-up PASS
+roles-absent and roles-present on both engines; with roles
+present, has_table_privilege confirms search_reader and anon
+hold no SELECT on job_enrichment. Full 0026→0033 cycle
+up/down/re-up PASS both engines; head =
+0033_lone_reservation_token; E/B48 tables absent from B chain;
+5 B-owned columns present; FK absent without E tables, present
+(fk=1) after E-table seeding + 0033 re-cycle. Suites against
+E-shaped seed tables: storage-aware + staging-bound + staged +
+enrichment **52/52 PG16, 52/52 PG17**; storage-aware post-FK
+25/25 both engines. PG17 driver summary 22/22 checks.
+Ruff: 1 pre-existing E501 (models.py:846, untouched). Mypy
+clean on models.py. test_schema_parity 2 failures pre-existing
+(S1 doc set predates staged/S-1 tables; B36 dedup columns
+undocumented in S1 doc) — not B58-caused. Clusters stopped,
+data dirs removed, 0 test DBs remain. Hosted NOT measured.
+
+For C (R-a/R-b re-derivation): corrected B chain head is
+**0033_lone_reservation_token** (down 0032_staging_bound);
+0027 revokes are role-guarded; no B migration creates E S-1
+tables; integration order E 0025 → B 0026…0033 gives the FK
+target before 0033 runs.

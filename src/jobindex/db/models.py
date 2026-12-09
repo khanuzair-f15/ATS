@@ -738,8 +738,14 @@ class IngestGeneration(Base):
     # B49 E-R08 alignment: E lone-board reservation token held by
     # this generation (storage_admission_reservation id + epoch).
     # Written under the staging-bound lock after E's reservation
-    # commits under the budget lock (lock order 1 -> 4).
-    lone_reservation_id: Mapped[int | None] = mapped_column(BigInteger)
+    # commits under the budget lock (lock order 1 -> 4). FK to
+    # E's ledger (E 0025 canonical; B 0033 adds the constraint
+    # where E's table exists). SET NULL: E reservation cleanup
+    # never blocks generation audit rows.
+    lone_reservation_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("storage_admission_reservation.id", ondelete="SET NULL"),
+    )
     lone_reservation_epoch: Mapped[int | None] = mapped_column(BigInteger)
 
     __table_args__ = (
@@ -753,7 +759,7 @@ class IngestGeneration(Base):
 
 
 class StorageBudgetState(Base):
-    """S-1 admission-accounting singleton (E contract, B49/0034).
+    """S-1 admission-accounting singleton (E contract, E 0025 canonical).
 
     E-owned accounting state; Track B consumes E's
     reserve/revalidate/release functions (storage_admission.py)
@@ -783,7 +789,7 @@ class StorageBudgetState(Base):
 
 
 class StorageAdmissionReservation(Base):
-    """S-1 reservation ledger row (E contract, B49/0034).
+    """S-1 reservation ledger row (E contract, E 0025 canonical).
 
     Lone-board reservations are created/revalidated/released only
     through E's storage_admission functions; the committed row is

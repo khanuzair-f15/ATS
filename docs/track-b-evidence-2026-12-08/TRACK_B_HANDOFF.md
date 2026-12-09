@@ -1,11 +1,16 @@
 # Track B — Final Implementation Handoff (JI-PROMPT-2026-12-08-01)
 
 Prepared 2026-12-09 under Uzair Decision 5 (2026-12-09 14:58 IST);
-reconciled 2026-12-09 under the final decisions (17:57 IST, §39.35).
-Worktree `~/workspace/jobindex-q22/worktrees/track-b-limiter-01`,
-branch `ji-2026-12-08-01-limiter`, HEAD at reconciliation:
-`55ec6ac` (B33, on B34 `cbf0cb6`). This document is milestone
-**B32**, reconciled in **B38** (the B28–B34 preservation batch).
+reconciled 2026-12-09 under the final decisions (17:57 IST, §39.35);
+updated through B50+ under Uzair Decision 5 (2026-12-09 23:48 IST,
+Gate 5 contract publication); reconciled through **B59**
+(2026-12-10 closeout: B54/B55/B57/B58 merged into
+`ji-2026-12-08-01-gate5`, worktree `track-b-gate5`). The normative
+contract pin is now
+[GATE5_CONTRACTS_V2.md](GATE5_CONTRACTS_V2.md) (V1 `e2c78dae…`
+superseded, retained for audit). Remote verified through B50 @
+`3bb9c3a7` (§1.2); B51–B59 ride the next consolidated
+preservation batch.
 
 **Status vocabulary:** pass / fail / partial / estimated /
 not measured / blocked. Every claim below is labelled. **Hosted
@@ -21,9 +26,10 @@ PERF-2026-12-08-01…04 found during execution. Prompt approved
 2026-12-08 01:02 IST with amendments M22–M29; verbatim approved
 prompt: `docs/track-b-evidence-2026-12-08/APPROVED_PROMPT_JI-PROMPT-2026-12-08-01.md`.
 Authoritative running record: `IMPLEMENTATION_CHECKPOINT.md` §39
-(§39.1–§39.38 landed; §39.39 records this preservation package.
-B28–B34 results are folded in below; B35/B36/B37 are in flight —
-see §10).
+(§39.1–§39.61; §39.57 Gate 5 publication, §39.61 V2
+reconciliation). B28–B59 results are folded in below; the
+partitioned reserve re-derivation (B53, approved 2026-12-09) is
+the principal in-flight work — see §10.
 
 **Gate 0 pin:** `final-backend-integration` @
 `e17b5633cc5d720f7e91a4737274c40c62271520`; `main` @
@@ -47,7 +53,7 @@ JI-PROMPT-2026-12-09-01 thereafter). Sync record:
 | Branch | Remote head | Contents |
 |---|---|---|
 | `track-b/gate1b-b1-2026-12-08` | `32b74765…` (coordinator head after B4) | B1–B4 (Gate 1A/1B/3 Step 1 evidence) |
-| `track-b/gate2-limiter-2026-12-08` | `0ce1f427825dc69e52d5a9e04aa401aaac690d4d` | B4-G2…B27 cumulative (see §1.2) |
+| `track-b/gate2-limiter-2026-12-08` | `3bb9c3a7dc182c969b608080d7200c1dfe8cac64` | B4-G2…B50 cumulative (see §1.2) |
 | `final-backend-integration` | `e17b5633…` (pin; untouched by Track B) | integration base |
 | `main` | `58ba693e…` (untouched) | — |
 
@@ -92,32 +98,61 @@ states (recorded §39.29/§39.33).
 | B25 | Benchmark refresh under B24 semantics | `4c161b7` | `0ce1f427…` | remotely verified |
 | B26 | Pairs coefficient approved; outstanding verification recorded | `d6b7618` | `0ce1f427…` | remotely verified |
 | B27 | Consolidated preservation package B18–B26 | `4c2c716` | `0ce1f427…` | remotely verified (verify_tree 39/39 + manifest blob; §39.33) |
-| B28 | Memory + full-invocation timing + convergence verification (Decision 3 items 1, 2, 5; §39.30) | `4478749` | — | local; in B28–B34 batch |
-| B29 | Dedup adversarial verification (Decision 3 item 3; §39.31) | `e81d6e2` | — | local; in B28–B34 batch |
-| B30 | Staging physical-storage verification + superseded-generation cleanup (Decision 3 item 4; §39.32) | `93fcf54` | — | local; in B28–B34 batch |
-| B31 | Preservation landing record (§39.33) | `bd93ef2` | — | local; in B28–B34 batch |
-| B32 | This handoff (Decision 5) | `bea43d4` | — | local; in B28–B34 batch |
-| B33 | Column-light closure inputs — finalize memory 74.5→33.2 MB @10k (§39.34) | `55ec6ac` | — | local; in B28–B34 batch |
-| B34 | Final decisions recorded: conflict-freedom, partitioned dedup, preservation (§39.35) | `cbf0cb6` | — | local; in B28–B34 batch |
-| B35 | C-3 component conflict-freedom implementation + verification | — | — | **in flight** (matching-policy amendment approved 2026-12-09; §10) |
-| B36 | Oversized-pool liveness reconciliation + blocking/backoff record | — | — | **in flight** (§10) |
-| B37 | Signature-partitioned dedup design + disposable prototypes | — | — | **in flight** (bounded research; adoption gated on evidence; §10) |
-| B38 | Handoff reconciliation + B28–B34 preservation package (§39.39) | (this commit) | — | local; this batch |
+| B28 | Memory + full-invocation timing + convergence verification (Decision 3 items 1, 2, 5; §39.30) | `4478749` | `ebc1db70…` (consolidated) | remotely verified |
+| B29 | Dedup adversarial verification (Decision 3 item 3; §39.31) | `e81d6e2` | `ebc1db70…` | remotely verified |
+| B30 | Staging physical-storage verification + superseded-generation cleanup (Decision 3 item 4; §39.32) | `93fcf54` | `ebc1db70…` | remotely verified |
+| B31 | Preservation landing record (§39.33) | `bd93ef2` | `ebc1db70…` | remotely verified |
+| B32 | This handoff (Decision 5) | `bea43d4` | `ebc1db70…` | remotely verified |
+| B33 | Column-light closure inputs — finalize memory 74.5→33.2 MB @10k (§39.34) | `55ec6ac` | `ebc1db70…` | remotely verified |
+| B34 | Final decisions recorded: conflict-freedom, partitioned dedup, preservation (§39.35) | `cbf0cb6` | `ebc1db70…` | remotely verified |
+| B35 | C-3 component conflict-freedom implementation + verification (§39.36) | `8134543` (+ merge `6079add`) | `701eb73c…` | remotely verified (verify_tree 11/11) |
+| B36 | Partitioned dedup prototype + oversized-pool blocking (§39.37) | `ac5e33b` | `227dd2be…` (consolidated) | remotely verified |
+| B37 | Global byte-aware staging concurrency bound (§39.38) | `1aadf37` | `227dd2be…` | remotely verified |
+| B38 | Handoff reconciliation + B28–B34 preservation package (§39.39) | `b5a1d2c` (package) | `ebc1db70a0eef856258345ad35b5521491103f3b` | remotely verified (33/33 + manifest blob) |
+| B40 | B35 preservation package (§39.41) | (package) | `701eb73cd78259b72ce1a953ae2b9dce141352f2` | remotely verified |
+| B42 | B35/B36 merge resolution — partitioned path feeds conflict-free partition (§39.43) | `1d9359f` | `227dd2be…` | remotely verified |
+| B43 | E-R08 lone oversized-board verification (§39.44) | `9acafc0` | `227dd2be…` | remotely verified |
+| B44 | B37+B43 merge; staging-bound migration renumbered 0031→0032 (§39.45) | `c847c6a` | `227dd2be…` | remotely verified |
+| B45 | B36–B44 preservation package (§39.46) | `736c1dd` | `227dd2be229b3b91bee51875491597caa7e79eb6` | remotely verified (24/24 entries; 5 header-token artefacts corrected §39.47) |
+| B46 | B36–B45 landed record + verify_tree correction (§39.47) | `2e0e48e` + `a99236d` | `3bb9c3a7…` (consolidated) | remotely verified |
+| B47 | DEP-C-32 ceiling-addendum disposition (§39.48) | `6ca818e` | `3bb9c3a7…` | remotely verified |
+| B48 | Storage-aware lone-board admission, E-R08 Option (a) (§39.49) | `f29e8b3` | `3bb9c3a7…` | remotely verified |
+| B49 | E S-1 contract alignment — usable-headroom cap, lock order 1→4 (§39.50) | `6cb9e30` | `3bb9c3a7…` | remotely verified |
+| B50 | B46–B49 preservation package (§39.51) | `66830c0` | `3bb9c3a7dc182c969b608080d7200c1dfe8cac64` | remotely verified (9/9 + manifest blob; parent `227dd2be…`) |
+| B51 | B46–B50 landed record (§39.52) | `f1545d9` | — | local; rides next batch |
+| B52 | Uzair decisions 2026-12-09 23:48 recorded (§39.53) | `cae4071` | — | local; rides next batch |
+| B53 | Partitioned reserve re-derivation (§39.54) | (branch `ji-2026-12-08-01-partition-reserve`) | — | in flight; flag OFF |
+| B54 | B35 convergence + `_apply_partition` fix + reconciliation plan (§39.55) | `ffeb45f` | — | local; merged B59 |
+| B55 | Storage coordination: cadence refresh, token-carry fixes, reclamation, prefix costs (§39.56) | `34dc000` | — | local; merged B59 |
+| B56 | Gate 5 contract publication V1 + handoff update (§39.57) | `21a1948` | — | local; superseded by V2 |
+| B57 | Gate 5 R1–R5 route-aware caps + pending encodings (§39.58) | `61911e0` | — | local; merged B59 |
+| B58 | 0027 role guards; S-1 de-duplication, head `0033_lone_reservation_token` (§39.59) | `f9e34a6` | — | local; merged B59 |
+| B59 | Gate 5 V2 reconciliation: merges, lock-order audit, privilege verification, 0030 revoke guard (§39.61) | (this commit) | — | local; this batch |
 
 Merge commit `6f233b4` joins `ji-2026-12-08-01-phase-d` (B19/B20)
 into the main Track B branch. Workstream branches (local):
 `ji-2026-12-08-01-limiter` (main), `ji-2026-12-08-01-wal-opt`
 (B14), `ji-2026-12-08-01-dedup-opa` (B15),
-`ji-2026-12-08-01-phase-d` (B19/B20).
+`ji-2026-12-08-01-phase-d` (B19/B20),
+`ji-2026-12-08-01-partitioned` (B36, merged B42),
+`ji-2026-12-08-01-staging-bound` (B37+B43, merged B44),
+`ji-2026-12-08-01-gate5` (B56, this update).
 
-**Base divergence (integration disposition required):** the
-full-tree diff between the local lineage and
+**Base divergence (integration disposition required, unchanged):**
+the full-tree diff between the local lineage and
 `track-b/gate2-limiter-2026-12-08` @ `789d5581` is 330 files; 39
 were milestone scope (pushed), the other **291 are pre-B18 base
 divergence** (pin lineage vs the main-parented branch base,
 unchanged since B17) plus the remote-only `LICENSE` (main
-lineage, untouched). Recorded §39.29 for coordinator disposition
-at integration — milestone preservation, not base replacement.
+lineage, untouched). Recorded §39.29; the same divergence recurs
+in every milestone-range manifest since (B27/B38/B45/B50 method:
+milestone-range files only). Disposition at integration:
+milestone preservation, **not** base replacement — the coordinator
+reconciles the 291 pin-lineage files against the pin
+(`e17b5633…`) and the B4-G2 main-parented ancestry (contents exact,
+no blind merge) when the B slice lands; the remote-only `LICENSE`
+is retained from the main lineage. No Track B milestone push has
+attempted to replace the base.
 
 ---
 
@@ -136,27 +171,45 @@ ingestion order: **-02 (Track E) → -01 (Track B) → -05 (Track C)
 | 4 | `0028_cluster_canonical_fix` | B | `0027_enrichment` | PERF-02 fix: deferred canonical trigger re-reads current cluster row; deferred job-membership trigger |
 | 5 | `0029_limiter_wal_opt` | B | `0028_cluster_canonical_fix` | C7 drop `source_idx`; C8 partial dispatch index |
 | 6 | `0030_staged_ingestion` | B | `0029_limiter_wal_opt` | `ingest_generation`, `ingest_staged_posting` (RLS + revokes) |
+| 7 | `0031_partitioned_dedup_proto` | B | `0030_staged_ingestion` | B36: `blocked_reason/blocked_pool_size/blocked_attempts/next_retry_at` on `ingest_generation`; `job.dedup_prefix` + `dedup_token_count` + GIN (prototype; §3.3) |
+| 8 | `0032_staging_bound` | B | `0031_partitioned_dedup_proto` | B37: `reserved_bytes/admission_requested_at/admission_deferrals/drain_until/last_progress_at` + 2 partial indexes. **Renumbered** from `0031_staging_bound` at the B44 merge (B36 took 0031); §39.38 "0031" references superseded |
+| 9 | `0033_lone_reservation_token` | B | `0032_staging_bound` | B58 (head): B-owned storage-deferral + lone-token columns + guarded FK to E's `storage_admission_reservation`. B48 `0033_storage_footprint` and B49 `0034_e_s1_contract` **deleted** — E `0025` canonical S-1 schema; no B migration creates E tables |
 
 Verification (local, disposable): every B migration up/down/re-up
-**pass** PG16; 0026/0027/0029/0030 also PG17 (0027 PG17 verified
-B16; 0029 PG16+PG17 B14; 0030 both majors B20). **Full-chain
-verification on the integrated lineage (0029-on-0028, 0030
-continuation after E 0025) is outstanding** — Track E's B14
-deadlock fixture ran 0029-on-0027 with schema diff-proven
-identical; the integrated chain must be re-verified at the
-integration reservation (§7).
+**pass** PG16; PG17: 0027 (B16), 0029 (B14), 0030 (B20), chain
+0030→0031→0032 (B44), full 0026→0033 cycle PG16+PG17 (B58);
+role-privilege matrix identical under both role-creation orders
+(B59; 0030 revokes guarded at B59). **Full-chain verification on
+the integrated lineage (0026 rebased to E 0025, continuation
+0026→0033) is outstanding** — Track E's B14 deadlock fixture ran
+0029-on-0027 with schema diff-proven identical; the integrated
+chain must be re-verified at the integration reservation (§6/§7).
+Final numbers for 0031–0033 are set at the same central
+allocation; the vendored E functions in `storage_admission.py`
+are replaced by E's `retention.py` at integration (no semantic
+divergence permitted).
 
 **S1 workflow guard:** stays at 247 in the workflow. The DB test
 collection grew 247 → 262 (Gate 2) → 263 (Gate C) → 277 (B11) →
-288 (B15/B14/B20 era). The guard change is an **operator-owned
-patch at integration**, re-measured cumulatively on the
-integrated candidate (Track D's collection also grew; the
-cumulative number is measured once, on the integrated tree —
-never summed from per-track counts).
+288 (B15/B14/B20 era), and further with the B35/B36/B37/B48/B49
+suites (§5.1 counts at B52; storage-aware alone +20, B48). The
+guard change is an **operator-owned patch at integration**,
+re-measured cumulatively **once** on the integrated candidate
+(Track D's candidate guard is 383, never reuse 277) — never summed
+from per-track counts.
 
 ---
 
 ## 3. Contracts
+
+The normative, versioned contract set is
+[GATE5_CONTRACTS_V2.md](GATE5_CONTRACTS_V2.md) (B59, Gate 5 v2;
+V1 `e2c78dae…` superseded): limiter, adaptive segment sizing
+(complete `choose_segment_size` contract for Track C),
+persistence, dedup, enrichment, storage admission, plus the §2.6
+conformance matrix (§7 there). This section summarizes the same
+contracts with their evidence; where wording differs,
+GATE5_CONTRACTS_V2.md governs.
 
 ### 3.1 Rate limiter (`src/jobindex/cloud/ratelimit.py`, `PgRateLimiter`)
 
@@ -221,7 +274,11 @@ job_occurrence → change_event → job_tombstone →
 storage_admission_reservation`. Dedup paths additionally take
 the per-company advisory lock `dedup:<company>` (B29) in the
 order claim/share → advisory → job → cluster, before pool
-snapshots; a staging-bound refinement is pending with B36. C1 advisory locks
+snapshots. The staging-bound refinement is resolved (B44/B49):
+admission paths take E's budget lock (1, committed as the lone
+token) → staging-bound advisory lock (4) → generation rows; the
+persist path takes generation claim → `dedup:<company>` → job →
+occurrence → cluster and never the staging lock (Gate 5 §8). C1 advisory locks
 (`lock_domains`, merged-order hook exported) guard every
 domain-mutating path. M24: common eligible dispatch time across
 all domains; a deadline rejection (`RateLimitRejected`) consumes
@@ -366,20 +423,27 @@ R = 1.25 × (1.0 + 0.0045·S + 0.00047·N + T·(0.005 + 0.0000006·N + 0.001·pa
   synthetic fetch+validate ~0.05 s — no network; hosted fetch /
   cold start / multi-worker waits **not measured**). Fail closed
   / defer safely when no feasible segment fits.
-- **Oversized-pool liveness bound (corrected, B30/B34):** the
+- **Oversized-pool liveness bound (corrected, B30/B34/B36):** the
   index term alone, 1.25 × (1 + 0.00047·N) = 12, gives
-  **N ≈ 18,298** (not 19,318 as first reported). Above it every
-  segment defers permanently — fail-closed per contract, but
-  such pools cannot progress. B25 verified N=15,000. Relief
-  selected: exactness-preserving signature-partitioned dedup
-  (B37, bounded research/prototypes; permanent adoption gated
-  on evidence; durable serialized index snapshots NOT
-  implemented). Until relief is verified: explicit
-  oversized-pool blocking record, no indefinite high-frequency
-  retries, closure protection preserved, retained staged
-  payloads accounted, coverage limitation exposed (B36).
-  Permanent extraction starvation is not accepted as the final
-  architecture.
+  **N ≈ 18,298** (not 19,318 as first reported — that figure
+  implied a 12.6 s ceiling). Implementation-exact bounds (B36
+  144-cell grid): touched (S=1,T=1) **18,252**; zero-touched
+  18,288; 14 s-remaining 16,552; memory-structural 31,208.
+  B25 verified N=15,000. **Blocking behaviour implemented (B36,
+  migration 0031):** structural infeasibility records
+  `oversized_pool_reserve|memory` + pool size + attempts +
+  `next_retry_at` (backoff 300 s→3600 s cap); retries inside the
+  window return `blocked` immediately; retained staged count+bytes
+  accounted; `generation_status()` exposes `coverage_limited`;
+  closure protection verified (no pool job closed; explicit
+  `blocked_reason is None` finalize proof term); first feasible
+  segment clears the block. Deadline-only infeasibility stays
+  `deferred`. Relief: signature-partitioned dedup prototype
+  (B36, feature-flagged OFF — §3.3); permanent adoption gated on
+  the partitioned reserve re-derivation (approved 2026-12-09,
+  in flight) returning an approved formula + operating envelope.
+  Durable serialized index snapshots NOT implemented. Permanent
+  extraction starvation is not accepted as the final architecture.
 - Validation (B20 + B25, independent subprocess per segment,
   local PG16+PG17): base reserve invalidated for duplicate-dense
   pools (worst 17.23 s > 15 s); with pairs term: duplicates
@@ -434,6 +498,12 @@ into G5 (replacing the 6.84 MiB logical placeholder), no
 double-counting vs the 9.28 MiB limiter reservation;
 pre-staging admission, dormant-generation expiry, audit
 retention and index maintenance coordinated with E (B36).
+**Concurrent envelope + lone-board admission (B37/B48/B49,
+§3.5):** ≤3 boards AND ≤30 MiB charges (peak staged physical
+28.297 MiB under envelope); lone boards above the envelope
+(~30,570 postings) admitted only against E S-1 usable headroom
+(340 MiB) — the B43 400 MiB bypass at E-cap corpus is closed on
+the staging side.
 
 **Convergence (B28):** duplicates-10,000 = **580 invocations,
 1,487 s total, overhead fraction 0.51** (~1.3 s
@@ -461,15 +531,21 @@ approval, not adopted).
   change threshold semantics** to satisfy harness expectations;
   sub-threshold pairs (e.g. 0.75/0.80) correctly stay
   unclustered.
-- **Component unions (B24):** each touched job's full duplicate
-  component — transitive closure over duplicate edges plus
-  existing cluster co-membership — is unioned via
-  `_union_component` (Gate C lock order job→job_cluster by id,
-  canonical ownership transfer, loser deletion, no orphans, DB
-  re-expansion by cluster as safety). Neighbours scored once per
-  (company, tokens, country, employment, city, remote) signature
-  through the prefix index — duplicate-dense pools stay linear.
-  Deterministic canonical selection (first_seen_at, id).
+- **Component formation (B24 → B35):** each touched job's full
+  duplicate component — transitive closure over duplicate edges
+  plus existing cluster co-membership — is partitioned by
+  `dedup.partition_conflict_free` (C-3 amendment, below) and
+  applied via `_partition_and_apply`/`_apply_partition`
+  (plan-then-write, Gate C lock order job→job_cluster by id,
+  canonical ownership recomputed per group, emptied clusters
+  deleted, no orphans). B24's `_union_component` (first-match
+  union completeness) is superseded by the B35 partition; its
+  completeness property (whole component, signature-grouped
+  scoring) is preserved. Neighbours scored once per (company,
+  tokens, country, employment, city, remote) signature through
+  the prefix index — duplicate-dense pools stay linear.
+  Deterministic canonical selection (`choose_canonical`: live,
+  first_seen_at, description length, stable tie-breaks, id).
   **Adversarial verification (B29, PG16+PG17):** bridge chain +
   diamond — all 24 ingestion permutations give identical
   partition + canonical (**pass**); hard negatives — direct
@@ -490,19 +566,68 @@ approval, not adopted).
   and before `load_existing` in generic/staged/Greenhouse
   paths (lock order: claim/share → advisory → job → cluster).
   Post-fix: one survivor, no orphans, no deadlock in tested
-  scenarios. **Characterization → C-3 amendment (B35 in
-  flight):** an unknown-attribute bridge can merge components
+  scenarios. **C-3 amendment implemented (B35, accepted locally
+  2026-12-09; `DEDUP_VERSION = phase-h-v2-conflict-free`):**
+  component-level conflict-freedom — a cluster contains no pair
+  with a known hard-attribute conflict (country, employment,
+  city unless both remote, remote-vs-onsite). Kruskal-style
+  partition (duplicate edges first, then co-membership edges;
+  signature-ordered; an edge unions iff the merged group stays
+  pairwise conflict-free). Unknown bridges attach to the
+  signature-smallest conflict-free side, never merge conflicting
+  sides; a bridge conflicting everywhere stays unclustered.
+  0.85 + remote exceptions retained. Verification PASS:
+  120-permutation order independence, unknown bridges, hard
+  negatives, pre-amendment cluster split on touch, concurrent
+  unions conflict-free PG16+PG17, enrichment flips split,
+  cross-source recall. **Recall trade-off (synthetic corpus, 125
+  postings / 132 true pairs — not production proof): false
+  merges 530→53 (477 prevented), false splits 0→35, recall
+  1.000→0.735**; residuals are inherent unknown-attribute
+  ambiguity. Untouched pre-amendment clusters reconcile on first
+  touch; backfill sweep = integration decision (no hosted
+  backfill authorized). Skew timing: ratios 0.134–0.497 at
+  loadavg 1.72; contended 0.94–1.97 (and 1.52–1.63 in the B44
+  combined run, reproduced pre-merge) — controlled-load
+  integrated re-verification required (§5.2).
+- **Partitioned dedup prototype (B36+B42, feature-flagged OFF):**
+  stored lexicographic prefix tokens + token count (GIN, ~100
+  B/job incl. index for E accounting); exactness via
+  prefix-filter theorem + token-count bound + frontier fetch
+  closure + NULL-prefix fetch; components close across
+  partitions before union/conflict evaluation (B35-safe).
+  **0 mismatches vs full-pool reference at 25,000 / 40,000 /
+  degenerate-25,000;** segments progress where the default path
+  blocks (25k: 10 segments max 11.9 s; 40k: 17 max 10.6 s).
+  Reserve at N_eff bounds most segments but exceedances reach
+  1.47× + one degenerate segment 22.8 s — **adoption requires
+  the partitioned reserve re-derivation** (approved 2026-12-09,
+  in flight; must price frontier expansion/component
+  cardinality and test the single-touched-posting
+  oversized-component case). No serialized snapshots; no
+  coefficient changed.
+  scenarios. **C-3 amendment landed (B35, accepted locally
+  2026-12-09):** an unknown-attribute bridge can merge components
   with known hard-attribute conflicts under pairwise
-  connected-components semantics; Uzair approved
-  component-level conflict-freedom as matching-policy direction
-  (2026-12-09): unknown-attribute bridges must not merge
-  conflicting components, ambiguous bridges treated
-  conservatively, 0.85 threshold + remote-location exceptions
-  retained; verification covers order independence, unknown
-  bridges, hard negatives, existing-cluster
-  reconciliation/splitting, canonical ownership, concurrent
-  unions, cross-source recall, false merges/splits,
-  enrichment-driven attribute changes.
+  connected-components semantics; component-level
+  conflict-freedom (`partition_conflict_free`) is implemented:
+  unknown-attribute bridges must not merge conflicting
+  components, ambiguous bridges attach deterministically to at
+  most one conflict-free side, 0.85 threshold + remote-location
+  exceptions retained. **Measured recall trade-off (synthetic
+  corpus only — not production-quality proof):** false merges
+  530 → 53, false splits 0 → 35, recall 1.000 → 0.735 on the
+  supplied 125-posting ground-truth corpus (`conflict_recall.py`);
+  residuals are inherent unknown-attribute ambiguity.
+  **Convergence (B54):** final partitions verified identical to
+  the from-scratch conflict-free reference across forged
+  pre-amendment, first-match, and partially enriched histories,
+  enrichment flips, concurrent cross-source updates, and touch
+  orders (PG16; PG17 spot) — see
+  `gate3-opa/ADDENDUM_CONVERGENCE.md`, which also carries the
+  reconciliation plan for untouched pre-amendment clusters
+  (touch-driven vs scheduled sweep vs integration-time one-off,
+  with measured local costs; no hosted backfill authorized).
 - **PERF-02 fix:** migration 0028 (deferred trigger re-reads
   current state; membership trigger) + B24 union completeness.
   Invalid canonical moves still abort.
@@ -552,6 +677,47 @@ pass** B-side (`tests/db/test_enrichment_db.py`).
   stability re-check: N≈70 sustainable at f=0.20 (47 during
   spike).
 
+### 3.5 Storage admission (B37 envelope + B48/B49 E S-1 lone path)
+
+Full contract: GATE5_CONTRACTS_V2.md §6. Summary:
+
+- **Layer 1 (B37):** ≤3 admitted boards AND ≤30 MiB effective
+  charges, DB-enforced in `stage_postings` under one advisory
+  xact lock (before generation row lock; persist path never
+  takes it). Charge = `max(count_est×700 B, logical×1.40)×1.47`.
+  Drain charges (300 s provisional window) count against the
+  budget; reservations idempotent per generation; crash →
+  dormant expiry (3600 s TTL + cap 8 idle) via B30 cleanup;
+  persist deferrals bump `last_progress_at`. Fairness FIFO by
+  first-deferral stamp; `concurrency-deferred` 60 s cadence.
+  Bench: peak charge 29.44 MiB, peak staged physical 28.297 MiB
+  (≈12,100 jobs displaced — G5 staging term), FIFO held, crash
+  reclaim PASS.
+- **Layer 2 (B43 finding → B48 → B49):** lone boards exceed the
+  envelope by design above 30,570 postings; B43 proved the
+  400 MiB contract bypassable at E-cap corpus (60k→~415.9 MiB,
+  100k→~445 MiB; storage boundary ~39,972 @362.4 MiB corpus).
+  B49 consumes E's `reserve/revalidate/release_lone_board` +
+  `storage_footprint_snapshot` (vendored verbatim, E-owned);
+  lone cap = **340 MiB usable headroom** (400 hard never
+  bypassed); B37 charge passed as `candidate_peak_bytes`.
+  Lock order **budget (1) → staging (4)**: E token commits
+  before B's staging lock; releases post-commit; exactly-once
+  fenced release. Deferrals: `accounting_stale` (missing /
+  >120 s / drift >1 MiB, fail-closed, lone path only),
+  `storage_headroom`, `oversized_blocked` (with
+  `supported_max_postings`). Persistent non-fit (5 attempts):
+  boundary report + alternatives in `generation_status()`;
+  parked generations don't FIFO-block fitting boards. Verified
+  41/41 PG16, 33/33 PG17 spot; competing workers reserve exactly
+  once; eventual progress proven (corpus drain admits deferred
+  board). **Cadence requirement:** E reconciles 300 s vs the
+  120 s lone staleness bound — integration aligns cadence
+  without relaxing freshness; until then lone admission fails
+  closed between reconciliations.
+- E-R08 closes on integration + E-R10 (E-side). Partitioned
+  staging tranches: future candidate, not authorized.
+
 ---
 
 ## 4. Permanent PERF register
@@ -563,12 +729,13 @@ recorded for completeness.
 | ID | Defect | Status | Closure condition |
 |---|---|---|---|
 | PERF-2026-12-07-06 | Process-local limiter state lets concurrent workers exceed upstream quotas (distributed rate-limiter activation blocker) | **OPEN** — Gate 2B bounds pass locally (WAL, spacing, storage disposition, Decision 5, E deadlock re-verification) | Integrated Step 6 verification + hosted re-measurement (activation phase) |
-| PERF-2026-12-07-07 | Mandatory persistence can exceed the task deadline on large boards | **OPEN** — staged persistence verified locally (B19/B20/B25); reserve approved; B28 full-invocation wall max 4.11 s local; oversized-pool liveness bound N≈18,298 open (B36/B37) | Integrated verification + hosted re-measurement; oversized-pool relief verified |
+| PERF-2026-12-07-07 | Mandatory persistence can exceed the task deadline on large boards | **OPEN** — staged persistence verified locally (B19/B20/B25); reserve approved; B28 full-invocation wall max 4.11 s local; oversized-pool blocking implemented (B36); partitioned prototype exact but reserve-insufficient (B36/B42) | Integrated verification + hosted re-measurement; partitioned reserve re-derivation approved + oversized-pool relief verified |
 | PERF-2026-12-07-08 | Deferred-enrichment convergence / starvation | **OPEN** — code/CI closure supported locally (design + 11/11 conformance) | Integrated Step 6 conformance + hosted verification |
 | PERF-2026-12-08-01 | Dedup bottleneck: whole-board ORM materialization + 4× tokenization per candidate (candidate SQL 7.6 ms) | Root cause **VERIFIED** (B12); fixed by V3fix (B15), 13–40×, recall 1.0 | Integrated verification (Step 6) |
 | PERF-2026-12-08-02 | Deferred `cluster_has_canonical` trigger aborts whole ingest commit on mid-transaction canonical flips (stale `NEW.canonical_job_id`) | **FIXED locally**: 0028 (B15) + union completeness (B24) + concurrent-flip lock/re-expand fix (B29); D harness PASS PG16+PG17 | D's integrated Step 6 re-run (G6) |
 | PERF-2026-12-08-03 | Cross-cluster steal without union → UniqueViolation + orphaned cluster (silent corruption) | **FIXED locally**: atomic union (B15, B24 component form) + per-company advisory lock against concurrent splits (B29); harness 03b PASS; organic case = threshold-scope disposition (0.75/0.80 < 0.85, contract behaviour) | D's integrated Step 6 re-run with corrected harness expectation (G7) |
 | PERF-2026-12-08-04 | Greenhouse path never invoked dedup (`persist_greenhouse_posts` left `cluster_id` NULL; reverse path excluded the Greenhouse job) | **FIXED locally**: shared `_assign_dedup` invocation (B19); harness PASS both directions | D's integrated Step 6 re-run (G8) + Greenhouse **closure** equivalence verification |
+| C-3 amendment (B35) | Pairwise connected-components semantics let unknown-attribute bridges merge components with known hard-attribute conflicts (530 false-merge pairs on synthetic corpus) | **Policy amended + implemented locally** (component-level conflict-freedom, 0.85 retained); synthetic-corpus trade-off: false merges 530→53, false splits 0→35, recall 1.000→0.735 — **synthetic evidence, not production-quality proof**; convergence across histories verified (B54) | Integrated Step 6 conflict-freedom cases (G6/G7) + production matching-quality measurement on real boards; untouched-cluster reconciliation per B54 plan (no hosted backfill authorized) |
 
 D reproduced PERF-02/-03/-04 on clean candidate `25aed6d` @0026
 (PG16.16); harness:
@@ -583,7 +750,7 @@ steal scenario will use ≥0.85 pairs; threshold unchanged).
 
 ## 5. Test inventory and original failure dispositions
 
-### 5.1 Track B test files (counts at B34 HEAD, `grep -c 'def test_'`)
+### 5.1 Track B test files (counts at B52 HEAD `cae4071`, `grep -c 'def test_'`)
 
 | File | Tests | Covers |
 |---|---|---|
@@ -592,8 +759,13 @@ steal scenario will use ≥0.85 pairs; threshold unchanged).
 | `tests/db/test_rate_limiter_db.py` | 4 | (earlier limiter DB cases) |
 | `tests/db/test_enrichment_db.py` | 11 | Gate 4 conformance §9.1–§9.11 |
 | `tests/db/test_staged_db.py` | 8 | generations, checkpoints, fencing, termination, closure proof, superseded-generation cleanup regression (B30) |
+| `tests/db/test_staging_bound_db.py` | 8 | B37 envelope: charges, drains, FIFO fairness, dormant expiry, lone admission |
+| `tests/db/test_storage_aware_db.py` | 15 | B48/B49 E S-1: usable-cap boundary, headroom/oversized split, stale/drift fail-closed, lock-order audit, competing workers, growth revalidation, boundary reports |
 | `tests/db/test_dedup_opa_db.py` | 14 | OP-A integrity, V3fix equivalence, B24 component unions (3 regression tests) |
 | `tests/db/test_dedup_adversarial_db.py` | 17 | B29 adversarial: bridge determinism, hard negatives, skew, concurrent unions (landed `e81d6e2`) |
+| `tests/db/test_dedup_conflict_free_db.py` | 5 | B35 C-3: 120-permutation determinism, pre-amendment split, enrichment flip split, concurrent unions, cross-source recall |
+| `tests/db/test_partitioned_dedup_db.py` | 5 | B36: partitioned == production exactness, NULL-prefix, liveness arithmetic, oversized progress, blocking |
+| `tests/test_dedup_partition.py` | 7 | B35 offline partition: bridge non-merge, order independence, remote waiver, multi-bridge chain |
 | `tests/db/test_ingestion_generic.py` | 13 | generic persist path (touched by staged refactor) |
 | `tests/db/test_greenhouse_ingestion.py` | 14 | Greenhouse persist incl. PERF-04 regression |
 | `tests/connectors/test_ratelimit.py` (+ offline math/unit) | 19 (grep across ratelimit test files) | M24 mathematics, domain derivation |
@@ -610,7 +782,15 @@ adversarial+OP-A 31/31 PG16, adversarial 17/17 PG17, ingestion/
 greenhouse/staged/enrichment regression 50/50 PG16; B30 —
 staged 8/8, combined 64/64 PG16; B33 — 46/46 PG16
 (staged+ingestion+dedup-OPA+enrichment) + 35/35
-(adversarial+greenhouse), PG17 spot 35/35. Ruff +
+(adversarial+greenhouse), PG17 spot 35/35; B35 — offline 7/7,
+conflict-free 5/5 PG16 + PG17 spot 7/7, adversarial+OPA 31/31,
+staged/enrichment/greenhouse/ingestion 50/50; B42 merge —
+combined 39 passed + regressions 50/50 PG16, PG17 spot 22/22;
+B44 merge — chain 0030→0031→0032 up/down/re-up PASS PG16+PG17,
+combined 68 passed / 4 failed contended (§5.2), PG17 spot 21/21;
+B48 — storage-aware 20/20 PG16+PG17, combined 36/36 PG16;
+B49 — storage-aware 25/25, combined 41/41 PG16, PG17 spot 33/33,
+ingestion+greenhouse+enrichment 42/42 PG16. Ruff +
 mypy strict clean on B-owned modules (2 pre-existing
 greenhouse union-attr mypy errors on base; 1 pre-existing S311
 on the seeded B15 fixture RNG).
@@ -649,6 +829,11 @@ spacing `7ebc1ecf…` (fix addendum `c80b5845…`).
 | B30 superseded generations kept staged rows forever | Real unbounded-orphan defect; fixed transactionally in `create_generation`; regression test added |
 | B30 liveness bound first reported as ~19,318 | Arithmetic corrected: **N ≈ 18,298** (1.25 × (1 + 0.00047N) = 12); reconciliation vs `choose_segment_size` in B36 |
 | B28/B30/B33 VM restarts + /tmp tmpfs fills mid-run | Recorded in addenda; partial state discarded or preserved as labelled fail-closed evidence, never measured as pass |
+| B35 skew timing under contention: chain/variants ratios 0.94–1.97 (loadavg 3.1–7.8) | Contention class: 0.134–0.497 at loadavg 1.72; contended runs are not acceptance evidence; uncontended integrated run is the closure check |
+| B36 partitioned reserve exceedances: ratios to 1.47×, one degenerate segment 22.8 s > 15 s budget | Real insufficiency of N_eff pricing (closure expansion beyond the admission window) + contention; adoption blocked on the partitioned reserve re-derivation; prototype stays flag-OFF |
+| B42/B44 load-timing flakes: partitioned 25k COMMIT TimeoutError; adversarial ratios 1.52–1.63 | Reproduced identically on pre-merge trees (B36 `ac5e33b`, B42 `1d9359f`) under sibling load 4–9 — environmental, not merge-caused; functional assertions pass; timing re-verification at integration gate under controlled load |
+| B43 E-R08: lone-board 400 MiB bypass at E-cap corpus (60k ~415.9 MiB, 100k ~445 MiB) | Real accounting bypass (staging admission never consulted resident corpus); closed on the staging side by B48/B49 storage-aware admission; original measurement preserved in `ADDENDUM_ER08.md` |
+| ERR-D-2026-183 (D-owned): contention wall-clock flakes (greenhouse ×2, bamboohr ×1) | D register disposition NOT_REPRODUCIBLE locally (host variance, not regression); **open until integrated CI disposition** — the integrated run dispositions it together with B's contended timing findings |
 
 ---
 
@@ -667,19 +852,21 @@ supplies the candidate + contracts). B-side acceptance items:
    against the generic path at Step 6. No connector ingestion
    path declared equivalent until verified.
 3. **B8 G1–G5 + §2.6 conformance matrix** re-verified by D
-   against the Gate 5 versioned limiter/deadline contract,
+   against the Gate 5 versioned contract
+   ([GATE5_CONTRACTS_V2.md](GATE5_CONTRACTS_V2.md) §7, B56),
    including the live-gzip case (D measured a `_send_bounded`
-   double-decode defect D-side).
+   double-decode defect D-side; matrix cell M4). Any matrix
+   failure is a stop condition.
 4. **Enrichment conformance** §9.1–§9.11 in the integrated
    suite (B-side 11/11 is local).
 5. **Cumulative test collection re-measured once** on the
-   integrated candidate (B 288-era + D growth); S1 guard updated
-   by the operator patch to the measured cumulative number.
-   Never sum per-track counts.
+   integrated candidate (B 288-era + B35–B49 suites + D growth);
+   S1 guard updated by the operator patch to the measured
+   cumulative number. Never sum per-track counts.
 6. **Full-chain migration verification:** E 0025 → B
-   0026→0027→0028→0029→0030 on the integrated lineage,
-   up/down/re-up PG16+PG17 (closes the 0029-on-0027 fixture
-   caveat).
+   0026→0027→0028→0029→0030→0031→0032→0033 on the
+   integrated lineage, up/down/re-up PG16+PG17 (closes the
+   0029-on-0027 fixture caveat; final numbers at allocation).
 7. **Suite re-verification at the integration gate:** fairness
    flake + 3 environment errors (B16) and full DB suite under
    controlled load; timing results recorded with load.
@@ -699,16 +886,27 @@ supplies the candidate + contracts). B-side acceptance items:
     component unions (pairs is an estimate, not a bound);
     full-segment re-validation of B29's thin chain/variants
     margins (0.87–0.90 dedup phase alone).
-12. **C-3 conflict-freedom (B35):** component-level
-    conflict-free formation verified (order independence,
-    unknown bridges, hard negatives, cluster
+12. **C-3 conflict-freedom (B35, implemented):** component-level
+    conflict-free formation re-verified integrated (order
+    independence, unknown bridges, hard negatives, cluster
     reconciliation/splitting, canonical ownership, concurrent
     unions, recall, false merges/splits, enrichment-driven
-    changes) before Step 6 G6/G7 closure.
-13. **Oversized-pool relief (B36/B37):** partitioned design
-    evidence + adoption decision; until then explicit blocking
+    changes, convergence across pre-existing cluster histories)
+    before Step 6 G6/G7 closure; reconciliation plan for
+    untouched pre-amendment clusters decided (no hosted
+    backfill).
+13. **Oversized-pool relief (B36):** blocking behaviour is
+    implemented and locally verified; partitioned adoption
+    requires the re-derivation's approved formula + envelope,
+    backfill gate, E prefix-cost accounting (~100 B/job), and
+    hosted re-measurement. Until then explicit blocking
     records, bounded retries, coverage limitation exposed.
-12. **D-5 operator action** (D-owned, noted): `GRANT SELECT
+14. **Storage admission (B37/B49):** all admission/growth paths
+    consume E's reservation contract integrated; cadence
+    alignment (300 s reconcile vs 120 s freshness) implemented
+    without relaxing freshness; blocked-generation reclamation
+    policy finalized with E; E-R10 completion closes E-R08.
+15. **D-5 operator action** (D-owned, noted): `GRANT SELECT
     (tenant_status) ON source TO search_reader` rides the D-5
     patch before S1 dispatch.
 
@@ -738,6 +936,10 @@ their own approvals):
 - Enrichment: measured f on real change rates (planning 0.20
   assumed); convergence under hosted pacing (0.5 rps modelled,
   5 rps scaled in prototype).
+- Storage admission: drain window / dormant TTL vs hosted
+  autovacuum; S-1 staleness/drift bounds under hosted
+  reconciliation; prefix-index (~100 B/job) cost if partitioned
+  adoption proceeds.
 - End-to-end: hosted p95 for website refresh + DB visibility
   (seconds-scale objectives retained; upstream detection
   latency is tier-bound — Gate 1B model, estimated).
@@ -750,10 +952,12 @@ their own approvals):
 |---|---|---|
 | SEC-18 | Statement timeout for persistence path | **OPEN (local basis accepted by F).** B28 local derivation: abort/rollback by ≈14.65 s of the 15 s budget (0.5 s headroom → **14.5 s timeout**, provisional local input only; use actual remaining deadline, not a fresh per-statement timeout). Rollback measured: write-txn 0.6–1.7 ms, finalize-failure 0.337 s. Hosted rollback re-measurement required before final |
 | SEC-11 | Limiter security disposition | Gate 2B local acceptance supported (notified to F); hosted activation blockers SEC-08/36 remain F-owned |
-| DEP-C-32 | Reserve contract for Track C | **Locally supported** (approved reserve + 12 s ceiling published 2026-12-09); integrated/hosted verification outstanding |
+| DEP-C-32 | Reserve contract for Track C | **Locally supported** (approved reserve + 12 s ceiling; complete `choose_segment_size` contract published in Gate 5 v1 §2, B56; C accepted adaptive sizing, fixed-500 recorded as not an approved mode §39.48); integrated/hosted verification outstanding |
 | DEP-C-33 | Enrichment f for Track C | Delivered: planning f = 0.20 (§3.4) |
 | DEP-E-S5 | Limiter storage reservation | Accepted: 9.28 MiB provisional @10k; E reconciles integrated; staging **physical** peak 6.898 MiB @10k (full-run transient ≈10.2 MiB; 27.21 MiB rapid-cycle visible) consumed by E G5 without double-counting; index high-water maintenance = E ops item |
-| C-3 amendment | Component-level conflict-freedom | **Approved direction (Uzair 2026-12-09); B35 implementing.** 0.85 threshold + remote exceptions retained; all affected tracks notified |
+| C-3 amendment | Component-level conflict-freedom | **Implemented + accepted locally (B35; Uzair 2026-12-09).** 0.85 + remote exceptions retained; recall trade-off recorded (530→53 / 0→35 / 0.735 synthetic); untouched-cluster reconciliation plan at integration |
+| E-R08 | Lone-board 400 MiB bypass | **B-side closed (B48/B49, Option (a) approved); closes on integration + E-R10.** 340 usable / 400 hard; cadence alignment (300 s vs 120 s) is an integration requirement, freshness not relaxed |
+| Partitioned reserve | Oversized-pool relief formula | **Re-derivation approved 2026-12-09, in flight.** Returns proposed formula + measured envelope (25k–100k) for approval; flag OFF; limits unchanged |
 | DEP-D-2026-12-08-01 | Tenant-host URL policy | D-owned fix verified D-side; lands at integration |
 | U-03 | Vendor quota clarification (71 platforms drafted) | **Gated** — no messages sent; sending needs Uzair approval. 0.5 rps default stands until evidence + publication approval |
 | JazzHR split | Route-aware domain split (API host 4.0 vs feed daily-poll domain) | B encodes at Step 6 contract refresh; input = D3 feed declaration from D |
@@ -773,17 +977,22 @@ DEP-C-32 locally supported, SEC-18 derivation requirement).
 ### 9.1 Worktrees and branches
 
 - Main Track B worktree: `~/workspace/jobindex-q22/worktrees/track-b-limiter-01`
-  (branch `ji-2026-12-08-01-limiter`, HEAD `55ec6ac` B33 at
-  reconciliation; B38 is this package). Workstream worktrees:
-  `track-b-phase-d` (`ji-2026-12-08-01-phase-d`), wal-opt and
-  dedup-opa branches merged into the main branch.
+  (branch `ji-2026-12-08-01-limiter`, HEAD `cae4071` B52 at this
+  update). Workstream worktrees: `track-b-phase-d`, `track-b-wal-opt`,
+  `track-b-dedup-opa`, `track-b-conflict` (B35), `track-b-partition`
+  (B36), `track-b-staging-bound` (B37/B43) — all merged into the
+  main branch; `track-b-gate5` (`ji-2026-12-08-01-gate5`, B56,
+  this update). Remote: `track-b/gate2-limiter-2026-12-08` @
+  `3bb9c3a7dc182c969b608080d7200c1dfe8cac64` (B1–B50 verified).
 - Evidence: `docs/track-b-evidence-2026-12-08/` in the worktree;
   earlier gates under
   `~/workspace/jobindex-q22/integration/evidence/distributed-limiter-2026-12-08/`.
 - Checkpoint: `IMPLEMENTATION_CHECKPOINT.md` §39 in the worktree
-  (append-only; §39.30–§39.35 landed, §39.39 = this package;
-  note §39.33–§39.35 appear out of numeric order in the file —
-  append order from concurrent workstreams, content complete).
+  (append-only; §39.1–§39.53 landed on the main branch, §39.57 =
+  Gate 5 publication B56; note some sections appear out of
+  numeric order — append order from concurrent workstreams,
+  content complete; §39.54–§39.56 belong to parallel B53–B55
+  workstreams).
 - Pre-existing working-tree modification to leave alone:
   `docs/track-b-evidence-2026-12-08/gate1b-quota-research/quota_research.csv`
   (CRLF).
@@ -798,7 +1007,10 @@ DEP-C-32 locally supported, SEC-18 derivation requirement).
   system PG). Run clusters as the `postgres` user (shell is
   root); create roles via asyncpg (extracted psql lacks libpq
   symbols). Ports used: PG16 55470, PG17 55471 (Phase D era);
-  earlier gates 55441/55442, Gate 1A 55450/55451.
+  B36 55477, B37 55478, B42 55479/55481, B43 55480, B48
+  55483/55484, B49 55485; earlier gates 55441/55442, Gate 1A
+  55450/55451. Pick a free port per run and record it with the
+  evidence.
 - DSNs: `postgresql+asyncpg://jobindex@127.0.0.1:<port>/jobindex_test_disposable`
   (database name **must** contain `disposable`); search DSN uses
   `search_reader`. Local disposable credentials live only in
@@ -808,8 +1020,9 @@ DEP-C-32 locally supported, SEC-18 derivation requirement).
   before running tests (bracketed `[::1]` entries break httpx
   URL parsing — §5.2).
 - Alembic: **explicit revisions only** (`alembic upgrade
-  0030_staged_ingestion`); never bare `alembic upgrade head`.
-  Chain: 0026 → 0027 → 0028 → 0029 → 0030.
+  0033_lone_reservation_token`); never bare `alembic upgrade
+  head`. Chain: 0026 → 0027 → 0028 → 0029 → 0030 → 0031 → 0032
+  → 0033 (all provisional; §2).
 - After use: stop clusters, drop disposable DBs, verify 0 test
   DBs remain. Record machine load beside every timing result;
   timing failures under contention are partial until re-run
@@ -823,7 +1036,10 @@ cd ~/workspace/jobindex-q22/worktrees/track-b-limiter-01
 PYTHONPATH=src ~/workspace/jobindex-q22/venv/bin/python -m pytest \
   tests/db/test_ratelimit_db.py tests/db/test_ratelimit_walopt_db.py \
   tests/db/test_enrichment_db.py tests/db/test_staged_db.py \
-  tests/db/test_dedup_opa_db.py -q
+  tests/db/test_staging_bound_db.py tests/db/test_storage_aware_db.py \
+  tests/db/test_dedup_opa_db.py tests/db/test_dedup_adversarial_db.py \
+  tests/db/test_dedup_conflict_free_db.py tests/db/test_partitioned_dedup_db.py \
+  tests/test_dedup_partition.py -q
 
 # D Step 6 PERF harness (port-adapt in a /tmp copy only; logic untouched)
 python3 /tmp/perf_repro.py   # from integration/evidence/step6-2026-12-09/coverage-perf-operator/
@@ -833,6 +1049,14 @@ python3 docs/track-b-evidence-2026-12-08/gate3-phased/phased_bench2.py
 
 # WAL optimization bench
 python3 docs/track-b-evidence-2026-12-08/gate2b-wal-opt/wal_opt_bench.py
+
+# B36 partitioned bench + liveness grid; B37 bound bench; B43 E-R08 bench
+python3 docs/track-b-evidence-2026-12-08/gate3-phased/partitioned_bench_b36.py
+python3 docs/track-b-evidence-2026-12-08/gate3-phased/staging_bound_bench.py
+python3 docs/track-b-evidence-2026-12-08/gate3-phased/er08_bench.py
+
+# B35 recall corpus
+python3 docs/track-b-evidence-2026-12-08/gate3-opa/conflict_recall.py
 
 # Spacing harness
 python3 docs/track-b-evidence-2026-12-08/gate2b-spacing/spacing_harness.py
@@ -854,13 +1078,17 @@ verification per push; never force-push or modify `main`.
 
 ### 9.4 Continuation order
 
-1. B28–B34 preserved as one consolidated batch (B38 package;
-   remote verification via `verify_tree.py` 100%).
-2. Land B35 (C-3 conflict-freedom), B36 (oversized-pool
-   blocking/reconciliation), B37 (partitioned-dedup design
-   evidence) → preserve as the next consolidated batch;
-   partitioned adoption only on evidence + approval.
-3. Step 6 integrated verification (§6) via coordinator.
+1. B28–B50 preserved and remotely verified (§1.2; latest
+   `3bb9c3a7`). Preserve B51/B52 + B56 (Gate 5 contracts + this
+   handoff) as the next consolidated batch (one push-files card,
+   `verify_tree.py` 100%).
+2. Partitioned reserve re-derivation (approved, in flight):
+   proposed formula + measured envelope return for approval;
+   adoption only on approval + §3.3 prerequisites. Flag OFF.
+3. Step 6 integrated verification (§6) via coordinator,
+   including the §2.6 matrix (Gate 5 §7), cadence alignment,
+   blocked-generation reclamation policy, and the
+   untouched-cluster reconciliation plan.
 4. Hosted re-measurement (§7) under activation approvals.
 5. PERF closures per §4 conditions. Do not restart completed
    investigations; reopen only on new evidence of a specific
@@ -868,12 +1096,13 @@ verification per push; never force-push or modify `main`.
 
 ---
 
-## 10. Decision-3 verification results (landed) and in-flight work
+## 10. Verification results (landed) and in-flight work
 
-All three Decision-3 workstreams have landed; acceptance
-criteria were not relaxed. Full evidence: checkpoint
-§39.30–§39.32, §39.34; addenda in `gate3-phased/` and
-`gate3-opa/`.
+All Decision-3 workstreams and the 2026-12-09 final-decision
+workstreams (B35–B49) have landed; acceptance criteria were not
+relaxed. Full evidence: checkpoint §39.30–§39.53; addenda in
+`gate3-phased/` and `gate3-opa/`; contracts in
+[GATE5_CONTRACTS_V2.md](GATE5_CONTRACTS_V2.md).
 
 - **B28 — memory / timing / convergence (§39.30):** strict
   64 MB target initially **not met** at finalization @10,000
@@ -898,27 +1127,45 @@ criteria were not relaxed. Full evidence: checkpoint
   generation orphan defect **fixed**; liveness bound corrected
   to **N ≈ 18,298**.
 
+- **B35 — C-3 component conflict-freedom (§39.36):** implemented
+  + accepted locally; 120-permutation determinism, split
+  reconciliation, concurrent unions conflict-free; recall
+  530→53 / 0→35 / 0.735 (synthetic). Contended timing finding
+  open (§5.2).
+- **B36 — oversized-pool blocking + partitioned prototype
+  (§39.37, merged B42):** implementation-exact liveness bounds
+  (18,252 touched); structural blocking with backoff + retained
+  accounting + closure protection verified; partitioned
+  exactness 0 mismatches @25k/40k/degenerate; reserve
+  exceedances to 1.47× (adoption gated, flag OFF).
+- **B37 — global staging bound (§39.38, merged B44 as 0032):**
+  ≤3 boards / ≤30 MiB charges; peak staged physical 28.297 MiB;
+  FIFO + crash reclaim PASS.
+- **B43 — E-R08 verification (§39.44):** 400 MiB bypass proven
+  at E-cap corpus; storage boundary ~39,972 @362.4 MiB.
+- **B48/B49 — storage-aware lone admission (§39.49–§39.50):**
+  E S-1 contract consumed; 340 MiB usable cap; lock order 1→4;
+  41/41 PG16, 33/33 PG17 spot. Cadence alignment = integration
+  requirement.
+- **B56 — Gate 5 contracts v1 + this handoff update (§39.57):**
+  versioned contracts published; §2.6 matrix republished for D.
+
 **In flight (explicit classifications; not results):**
 
-- **B35 — C-3 component conflict-freedom** (approved matching-
-  policy amendment, Uzair 2026-12-09): deterministic
-  conflict-free component formation; ambiguous bridges
-  conservative; verification matrix in §3.3/§6 item 12.
-  Classification: implementation in progress, locally
-  unverified until its evidence lands.
-- **B36 — oversized-pool liveness reconciliation:** real
-  maximum feasible segment vs `choose_segment_size` across
-  touched counts / multiplicities / memory / deadlines;
-  explicit blocking records, bounded retries, staged-payload
-  accounting, E coordination (pre-staging admission, dormant
-  expiry, audit retention, index maintenance).
-  Classification: in progress; fail-closed behaviour stands.
-- **B37 — signature-partitioned dedup design:** bounded
-  research, design and disposable prototypes; must preserve
-  exactness across partition boundaries, conflict-freedom,
-  canonical integrity, durable continuation, bounded
-  memory/storage. Classification: design/prototype only;
-  permanent adoption requires evidence + separate approval.
+- **Partitioned reserve re-derivation** (approved 2026-12-09
+  Decision 2; B53–B55 parallel workstreams): derive the reserve
+  from retrieval/frontier/component/partition/union/checkpoint
+  costs at 25k–100k; test the single-touched-posting
+  oversized-component case; return proposed formula + measured
+  envelope for approval. Classification: research +
+  disposable verification; activation NOT approved; flag OFF.
+- **Blocked-generation reclamation policy** (Decision 4):
+  explicit policy with E so blocked generations cannot
+  indefinitely retain staging capacity; audit/fencing/closure
+  safety preserved. Classification: integration deliverable.
+- **Untouched pre-amendment cluster reconciliation plan**
+  (Decision 3): prepared for integration decision; no hosted
+  backfill authorized.
 
 ---
 

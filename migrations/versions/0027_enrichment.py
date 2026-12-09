@@ -60,8 +60,28 @@ UPGRADE_STATEMENTS = (
     "('needs_detail', 'stale_detail', 'detail_unavailable_transient')",
     "REVOKE ALL ON public.job_enrichment FROM PUBLIC",
     "ALTER TABLE public.job_enrichment ENABLE ROW LEVEL SECURITY",
-    "REVOKE ALL ON public.job_enrichment FROM anon, authenticated, "
-    "search_reader, search_limiter",
+    # Guarded per-role revokes (0026 pattern; C Gate 3a chain audit
+    # R-a): platform/search roles may not pre-exist on every target
+    # (disposable PG, fresh Supabase), so revoke only where the role
+    # exists. Idempotent in both directions of role presence.
+    """
+    DO $$
+    BEGIN
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+            REVOKE ALL ON TABLE public.job_enrichment FROM anon;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+            REVOKE ALL ON TABLE public.job_enrichment FROM authenticated;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
+            REVOKE ALL ON TABLE public.job_enrichment FROM search_reader;
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_limiter') THEN
+            REVOKE ALL ON TABLE public.job_enrichment FROM search_limiter;
+        END IF;
+    END
+    $$
+    """,
     # M5 claim exclusion becomes one RUNNING task per source; the
     # listing (refresh) one-live semantics are preserved separately
     # so many pending enrichment follow-ups can queue per source.
@@ -170,6 +190,9 @@ DOWNGRADE_STATEMENTS = (
     "DROP INDEX IF EXISTS public.serverless_task_one_running_per_source",
     "CREATE UNIQUE INDEX serverless_task_one_live_per_source "
     "ON public.serverless_task_queue (source_id) WHERE state IN ('pending', 'running')",
+    # Dropping the table removes its ACLs with it, so the guarded
+    # upgrade revokes need no downgrade counterpart (symmetric
+    # under role presence/absence).
     "DROP TABLE IF EXISTS public.job_enrichment",
 )
 

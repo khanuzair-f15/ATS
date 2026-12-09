@@ -42,7 +42,7 @@ from jobindex.db.staged import (
 from jobindex.db.url_policies import register_platform_policy
 from jobindex.db.url_security import SourceUrlPolicy
 
-pytestmark = pytest.mark.db
+pytestmark = [pytest.mark.db, pytest.mark.usefixtures("e_s1_tables")]
 
 PLATFORM = "fakeats"
 register_platform_policy(
@@ -69,7 +69,7 @@ async def _cleanup(db_session_commit):
             "storage_budget_state CASCADE"
         )
     )
-    # Restore the migration-seeded S-1 singleton for other suites.
+    # Restore the E-seeded S-1 singleton for other suites.
     await db_session_commit.execute(
         text(
             "INSERT INTO storage_budget_state "
@@ -270,29 +270,39 @@ async def test_missing_budget_defers_lone_only(db_session_commit):
     assert await _try_stage(db_session_commit, src2, gen2, "env25k", 25_000) is None
 
 
-async def test_stale_budget_defers_lone(db_session_commit):
+async def test_stale_budget_refreshes_and_admits(db_session_commit):
+    # B55 cadence resolution: a stale (>120 s) snapshot triggers
+    # E's on-demand measurement refresh and one retry; the bound
+    # is not relaxed -- the measurement is genuinely fresh.
     await _set_budget(
         db_session_commit, 50, age_s=sa_mod.LONE_SNAPSHOT_STALE_AFTER_S + 60
     )
     src, gen = await _board(db_session_commit, "stale60k")
-    deferred = await _try_stage(db_session_commit, src, gen, "stale60k", 60_000)
-    assert deferred is not None and deferred.reason == "accounting_stale"
-    # Fresh reconciliation admits.
-    await _set_budget(db_session_commit, 50)
     assert await _try_stage(db_session_commit, src, gen, "stale60k", 60_000) is None
+    age = await db_session_commit.scalar(
+        text(
+            "SELECT extract(epoch FROM clock_timestamp() - measured_at) "
+            "FROM storage_budget_state WHERE id = 1"
+        )
+    )
+    assert float(age) <= sa_mod.LONE_SNAPSHOT_STALE_AFTER_S
 
 
-async def test_drifted_budget_defers_lone(db_session_commit):
+async def test_drifted_budget_refresh_heals(db_session_commit):
+    # B55: counter drift > 1 MiB makes the snapshot unreliable;
+    # the on-demand refresh recomputes the counter from the
+    # ledger (E reconcile semantics) and admission proceeds on
+    # the healed accounting. Missing-budget still fails closed
+    # (test_missing_budget_defers_lone_only).
     await _set_budget(db_session_commit, 50)
-    # Counter disagrees with the (empty) ledger by > 1 MiB.
     await db_session_commit.execute(
         text("UPDATE storage_budget_state SET reserved_bytes = :b WHERE id = 1"),
         {"b": 5 * MIB},
     )
     await db_session_commit.commit()
     src, gen = await _board(db_session_commit, "drift60k")
-    deferred = await _try_stage(db_session_commit, src, gen, "drift60k", 60_000)
-    assert deferred is not None and deferred.reason == "accounting_stale"
+    assert await _try_stage(db_session_commit, src, gen, "drift60k", 60_000) is None
+    assert await _e_reserved_bytes(db_session_commit) == _estimate_charge(60_000, 0)
 
 
 # --- Lock order 1 -> 4 audit + competing workers ---

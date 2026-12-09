@@ -11,6 +11,13 @@ re-derived persistence operating point proposed for approval.
   description-size and duplicate-rate sensitivities, memory.
 - `dedup_cost.json` — isolated `_assign_dedup` costs (match board
   vs scan-only board, touched fractions).
+- `ADDENDUM_ADVERSARIAL.md` — B29 adversarial dedup verification.
+- `ADDENDUM_CONFLICT_FREE.md` — B35 C-3 amendment (component-level
+  conflict-freedom) + synthetic-corpus recall trade-off.
+- `ADDENDUM_CONVERGENCE.md` — B54 convergence across cluster
+  histories + untouched-cluster reconciliation plan (Decision 3).
+- `reconcile_cost_b54.py` + `reconcile_cost_b54_results.json` —
+  reconciliation sweep costs at 10k/50k/100k pools (B54).
 
 Environment: disposable PG16.16 @55462 (hosted NOT measured).
 Regression tests: `tests/db/test_dedup_opa_db.py`.

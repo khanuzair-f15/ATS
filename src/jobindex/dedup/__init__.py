@@ -17,6 +17,11 @@ attaches to at most one conflict-free side under the deterministic
 partition policy in `partition_conflict_free`, or stays unclustered.
 Existing clusters that already contain conflicts are reconciled by
 re-partitioning whenever dedup touches any member.
+
+Measured trade-off on the supplied synthetic ground-truth corpus
+(125 postings, 132 true pairs): false merges 530 -> 53, false splits
+0 -> 35, recall 1.000 -> 0.735. Synthetic-corpus evidence only —
+not proof of production matching quality.
 """
 
 from __future__ import annotations
