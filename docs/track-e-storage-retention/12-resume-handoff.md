@@ -109,14 +109,53 @@ When dedicated branches integrate into final-backend-integration: checkpoint app
   trigger 348 MiB; VACUUM FULL `job` fails near budget. Uzair
   change_event policy decision pending (accept 55,655 / authorize
   policy review / defer to hosted telemetry).
+- §55 (D-E-33, file 38): `refresh_lone_footprint` implemented +
+  verified PG16.16+PG17.12 @0026 (lone file 8/8 both engines;
+  collection **401**) — B55 cadence resolution, 120 s bound
+  unchanged, coalesced genuine re-measurement, fail-closed
+  missing/timeout; E-R08 cadence residual closed E-side.
+  Prefix-index term recorded (39.3 B/job synthetic, 100 bound;
+  backfill transient ~435 B/job batched in maintenance
+  accounting): planning posture **54,574** (estimated;
+  supersedes 55,655; file 36 §3.3). PG16.16 binaries restored
+  to `~/workspace/pg16root` (VM replacement removed
+  /usr/lib/postgresql again). Rides push #11.
+- §56 (D-E-34, file 39): Gate-3a storage consumption —
+  C migrated-schema fixed 0.719/0.727 MiB pass, marginal
+  170.72 @W1 pass (margin 29.28 B/job), displacement pass
+  all; capacity recompute **54,741** (estimated; +167 vs
+  54,574 — skill term 3.3% of denominator, change_event
+  decision dominant); charge 189 retained (charge-floor
+  54,547, improvement = headroom); seam X1–X14 40/40 on
+  migrated schema (Gate 3c real-path re-proof owed).
+  G5 partial; criteria 2+4 strengthened. Rides push #11.
 - G5 remains **partial**; E-R06 armed; no constants frozen. Freeze
   blockers: Uzair change_event policy decision, E-R08 integrated
   verification, E-R10, Gate 5 realized density, integrated chain +
   Gate C rewiring + S1 (Phase 5, file 25), drift-interpretation
-  confirmation. Collection **397** (milestone reference; Phase 5
+  confirmation. Collection **401** (milestone reference; Phase 5
   re-measures, never sums). Hosted untouched (0021, 152 jobs,
   extraction off); hosted quota/latency not measured.
 - Resume: read file 37 (push #10 package) → on Uzair approval execute
   push #10 (one push-files card, verify_tree.py 100%) → E-R10
   integrated run at Phase 5 assembly → freeze only if every binding
   criterion passes.
+- §57 (2026-12-10, file 40, D-E-35): §§55–56 accepted by Uzair
+  (refresh verified; Gate 3a set; planning 54,741 central /
+  54,547 charge-basis, neither guaranteed). Safeguards verified
+  PG16+PG17 (22/22 each engine incl. lone+admission; units
+  25/25; collection **405**): separate full-reconcile clock
+  (3600 s bound; refreshes cannot postpone pressure/pruning/
+  decomposition; fail-closed at bound), epoch-reset
+  conservation (charges carried exactly once; crash-expired
+  bytes return once), combined-operations ledger (backfill→
+  usable, maintenance W→hard; jointly-over-budget defers).
+  E-R10 named checks S1–S3 in file 25 §6.5. Change-event
+  policy review executed (analysis only): lossless 59–60k /
+  bounded 61–66k / time 65–72k / compaction 69–72k / hybrid
+  ≈75.9k central (estimated); recommendation lossless-first
+  then hybrid decision; destructive implementation NOT
+  authorized. Positive-drift ≤1 MiB interpretation accepted
+  (freeze blocker removed). Remaining freeze blockers: Uzair
+  policy decision, E-R08 integration, E-R10, Gate 5,
+  integrated chain+S1. Rides push #11.

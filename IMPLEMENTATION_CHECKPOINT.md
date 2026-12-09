@@ -2508,3 +2508,121 @@ decision (or accept 55,655 planning capacity), E-R01
 re-proof, E-R08 B integration, E-R10, Gate 5 realized
 density. Evidence: file 36 + evidence dirs
 change-event-measurement/, maintenance-feasibility/.
+
+## §55. refresh_lone_footprint (B55) + prefix-index term (2026-12-10, file 38)
+
+B55 cadence resolution implemented E-side:
+`refresh_lone_footprint` (commit `26cdd06`) — budget lock
+(1) → sweep → coalesce if fresh+reliable (≤1 genuine
+refresh per staleness window) → re-measure
+pg_database_size, absorb committed (→reconciled), carry
+active to new epoch, counter recomputed from ledger,
+physical drift recorded. relation_bytes untouched
+(decomposition stays full-reconcile duty); missing row /
+timeout → None fail-closed. 120 s lone bound unchanged;
+B retries reserve once after refresh.
+
+Verified disposable PG16.16+PG17.12 @0026 (fresh DBs,
+explicit revision, read back): lone file 8/8 both engines
+(4 new: stale→refresh→admit, 4-caller coalescing =
+1 epoch bump, committed absorb no-double-count,
+missing-row + timeout fail-closed); affected PG16 31/31;
+Ruff/Mypy clean; collection 401. Harness note: VM
+replacement removed /usr/lib/postgresql again; PG16.16
+restored from PGDG pool to ~/workspace/pg16root
+(persisted), clusters restarted on unchanged data dirs,
+identity read back pre-write; disposable DBs dropped,
+harnesses stopped after.
+
+Prefix-index term (B55): steady 39.3 B/job @100k
+synthetic titles; ~100 B/job planning bound; backfill
+transient ~435 B/job (≈23.1 MiB @planning N, estimated)
+batched inside maintenance accounting at/before 348 MiB
+trigger. Recompute (file 36 §3.3): central+T24 → 55,224
+@39.3 / **54,574 @100 bound** (estimated) — planning
+posture supersedes 55,655; E-R10 re-measures on real
+titles. E-R08 cadence residual (file 35 §4) closed
+E-side; E-R08 open pending E-R10/integration. G5
+partial; E-R06 armed; hosted not measured. Rides push
+#11 (push #10 frozen at f14dd74).
+
+## §56. G5 Gate-3a storage consumption (2026-12-10, file 39)
+
+Track C migrated-schema re-measure (STORAGE_REMEASURE.md
+@69585f4, disposable PG16+PG17, 0033+0034 on assembled
+chain) consumed: fixed 0.719/0.727 MiB (pass, 11.0x
+margin; supersedes spec 0.625/0.633 for planning),
+marginal 161.71 @5.911 / 170.72 @W1 (pass; W1 margin to
+200 widens 11.58 -> 29.28 B/job), displacement pass all
+@p=1 (tightest W1 PG16 5,331/5,648/4,763/7,747).
+Capacity recompute (E-R09 equation; controls 54,574 /
+59,454 / 55,224 reproduced exactly): central + T24 +
+prefix 100 -> **54,741** (estimated; s +186 jobs, F -19,
+net +167 = +0.31% — skill term is 3.3% of denominator;
+change_event decision remains dominant). Planning
+posture supersedes 54,574. Charge retained 189 B/job
+(Decision 5; read back SKILL_PLANNING=189,
+SKILL_MEASURED=False, E-R06 armed): charge-floor 54,547;
+improvement recorded as headroom (18.28 B/job, ~194
+jobs), not spent. Trigger equivalents: T-S1 ~50,661,
+T-S2 ~58,822 (thresholds unchanged). G5 criteria 1-4
+pass (2+4 strengthened), 5-6 pass local, 7-8 partial;
+G5 partial, no constants frozen; Gate 5 realized density
+final authority. Seam X1-X14 re-proven on migrated
+schema 40/40 within 259/259 — strongest seam evidence;
+Gate 3c real-persist-path re-proof still owed at Phase 5.
+Hosted not measured. Rides push #11.
+
+## §57. §§55–56 acceptance, integration safeguards, change-event policy review (2026-12-10, file 40)
+
+Uzair accepts: refresh_lone_footprint independently
+verified PG16+PG17; C Gate 3a set (0.719/0.727 MiB,
+161.71/170.72 B/job, displacement pass); planning
+estimates 54,741 central / 54,547 charge-basis (189
+retained; neither guaranteed). Register corrections:
+change_event policy REVIEW approved (destructive
+implementation NOT authorized); positive-drift ≤1 MiB
+interpretation accepted (absolute-drift reliability
+checks + fail-closed unchanged) — D-E-31/32 superseded,
+D-E-35 records.
+
+Safeguards implemented in retention.py, verified
+disposable PG16.16+PG17.12 @0026 (fresh DBs
+jobindex_s57_pg16/pg17, explicit revision read back,
+dropped after; harnesses stopped):
+(1) Separate full-reconcile clock: reconcile stamps
+relation_bytes._full_reconcile; refresh never writes
+it; bound 3600 s (estimated gate). At bound: general
++ lone admission fail closed accounting_stale,
+advisory band stale -> scheduler PAUSE shape;
+reconcile never self-gated. Snapshot exposes
+full_reconcile_at/age. Bootstrap fallback: pre-57
+rows age from measured_at until first stamp.
+(2) Epoch-reset conservation: admission/lone/operation
+charges carried exactly once (committed absorbed,
+active at estimate, counter = ledger + active ops);
+crash-expired bytes return once (sweep covers ops on
+every reserve/refresh/reconcile path).
+(3) Combined-operations ledger:
+reserve_storage_operation/release_storage_operation
+under budget lock (1); ops in
+relation_bytes._op_reservations charged to
+reserved_bytes + snapshot outstanding + drift
+expectation; growth ops (prefix backfill, 435 B/job)
+check usable 340, maintenance W≈15 MiB checks hard
+400; TTL 3600 s crash backstop; ops survive resets.
+Suites: safeguards 4/4 + lone 8/8 + admission 10/10 =
+22/22 both engines; units 25/25; Ruff/Mypy clean;
+collection 405 (401+4; PYTHONPATH scope, NO_PROXY
+sanitized). E-R10 named checks S1-S3 in file 25 §6.5.
+
+Policy review (analysis only, file 40 §5): priced on
+file 36 measured components (363.2 B/event, central
+E=5.9 assumed): lossless 59,025-60,141 / bounded
+61,233-66,489 / time-based 65,093-71,992 /
+compaction 68,853-72,056 / hybrid 75,854 central
+(estimated). Recommendation: lossless first (no
+audit loss), then hybrid decision (compaction for
+long-lived + bounded backstop); no destructive
+implementation authorized. G5 partial; E-R06 armed;
+hosted not measured. Rides push #11.

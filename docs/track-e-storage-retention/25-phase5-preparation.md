@@ -780,6 +780,22 @@ silent ceiling increase). Executes inside the E-R10
 combined run (step 4 below) + B bench of the largest
 class.
 
+**E-R10 named safeguard checks (section 57, file 40 —
+folded in, no standalone re-audits):** S1 refresh/
+reconcile clock separation under production-paced
+cadence (refreshes at lone frequency for >=2 reconcile
+bounds with reconciliation suppressed -> admission
+fails closed at the 3600 s bound; decomposition age
+reported separately from measurement age). S2
+epoch-reset conservation under concurrent staging
+drain + crash reclaim (outstanding == ledger +
+operations at every reset; no double-count, no lost
+charge). S3 combined peak: staging drain + prefix
+backfill transient + REINDEX workspace concurrently
+at near-T-S2 resident size -> combined accounted
+never exceeds the 400 MiB hard budget; deferrals
+distinct, progress eventual.
+
 **E-R10 integrated physical-headroom measurement
 (spec — executes at Phase 5 integrated
 re-measurement, both engines, disposable; B37 bench

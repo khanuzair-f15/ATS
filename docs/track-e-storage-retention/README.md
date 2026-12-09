@@ -5,7 +5,7 @@ and dynamic job retention), preserved so the complete Track E work is
 recoverable from GitHub alone. Code lives in `src/jobindex/db/retention.py`
 and related modules; migrations `0025_storage_retention` and
 `0026_fetch_run_deferred_overflow` in `migrations/versions/`; the running
-checkpoint is `IMPLEMENTATION_CHECKPOINT.md` (§§40–54) and the permanent
+checkpoint is `IMPLEMENTATION_CHECKPOINT.md` (§§40–57) and the permanent
 problem register is `plans/S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md`.
 
 Status words (pass / fail / partial / estimated / not measured / blocked)
@@ -29,7 +29,7 @@ no document here claims integration or production readiness.
 | `03-crosstrack-dependencies.md` | Cross-track dependency summary |
 | `04-evidence-requirements-trace.md` | Evidence trace (D2 investigation, 22/22 files) |
 | `05-superseded-chat-handoff.md` | Superseded-chat handoff record |
-| `06-decision-register.md` | **Decision register D-E-01…D-E-32** (U-6, DEP-E-S5, G7, E-R02, S11/VA, E-R08, capacity correction) |
+| `06-decision-register.md` | **Decision register D-E-01…D-E-35** (U-6, DEP-E-S5, G7, E-R02, S11/VA, E-R08, capacity correction, B55 refresh, Gate-3a consumption, safeguards + policy review) |
 | `07-harness-restoration.md` | PG16 disposable harness (port 55436) |
 | `08-pg17-harness.md` | PG17 disposable harness (port 55437) |
 | `09-gate0-pin-record.md` | Gate 0 PASS pin record |
@@ -60,8 +60,12 @@ no document here claims integration or production readiness.
 | `33-er08-er09-er10.md` | E-R08/09/10 registration; E-R09 capacity reconciliation (105,219) |
 | `34-va-final-consumption-er01.md` | VA final consumption (G5 criteria 2+4 pass, Gate 5 condition); E-R01 re-proof pass with correction #2; capacity planning posture 55,655 (§54 m_event) |
 | `35-er08-storage-aware-lone-cap.md` | E-R08 Option (a): storage-aware lone-board admission, E side verified (D-E-30) |
-| `36-change-event-maintenance.md` | Retained change_event measured (m_event central 2,143 B/job; capacity 55,655 planning) + maintenance feasibility (D-E-32) |
+| `36-change-event-maintenance.md` | Retained change_event measured (m_event central 2,143 B/job) + maintenance feasibility (D-E-32); §3.3 prefix-index term (D-E-33); §3.4 Gate-3a marginals → 54,741 planning (D-E-34) |
 | `37-push10-preparation.md` | Push #10 consolidated batch: inventory, classification, manifest, approval-ready summary (prepared, not pushed) |
+| `38-refresh-lone-footprint.md` | refresh_lone_footprint (B55 cadence resolution, verified PG16+PG17) + prefix-index term recompute (D-E-33) |
+| `39-gate3a-storage-consumption.md` | G5 Gate-3a storage consumption: C migrated-schema set, capacity 54,741, charge 189 retained as headroom (D-E-34) |
+| `40-safeguards-policy-review.md` | §§55–56 acceptance; refresh/reconcile clock separation, epoch-reset conservation, combined-operations ledger (verified PG16+PG17); change-event policy review priced (analysis only) (D-E-35) |
+| `41-push11-preparation.md` | Push #11 consolidated batch (§§55–57): inventory, manifest, approval-ready summary (§7 addendum includes §57) |
 | `MANIFEST.txt` | Package manifest (path → git blob SHA); verify with `verify_tree.py` |
 
 ## Preservation history

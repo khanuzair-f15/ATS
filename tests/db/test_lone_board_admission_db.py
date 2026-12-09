@@ -22,11 +22,13 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from jobindex.db import Source
+from jobindex.db import retention as retention_module
 from jobindex.db.enums import TenantStatus, TransportClass
 from jobindex.db.retention import (
     AdmissionConfig,
     AdmissionContext,
     LoneDeferralReason,
+    refresh_lone_footprint,
     release_lone_board,
     reserve_lone_board,
     revalidate_lone_board,
@@ -382,5 +384,227 @@ async def test_lone_board_growth_revalidation_and_release(
         assert await release_lone_board(
             ctx, reservation_id=reclaimed.reservation_id, now=later
         )
+    finally:
+        await _cleanup(factory, snap, sources)
+
+
+async def _real_db_size(factory: async_sessionmaker[AsyncSession]) -> int:
+    async with factory() as session:
+        return int(
+            (
+                await session.execute(
+                    text("SELECT pg_database_size(current_database())")
+                )
+            ).scalar_one()
+        )
+
+
+async def test_refresh_lone_footprint_stale_then_admit(
+    db_engine: AsyncEngine,
+) -> None:
+    factory = _factory(db_engine)
+    snap = await _snapshot_budget(factory)
+    sources: list[tuple[UUID, str]] = []
+    try:
+        async with factory() as session:
+            sources.append(await _seed_source(session))
+        source_id = sources[0][0]
+        ctx = _context(factory)
+        # Snapshot aged past the 120 s lone bound (300 s reconcile
+        # cadence gap): reserve fails closed on age alone.
+        await _set_budget(
+            factory, measured_bytes=362 * MIB,
+            measured_at=NOW - timedelta(seconds=300),
+        )
+        stale = await reserve_lone_board(
+            ctx, source_id=source_id, candidate_postings=25_000, now=NOW
+        )
+        assert not stale.decision.admitted
+        assert stale.decision.reason is LoneDeferralReason.ACCOUNTING_STALE
+        # B55 flow: refresh once (genuine re-measurement), retry.
+        refreshed = await refresh_lone_footprint(ctx, now=NOW)
+        assert refreshed is not None
+        assert refreshed.epoch == 2
+        assert refreshed.measured_at == NOW
+        assert refreshed.reliable
+        # Resident is the real measured size, not the seeded cache.
+        real_size = await _real_db_size(factory)
+        assert abs(refreshed.resident_bytes - real_size) < MIB
+        assert refreshed.outstanding_reservation_bytes == 0
+        # relation_bytes decomposition is not faked by a refresh.
+        budget = await _snapshot_budget(factory)
+        assert budget["relation_bytes"] == {}
+        # Retry admits against the fresh footprint.
+        result = await reserve_lone_board(
+            ctx, source_id=source_id, candidate_postings=25_000, now=NOW
+        )
+        assert result.decision.admitted
+        assert await release_lone_board(
+            ctx, reservation_id=result.reservation_id, now=NOW
+        )
+        # A second refresh inside the staleness window coalesces:
+        # no new measurement, epoch unchanged.
+        again = await refresh_lone_footprint(ctx, now=NOW)
+        assert again is not None
+        assert again.epoch == 2
+        assert again.measured_at == NOW
+    finally:
+        await _cleanup(factory, snap, sources)
+
+
+async def test_refresh_lone_footprint_coalesces_concurrent_callers(
+    db_engine: AsyncEngine,
+) -> None:
+    factory = _factory(db_engine)
+    snap = await _snapshot_budget(factory)
+    try:
+        await _set_budget(
+            factory, measured_bytes=100 * MIB,
+            measured_at=NOW - timedelta(seconds=300),
+        )
+        contexts = [
+            _context(factory, worker_id=f"w{i}", claim_token=f"t{i}")
+            for i in range(4)
+        ]
+        results = await asyncio.gather(
+            *(refresh_lone_footprint(ctx, now=NOW) for ctx in contexts)
+        )
+        assert all(r is not None for r in results)
+        # Exactly one genuine refresh per staleness window: every
+        # caller observes the same epoch and measurement time.
+        assert {r.epoch for r in results if r is not None} == {2}
+        assert {r.measured_at for r in results if r is not None} == {NOW}
+        budget = await _snapshot_budget(factory)
+        assert budget["epoch"] == 2
+    finally:
+        await _cleanup(factory, snap, [])
+
+
+async def test_refresh_lone_footprint_absorbs_committed_no_double_count(
+    db_engine: AsyncEngine,
+) -> None:
+    factory = _factory(db_engine)
+    snap = await _snapshot_budget(factory)
+    sources: list[tuple[UUID, str]] = []
+    try:
+        async with factory() as session:
+            sources.append(await _seed_source(session))
+        source_id = sources[0][0]
+        ctx = _context(factory)
+        await _set_budget(factory, measured_bytes=100 * MIB, measured_at=NOW)
+        active = await reserve_lone_board(
+            ctx, source_id=source_id, candidate_postings=25_000, now=NOW
+        )
+        committed = await reserve_lone_board(
+            ctx, source_id=source_id, candidate_postings=40_000, now=NOW
+        )
+        assert active.decision.admitted and committed.decision.admitted
+        total = active.charged_bytes + committed.charged_bytes
+        assert await _reserved_counter(factory) == total
+        # True-up shape: the 40k reservation commits (bytes now
+        # physically in the database, still charged in the ledger).
+        async with factory() as session:
+            await session.execute(
+                text(
+                    "UPDATE storage_admission_reservation "
+                    "SET state = 'committed', committed_at = :now, "
+                    "actual_bytes = est_bytes, delta_applied_at = :now "
+                    "WHERE id = :rid"
+                ),
+                {"now": NOW, "rid": committed.reservation_id},
+            )
+            await session.commit()
+        # Age the snapshot past the lone bound, then refresh.
+        await _set_budget(
+            factory, measured_bytes=100 * MIB,
+            measured_at=NOW - timedelta(seconds=300),
+            reserved_bytes=total,
+        )
+        refreshed = await refresh_lone_footprint(ctx, now=NOW)
+        assert refreshed is not None
+        assert refreshed.epoch == 2
+        # Committed bytes are absorbed into the measured resident
+        # size; only the still-active charge remains outstanding.
+        assert refreshed.outstanding_reservation_bytes == active.charged_bytes
+        assert await _reserved_counter(factory) == active.charged_bytes
+        async with factory() as session:
+            rows = (
+                await session.execute(
+                    text(
+                        "SELECT id, state, epoch FROM "
+                        "storage_admission_reservation WHERE source_id = :sid"
+                    ),
+                    {"sid": source_id},
+                )
+            ).all()
+        by_id = {row.id: (row.state, row.epoch) for row in rows}
+        assert by_id[committed.reservation_id] == ("reconciled", 1)
+        assert by_id[active.reservation_id] == ("active", 2)
+        # Accounted = measured resident + active only (no double
+        # count of the absorbed committed bytes).
+        assert refreshed.accounted_bytes == (
+            refreshed.resident_bytes + active.charged_bytes
+        )
+        assert await release_lone_board(
+            ctx, reservation_id=active.reservation_id, now=NOW
+        )
+    finally:
+        await _cleanup(factory, snap, sources)
+
+
+async def test_refresh_lone_footprint_fail_closed_missing_row_and_timeout(
+    db_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    factory = _factory(db_engine)
+    snap = await _snapshot_budget(factory)
+    sources: list[tuple[UUID, str]] = []
+    try:
+        async with factory() as session:
+            sources.append(await _seed_source(session))
+        source_id = sources[0][0]
+        ctx = _context(factory)
+        # Missing singleton: refresh returns None (fail closed) and
+        # the reserve path stays accounting_stale.
+        async with factory() as session:
+            await session.execute(
+                text("DELETE FROM storage_budget_state WHERE id = 1")
+            )
+            await session.commit()
+        assert await refresh_lone_footprint(ctx, now=NOW) is None
+        missing = await reserve_lone_board(
+            ctx, source_id=source_id, candidate_postings=25_000, now=NOW
+        )
+        assert not missing.decision.admitted
+        assert missing.decision.reason is LoneDeferralReason.ACCOUNTING_STALE
+        # Restore the singleton for the timeout leg and cleanup.
+        async with factory() as session:
+            await session.execute(
+                text(
+                    "INSERT INTO storage_budget_state (id, epoch, "
+                    "measured_db_bytes, measured_at, relation_bytes, "
+                    "reserved_bytes, drift_bytes, drift_at) VALUES "
+                    "(1, 1, :measured, :at, '{}'::jsonb, 0, 0, NULL)"
+                ),
+                {
+                    "measured": 100 * MIB,
+                    "at": NOW - timedelta(seconds=300),
+                },
+            )
+            await session.commit()
+        # Measurement timeout: fail closed, nothing written (epoch
+        # and measured_at unchanged, no fabricated freshness).
+        monkeypatch.setattr(
+            retention_module, "ADMISSION_STATEMENT_TIMEOUT_MS", 100
+        )
+        monkeypatch.setattr(
+            retention_module,
+            "_DB_SIZE_SQL",
+            text("SELECT count(*) FROM (SELECT pg_sleep(2)) s"),
+        )
+        assert await refresh_lone_footprint(ctx, now=NOW) is None
+        budget = await _snapshot_budget(factory)
+        assert budget["epoch"] == 1
+        assert budget["measured_at"] == NOW - timedelta(seconds=300)
+        assert budget["measured_db_bytes"] == 100 * MIB
     finally:
         await _cleanup(factory, snap, sources)

@@ -206,6 +206,39 @@ T-S1/T-S2 size thresholds (320/360 MiB) are unchanged —
 maintenance trigger 348 MiB sits between them, so
 maintenance is due before T-S2 pressure actions.
 
+### 3.3 Prefix-index term m_prefix (addendum 2026-12-10, file 38)
+
+B55 measured the dedup prefix-index steady cost at
+**39.3 B/job @100k** (synthetic short titles, disposable);
+**~100 B/job retained as planning bound** pending
+real-title measurement at E-R10. Backfill transient
+~435 B/job until maintenance (≈23.1 MiB at planning N,
+estimated) — batched inside maintenance accounting, run
+at or before the 348 MiB trigger (transient + W≈15 MiB
+fits the 52 MiB headroom there, estimated).
+
+Recompute with m_prefix in the denominator
+(`2,725.7 + 188.25 + m_event + m_prefix`), central
+m_event 2,143: T_tomb=24 MiB → **55,224** @39.3 /
+**54,574** @100 bound (T_tomb=0 → 60,162 / 59,454). All
+**estimated**. Planning posture superseded: **54,574**
+(§3.2's 55,655 was the m_prefix=0 figure). The change_event
+policy decision remains dominant (2,143 vs ≤100 B/job).
+
+### 3.4 Gate-3a marginals (addendum 2026-12-10, file 39)
+
+C's migrated-schema re-measure (0033+0034): F_skill
+0.727 MiB coexistence, s 170.72 @W1 / 161.71 @5.911
+(pass; W1 margin to 200 widens to 29.28 B/job).
+Recompute (central, prefix 100): T_tomb=24 MiB ->
+**54,741** (T0 59,638); delta vs §3.3: s +186 jobs,
+F -19, net +167 (+0.31%, estimated). Charge retained
+189 B/job (Decision 5): charge-floor 54,547; the
+improvement is headroom, not spent. Planning posture
+superseded: **54,741** (§3.3's 54,574 used VA spec
+marginals). Trigger equivalents: T-S1 ~50,661,
+T-S2 ~58,822. Full consumption: file 39 (D-E-34).
+
 ## 4. Stop-and-report (Decision 3 instruction)
 
 Sustainable capacity at central churn is **materially

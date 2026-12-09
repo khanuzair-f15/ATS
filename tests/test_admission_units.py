@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import inspect
 from datetime import UTC, datetime, timedelta
+from typing import ClassVar
 
 import pytest
 
@@ -441,7 +442,7 @@ def test_g4_pressure_state_carries_history_and_shed_pruned() -> None:
 # --- E-R08 storage-aware lone-board admission (Option (a)) ----------------
 
 def _snapshot(resident_mib: float, outstanding: int = 0, *, age_s: float = 0,
-              drift: int = 0) -> StorageFootprintSnapshot:
+              drift: int = 0, reconcile_age_s: float = 0) -> StorageFootprintSnapshot:
     return StorageFootprintSnapshot(
         resident_bytes=int(resident_mib * MIB),
         outstanding_reservation_bytes=outstanding,
@@ -449,6 +450,8 @@ def _snapshot(resident_mib: float, outstanding: int = 0, *, age_s: float = 0,
         epoch=1,
         counter_drift_bytes=drift,
         reliable=drift <= MIB,
+        full_reconcile_at=NOW - timedelta(seconds=reconcile_age_s),
+        full_reconcile_age_s=reconcile_age_s,
     )
 
 
@@ -536,3 +539,75 @@ def test_lone_board_normal_path_cap_is_envelope_min_headroom() -> None:
     )
     assert not d.admitted and not d.lone_exception
     assert d.cap_bytes == 5 * MIB
+
+
+# --- Section 57 integration safeguards ---------------------------
+
+def test_lone_board_fails_closed_on_stale_full_reconcile() -> None:
+    cfg = AdmissionConfig()
+    peak = staging_projected_peak_bytes(25_000)
+    # Measurement clock fresh, full-reconcile evidence past its
+    # bound: refreshes must not mask stale pressure/pruning
+    # evidence, so the lone path fails closed.
+    snap = _snapshot(100, reconcile_age_s=cfg.full_reconcile_stale_after_s + 1)
+    assert not snap.stale_for_lone(NOW, cfg)
+    assert snap.full_reconcile_stale(cfg)
+    d = evaluate_lone_board(snap, candidate_peak_bytes=peak, config=cfg, now=NOW)
+    assert not d.admitted and d.reason is LoneDeferralReason.ACCOUNTING_STALE
+    # At the bound exactly the evidence is still admissible.
+    snap = _snapshot(100, reconcile_age_s=cfg.full_reconcile_stale_after_s)
+    assert evaluate_lone_board(
+        snap, candidate_peak_bytes=peak, config=cfg, now=NOW
+    ).admitted
+    # A snapshot without reconcile-age evidence is stale, never fresh.
+    bare = StorageFootprintSnapshot(
+        resident_bytes=100 * MIB, outstanding_reservation_bytes=0,
+        measured_at=NOW, epoch=1, counter_drift_bytes=0, reliable=True,
+    )
+    assert bare.full_reconcile_stale(cfg)
+
+
+def test_full_reconcile_clock_bootstrap_and_marker() -> None:
+    class _Budget:
+        measured_at = NOW - timedelta(seconds=5000)
+        relation_bytes: ClassVar[dict] = {}
+
+    # Pre-marker rows age from measured_at (bootstrap fallback).
+    assert retention.full_reconcile_age_s(_Budget(), NOW) == 5000
+    assert retention.full_reconcile_at(_Budget()) is None
+
+    class _Marked(_Budget):
+        relation_bytes: ClassVar[dict] = {
+            "_full_reconcile": {
+                "at": (NOW - timedelta(seconds=60)).isoformat(), "epoch": 7,
+            }
+        }
+
+    # Once stamped, the marker governs regardless of measured_at.
+    assert retention.full_reconcile_age_s(_Marked(), NOW) == 60
+    assert not retention.full_reconcile_stale(_Marked(), NOW, AdmissionConfig())
+
+
+def test_op_reservation_sweep_is_exactly_once_arithmetic() -> None:
+    class _Budget:
+        relation_bytes: ClassVar[dict] = {
+            "_op_reservations": [
+                {"id": "a", "kind": "prefix_backfill", "bytes": 100,
+                 "expires_at": (NOW + timedelta(seconds=60)).isoformat()},
+                {"id": "b", "kind": "reindex_maintenance", "bytes": 200,
+                 "expires_at": (NOW - timedelta(seconds=1)).isoformat()},
+                {"id": "bad", "bytes": "x"},
+            ]
+        }
+
+    assert retention.op_reservation_bytes(_Budget(), NOW) == 100
+    kept, swept = retention._sweep_op_reservations(_Budget(), NOW)
+    assert [op["id"] for op in kept] == ["a"]
+    assert swept == 200  # malformed entry sweeps at zero charge
+
+
+def test_prefix_backfill_transient_pricing() -> None:
+    assert retention.prefix_backfill_transient_bytes(0) == 0
+    assert retention.prefix_backfill_transient_bytes(54_741) == 54_741 * 435
+    with pytest.raises(ValueError):
+        retention.prefix_backfill_transient_bytes(-1)

@@ -271,6 +271,28 @@ LEDGER_DRIFT_TOLERANCE_BYTES = 1 * _MIB
 # lone board may only be admitted against a snapshot at most 120 s
 # old, because its single transient can consume tens of MiB.
 LONE_SNAPSHOT_STALE_AFTER_S = 120
+# Integration safeguards (section 57): full reconciliation carries
+# its OWN freshness clock, separate from the lone-path measurement
+# clock. refresh_lone_footprint advances measured_at/epoch but
+# never the full-reconcile marker, so repeated on-demand refreshes
+# cannot indefinitely postpone pressure evaluation, pruning, or
+# the per-relation decomposition. Bound = 12 missed 300 s
+# cadences (estimated calibration gate; re-derive from hosted
+# cadence adherence). At the bound, general and lone admission
+# fail closed (accounting_stale) until a full reconciliation
+# runs; the reconciliation itself is never gated by its own
+# staleness (it is the remedy).
+FULL_RECONCILE_STALE_AFTER_S = 3600
+# Combined-operations accounting (section 57): maintenance
+# workspace W and prefix-index backfill transients reserve
+# through the same budget ledger as admission/staging, so
+# individually affordable operations cannot jointly exceed the
+# budget. W measured 11.85 MiB largest index @105k, ~15 MiB
+# conservative at 1.6 occ/job (file 36 section 2.1). Backfill
+# transient ~435 B/job until maintenance (B55, estimated).
+MAINTENANCE_WORKSPACE_BYTES = 15 * _MIB
+PREFIX_BACKFILL_TRANSIENT_BYTES_PER_JOB = 435
+STORAGE_OPERATION_TTL_S = 3600
 # B37 staging envelope (B-owned, measured disposable PG16): at most
 # 3 concurrently admitted staged boards and at most 30 MiB of
 # effective staging charges. E mirrors the charge formula only to
@@ -2244,6 +2266,9 @@ class AdmissionConfig:
     # remaining headroom to usable_bytes (340 MiB); the hard
     # budget is the outer safety contract (B48 headroom formula).
     lone_snapshot_stale_after_s: int = LONE_SNAPSHOT_STALE_AFTER_S
+    # Full-reconciliation freshness bound (section 57): separate
+    # clock from measured_at; refreshes never advance it.
+    full_reconcile_stale_after_s: int = FULL_RECONCILE_STALE_AFTER_S
     staging_envelope_charge_bytes: int = STAGING_ENVELOPE_CHARGE_BYTES
     hard_budget_bytes: int = BUDGET_HARD_BYTES
     safety_factor: float = SAFETY_FACTOR
@@ -2282,6 +2307,8 @@ class AdmissionConfig:
             raise ValueError("reservation TTL / stale bound must be positive")
         if self.lone_snapshot_stale_after_s <= 0:
             raise ValueError("lone snapshot stale bound must be positive")
+        if self.full_reconcile_stale_after_s <= 0:
+            raise ValueError("full-reconcile stale bound must be positive")
         if self.staging_envelope_charge_bytes <= 0:
             raise ValueError("staging envelope charge must be positive")
         if self.hard_budget_bytes < self.usable_bytes:
@@ -2747,6 +2774,11 @@ async def advisory_storage_band(
         return None
     accounted = int(budget.measured_db_bytes) + int(budget.reserved_bytes)
     stale = (now_ref - budget.measured_at).total_seconds() > cfg.accounting_stale_after_s
+    # Section 57: stale full-reconciliation evidence also reads
+    # as accounting_stale here, so the scheduler degrades to the
+    # PAUSE shape (closure-confirming runs still enqueue) until
+    # a full reconciliation stamps fresh evidence.
+    stale = stale or full_reconcile_stale(budget, now_ref, cfg)
     return AdvisoryStorageBand(
         band=gate_a_band(accounted),
         accounted_bytes=accounted,
@@ -2974,6 +3006,113 @@ def staging_projected_peak_bytes(
     return math.ceil(base * STAGING_DRAIN_FACTOR)
 
 
+# --- Integration safeguards: separate full-reconcile clock +
+# shared operation reservations (section 57) --------------------
+# Full-reconciliation evidence (pressure evaluation, pruning,
+# per-relation decomposition) is stamped only by
+# reconcile_storage_budget in relation_bytes._full_reconcile.
+# refresh_lone_footprint never writes that marker, so the
+# full-reconcile clock cannot be postponed by refreshes.
+# Bootstrap fallback: a budget row written before section 57 has
+# no marker; its full-reconcile age is then measured from
+# measured_at (the pre-57 conflated clock) until the first full
+# reconciliation stamps the marker. The fallback never applies
+# once a marker exists.
+#
+# Storage-operation reservations (REINDEX maintenance workspace,
+# prefix-index backfill transient) live in
+# relation_bytes._op_reservations under the budget lock and are
+# charged to reserved_bytes, so admission, staging, backfill and
+# maintenance all draw on one accounted figure. They survive
+# epoch resets: refresh leaves relation_bytes values intact
+# (sweeping only expired ops), reconciliation carries the list
+# forward like _deferred_overflow. Expiry is the crash backstop:
+# a dead operation's bytes return to headroom exactly once, when
+# the sweep removes its entry and decrements the counter in the
+# same transaction.
+
+
+def _relation_bytes_dict(budget: Any) -> dict[str, Any]:
+    raw = getattr(budget, "relation_bytes", None)
+    return dict(raw) if isinstance(raw, dict) else {}
+
+
+def full_reconcile_at(budget: Any) -> datetime | None:
+    """Last full-reconciliation stamp, or None pre-marker (bootstrap)."""
+    marker = _relation_bytes_dict(budget).get("_full_reconcile")
+    if isinstance(marker, dict) and marker.get("at"):
+        try:
+            return datetime.fromisoformat(str(marker["at"]))
+        except ValueError:
+            return None
+    return None
+
+
+def full_reconcile_age_s(budget: Any, now: datetime) -> float:
+    """Age of full-reconciliation evidence (bootstrap: measured_at)."""
+    stamp = full_reconcile_at(budget)
+    if stamp is None:
+        stamp = budget.measured_at
+    return (now - stamp).total_seconds()
+
+
+def full_reconcile_stale(budget: Any, now: datetime, config: AdmissionConfig) -> bool:
+    return full_reconcile_age_s(budget, now) > config.full_reconcile_stale_after_s
+
+
+def _op_reservations(budget: Any) -> list[dict[str, Any]]:
+    raw = _relation_bytes_dict(budget).get("_op_reservations")
+    if not isinstance(raw, list):
+        return []
+    return [dict(op) for op in raw if isinstance(op, dict)]
+
+
+def _op_active(op: dict[str, Any], now: datetime) -> bool:
+    try:
+        expires = datetime.fromisoformat(str(op["expires_at"]))
+        return int(op["bytes"]) > 0 and expires > now
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def op_reservation_bytes(budget: Any, now: datetime) -> int:
+    """Active storage-operation reservation bytes (expiry-aware)."""
+    return sum(
+        int(op["bytes"]) for op in _op_reservations(budget) if _op_active(op, now)
+    )
+
+
+def _sweep_op_reservations(
+    budget: Any, now: datetime
+) -> tuple[list[dict[str, Any]], int]:
+    """Split op reservations into (kept active, swept bytes).
+
+    Pure: callers persist the kept list and decrement
+    reserved_bytes by the swept bytes in the same transaction,
+    so an expired operation's bytes return exactly once.
+    Malformed entries are swept at zero charge (they were never
+    counted by op_reservation_bytes).
+    """
+    kept: list[dict[str, Any]] = []
+    swept = 0
+    for op in _op_reservations(budget):
+        if _op_active(op, now):
+            kept.append(op)
+        else:
+            try:
+                swept += max(int(op.get("bytes") or 0), 0)
+            except (TypeError, ValueError):
+                pass
+    return kept, swept
+
+
+def prefix_backfill_transient_bytes(jobs: int) -> int:
+    """Prefix-index backfill transient charge (B55, estimated)."""
+    if jobs < 0:
+        raise ValueError("jobs must be nonnegative")
+    return jobs * PREFIX_BACKFILL_TRANSIENT_BYTES_PER_JOB
+
+
 @dataclass(frozen=True)
 class StorageFootprintSnapshot:
     """B48 footprint interface over the S-1 accounting singleton.
@@ -2994,6 +3133,11 @@ class StorageFootprintSnapshot:
     epoch: int
     counter_drift_bytes: int
     reliable: bool
+    # Separate full-reconciliation clock (section 57): when the
+    # last full reconcile stamped its evidence, and its age at
+    # snapshot time. Refreshes advance measured_at only.
+    full_reconcile_at: datetime | None = None
+    full_reconcile_age_s: float | None = None
 
     @property
     def accounted_bytes(self) -> int:
@@ -3015,6 +3159,17 @@ class StorageFootprintSnapshot:
 
     def stale_general(self, now: datetime, config: AdmissionConfig) -> bool:
         return self.age_s(now) > config.accounting_stale_after_s
+
+    def full_reconcile_stale(self, config: AdmissionConfig) -> bool:
+        """Full-reconcile evidence past its bound (section 57).
+
+        A snapshot without reconcile-age evidence (constructed
+        outside _footprint_from_budget) is treated as stale:
+        missing evidence is never freshness.
+        """
+        if self.full_reconcile_age_s is None:
+            return True
+        return self.full_reconcile_age_s > config.full_reconcile_stale_after_s
 
 
 # Outstanding charges for the footprint: active reservations count
@@ -3054,6 +3209,12 @@ async def _footprint_from_budget(
     ledger_expected = int(
         (await session.execute(_LEDGER_EXPECTED_SQL, {"epoch": epoch})).scalar_one()
     )
+    # Storage-operation reservations share the ledger (section
+    # 57): they count in outstanding and in the expected counter,
+    # so the drift check stays exact with ops in flight.
+    op_bytes = op_reservation_bytes(budget, now_ref)
+    outstanding += op_bytes
+    ledger_expected += op_bytes
     counter = (
         reserved_override
         if reserved_override is not None
@@ -3067,6 +3228,8 @@ async def _footprint_from_budget(
         epoch=epoch,
         counter_drift_bytes=drift,
         reliable=drift <= config.ledger_drift_tolerance_bytes,
+        full_reconcile_at=full_reconcile_at(budget),
+        full_reconcile_age_s=full_reconcile_age_s(budget, now_ref),
     )
 
 
@@ -3148,7 +3311,11 @@ def evaluate_lone_board(
     charge_per_posting = STAGING_BYTES_PER_POSTING * STAGING_DRAIN_FACTOR
     supported_max = max(int(usable_headroom // charge_per_posting), 0)
     cap = usable_headroom if lone_exception else min(envelope, usable_headroom)
-    if not snapshot.reliable or snapshot.stale_for_lone(now, config):
+    if (
+        not snapshot.reliable
+        or snapshot.stale_for_lone(now, config)
+        or snapshot.full_reconcile_stale(config)
+    ):
         return LoneBoardDecision(
             admitted=False, lone_exception=lone_exception,
             reason=LoneDeferralReason.ACCOUNTING_STALE,
@@ -3199,7 +3366,10 @@ async def _sweep_expired_locked(
 ) -> int:
     """Lazy expiry sweep under the held budget lock (reserve parity).
 
-    Returns the swept bytes so footprint drift is computed
+    Sweeps expired admission reservations and expired storage-
+    operation reservations (section 57) in the caller's
+    transaction, decrementing the counter once for both.
+    Returns the total swept bytes so footprint drift is computed
     against the post-sweep counter, not the pre-sweep row value.
     """
     swept = list(
@@ -3210,6 +3380,19 @@ async def _sweep_expired_locked(
         ).scalars()
     )
     swept_bytes = sum(int(v) for v in swept)
+    kept_ops, swept_op_bytes = _sweep_op_reservations(budget, now_ref)
+    if swept_op_bytes or len(kept_ops) != len(_op_reservations(budget)):
+        relation_bytes = _relation_bytes_dict(budget)
+        relation_bytes["_op_reservations"] = kept_ops
+        await session.execute(
+            text(
+                "UPDATE storage_budget_state "
+                "SET relation_bytes = CAST(:rb AS jsonb), updated_at = now() "
+                "WHERE id = 1"
+            ),
+            {"rb": _json_dumps(relation_bytes)},
+        )
+    swept_bytes += swept_op_bytes
     if swept_bytes:
         await session.execute(_ADJUST_RESERVED_SQL, {"delta": -swept_bytes})
     return swept_bytes
@@ -3510,6 +3693,319 @@ async def release_lone_board(
         return True
 
 
+# Refresh updates only the measurement fields. relation_bytes is
+# deliberately untouched: the per-relation decomposition is the
+# full reconciliation's duty, and a refresh must not present a
+# stale decomposition as current-epoch evidence.
+_UPDATE_BUDGET_REFRESHED_SQL = text(
+    """
+    UPDATE storage_budget_state
+    SET epoch = :new_epoch, measured_db_bytes = :measured,
+        measured_at = CAST(:now_ref AS timestamptz),
+        reserved_bytes = :reserved, drift_bytes = :drift,
+        drift_at = CAST(:now_ref AS timestamptz), updated_at = now()
+    WHERE id = 1
+    """
+)
+
+
+async def refresh_lone_footprint(
+    context: AdmissionContext,
+    *,
+    now: datetime | None = None,
+) -> StorageFootprintSnapshot | None:
+    """On-demand genuine re-measurement for the lone path (B55).
+
+    The 120 s lone staleness bound is stricter than the 300 s
+    reconciliation cadence, so between reconciliations the lone
+    path would fail closed on age alone. B55 resolves this
+    without relaxing freshness: on an accounting_stale deferral
+    B calls this entry point once and retries the reservation.
+    The refresh is a real measurement, never a timestamp touch:
+    under the budget lock (merged-order position 1) it sweeps
+    expired reservations, re-measures pg_database_size, absorbs
+    committed reservations into the measured resident size
+    (state -> reconciled), carries active reservations to the
+    new epoch, and recomputes the reserved counter from the
+    ledger -- the epoch-reset core of reconcile_storage_budget
+    without pressure evaluation, artifacts, pruning, or the
+    relation_bytes decomposition (full-reconcile duties; a
+    refresh does not fake them).
+
+    Coalescing: callers serialize on the budget lock, and a
+    caller that finds the snapshot already fresh for the lone
+    bound and reliable returns it without re-measuring, so at
+    most one genuine refresh runs per staleness window. A
+    missing budget singleton or a lock/statement timeout
+    returns None (fail closed; no fabricated freshness) and
+    writes nothing beyond the expiry sweep on the fresh path.
+    """
+    config = context.config
+    now_ref = now if now is not None else datetime.now(UTC)
+    try:
+        async with context.session_factory() as session:
+            await _set_admission_timeouts(session)
+            budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+            if budget is None:
+                await session.rollback()
+                return None
+            swept = await _sweep_expired_locked(session, budget, now_ref=now_ref)
+            snapshot = await _footprint_from_budget(
+                session, budget, config=config, now_ref=now_ref,
+                reserved_override=int(budget.reserved_bytes) - swept,
+            )
+            if not snapshot.stale_for_lone(now_ref, config) and snapshot.reliable:
+                await session.commit()
+                return snapshot
+            epoch_before = int(budget.epoch)
+            ledger_expected = int(
+                (
+                    await session.execute(
+                        _LEDGER_EXPECTED_SQL, {"epoch": epoch_before}
+                    )
+                ).scalar_one()
+            )
+            accounted_before = int(budget.measured_db_bytes) + ledger_expected
+            measured = int((await session.execute(_DB_SIZE_SQL)).scalar_one())
+            drift = measured - accounted_before
+            epoch_after = epoch_before + 1
+            await session.execute(
+                _RECONCILE_COMMITTED_SQL,
+                {"epoch": epoch_before, "now_ref": now_ref},
+            )
+            await session.execute(
+                _CARRY_ACTIVE_SQL,
+                {"epoch": epoch_before, "new_epoch": epoch_after},
+            )
+            reserved_after = int(
+                (
+                    await session.execute(
+                        _LEDGER_EXPECTED_SQL, {"epoch": epoch_after}
+                    )
+                ).scalar_one()
+            )
+            # Operation reservations survive the epoch reset
+            # (section 57): expired ops sweep here, active ops
+            # keep their charge in the recomputed counter. The
+            # relation_bytes rewrite changes only the ops list;
+            # decomposition and the full-reconcile marker keep
+            # their values (a refresh never advances that clock).
+            kept_ops, _swept_op_bytes = _sweep_op_reservations(budget, now_ref)
+            op_bytes = sum(int(op["bytes"]) for op in kept_ops)
+            reserved_after += op_bytes
+            if len(kept_ops) != len(_op_reservations(budget)):
+                relation_bytes = _relation_bytes_dict(budget)
+                relation_bytes["_op_reservations"] = kept_ops
+                await session.execute(
+                    text(
+                        "UPDATE storage_budget_state "
+                        "SET relation_bytes = CAST(:rb AS jsonb), "
+                        "updated_at = now() WHERE id = 1"
+                    ),
+                    {"rb": _json_dumps(relation_bytes)},
+                )
+            await session.execute(
+                _UPDATE_BUDGET_REFRESHED_SQL,
+                {
+                    "new_epoch": epoch_after,
+                    "measured": measured,
+                    "now_ref": now_ref,
+                    "reserved": reserved_after,
+                    "drift": drift,
+                },
+            )
+            await session.commit()
+            return StorageFootprintSnapshot(
+                resident_bytes=measured,
+                outstanding_reservation_bytes=reserved_after,
+                measured_at=now_ref,
+                epoch=epoch_after,
+                counter_drift_bytes=0,
+                reliable=True,
+                full_reconcile_at=full_reconcile_at(budget),
+                full_reconcile_age_s=full_reconcile_age_s(budget, now_ref),
+            )
+    except DBAPIError as exc:
+        if not _is_timeout(exc):
+            raise
+        return None
+
+
+@dataclass(frozen=True)
+class StorageOperationReservation:
+    """One combined-budget operation reservation outcome."""
+
+    admitted: bool
+    reservation_id: str | None
+    kind: str
+    charged_bytes: int
+    accounted_after_bytes: int
+    limit_bytes: int
+    reason: str | None
+
+
+# Growth operations (prefix backfill) draw on the usable budget
+# like admission; maintenance workspace is borrowed against the
+# hard budget and returned by reclamation, so it checks the
+# hard ceiling (the 348 MiB trigger arithmetic already keeps
+# staging at its floor during maintenance windows).
+_MAINTENANCE_OPERATION_KINDS = frozenset({"reindex_maintenance"})
+
+
+async def reserve_storage_operation(
+    context: AdmissionContext,
+    *,
+    kind: str,
+    bytes: int,
+    ttl_s: int = STORAGE_OPERATION_TTL_S,
+    now: datetime | None = None,
+) -> StorageOperationReservation:
+    """Reserve bytes for a storage operation in the shared ledger.
+
+    Atomic under the budget lock (merged-order position 1):
+    expired reservations and operations sweep first, then the
+    operation is admitted only if the combined accounted figure
+    (resident + admission/staging reservations + operation
+    reservations + this charge) stays within its limit -- usable
+    bytes for growth operations, the hard budget for maintenance
+    workspace. Individually affordable operations therefore
+    cannot jointly exceed the budget. A missing budget row or a
+    timeout defers (admitted=False, reason accounting_stale);
+    nothing is charged on deferral.
+    """
+    if bytes <= 0:
+        raise ValueError("operation bytes must be positive")
+    if ttl_s <= 0:
+        raise ValueError("operation TTL must be positive")
+    config = context.config
+    now_ref = now if now is not None else datetime.now(UTC)
+    limit = (
+        config.hard_budget_bytes
+        if kind in _MAINTENANCE_OPERATION_KINDS
+        else config.usable_bytes
+    )
+    try:
+        async with context.session_factory() as session:
+            await _set_admission_timeouts(session)
+            budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+            if budget is None:
+                await session.rollback()
+                return StorageOperationReservation(
+                    admitted=False, reservation_id=None, kind=kind,
+                    charged_bytes=0, accounted_after_bytes=0,
+                    limit_bytes=limit, reason="accounting_stale",
+                )
+            # The sweep covers reservations + operations and
+            # already decremented the counter; kept_ops is the
+            # post-sweep active set.
+            swept = await _sweep_expired_locked(session, budget, now_ref=now_ref)
+            kept_ops = [
+                op for op in _op_reservations(budget) if _op_active(op, now_ref)
+            ]
+            accounted = (
+                int(budget.measured_db_bytes) + int(budget.reserved_bytes) - swept
+            )
+            if accounted + bytes > limit:
+                await session.commit()
+                return StorageOperationReservation(
+                    admitted=False, reservation_id=None, kind=kind,
+                    charged_bytes=0, accounted_after_bytes=accounted,
+                    limit_bytes=limit, reason="storage_headroom",
+                )
+            reservation_id = uuid4().hex
+            kept_ops.append(
+                {
+                    "id": reservation_id,
+                    "kind": kind,
+                    "bytes": int(bytes),
+                    "created_at": now_ref.isoformat(),
+                    "expires_at": (now_ref + timedelta(seconds=ttl_s)).isoformat(),
+                    "worker_id": context.worker_id,
+                }
+            )
+            relation_bytes = _relation_bytes_dict(budget)
+            relation_bytes["_op_reservations"] = kept_ops
+            await session.execute(
+                text(
+                    "UPDATE storage_budget_state "
+                    "SET relation_bytes = CAST(:rb AS jsonb), updated_at = now() "
+                    "WHERE id = 1"
+                ),
+                {"rb": _json_dumps(relation_bytes)},
+            )
+            await session.execute(
+                _ADJUST_RESERVED_SQL, {"delta": int(bytes)}
+            )
+            await session.commit()
+            return StorageOperationReservation(
+                admitted=True, reservation_id=reservation_id, kind=kind,
+                charged_bytes=int(bytes),
+                accounted_after_bytes=accounted + int(bytes),
+                limit_bytes=limit, reason=None,
+            )
+    except DBAPIError as exc:
+        if not _is_timeout(exc):
+            raise
+        return StorageOperationReservation(
+            admitted=False, reservation_id=None, kind=kind,
+            charged_bytes=0, accounted_after_bytes=0,
+            limit_bytes=limit, reason="accounting_stale",
+        )
+
+
+async def release_storage_operation(
+    context: AdmissionContext,
+    *,
+    reservation_id: str,
+    now: datetime | None = None,
+) -> bool:
+    """Release an operation reservation exactly once (fenced by id).
+
+    Returns False when the id is unknown or already released /
+    swept (its bytes already returned); the counter decrements
+    only on the release that removes the entry.
+    """
+    now_ref = now if now is not None else datetime.now(UTC)
+    try:
+        async with context.session_factory() as session:
+            await _set_admission_timeouts(session)
+            budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+            if budget is None:
+                await session.rollback()
+                return False
+            kept_ops, swept_op_bytes = _sweep_op_reservations(budget, now_ref)
+            released_bytes = 0
+            remaining: list[dict[str, Any]] = []
+            for op in kept_ops:
+                if str(op.get("id")) == reservation_id and not released_bytes:
+                    released_bytes = int(op["bytes"])
+                else:
+                    remaining.append(op)
+            if not released_bytes and not swept_op_bytes:
+                await session.rollback()
+                return False
+            relation_bytes = _relation_bytes_dict(budget)
+            relation_bytes["_op_reservations"] = remaining
+            await session.execute(
+                text(
+                    "UPDATE storage_budget_state "
+                    "SET relation_bytes = CAST(:rb AS jsonb), updated_at = now() "
+                    "WHERE id = 1"
+                ),
+                {"rb": _json_dumps(relation_bytes)},
+            )
+            await session.execute(
+                _ADJUST_RESERVED_SQL,
+                {"delta": -(released_bytes + swept_op_bytes)},
+            )
+            await session.commit()
+            return bool(released_bytes)
+    except DBAPIError as exc:
+        if not _is_timeout(exc):
+            raise
+        return False
+
+
 async def _set_admission_timeouts(session: AsyncSession) -> None:
     await session.execute(text(f"SET LOCAL lock_timeout = {ADMISSION_LOCK_TIMEOUT_MS}"))
     await session.execute(
@@ -3726,6 +4222,25 @@ async def _reserve_admission_txn(
         ledger_expected = int(
             (await session.execute(_LEDGER_EXPECTED_SQL, {"epoch": epoch})).scalar_one()
         )
+        # Storage-operation reservations (section 57) share the
+        # counter: sweep expired ops in this transaction and
+        # count active ops in the expected sum, so combined
+        # admission + backfill + maintenance charges stay exact.
+        kept_ops, swept_op_bytes = _sweep_op_reservations(budget, now_ref)
+        if swept_op_bytes or len(kept_ops) != len(_op_reservations(budget)):
+            relation_bytes = _relation_bytes_dict(budget)
+            relation_bytes["_op_reservations"] = kept_ops
+            await session.execute(
+                text(
+                    "UPDATE storage_budget_state "
+                    "SET relation_bytes = CAST(:rb AS jsonb), updated_at = now() "
+                    "WHERE id = 1"
+                ),
+                {"rb": _json_dumps(relation_bytes)},
+            )
+        op_bytes = sum(int(op["bytes"]) for op in kept_ops)
+        ledger_expected += op_bytes
+        swept_bytes += swept_op_bytes
         reserved_bytes = int(budget.reserved_bytes) - swept_bytes
         counter_drift = abs(reserved_bytes - ledger_expected)
         if reserved_bytes < 0:
@@ -3746,7 +4261,16 @@ async def _reserve_admission_txn(
             await session.execute(_ADJUST_RESERVED_SQL, {"delta": -swept_bytes})
         measured_at = budget.measured_at
         stale = (now_ref - measured_at).total_seconds() > config.accounting_stale_after_s
-        fail_closed = stale or counter_drift > config.ledger_drift_tolerance_bytes
+        # Separate full-reconcile clock (section 57): refreshes
+        # advance measured_at but never this clock, so stale
+        # pressure/pruning/decomposition evidence fails closed
+        # here even when the measurement clock looks fresh.
+        reconcile_stale = full_reconcile_stale(budget, now_ref, config)
+        fail_closed = (
+            stale
+            or reconcile_stale
+            or counter_drift > config.ledger_drift_tolerance_bytes
+        )
         accounted = int(budget.measured_db_bytes) + reserved_bytes
         band = gate_a_band(accounted)
         ceiling = gate_a_ceiling(band, tier, config)
@@ -5181,7 +5705,14 @@ async def _reconcile_txn(
     ledger_expected = int(
         (await session.execute(_LEDGER_EXPECTED_SQL, {"epoch": epoch_before})).scalar_one()
     )
-    reserved_counter_after_sweep = int(budget.reserved_bytes) - sum(int(v) for v in swept)
+    # Operation reservations share the counter (section 57):
+    # sweep expired ops alongside expired reservations so the
+    # disagreement figure stays exact with ops in flight.
+    kept_ops, swept_op_bytes = _sweep_op_reservations(budget, now_ref)
+    ledger_expected += sum(int(op["bytes"]) for op in kept_ops)
+    reserved_counter_after_sweep = (
+        int(budget.reserved_bytes) - sum(int(v) for v in swept) - swept_op_bytes
+    )
     counter_disagreement = reserved_counter_after_sweep - ledger_expected
     accounted_before = int(budget.measured_db_bytes) + ledger_expected
     measured = int((await session.execute(_DB_SIZE_SQL)).scalar_one())
@@ -5228,6 +5759,15 @@ async def _reconcile_txn(
         previous_overflow = budget.relation_bytes.get("_deferred_overflow") or {}
     # E-R02: cumulative overflow accounting survives the epoch reset.
     relation_bytes["_deferred_overflow"] = previous_overflow
+    # Section 57: storage-operation reservations survive the
+    # epoch reset (expired swept above, active carried at
+    # charge), and this reconciliation stamps the
+    # full-reconcile clock that refreshes can never advance.
+    relation_bytes["_op_reservations"] = kept_ops
+    relation_bytes["_full_reconcile"] = {
+        "at": now_ref.isoformat(),
+        "epoch": epoch_before + 1,
+    }
     growth = await tombstone_growth_metrics(session, now=now_ref)
     evaluation = evaluate_pressure_transition(
         tombstone_bytes=tombstone_bytes,
@@ -5269,6 +5809,7 @@ async def _reconcile_txn(
     reserved_after = int(
         (await session.execute(_LEDGER_EXPECTED_SQL, {"epoch": epoch_after})).scalar_one()
     )
+    reserved_after += sum(int(op["bytes"]) for op in kept_ops)
     pruned = len(
         list(
             (
