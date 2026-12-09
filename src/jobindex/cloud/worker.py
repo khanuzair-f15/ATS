@@ -584,6 +584,8 @@ async def process_task_real(
                 rejected_before=int(payload.get("rejected_before") or 0),
                 deadline=deadline,
                 defer_finalize=True,
+                staged=True,
+                claim_token=claim_token,
             )
         except KeyError:
             failure_detail = "no_connector_registered"

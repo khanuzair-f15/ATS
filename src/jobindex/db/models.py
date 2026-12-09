@@ -656,9 +656,81 @@ class PublicationApprovalRecord(Base):
     )
 
 
+class IngestGeneration(Base):
+    """Durable staged-ingestion generation (Phase D, migration 0030)."""
+
+    __tablename__ = "ingest_generation"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("source.id"), nullable=False
+    )
+    run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("fetch_run.id")
+    )
+    generation_no: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'staging'"))
+    claim_token: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    pagination_complete: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    total_expected: Mapped[int | None] = mapped_column(Integer)
+    pages_received: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    next_cursor: Mapped[str | None] = mapped_column(Text)
+    seen_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    rejected_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    segments_done: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    postings_persisted: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.clock_timestamp()
+    )
+    finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('staging','persisting','finalized','superseded','aborted')",
+            name="ingest_generation_state_check",
+        ),
+        UniqueConstraint("source_id", "generation_no", name="ingest_generation_source_no_key"),
+        Index("ingest_generation_source_state_idx", "source_id", "state"),
+    )
+
+
+class IngestStagedPosting(Base):
+    """One staged listing row within a generation (Phase D)."""
+
+    __tablename__ = "ingest_staged_posting"
+
+    generation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("ingest_generation.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    external_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    content_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    state: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'staged'"))
+    segment_no: Mapped[int | None] = mapped_column(Integer)
+
+    __table_args__ = (
+        CheckConstraint("state IN ('staged','persisted')", name="ingest_staged_posting_state_check"),
+        Index(
+            "ingest_staged_posting_pending_idx",
+            "generation_id",
+            "seq",
+            postgresql_where=text("state = 'staged'"),
+        ),
+    )
+
+
 __all__ = [
     "ChangeEvent",
     "FetchRun",
+    "IngestGeneration",
+    "IngestStagedPosting",
     "Job",
     "JobCluster",
     "JobOccurrence",

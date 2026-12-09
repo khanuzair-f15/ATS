@@ -34,7 +34,7 @@ import time
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 from sqlalchemy import false, func, select, text
@@ -249,28 +249,36 @@ def _job_normalized(job: Job) -> NormalizedPosting:
 DEDUP_THRESHOLD = 0.85
 
 
-async def _union_clusters(session: AsyncSession, job: Job, match_id: Any) -> None:
-    """Atomically union the clusters of ``job`` and its match (PERF-03).
+async def _union_component(
+    session: AsyncSession, member_ids: Any
+) -> tuple[Any, frozenset[Any]]:
+    """Atomically union every cluster touched by ``member_ids`` (PERF-03).
 
-    Lock order follows the merged Gate C order (job rows by id, then
+    ``member_ids`` is the complete duplicate component computed by
+    ``_assign_dedup``; the member set is re-expanded from the
+    database by cluster so no co-member is left behind. Lock order
+    follows the merged Gate C order (job rows by id, then
     job_cluster rows by id) so concurrent unions cannot deadlock.
     Canonical ownership transfers to the deterministic winner over
     the union; loser cluster rows are deleted after every member has
     moved, so no cluster is orphaned and the canonical unique index
-    never sees a collision.
+    never sees a collision. Returns (survivor cluster id, final
+    member ids).
     """
-    cluster_ids = {cid for cid in (job.cluster_id,) if cid is not None}
-    match_cluster = await session.scalar(
-        select(Job.cluster_id).where(Job.id == match_id)
-    )
-    if match_cluster is not None:
-        cluster_ids.add(match_cluster)
+    member_id_list = list(member_ids)
+    cluster_ids = {
+        cid
+        for cid in await session.scalars(
+            select(Job.cluster_id).where(Job.id.in_(member_id_list))
+        )
+        if cid is not None
+    }
     members = list(
         await session.scalars(
             select(Job)
             .where(
                 (Job.cluster_id.in_(cluster_ids) if cluster_ids else false())
-                | (Job.id.in_([job.id, match_id]))
+                | (Job.id.in_(member_id_list))
             )
             .order_by(Job.id)
             .with_for_update()
@@ -338,6 +346,7 @@ async def _union_clusters(session: AsyncSession, job: Job, match_id: Any) -> Non
         if cluster_row.id != survivor_id:
             await session.delete(cluster_row)
     await session.flush()
+    return survivor_id, frozenset(m.id for m in members)
 
 
 async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
@@ -346,10 +355,14 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
     V3fix (OP-A): the same-company candidate pool is fetched once
     per call (column-light), each title is tokenized once, and an
     in-call inverted token index restricts scoring to candidates
-    that can reach the Jaccard threshold. Candidate selection is
-    deterministic: pool order is (first_seen_at, id) and the first
-    duplicate in that order wins. Matching policy, eligibility and
-    canonical choice are unchanged from the pre-V3fix path.
+    that can reach the Jaccard threshold. Union completeness
+    (PERF-02 residual): each touched job's whole duplicate
+    component — every pool member duplicate-linked to any member
+    of the component, transitively, plus existing cluster
+    co-members — is unioned into one cluster, not just the first
+    match. The 0.85 duplicate decision itself is unchanged;
+    sub-threshold pairs never link. Matching policy, eligibility
+    and canonical choice are unchanged from the pre-V3fix path.
     """
     jobs = [j for j in touched if j.status is not JobStatus.CLOSED]
     if not jobs:
@@ -378,6 +391,7 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
                 Job.salary_is_estimated,
                 Job.posted_at,
                 Job.first_seen_at,
+                Job.cluster_id,
             )
             .where(
                 Job.company_normalized.in_(companies),
@@ -390,6 +404,8 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
     tokens_by_id: dict[Any, frozenset[str]] = {}
     order: list[Any] = []
     company_by_id: dict[Any, str] = {}
+    cluster_of: dict[Any, Any] = {}
+    members_of_cluster: dict[Any, set[Any]] = {}
     for row in rows:
         n = NormalizedPosting(
             title=row.title,
@@ -412,8 +428,22 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
         normalized_by_id[row.id] = n
         tokens_by_id[row.id] = title_tokens(row.title)
         company_by_id[row.id] = row.company_normalized
+        cluster_of[row.id] = row.cluster_id
+        if row.cluster_id is not None:
+            members_of_cluster.setdefault(row.cluster_id, set()).add(row.id)
         order.append(row.id)
-    rank = {jid: i for i, jid in enumerate(order)}
+    # Defensive: a touched job missing from the pool rows (e.g. its
+    # company changed in this transaction) still joins the pool maps
+    # so component expansion treats it uniformly.
+    for job in jobs:
+        if job.company_normalized and job.id not in normalized_by_id:
+            normalized_by_id[job.id] = _job_normalized(job)
+            tokens_by_id[job.id] = title_tokens(job.title)
+            company_by_id[job.id] = job.company_normalized
+            cluster_of[job.id] = job.cluster_id
+            if job.cluster_id is not None:
+                members_of_cluster.setdefault(job.cluster_id, set()).add(job.id)
+            order.append(job.id)
     threshold = DEDUP_THRESHOLD
     # Prefix-filtered inverted index (exact set-similarity join):
     # Jaccard >= t implies |A&B| >= ceil(t*max(|A|,|B|)), so prefixes
@@ -437,43 +467,408 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
     for jid in order:
         for tok in prefix(tokens_by_id[jid]):
             index.setdefault((company_by_id[jid], tok), []).append(jid)
+    # Duplicate decisions depend only on (company, tokens, country,
+    # employment, city, remote), so pool members sharing that
+    # signature share one neighbour set. Grouping by signature keeps
+    # duplicate-dense pools linear instead of quadratic: neighbour
+    # signatures are scored once per signature, then expanded by
+    # group. The decision itself is unchanged.
+    def signature(jid: Any) -> tuple[Any, ...]:
+        n = normalized_by_id[jid]
+        return (
+            n.company_normalized,
+            tokens_by_id[jid],
+            n.country_code or None,
+            n.employment_type,
+            n.city_raw.casefold() if n.city_raw else None,
+            n.remote_status,
+        )
+
+    sig_by_id = {jid: signature(jid) for jid in order}
+    groups: dict[tuple[Any, ...], list[Any]] = {}
+    for jid in order:
+        groups.setdefault(sig_by_id[jid], []).append(jid)
+
+    neighbour_sigs_cache: dict[tuple[Any, ...], frozenset[tuple[Any, ...]]] = {}
+
+    def neighbour_sigs(sig: tuple[Any, ...]) -> frozenset[tuple[Any, ...]]:
+        """Signatures duplicate-linked to ``sig`` (exact, via the index)."""
+        cached = neighbour_sigs_cache.get(sig)
+        if cached is not None:
+            return cached
+        rep = groups[sig][0]
+        rep_tokens = tokens_by_id[rep]
+        result: set[tuple[Any, ...]] = set()
+        if rep_tokens:  # empty tokens: similarity 0 against everyone
+            candidate_ids: set[Any] = set()
+            for tok in rep_tokens:
+                for cid in index.get((company_by_id[rep], tok), ()):
+                    if cid != rep:
+                        candidate_ids.add(cid)
+            # Exact bound: Jaccard >= t requires
+            # shared*(1+t) >= t*(|A|+|B|) with shared = |A&B|.
+            size_a = len(rep_tokens)
+            for cid in candidate_ids:
+                if len(rep_tokens & tokens_by_id[cid]) * (1.0 + threshold) < (
+                    threshold * (size_a + len(tokens_by_id[cid])) - 1e-9
+                ):
+                    continue
+                if is_duplicate_with_tokens(
+                    normalized_by_id[rep], normalized_by_id[cid],
+                    rep_tokens, tokens_by_id[cid], threshold=threshold,
+                ):
+                    result.add(sig_by_id[cid])
+        frozen = frozenset(result)
+        neighbour_sigs_cache[sig] = frozen
+        return frozen
+
+    processed: set[Any] = set()  # pool ids already unioned this call
     for job in jobs:
-        if not job.company_normalized:
+        if not job.company_normalized or job.id in processed:
             continue
-        job_n = normalized_by_id.get(job.id) or _job_normalized(job)
-        job_tokens = tokens_by_id.get(job.id) or title_tokens(job.title)
-        if not job_tokens:
-            continue  # similarity is 0 against every candidate
-        candidate_ids: set[Any] = set()
-        for tok in job_tokens:
-            for cid in index.get((job.company_normalized, tok), ()):
-                if cid != job.id:
-                    candidate_ids.add(cid)
-        # Exact bound: Jaccard >= t requires
-        # shared*(1+t) >= t*(|A|+|B|) with shared = |A&B|.
-        size_a = len(job_tokens)
-        candidates = [
-            cid
-            for cid in candidate_ids
-            if len(job_tokens & tokens_by_id[cid]) * (1.0 + threshold)
-            >= threshold * (size_a + len(tokens_by_id[cid])) - 1e-9
-        ]
-        candidates.sort(key=lambda cid: rank[cid])
-        match_id: Any = None
-        for cid in candidates:
-            if is_duplicate_with_tokens(
-                job_n, normalized_by_id[cid], job_tokens, tokens_by_id[cid],
-                threshold=threshold,
-            ):
-                match_id = cid
-                break
-        if match_id is not None:
-            await _union_clusters(session, job, match_id)
+        # Component: transitive closure over duplicate edges and
+        # existing cluster co-membership. Each signature and each
+        # cluster expands at most once per component.
+        component: set[Any] = {job.id}
+        stack = [job.id]
+        expanded_sigs: set[tuple[Any, ...]] = set()
+        pulled_sigs: set[tuple[Any, ...]] = set()
+        expanded_clusters: set[Any] = set()
+        while stack:
+            cur = stack.pop()
+            sig = sig_by_id.get(cur)
+            if sig is not None and sig not in expanded_sigs:
+                expanded_sigs.add(sig)
+                for nsig in neighbour_sigs(sig):
+                    if nsig in pulled_sigs:
+                        continue
+                    pulled_sigs.add(nsig)
+                    for mid in groups[nsig]:
+                        if mid not in component:
+                            component.add(mid)
+                            stack.append(mid)
+            cid = cluster_of.get(cur)
+            if cid is not None and cid not in expanded_clusters:
+                expanded_clusters.add(cid)
+                for mid in members_of_cluster.get(cid, ()):
+                    if mid not in component:
+                        component.add(mid)
+                        stack.append(mid)
+        if len(component) < 2:
+            continue  # no duplicate and no co-member: nothing to union
+        survivor_id, final_members = await _union_component(session, component)
+        pool_members = {mid for mid in final_members if mid in sig_by_id}
+        processed |= pool_members
+        # Reflect the merged cluster in the snapshot maps so later
+        # touched jobs expand against post-union membership.
+        for mid in pool_members:
+            old = cluster_of.get(mid)
+            if old is not None and old != survivor_id:
+                members_of_cluster.get(old, set()).discard(mid)
+            cluster_of[mid] = survivor_id
+        members_of_cluster[survivor_id] = set(pool_members)
 
 
 # ---------------------------------------------------------------------------
 # Core ingestion
 # ---------------------------------------------------------------------------
+
+
+async def _persist_accepted(
+    session: AsyncSession,
+    *,
+    source: Source,
+    run: FetchRun,
+    accepted: list[tuple[RawPosting, bool]],
+    jobs: dict[str, Job],
+    occurrences: dict[str, JobOccurrence],
+    counters: _Counters,
+    pending_events: list[ChangeEvent],
+    enrichment_observations: list[Any],
+) -> tuple[list[Job], list[Job]]:
+    """Upsert accepted postings; returns (touched, version_check).
+
+    Shared by the single-shot ingest path and Phase D segment
+    persistence so both apply identical job/occurrence/event
+    semantics. Caller owns load_existing locking and the
+    transaction boundary.
+    """
+    touched: list[Job] = []
+    version_check: list[Job] = []
+    persist_now = datetime.now(UTC)
+    for posting, verified in accepted:
+        normalized = normalize_posting(
+            posting,
+            company_fallback=source.display_name or source.tenant_key,
+        )
+        job = jobs.get(posting.external_id)
+        occurrence = occurrences.get(posting.external_id)
+        fresh = job is None
+        if (job is None) != (occurrence is None) or (
+            occurrence is not None and job is not None and occurrence.job_id != job.id
+        ):
+            counters.rejected += 1
+            continue
+        if job is None or occurrence is None:
+            job = Job(
+                id=uuid4(),
+                origin_source_id=source.id,
+                origin_external_id=posting.external_id,
+            )
+            occurrence = JobOccurrence(
+                id=uuid4(), job=job, source_id=source.id, external_id=posting.external_id
+            )
+            session.add_all([job, occurrence])
+            jobs[posting.external_id] = job
+            occurrences[posting.external_id] = occurrence
+        desc_hash = (
+            hashlib.sha256(normalized.description_text.encode("utf-8")).digest()
+            if normalized.description_text
+            else None
+        )
+        from jobindex.cloud.enrichment import Observation as _EnrichmentObservation
+
+        enrichment_observations.append(
+            _EnrichmentObservation(
+                job=job,
+                prev_description_hash=None if fresh else job.description_hash,
+                prev_status=None if fresh else job.status,
+            )
+        )
+        new_hash = _content_hash(normalized, posting)
+        changed = fresh or job.content_hash != new_hash or job.status is not JobStatus.OPEN
+        if not fresh and job.title != normalized.title:
+            _event(
+                pending_events, run, job, occurrence, "title", job.title, normalized.title
+            )
+        if not fresh and job.company != normalized.company:
+            _event(
+                pending_events,
+                run,
+                job,
+                occurrence,
+                "company",
+                job.company,
+                normalized.company,
+            )
+        if not fresh and job.description_hash != desc_hash:
+            _event(
+                pending_events,
+                run,
+                job,
+                occurrence,
+                "description_hash",
+                job.description_hash.hex() if job.description_hash else None,
+                desc_hash.hex() if desc_hash else None,
+            )
+        if not fresh and job.location_raw != normalized.location_raw:
+            _event(
+                pending_events,
+                run,
+                job,
+                occurrence,
+                "location_raw",
+                job.location_raw,
+                normalized.location_raw,
+            )
+        if not fresh and list(occurrence.apply_urls or []) != list(posting.apply_urls):
+            _event(
+                pending_events,
+                run,
+                job,
+                occurrence,
+                "apply_urls",
+                json.dumps(list(occurrence.apply_urls or [])),
+                json.dumps(list(posting.apply_urls)),
+            )
+        prev_posted = job.posted_at.astimezone(UTC).isoformat() if job.posted_at else None
+        new_posted = normalized.posted_at.isoformat() if normalized.posted_at else None
+        if not fresh and prev_posted != new_posted:
+            _event(
+                pending_events, run, job, occurrence, "posted_at", prev_posted, new_posted
+            )
+        if fresh or job.status is not JobStatus.OPEN:
+            _event(
+                pending_events,
+                run,
+                job,
+                occurrence,
+                "status",
+                None if fresh else str(job.status),
+                "open",
+            )
+        if fresh:
+            counters.new += 1
+        elif changed:
+            counters.updated += 1
+        else:
+            counters.unchanged += 1
+        job.title = normalized.title
+        job.company = normalized.company
+        job.company_normalized = normalized.company_normalized
+        job.city_raw = normalized.city_raw
+        job.region_raw = normalized.region_raw
+        job.country_code = normalized.country_code
+        job.location_raw = normalized.location_raw
+        job.remote_status = normalized.remote_status
+        job.employment_type = normalized.employment_type
+        job.salary_min = normalized.salary_min
+        job.salary_max = normalized.salary_max
+        job.salary_currency = normalized.salary_currency
+        job.salary_period = normalized.salary_period
+        job.salary_is_estimated = normalized.salary_is_estimated
+        job.posted_at = normalized.posted_at
+        job.description_hash = desc_hash
+        job.content_hash = new_hash
+        job.last_checked_at = persist_now
+        if changed:
+            job.last_changed_at = persist_now
+        job.status = JobStatus.OPEN
+        job.stale_since_at = None
+        job.closure_evidence_kind = None
+        job.closure_evidence_at = None
+        occurrence.title_as_posted = posting.title
+        occurrence.location_as_posted = posting.location_raw
+        occurrence.source_url = posting.source_url
+        occurrence.apply_urls = list(posting.apply_urls)
+        occurrence.fetch_run_id = run.id
+        occurrence.last_seen_at = persist_now
+        occurrence.is_live = True
+        if verified:
+            occurrence.last_verified_at = persist_now
+            occurrence.last_verification_status = VerificationStatus.OK
+        # Touched-job filtering (OP-A): dedup re-evaluation is
+        # required only when matching state may have changed.
+        # ``changed`` covers new jobs, every dedup-relevant field
+        # (content_hash spans the full normalized payload incl.
+        # description) and reopening (status was not OPEN).
+        # Unchanged jobs are re-evaluated only when their
+        # cluster's dedup_version is stale (policy change).
+        # Enrichment-driven changes invalidate via the enrichment
+        # persist path calling _assign_dedup directly.
+        if changed:
+            touched.append(job)
+        elif job.cluster_id is not None:
+            version_check.append(job)
+    await session.flush()
+    session.add_all(pending_events)
+    pending_events.clear()
+    await session.flush()
+    return touched, version_check
+
+
+async def _evaluate_closures(
+    session: AsyncSession,
+    *,
+    source: Source,
+    run: FetchRun,
+    jobs: dict[str, Job],
+    occurrences: dict[str, JobOccurrence],
+    seen: set[str],
+    live_before: int,
+    counters: _Counters,
+    pending_events: list[ChangeEvent],
+    enrichment_closed_ids: list[Any],
+) -> None:
+    """Absence-based stale/close transitions for a complete listing.
+
+    Caller must have established complete-listing proof (single-shot:
+    listing_complete; Phase D: complete-generation proof) and loaded
+    jobs/occurrences FOR UPDATE. Mass-closure guard (C-4) preserved.
+    """
+    # Publish this run as complete evidence before consulting the
+    # closure view (which requires a successful complete run started
+    # after stale_since_at) — the same ordering the Greenhouse path
+    # uses. With defer_finalize the outcome returns to NULL after
+    # the closure phase so the worker's fenced finalize still owns it.
+    run.listing_complete = True
+    run.outcome = FetchOutcome.SUCCESS
+    await session.flush()
+    close_now = datetime.now(UTC)
+    absent = [
+        (jobs[k], o)
+        for k, o in occurrences.items()
+        if k not in seen and k in jobs and jobs[k].id == o.job_id and o.is_live
+    ]
+    for _, occurrence in absent:
+        occurrence.is_live = False
+    await session.flush()
+    other_live = set(
+        await session.scalars(
+            select(JobOccurrence.job_id)
+            .join(Job)
+            .where(Job.origin_source_id == source.id, JobOccurrence.is_live.is_(True))
+        )
+    )
+    absent_jobs = [(j, o) for j, o in absent if j.id not in other_live]
+    for job, occurrence in absent_jobs:
+        if job.status is JobStatus.OPEN:
+            job.status = JobStatus.STALE
+            job.stale_since_at = close_now
+            job.last_changed_at = close_now
+            counters.stale += 1
+            _event(pending_events, run, job, occurrence, "status", "open", "stale")
+    await session.flush()
+    candidates = set(
+        await session.scalars(
+            text(
+                "SELECT c.id FROM job_closure_candidates c JOIN job j ON j.id = c.id "
+                "WHERE j.origin_source_id = :source"
+            ),
+            {"source": source.id},
+        )
+    )
+    closable = [(j, o) for j, o in absent_jobs if j.id in candidates]
+    # Also consider previously-staled jobs still absent (not in `absent`
+    # because their occurrence was already non-live): they are closure
+    # candidates too when the view admits them.
+    stale_absent = [
+        (jobs[k], o)
+        for k, o in occurrences.items()
+        if k not in seen
+        and k in jobs
+        and jobs[k].id == o.job_id
+        and jobs[k].id in candidates
+        and jobs[k].id not in other_live
+        and all(jobs[k].id != j.id for j, _ in closable)
+    ]
+    closable.extend(stale_absent)
+    threshold = max(10, math.ceil(0.5 * live_before))
+    if len(closable) > threshold:
+        # Mass-closure guard (C-4): only jobs already confirmed absent
+        # by a previous consecutive complete run may close now; the
+        # rest stay STALE until the next complete run confirms them.
+        prev_complete_at = await session.scalar(
+            select(func.max(FetchRun.started_at)).where(
+                FetchRun.source_id == source.id,
+                FetchRun.listing_complete.is_(True),
+                FetchRun.outcome == FetchOutcome.SUCCESS,
+                FetchRun.id != run.id,
+            )
+        )
+        confirmed, deferred = [], []
+        for job, occurrence in closable:
+            if (
+                prev_complete_at is not None
+                and job.stale_since_at is not None
+                and prev_complete_at > job.stale_since_at
+            ):
+                confirmed.append((job, occurrence))
+            else:
+                deferred.append((job, occurrence))
+        counters.closures_deferred = len(deferred)
+        closable = confirmed
+    for job, occurrence in closable:
+        job.status = JobStatus.CLOSED
+        job.closure_evidence_kind = ClosureEvidence.ABSENT_FROM_FULL_LISTING
+        job.closure_evidence_at = close_now
+        job.last_changed_at = close_now
+        counters.closed += 1
+        enrichment_closed_ids.append(job.id)
+        _event(pending_events, run, job, occurrence, "status", "stale", "closed")
+    session.add_all(pending_events)
+    pending_events.clear()
+    await session.flush()
 
 
 async def ingest_listing(
@@ -735,165 +1130,17 @@ async def ingest_listing(
     if accepted:
         await load_existing()
         assert jobs is not None and occurrences is not None
-        persist_now = datetime.now(UTC)
-        for posting, verified in accepted:
-            normalized = normalize_posting(
-                posting,
-                company_fallback=source.display_name or source.tenant_key,
-            )
-            job = jobs.get(posting.external_id)
-            occurrence = occurrences.get(posting.external_id)
-            fresh = job is None
-            if (job is None) != (occurrence is None) or (
-                occurrence is not None and job is not None and occurrence.job_id != job.id
-            ):
-                counters.rejected += 1
-                continue
-            if job is None or occurrence is None:
-                job = Job(
-                    id=uuid4(),
-                    origin_source_id=source.id,
-                    origin_external_id=posting.external_id,
-                )
-                occurrence = JobOccurrence(
-                    id=uuid4(), job=job, source_id=source.id, external_id=posting.external_id
-                )
-                session.add_all([job, occurrence])
-                jobs[posting.external_id] = job
-                occurrences[posting.external_id] = occurrence
-            desc_hash = (
-                hashlib.sha256(normalized.description_text.encode("utf-8")).digest()
-                if normalized.description_text
-                else None
-            )
-            from jobindex.cloud.enrichment import Observation as _EnrichmentObservation
-
-            enrichment_observations.append(
-                _EnrichmentObservation(
-                    job=job,
-                    prev_description_hash=None if fresh else job.description_hash,
-                    prev_status=None if fresh else job.status,
-                )
-            )
-            new_hash = _content_hash(normalized, posting)
-            changed = fresh or job.content_hash != new_hash or job.status is not JobStatus.OPEN
-            if not fresh and job.title != normalized.title:
-                _event(
-                    pending_events, run, job, occurrence, "title", job.title, normalized.title
-                )
-            if not fresh and job.company != normalized.company:
-                _event(
-                    pending_events,
-                    run,
-                    job,
-                    occurrence,
-                    "company",
-                    job.company,
-                    normalized.company,
-                )
-            if not fresh and job.description_hash != desc_hash:
-                _event(
-                    pending_events,
-                    run,
-                    job,
-                    occurrence,
-                    "description_hash",
-                    job.description_hash.hex() if job.description_hash else None,
-                    desc_hash.hex() if desc_hash else None,
-                )
-            if not fresh and job.location_raw != normalized.location_raw:
-                _event(
-                    pending_events,
-                    run,
-                    job,
-                    occurrence,
-                    "location_raw",
-                    job.location_raw,
-                    normalized.location_raw,
-                )
-            if not fresh and list(occurrence.apply_urls or []) != list(posting.apply_urls):
-                _event(
-                    pending_events,
-                    run,
-                    job,
-                    occurrence,
-                    "apply_urls",
-                    json.dumps(list(occurrence.apply_urls or [])),
-                    json.dumps(list(posting.apply_urls)),
-                )
-            prev_posted = job.posted_at.astimezone(UTC).isoformat() if job.posted_at else None
-            new_posted = normalized.posted_at.isoformat() if normalized.posted_at else None
-            if not fresh and prev_posted != new_posted:
-                _event(
-                    pending_events, run, job, occurrence, "posted_at", prev_posted, new_posted
-                )
-            if fresh or job.status is not JobStatus.OPEN:
-                _event(
-                    pending_events,
-                    run,
-                    job,
-                    occurrence,
-                    "status",
-                    None if fresh else str(job.status),
-                    "open",
-                )
-            if fresh:
-                counters.new += 1
-            elif changed:
-                counters.updated += 1
-            else:
-                counters.unchanged += 1
-            job.title = normalized.title
-            job.company = normalized.company
-            job.company_normalized = normalized.company_normalized
-            job.city_raw = normalized.city_raw
-            job.region_raw = normalized.region_raw
-            job.country_code = normalized.country_code
-            job.location_raw = normalized.location_raw
-            job.remote_status = normalized.remote_status
-            job.employment_type = normalized.employment_type
-            job.salary_min = normalized.salary_min
-            job.salary_max = normalized.salary_max
-            job.salary_currency = normalized.salary_currency
-            job.salary_period = normalized.salary_period
-            job.salary_is_estimated = normalized.salary_is_estimated
-            job.posted_at = normalized.posted_at
-            job.description_hash = desc_hash
-            job.content_hash = new_hash
-            job.last_checked_at = persist_now
-            if changed:
-                job.last_changed_at = persist_now
-            job.status = JobStatus.OPEN
-            job.stale_since_at = None
-            job.closure_evidence_kind = None
-            job.closure_evidence_at = None
-            occurrence.title_as_posted = posting.title
-            occurrence.location_as_posted = posting.location_raw
-            occurrence.source_url = posting.source_url
-            occurrence.apply_urls = list(posting.apply_urls)
-            occurrence.fetch_run_id = run.id
-            occurrence.last_seen_at = persist_now
-            occurrence.is_live = True
-            if verified:
-                occurrence.last_verified_at = persist_now
-                occurrence.last_verification_status = VerificationStatus.OK
-            # Touched-job filtering (OP-A): dedup re-evaluation is
-            # required only when matching state may have changed.
-            # ``changed`` covers new jobs, every dedup-relevant field
-            # (content_hash spans the full normalized payload incl.
-            # description) and reopening (status was not OPEN).
-            # Unchanged jobs are re-evaluated only when their
-            # cluster's dedup_version is stale (policy change).
-            # Enrichment-driven changes invalidate via the enrichment
-            # persist path calling _assign_dedup directly.
-            if changed:
-                touched.append(job)
-            elif job.cluster_id is not None:
-                version_check.append(job)
-        await session.flush()
-        session.add_all(pending_events)
-        pending_events.clear()
-        await session.flush()
+        touched, version_check = await _persist_accepted(
+            session,
+            source=source,
+            run=run,
+            accepted=accepted,
+            jobs=jobs,
+            occurrences=occurrences,
+            counters=counters,
+            pending_events=pending_events,
+            enrichment_observations=enrichment_observations,
+        )
 
     # Discovered counts every distinct posting the listing presented:
     # accepted (seen) + rejected, across resumed segments.
@@ -916,100 +1163,18 @@ async def ingest_listing(
     if listing_complete:
         await load_existing()
         assert jobs is not None and occurrences is not None
-        # Publish this run as complete evidence before consulting the
-        # closure view (which requires a successful complete run started
-        # after stale_since_at) — the same ordering the Greenhouse path
-        # uses. With defer_finalize the outcome returns to NULL after
-        # the closure phase so the worker's fenced finalize still owns it.
-        run.listing_complete = True
-        run.outcome = FetchOutcome.SUCCESS
-        await session.flush()
-        close_now = datetime.now(UTC)
-        absent = [
-            (jobs[k], o)
-            for k, o in occurrences.items()
-            if k not in seen and k in jobs and jobs[k].id == o.job_id and o.is_live
-        ]
-        for _, occurrence in absent:
-            occurrence.is_live = False
-        await session.flush()
-        other_live = set(
-            await session.scalars(
-                select(JobOccurrence.job_id)
-                .join(Job)
-                .where(Job.origin_source_id == source.id, JobOccurrence.is_live.is_(True))
-            )
+        await _evaluate_closures(
+            session,
+            source=source,
+            run=run,
+            jobs=jobs,
+            occurrences=occurrences,
+            seen=seen,
+            live_before=live_before,
+            counters=counters,
+            pending_events=pending_events,
+            enrichment_closed_ids=enrichment_closed_ids,
         )
-        absent_jobs = [(j, o) for j, o in absent if j.id not in other_live]
-        for job, occurrence in absent_jobs:
-            if job.status is JobStatus.OPEN:
-                job.status = JobStatus.STALE
-                job.stale_since_at = close_now
-                job.last_changed_at = close_now
-                counters.stale += 1
-                _event(pending_events, run, job, occurrence, "status", "open", "stale")
-        await session.flush()
-        candidates = set(
-            await session.scalars(
-                text(
-                    "SELECT c.id FROM job_closure_candidates c JOIN job j ON j.id = c.id "
-                    "WHERE j.origin_source_id = :source"
-                ),
-                {"source": source.id},
-            )
-        )
-        closable = [(j, o) for j, o in absent_jobs if j.id in candidates]
-        # Also consider previously-staled jobs still absent (not in `absent`
-        # because their occurrence was already non-live): they are closure
-        # candidates too when the view admits them.
-        stale_absent = [
-            (jobs[k], o)
-            for k, o in occurrences.items()
-            if k not in seen
-            and k in jobs
-            and jobs[k].id == o.job_id
-            and jobs[k].id in candidates
-            and jobs[k].id not in other_live
-            and all(jobs[k].id != j.id for j, _ in closable)
-        ]
-        closable.extend(stale_absent)
-        threshold = max(10, math.ceil(0.5 * live_before))
-        if len(closable) > threshold:
-            # Mass-closure guard (C-4): only jobs already confirmed absent
-            # by a previous consecutive complete run may close now; the
-            # rest stay STALE until the next complete run confirms them.
-            prev_complete_at = await session.scalar(
-                select(func.max(FetchRun.started_at)).where(
-                    FetchRun.source_id == source.id,
-                    FetchRun.listing_complete.is_(True),
-                    FetchRun.outcome == FetchOutcome.SUCCESS,
-                    FetchRun.id != run.id,
-                )
-            )
-            confirmed, deferred = [], []
-            for job, occurrence in closable:
-                if (
-                    prev_complete_at is not None
-                    and job.stale_since_at is not None
-                    and prev_complete_at > job.stale_since_at
-                ):
-                    confirmed.append((job, occurrence))
-                else:
-                    deferred.append((job, occurrence))
-            counters.closures_deferred = len(deferred)
-            closable = confirmed
-        for job, occurrence in closable:
-            job.status = JobStatus.CLOSED
-            job.closure_evidence_kind = ClosureEvidence.ABSENT_FROM_FULL_LISTING
-            job.closure_evidence_at = close_now
-            job.last_changed_at = close_now
-            counters.closed += 1
-            enrichment_closed_ids.append(job.id)
-            _event(pending_events, run, job, occurrence, "status", "stale", "closed")
-        session.add_all(pending_events)
-        pending_events.clear()
-        await session.flush()
-
     if version_check:
         stale_clusters = set(
             await session.scalars(
@@ -1179,6 +1344,28 @@ async def ingest_dispatch(
             detail_failed=detail_counters.failed,
             detail_skipped=detail_counters.skipped,
             detail_deadline_deferred=detail_counters.deadline_deferred,
+        )
+    if kwargs.pop("staged", False):
+        # Phase D durable staged persistence (generic path).
+        from sqlalchemy.ext.asyncio import async_sessionmaker
+
+        from jobindex.db.staged import staged_ingest
+
+        factory = async_sessionmaker(session.bind, expire_on_commit=False)
+        assert run is not None
+        return await staged_ingest(
+            factory,
+            source=source,
+            connector=connector,
+            tenant=tenant,
+            run=run,
+            claim_token=(
+                UUID(str(_ct)) if (_ct := kwargs.pop("claim_token", None)) else None
+            ),
+            deadline=kwargs.get("deadline"),
+            tombstone_lookup=kwargs.pop("tombstone_lookup", None),
+            storage_admission=kwargs.pop("storage_admission", None),
+            defer_finalize=bool(kwargs.get("defer_finalize")),
         )
     return await ingest_listing(
         session, source=source, connector=connector, tenant=tenant, run=run, **kwargs

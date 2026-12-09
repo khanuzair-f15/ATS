@@ -1915,3 +1915,271 @@ then Gate 4 enrichment.
   (DEP-E-S5), Decision 5 verifications PASS. Remaining for
   PERF-2026-12-07-06 closure: integrated Step 6 verification +
   hosted re-measurement (activation phase).
+
+### 39.20 Phase D approval with amendments (Uzair, 2026-12-09 00:43 IST)
+
+- Adaptive segmentation: S=500 is the initial MAXIMUM; smaller
+  segments selected dynamically by candidate-pool cardinality,
+  touched count, remaining deadline, memory. Board size ≠
+  candidate-pool size.
+- Corrected provisional reserve (index cost NOT amortized across
+  independent invocations):
+  R = 1.25 × (1.0 + 0.0045·S + 0.00047·N + T_seg·(0.005 +
+  0.0000006·N)); N=10,000/S=500 → 16.8125 s (exceeds ceiling);
+  S=250 → 11.96875 s (illustrative, not a verified threshold).
+  T_seg=S conservatively when unknown. Validate against actual
+  staged transactions; re-derive coefficients on invalidation;
+  material changes return for approval.
+- 12 s reserve ceiling within 15 s budget retained; admission
+  checks actual remaining deadline + subsequent-operations time
+  (fetch/validation/checkpoint/closure/finalization measured
+  independently; 3 s allowance provisional). 64 MB/segment target
+  with defined scope + total process peak RSS measured. Fail
+  closed/defer when no feasible segment fits.
+- Phase D: durable generation identity + checkpoints, atomic
+  segment+checkpoint advancement, idempotent retry/continuation,
+  claim+generation fencing, stale-generation protection, partial
+  page/pagination handling, complete-generation proof before
+  closure, safe finalization retries, E storage-admission +
+  tombstone integration. No unbounded staging payloads; staging
+  storage/peaks/indexes/cleanup/jobs-displaced measured vs 400 MiB.
+- Verification: 140/1,500/5,000/10,000 × initial/identical/churn/
+  duplicates/large payloads/multi-source pools; termination at
+  every boundary; overlapping generations, claim loss, retry
+  storms, concurrent unions, closure, storage admission;
+  INDEPENDENT segment invocation benchmarks; median/p95/max,
+  memory, deferrals, convergence; PG16+PG17.
+- PERF-2026-12-08-04 REGISTERED: Greenhouse-path dedup invocation
+  gap (pre-existing; flagged B15) — investigate with D +
+  coordinator; connector ingestion paths not declared equivalent.
+- WAL: B14/B17 accepted; derived bounds approved (4-domain
+  ≤3,600 B; 10-rps ≤5,200 B @p95≤250 ms); contended readmit
+  failures stay visible; integrated+hosted re-measurement before
+  final acceptance.
+- DEP-C-32 + SEC-18 open until numeric reserve/timeout verified.
+  S1 guard changes remain operator-authorized separately.
+
+### 39.21 JI-PROMPT-2026-12-09-01 GitHub permission management adopted
+
+- All GitHub reads via call-read-tool only (read allowlist);
+  blob verification BULK via github-evidence-cache/verify_tree.py
+  --ref <sha> --manifest <file> (tree-walk, cached per immutable
+  commit); per-file get_file_contents SHA loops prohibited.
+  Writes unchanged: one push-files per milestone, check
+  permissions.list_pending first, register cards in
+  PENDING_APPROVAL_REGISTER.md, never duplicate/retry-loop cards.
+  Verification standard unchanged (100% manifest coverage).
+
+### 39.22 Track D Step 6 PERF reproductions (2026-12-09)
+
+- D reproduced all three on clean candidate 25aed6d @0026 (PG16.16):
+  PERF-02 canonical-flip commit abort; PERF-03 cross-cluster steal
+  (silent corruption); PERF-04 Greenhouse dedup non-equivalence
+  (persist_greenhouse_posts never calls _assign_dedup; reverse path
+  excludes the Greenhouse job). Harness:
+  integration/evidence/step6-2026-12-09/coverage-perf-operator/.
+- B15 OP-A repairs (0028 + union) target PERF-02/-03; PERF-04 fix
+  is B-owned within Phase D (greenhouse path dedup invocation).
+  Step 6 gates G6/G7/G8 close when D's harness passes on the
+  integrated candidate.
+- D operator action noted for D-5 patch: GRANT SELECT
+  (tenant_status) ON source TO search_reader (integration phase).
+### 39.23 Phase D implementation milestone B19 (2026-12-09)
+
+- Migration 0030_staged_ingestion (provisional, down 0029):
+  ingest_generation + ingest_staged_posting, RLS + revokes;
+  up/down/re-up PASS PG16.
+- src/jobindex/db/staged.py: durable generations (supersede
+  fencing), page staging, adaptive segmentation (S<=500 by pool
+  cardinality/touched/deadline/memory), corrected provisional
+  reserve R=1.25*(1.0+0.0045S+0.00047N+T(0.005+0.0000006N))
+  with 12 s ceiling + remaining-deadline admission, atomic
+  segment+checkpoint transactions, complete-generation proof
+  before closure, tombstone + storage-admission seams (Gate C),
+  staged cleanup at finalization, durable resume.
+- Shared helpers _persist_accepted/_evaluate_closures extracted
+  from ingest_listing (behaviour-identical; suites green).
+- PERF-2026-12-08-04 FIXED: greenhouse persist now invokes
+  _assign_dedup with generic-equivalent touched/version-check
+  semantics; regression test proves duplicate merge + canonical.
+- Worker routes generic ingestion through staged path with claim
+  fencing; defer_finalize preserved.
+- Tests: staged 6/6; ingestion+greenhouse+enrichment+dedup
+  59/59 PG16. Benchmarks + PG17 + reserve validation follow (B20).
+
+### 39.24 Phase D verification milestone B20 (2026-12-09)
+
+Reserve-model validation (independent-invocation benchmarks,
+disposable PG16+PG17; evidence `gate3-phased/REPORT.md`): base
+corrected reserve validated for normal pools (median
+measured/reserve 0.18) but invalidated for duplicate-dense pools
+(worst 17.23 s > 15 s budget; density multiplier insufficient,
+worst 24.12 s). **Re-derived reserve (material change, reported
+for Uzair approval):** touched term += 0.001 x pairs,
+pairs = N/distinct_titles over pool ∪ staged titles. Re-validation:
+duplicates 10,000 max segment 8.12 s (458 segments), all other
+scenarios max ≤ 6.13 s; multi-source sizing used cross-source
+pool N=15,000. Memory: segment-attributable ≤64 MB at N=10,000
+(total process peak RSS 141 MB incl. ~77 MB baseline). Staging
+peak 6.84 MiB @10,000 (≈1,477 jobs displaced transiently, 0
+retained — rows deleted at finalization). Termination-boundary
+test (SIGKILL mid-segment → atomic checkpoint, convergence)
+PASS; staged 7/7 PG16, 6/6 PG17; migration 0030 up/down/re-up
+PASS both majors. PERF-2026-12-08-04 FIXED locally (B19 dedup
+invocation + regression test; Greenhouse closure logic remains
+its own — paths not declared fully equivalent). Timing re-runs
+(greenhouse scale, fairness) PASS under controlled load —
+classified load-timing flakes. PERF-2026-12-07-07: staged
+persistence verified locally; integrated + hosted verification
+outstanding. DEP-C-32/SEC-18: 12.0 s ceiling retained; pairs
+coefficient 0.001 pending approval.
+
+### 39.25 Step 6 PERF harness re-run + consolidated preservation package (B23, 2026-12-09)
+
+- D's perf_repro.py re-run (port-only adaptation) on candidate
+  6f233b4, disposable PG16.16 @55470, chain to 0030. Evidence:
+  docs/track-b-evidence-2026-12-08/step6-perf-rerun/.
+- PERF-02: commit abort FIXED (committed, canonical C correct);
+  harness verdict still fail — identical untouched job A remains
+  unclustered under first-match-wins union. FINDING (matching-
+  policy scope) for lead/D adjudication; not an abort recurrence.
+- PERF-03 organic: harness fail; scenario pairs score 0.75/0.80
+  < 0.85 production threshold (C-3) — expectation exceeds current
+  duplicate semantics. PERF-03b: PASS (atomic union verified).
+- PERF-04: PASS (Greenhouse path clusters its duplicate; B19).
+- Consolidated preservation package prepared for ONE push-files
+  call to track-b/gate2-limiter-2026-12-08 (remote head verified
+  fresh via list_commits: 789d5581 = B17). Manifest:
+  docs/track-b-evidence-2026-12-08/PRESERVATION_MANIFEST_B18_B20.txt
+  (verify_tree TSV format; manifest file itself excluded from its
+  own SHA table — verify its blob from the B23 tree post-push).
+  Covers B18+B21+B22+B19+B20+merge+B23; quota_research.csv
+  excluded (pre-existing CRLF). Manifest SHA-256 + secret-scan
+  result recorded in the B23 commit message. Push NOT issued
+  (lead issues the single card after register/pending checks).
+  B18/B21/B22/B19/B20 remain locally committed until remotely
+  verified. DEP-C-32/SEC-18 remain open; reserve re-derivation
+  (pairs term) still pending Uzair approval.
+
+### 39.26 PERF-02 union-completeness fix (B24, 2026-12-09)
+
+- Residual from §39.25 fixed: `_assign_dedup` computed only the
+  first duplicate match, leaving untouched identical job A
+  unclustered after the canonical flip (0028 abort fix was
+  already effective). Now each touched job's full duplicate
+  component (transitive closure over duplicate edges + cluster
+  co-membership) is unioned via `_union_component`; every pool
+  member duplicate-linked to any component member is pulled in.
+- Duplicate decision unchanged (0.85, C-3); Gate C lock order
+  (job→cluster by id), no orphans, canonical transfer preserved.
+  Neighbours scored once per (company, tokens, country,
+  employment, city, remote) signature via the V3fix prefix index
+  — duplicate-dense pools stay linear.
+- D harness re-run (disposable PG16 @55470 + PG17 @55471, chain
+  0030): PERF-02 PASS ({A,B,C} one cluster, canonical C);
+  PERF-03b PASS; PERF-04 PASS. PERF-03 organic still harness-
+  fail by design: pairs score 0.75/0.80 < 0.85, only A2↔B (1.0)
+  clusters — expectation exceeds C-3 semantics; disposition
+  recorded, threshold unchanged.
+- Suites: PG16 dedup-OPA 14/14 (3 new regression tests;
+  reference partition now connected-components), combined
+  dedup+greenhouse+enrichment+staged+ingestion-generic 63/63;
+  PG17 dedup-OPA 14/14. Evidence:
+  docs/track-b-evidence-2026-12-08/step6-perf-rerun/ADDENDUM_B24.md.
+- PERF-2026-12-08-02: FIXED locally (abort + completeness);
+  closure on D's integrated Step 6 re-run. B24 rides the next
+  preservation batch (B23 push pending); not pushed.
+
+### 39.27 Phase D benchmark refresh under B24 union semantics (B25, 2026-12-09)
+
+- Duplicate-dense staged benchmarks re-run against B24 (`6fb4696`)
+  full-component union + signature-grouped scoring; independent
+  subprocess per segment; disposable PG16 @55470 + PG17 spot
+  @55471, chain 0030. Evidence:
+  docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_B24_BENCH.md
+  + b24_bench_summary.json.
+- Results (all finalized, exact counts): duplicates 5,000 PG16
+  16 segs median 2.02 / p95 2.65 / max 3.47 s; duplicates 10,000
+  PG16 67 segs 4.26 / 6.71 / 7.51 s; duplicates 5,000 PG17 spot
+  16 segs 2.03 / 2.58 / 2.83 s; control initial 10,000 PG16
+  45 segs 1.67 / 2.55 / 2.85 s; supplementary initial
+  duplicates 10,000 (B20-comparable) 449 segs 1.17 / 2.22 /
+  3.12 s (B20 first-match: 458 / 1.77 / 8.12 s).
+- Reserve verdict: pairs coefficient 0.001 STILL BOUNDS all
+  measured B24 segments (0 over reserve; worst ratio 0.65,
+  medians 0.10–0.37; all within 12 s ceiling + 15 s budget).
+  No upward adjustment needed. Coefficient is now conservative
+  (headroom 1.5–4.2×); any lowering is a material operating-
+  point change returning to Uzair — NOT adopted. DEP-C-32 /
+  SEC-18 remain open pending that approval. Hosted NOT measured.
+- Environment incidents recorded in addendum (/tmp tmpfs fill →
+  clusters relocated; VM restart interrupted first supplementary
+  run → clean restart from truncated DB; partial state discarded).
+
+### 39.28 Uzair decisions: pairs coefficient APPROVED; consolidated preservation; outstanding verification (2026-12-09 14:58 IST)
+
+- Reserve APPROVED: R = 1.25 × (1.0 + 0.0045·S + 0.00047·N +
+  T·(0.005 + 0.0000006·N + 0.001·pairs)); S≤500 adaptive, 12 s
+  ceiling, 15 s budget, actual-deadline checks, fail-closed
+  deferral retained. B25 accepted as locally supporting the
+  provisional operating point. Coefficient not lowered without
+  separate evidence+approval. Pairs = estimated multiplicity, not
+  a guaranteed bound: verify skewed titles, oversized duplicate
+  groups, cross-source pools, expensive unions at integration.
+- DEP-C-32: locally supported for its reserve contract.
+  SEC-18: timeout must derive from actual operation deadline incl.
+  rollback/cleanup headroom — NOT verified by coefficient approval.
+- Outstanding verification (acceptance criteria unchanged):
+  (1) memory: 142–143 MB peak − ~77 MB baseline = 65–66 MB;
+  strict 64 MB segment-attributable target NOT conclusively met —
+  measure matched baselines + true incremental memory; bound not
+  relaxed. (2) full invocation wall time incl. startup/fetch/
+  validation/limiter waits/persistence/checkpoint/finalization
+  (segment durations excluded subprocess startup). (3) dedup:
+  adversarial bridge cases, hard-negative conflict rules,
+  deterministic canonical behaviour; 0.85 retained. (4) staging:
+  logical vs physical relation size, reusable space, abandoned
+  generation cleanup, concurrent peaks, E budget admission.
+  (5) convergence: total extraction wall time, invocation count,
+  overhead for duplicate-dense boards (449-segment case is
+  provisional-correctness evidence, not an efficiency guarantee).
+- Consolidated B18–B25 preservation re-issued (interrupted card
+  obsolete). After verification: final Track B handoff.
+
+### 39.29 Consolidated preservation package B18–B26 (B27, 2026-12-09)
+
+- Remote base re-verified fresh via call-read-tool list_commits:
+  track-b/gate2-limiter-2026-12-08 @
+  789d5581ce8c5670477ceedd57d549fa961e11f5 — no drift.
+- Manifest: docs/track-b-evidence-2026-12-08/
+  PRESERVATION_MANIFEST_B18_B26.txt — 39 entries (+ the manifest
+  itself = 40 push files). Manifest SHA-256 (over manifest
+  content excluding the checkpoint line, self-reference
+  avoided): 20fe37947220cc6aada6f0ab03e114d4a9623fa47630a99d5895856d24160c86;
+  full-file SHA-256 recorded in the B27 commit message.
+- Carried milestones, individually: B18 6a771c8, B19 f9e662e,
+  B20 872f434, B21 0852a75, B22 23d68fe, B23 8d01cc4,
+  B24 6fb4696, B25 4c161b7, B26 d6b7618 (+ merge 6f233b4).
+- Cumulative supersession: the checkpoint blob in this package
+  is the final cumulative §39.29 state, superseding the
+  §39.20–§39.28 intermediate checkpoint states;
+  PRESERVATION_MANIFEST_B18_B20.txt is superseded by the
+  B18_B26 manifest (retained as evidence, still pushed).
+- Method: milestone-range diff (local B17 e326c9c → HEAD)
+  cross-verified file-by-file against the remote tree
+  @789d5581 (verify_tree.py fetch, 262 files): all 39 entries
+  differ from remote (33 absent, 6 changed). The full-tree
+  diff is 330 files; the other 291 are pre-B18 base
+  divergence (pin lineage vs the main-parented branch base,
+  unchanged since B17) — excluded as outside milestone scope
+  and recorded here for coordinator disposition at
+  integration. Remote-only LICENSE (main lineage) untouched.
+- Secret scan: CLEAN (39 files, pattern-based, no values
+  printed). Checkpoint reconciliation: §39.20–§39.28 each
+  present exactly once, no conflict markers.
+- quota_research.csv excluded (pre-existing CRLF
+  modification, still the only working-tree change).
+- Push not issued by this package: one push-files card +
+  100% verify_tree.py blob verification follow under
+  JI-PROMPT-2026-12-09-01. B18–B26 remain locally committed
+  until remotely verified.

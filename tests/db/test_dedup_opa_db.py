@@ -299,6 +299,95 @@ async def test_cross_cluster_match_unions(db_session_commit):
     assert await _canonical_violations(db_session_commit) == 0
 
 
+# ---------------------------------------------------------------------------
+# PERF-2026-12-08-02 residual: union completeness (transitive pull-in)
+# ---------------------------------------------------------------------------
+
+
+async def test_untouched_identical_job_pulled_into_cluster(db_session_commit):
+    """First-match-wins left identical job A unclustered (D harness)."""
+    from datetime import timedelta
+
+    source = await make_source(db_session_commit)
+    c = await _seed_job(
+        db_session_commit, source,
+        _job(source, "C", "Senior Software Engineer", first_seen=NOW),
+    )
+    b = await _seed_job(
+        db_session_commit, source,
+        _job(source, "B", "Senior Software Engineer",
+             first_seen=NOW + timedelta(days=1)),
+    )
+    a = await _seed_job(
+        db_session_commit, source,
+        _job(source, "A", "Senior Software Engineer",
+             first_seen=NOW + timedelta(days=2)),
+    )
+    await db_session_commit.commit()
+
+    # Touch only B: A and C are both duplicates of B, so all three
+    # must land in one cluster with exactly one canonical (C).
+    await _assign_dedup(db_session_commit, [b])
+    await db_session_commit.commit()
+
+    clusters = list(await db_session_commit.scalars(select(JobCluster)))
+    assert len(clusters) == 1
+    for job in (a, b, c):
+        await db_session_commit.refresh(job)
+        assert job.cluster_id == clusters[0].id
+    assert c.is_canonical is True
+    assert a.is_canonical is False and b.is_canonical is False
+    assert clusters[0].canonical_job_id == c.id
+    assert await _canonical_violations(db_session_commit) == 0
+
+
+async def test_transitive_chain_completeness(db_session_commit):
+    """A-B-C-D chain: only adjacent pairs reach 0.85; all four union."""
+    source = await make_source(db_session_commit)
+    words = ["north", "south", "east", "west", "river",
+             "mountain", "ocean", "forest", "desert", "island"]
+    jobs = []
+    for size in (7, 8, 9, 10):  # Jaccard 7/8, 8/9, 9/10 adjacent; else < 0.85
+        jobs.append(await _seed_job(
+            db_session_commit, source,
+            _job(source, f"chain{size}", " ".join(words[:size])),
+        ))
+    await db_session_commit.commit()
+
+    await _assign_dedup(db_session_commit, [jobs[1]])  # touch the 8-token job
+    await db_session_commit.commit()
+
+    clusters = list(await db_session_commit.scalars(select(JobCluster)))
+    assert len(clusters) == 1
+    for job in jobs:
+        await db_session_commit.refresh(job)
+        assert job.cluster_id == clusters[0].id
+    assert sum(1 for j in jobs if j.is_canonical) == 1
+    assert await _canonical_violations(db_session_commit) == 0
+
+
+async def test_subthreshold_pair_stays_unclustered(db_session_commit):
+    """PERF-03 organic disposition: 0.80 < 0.85 never clusters."""
+    source = await make_source(db_session_commit)
+    a = await _seed_job(
+        db_session_commit, source,
+        _job(source, "sub1", "Senior Software Engineer Backend"),
+    )
+    b = await _seed_job(
+        db_session_commit, source,
+        _job(source, "sub2", "Senior Software Engineer Backend Platform"),
+    )
+    await db_session_commit.commit()
+
+    await _assign_dedup(db_session_commit, [a, b])
+    await db_session_commit.commit()
+
+    await db_session_commit.refresh(a)
+    await db_session_commit.refresh(b)
+    assert a.cluster_id is None and b.cluster_id is None
+    assert list(await db_session_commit.scalars(select(JobCluster))) == []
+
+
 async def test_rollback_leaves_no_partial_cluster(db_session_commit):
     source = await make_source(db_session_commit)
     a = await _seed_job(db_session_commit, source, _job(source, "a", "Engineer"))
@@ -317,10 +406,12 @@ async def test_rollback_leaves_no_partial_cluster(db_session_commit):
 
 
 def _reference_partition(jobs: list[Job]) -> dict[UUID, frozenset[UUID]]:
-    """Old-algorithm reference: all-pairs scan in deterministic order.
+    """Brute-force reference: connected components of the duplicate graph.
 
-    Mirrors pre-V3fix semantics with deterministic candidate order
-    (first_seen_at, id): first duplicate wins, clusters union.
+    All-pairs scan with no early exit: every duplicate pair unions,
+    so the partition is the transitive closure over duplicate edges
+    (union completeness, PERF-02 residual). Sub-threshold pairs
+    never union.
     """
     order = sorted(jobs, key=lambda j: (j.first_seen_at, str(j.id)))
     norm = {
@@ -353,7 +444,6 @@ def _reference_partition(jobs: list[Job]) -> dict[UUID, frozenset[UUID]]:
                 continue
             if is_duplicate(norm[job.id], norm[cand.id]):
                 parent[find(job.id)] = find(cand.id)
-                break
     groups: dict[UUID, set[UUID]] = {}
     for j in jobs:
         groups.setdefault(find(j.id), set()).add(j.id)

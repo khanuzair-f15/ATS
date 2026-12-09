@@ -1,0 +1,268 @@
+{
+ "PERF-2026-12-08-02": {
+  "verdict": "pass",
+  "committed": true,
+  "error": null,
+  "mid_state": {
+   "jobs": [
+    {
+     "ext": "A",
+     "cluster_id": "171e4d17-270c-4d6e-9236-6e0b5b3dd8e7",
+     "is_canonical": false,
+     "merged_into": "a3a8fd51-9d36-4e19-af53-0ccad5d1146a"
+    },
+    {
+     "ext": "B",
+     "cluster_id": "171e4d17-270c-4d6e-9236-6e0b5b3dd8e7",
+     "is_canonical": false,
+     "merged_into": "a3a8fd51-9d36-4e19-af53-0ccad5d1146a"
+    },
+    {
+     "ext": "C",
+     "cluster_id": "171e4d17-270c-4d6e-9236-6e0b5b3dd8e7",
+     "is_canonical": true,
+     "merged_into": null
+    }
+   ],
+   "clusters": [
+    {
+     "id": "171e4d17-270c-4d6e-9236-6e0b5b3dd8e7",
+     "canonical_job_id": "a3a8fd51-9d36-4e19-af53-0ccad5d1146a"
+    }
+   ]
+  },
+  "final_state": {
+   "jobs": [
+    {
+     "ext": "A",
+     "cluster_id": "171e4d17-270c-4d6e-9236-6e0b5b3dd8e7",
+     "is_canonical": false,
+     "merged_into": "a3a8fd51-9d36-4e19-af53-0ccad5d1146a"
+    },
+    {
+     "ext": "B",
+     "cluster_id": "171e4d17-270c-4d6e-9236-6e0b5b3dd8e7",
+     "is_canonical": false,
+     "merged_into": "a3a8fd51-9d36-4e19-af53-0ccad5d1146a"
+    },
+    {
+     "ext": "C",
+     "cluster_id": "171e4d17-270c-4d6e-9236-6e0b5b3dd8e7",
+     "is_canonical": true,
+     "merged_into": null
+    }
+   ],
+   "clusters": [
+    {
+     "id": "171e4d17-270c-4d6e-9236-6e0b5b3dd8e7",
+     "canonical_job_id": "a3a8fd51-9d36-4e19-af53-0ccad5d1146a"
+    }
+   ]
+  }
+ },
+ "PERF-2026-12-08-03": {
+  "verdict": "fail (defect reproduced)",
+  "committed": true,
+  "error": null,
+  "before_state": {
+   "jobs": [
+    {
+     "ext": "A",
+     "cluster_id": null,
+     "is_canonical": true,
+     "merged_into": null
+    },
+    {
+     "ext": "A2",
+     "cluster_id": "f36266de-86b1-4eb2-9b5b-4f51949bc49b",
+     "is_canonical": true,
+     "merged_into": null
+    },
+    {
+     "ext": "B",
+     "cluster_id": "f36266de-86b1-4eb2-9b5b-4f51949bc49b",
+     "is_canonical": false,
+     "merged_into": "181e958c-8c85-4f80-a939-f4a650b54b3b"
+    },
+    {
+     "ext": "B2",
+     "cluster_id": null,
+     "is_canonical": true,
+     "merged_into": null
+    }
+   ],
+   "clusters": [
+    {
+     "id": "f36266de-86b1-4eb2-9b5b-4f51949bc49b",
+     "canonical_job_id": "181e958c-8c85-4f80-a939-f4a650b54b3b"
+    }
+   ]
+  },
+  "final_state": {
+   "jobs": [
+    {
+     "ext": "A",
+     "cluster_id": null,
+     "is_canonical": true,
+     "merged_into": null
+    },
+    {
+     "ext": "A2",
+     "cluster_id": "f36266de-86b1-4eb2-9b5b-4f51949bc49b",
+     "is_canonical": true,
+     "merged_into": null
+    },
+    {
+     "ext": "B",
+     "cluster_id": "f36266de-86b1-4eb2-9b5b-4f51949bc49b",
+     "is_canonical": false,
+     "merged_into": "181e958c-8c85-4f80-a939-f4a650b54b3b"
+    },
+    {
+     "ext": "B2",
+     "cluster_id": null,
+     "is_canonical": true,
+     "merged_into": null
+    }
+   ],
+   "clusters": [
+    {
+     "id": "f36266de-86b1-4eb2-9b5b-4f51949bc49b",
+     "canonical_job_id": "181e958c-8c85-4f80-a939-f4a650b54b3b"
+    }
+   ]
+  }
+ },
+ "PERF-2026-12-08-03b": {
+  "verdict": "pass",
+  "committed": true,
+  "error": null,
+  "before_state": {
+   "jobs": [
+    {
+     "ext": "A",
+     "cluster_id": "2d145c7f-da82-489e-90b0-cd1c240b910d",
+     "is_canonical": true,
+     "merged_into": null
+    },
+    {
+     "ext": "A2",
+     "cluster_id": "2d145c7f-da82-489e-90b0-cd1c240b910d",
+     "is_canonical": false,
+     "merged_into": "06537ed2-3a78-45d9-b67e-82da0f355223"
+    },
+    {
+     "ext": "B",
+     "cluster_id": "2ed7285c-ca45-4571-8a41-46397c7dbd76",
+     "is_canonical": true,
+     "merged_into": null
+    },
+    {
+     "ext": "B2",
+     "cluster_id": "2ed7285c-ca45-4571-8a41-46397c7dbd76",
+     "is_canonical": false,
+     "merged_into": "b64b455a-e5e0-49d2-bbe3-a857331003b0"
+    }
+   ],
+   "clusters": [
+    {
+     "id": "2d145c7f-da82-489e-90b0-cd1c240b910d",
+     "canonical_job_id": "06537ed2-3a78-45d9-b67e-82da0f355223"
+    },
+    {
+     "id": "2ed7285c-ca45-4571-8a41-46397c7dbd76",
+     "canonical_job_id": "b64b455a-e5e0-49d2-bbe3-a857331003b0"
+    }
+   ]
+  },
+  "final_state": {
+   "jobs": [
+    {
+     "ext": "A",
+     "cluster_id": "2d145c7f-da82-489e-90b0-cd1c240b910d",
+     "is_canonical": true,
+     "merged_into": null
+    },
+    {
+     "ext": "A2",
+     "cluster_id": "2d145c7f-da82-489e-90b0-cd1c240b910d",
+     "is_canonical": false,
+     "merged_into": "06537ed2-3a78-45d9-b67e-82da0f355223"
+    },
+    {
+     "ext": "B",
+     "cluster_id": "2d145c7f-da82-489e-90b0-cd1c240b910d",
+     "is_canonical": false,
+     "merged_into": "06537ed2-3a78-45d9-b67e-82da0f355223"
+    },
+    {
+     "ext": "B2",
+     "cluster_id": "2d145c7f-da82-489e-90b0-cd1c240b910d",
+     "is_canonical": false,
+     "merged_into": "06537ed2-3a78-45d9-b67e-82da0f355223"
+    }
+   ],
+   "clusters": [
+    {
+     "id": "2d145c7f-da82-489e-90b0-cd1c240b910d",
+     "canonical_job_id": "06537ed2-3a78-45d9-b67e-82da0f355223"
+    }
+   ]
+  }
+ },
+ "PERF-2026-12-08-04": {
+  "verdict": "pass",
+  "greenhouse_job_clustered_by_greenhouse_path": true,
+  "after_greenhouse": {
+   "jobs": [
+    {
+     "ext": "9001",
+     "cluster_id": "7354c717-eba4-4849-b27d-9234333694eb",
+     "is_canonical": false,
+     "merged_into": "03680749-b439-4e0a-8010-da02685ba10f"
+    },
+    {
+     "ext": "G1",
+     "cluster_id": "7354c717-eba4-4849-b27d-9234333694eb",
+     "is_canonical": true,
+     "merged_into": null
+    }
+   ],
+   "clusters": [
+    {
+     "id": "7354c717-eba4-4849-b27d-9234333694eb",
+     "canonical_job_id": "03680749-b439-4e0a-8010-da02685ba10f"
+    }
+   ]
+  },
+  "after_generic_reverse": {
+   "jobs": [
+    {
+     "ext": "9001",
+     "cluster_id": "7354c717-eba4-4849-b27d-9234333694eb",
+     "is_canonical": false,
+     "merged_into": "03680749-b439-4e0a-8010-da02685ba10f"
+    },
+    {
+     "ext": "G1",
+     "cluster_id": "7354c717-eba4-4849-b27d-9234333694eb",
+     "is_canonical": true,
+     "merged_into": null
+    },
+    {
+     "ext": "G2",
+     "cluster_id": "7354c717-eba4-4849-b27d-9234333694eb",
+     "is_canonical": false,
+     "merged_into": "03680749-b439-4e0a-8010-da02685ba10f"
+    }
+   ],
+   "clusters": [
+    {
+     "id": "7354c717-eba4-4849-b27d-9234333694eb",
+     "canonical_job_id": "03680749-b439-4e0a-8010-da02685ba10f"
+    }
+   ]
+  },
+  "final_clustered_count": 3
+ }
+}

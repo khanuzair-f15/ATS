@@ -215,6 +215,11 @@ async def persist_greenhouse_posts(
     events: list[tuple[Job, JobOccurrence, str, str | None, str | None]] = []
     enrichment_observations: list[Any] = []
     enrichment_closed_ids: list[Any] = []
+    # PERF-2026-12-08-04: the Greenhouse path must invoke dedup
+    # equivalently to the generic path (touched = fresh/changed/
+    # reopened; unchanged re-evaluated only on stale dedup_version).
+    dedup_touched: list[Job] = []
+    dedup_version_check: list[Job] = []
     for key, post in posts.items():
         job, occurrence = jobs.get(key), occurrences.get(key)
         fresh = job is None
@@ -308,6 +313,10 @@ async def persist_greenhouse_posts(
         occurrence.source_url, occurrence.apply_urls = post.source_url, list(post.apply_urls)
         # raw_payload no longer persisted (transient processing)
         occurrence.fetch_run_id, occurrence.last_seen_at, occurrence.is_live = run.id, now, True
+        if changed:
+            dedup_touched.append(job)
+        elif job.cluster_id is not None:
+            dedup_version_check.append(job)
         from jobindex.cloud.enrichment import Observation as _EnrichmentObservation
 
         enrichment_observations.append(
@@ -360,6 +369,26 @@ async def persist_greenhouse_posts(
             events.append((job, occurrence, "status", "stale", "closed"))
     for job, occurrence, field, before, after in events:
         _event(session, run, job, occurrence, field, before, after)
+    # PERF-2026-12-08-04 fix: dedup assignment identical to the
+    # generic path (shared _assign_dedup incl. B15 union semantics).
+    if dedup_version_check:
+        from jobindex.db.ingestion import DEDUP_VERSION
+        from jobindex.db.models import JobCluster
+
+        stale_clusters = set(
+            await session.scalars(
+                select(JobCluster.id).where(
+                    JobCluster.id.in_([j.cluster_id for j in dedup_version_check]),
+                    JobCluster.dedup_version != DEDUP_VERSION,
+                )
+            )
+        )
+        dedup_touched.extend(
+            j for j in dedup_version_check if j.cluster_id in stale_clusters
+        )
+    from jobindex.db.ingestion import _assign_dedup
+
+    await _assign_dedup(session, dedup_touched)
     # Gate 4: enrichment transitions + immediate follow-up enqueue
     # inside this persist transaction (CONTRACT_V1 §1-§3).
     from jobindex.cloud.enrichment import observe_listing
