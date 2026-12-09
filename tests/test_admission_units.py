@@ -46,11 +46,11 @@ def test_estimate_formula_matches_design() -> None:
     assert estimate_admission_bytes(
         new_jobs=1, new_occurrences=1, deferred=0, accepted_count=1, config=cfg
     ) == 5519
-    # Deferred-only charge: ceil(600*1.55) + 256 (no change event:
+    # Deferred-only charge: ceil(936*1.55) + 256 (no change event:
     # a deferred posting writes a tombstone, not an event).
     assert estimate_admission_bytes(
         new_jobs=0, new_occurrences=0, deferred=1, accepted_count=1, config=cfg
-    ) == 1186
+    ) == 1707
     # Update-only charge: ceil(2*416*1.55) + 256 = 1,546 (2 measured
     # events per update; transient dead space is vacuum-reclaimed).
     assert estimate_admission_bytes(
@@ -60,7 +60,7 @@ def test_estimate_formula_matches_design() -> None:
     # posting; events = 2 new x1 + 2 updates x2 = 6.
     assert estimate_admission_bytes(
         new_jobs=2, new_occurrences=2, deferred=1, accepted_count=5, config=cfg
-    ) == -(-((2 * 3395 + 600 + 4 * 416) * 155) // 100) + 5 * 256
+    ) == -(-((2 * 3395 + 936 + 4 * 416) * 155) // 100) + 5 * 256
 
 
 def test_estimate_covers_measured_slopes() -> None:
@@ -386,18 +386,18 @@ def test_e_r02_record_cap_charges() -> None:
     ) == 3000
     with pytest.raises(ValueError):
         AdmissionConfig(deferred_record_cap_bytes=0)
-    # Safety-factored charges: deferred ceil(600*1.55)=930 (Phase 4
-    # PG16 measurement: real snapshot rows 776 B logical + indexes),
-    # closed ceil(384*1.55)=596.
+    # Safety-factored charges: deferred ceil(936*1.55)=1,451
+    # (Decision-4 PG16 measurement: real snapshot rows 936 B logical,
+    # 1,119.6 B/row physical incl. indexes), closed ceil(384*1.55)=596.
     assert tombstone_estimated_bytes(
         closed_rows=0, deferred_rows=0, inflight_deferred=0, config=cfg
     ) == 0
     assert tombstone_estimated_bytes(
         closed_rows=1, deferred_rows=1, inflight_deferred=1, config=cfg
-    ) == 596 + 930 + 930
+    ) == 596 + 1451 + 1451
     # At the frozen hard cap the deferred-only capacity is finite:
-    # floor(40 MiB / 930) rows, never unbounded.
-    capacity = (40 * MIB) // 930
+    # floor(40 MiB / 1,451) = 28,906 rows, never unbounded.
+    capacity = (40 * MIB) // 1451
     assert tombstone_estimated_bytes(
         closed_rows=0, deferred_rows=capacity, inflight_deferred=0, config=cfg
     ) <= 40 * MIB

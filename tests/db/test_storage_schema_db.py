@@ -366,7 +366,7 @@ async def test_storage_constraint_parity(db_engine: AsyncEngine) -> None:
 
 
 async def test_fetch_run_counter_constraints(db_engine: AsyncEngine) -> None:
-    """The three 0025 fetch_run checks exist in the catalog as checks."""
+    """The 0025+0026 fetch_run counter checks exist in the catalog as checks."""
     async with db_engine.connect() as conn:
         rows = (
             await conn.execute(
@@ -388,8 +388,9 @@ async def test_fetch_run_counter_constraints(db_engine: AsyncEngine) -> None:
         ("ck_fetch_run_admission_deferred_nonnegative", "c"),
         ("ck_fetch_run_deferred_admitted_nonnegative", "c"),
         ("ck_fetch_run_deferred_expired_nonnegative", "c"),
+        ("ck_fetch_run_deferred_overflow_nonnegative", "c"),
     }
-    assert found == expected, f"fetch_run 0025 checks: {sorted(found)}"
+    assert found == expected, f"fetch_run counter checks: {sorted(found)}"
 
 
 async def test_storage_rls_and_revokes(db_engine: AsyncEngine) -> None:

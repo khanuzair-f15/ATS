@@ -133,10 +133,17 @@ GATE_A_PAUSE_BYTES = 360 * _MIB  # >360 pause new-job admissions
 # posting). Re-derive both if ingestion event emission changes.
 # SAFETY_FACTOR covers production row-width understatement.
 # Deferred postings are charged EST_TOMBSTONE_DEFERRED_BYTES so deferral
-# is budget-visible.
+# is budget-visible. EST_TOMBSTONE_DEFERRED_BYTES is measured
+# (Decision-4 E-R01 residual re-verification, disposable PG16 real
+# ingestion path, n=3,000 reserve-written deferred rows: 936.0 B/row
+# pg_column_size, quota_snapshot 702 B avg; physical 1,119.6 B/row
+# pg_total_relation_size delta incl. indexes). It supersedes the
+# 600 B Phase 2 small-snapshot synthetic basis, whose factored charge
+# (930 B) understated measured physical growth by ~17% (E-R02
+# safeguard 7). Re-derive if the quota_snapshot shape changes.
 EST_JOB_ROW_BYTES = 2026
 EST_TOMBSTONE_CLOSED_EVICTED_BYTES = 384
-EST_TOMBSTONE_DEFERRED_BYTES = 600
+EST_TOMBSTONE_DEFERRED_BYTES = 936
 EST_CHANGE_EVENT_BYTES = 416
 EVENTS_PER_UPDATE = 2
 # Phase 3 calibration (disposable PG16, evidence phase3/calibration.json):
@@ -2308,10 +2315,16 @@ class AdmissionPlan:
         if decision is not None:
             return decision
         if self.probe_failed or self.accounting_stale:
+            # E-R01 residual fix: an identity the reserve probe never
+            # saw cannot be cap-checked or reservation-charged on a
+            # fail-closed plan, so it overflows (counted, no row)
+            # instead of writing an uncharged deferred tombstone.
+            # Probed refreshes keep their recorded decision above.
             return AdmissionDecision(
                 external_id=external_id,
                 admitted=False,
                 reason=DeferredReason.ACCOUNTING_STALE,
+                overflow=True,
             )
         return AdmissionDecision(external_id=external_id, admitted=True)
 
@@ -2405,14 +2418,20 @@ def _admitted_marginal_bytes(config: AdmissionConfig) -> int:
 
 
 # E-R02 sub-budget charges. Cap accounting uses safety-factored
-# per-row charges, not the raw Phase 2 synthetic estimates: Phase 4
-# measurement on disposable PG16 showed real reserve-written
-# deferred rows at 776 B logical (pg_column_size) against the 600 B
-# small-snapshot synthetic basis, before index bytes. The factored
-# deferred charge (600 x 1.55 = 930) covers the measured logical
-# width plus index share; the closed charge applies the same factor
-# to the measured 384 B all-in basis. Churn allowance is excluded:
-# it prices transient dead space, not retained rows.
+# per-row charges. Decision-4 re-measurement on disposable PG16
+# (real ingestion path, n=3,000) showed reserve-written deferred
+# rows at 936.0 B logical (pg_column_size) and 1,119.6 B/row
+# physical (pg_total_relation_size delta incl. indexes), above the
+# Phase 4 factored charge of 930 B (600 x 1.55, from the Phase 2
+# small-snapshot synthetic basis). The charge now derives from the
+# measured logical width: ceil(936 x 1.55) = 1,451 B, covering
+# measured physical growth with ~30% margin (E-R02 safeguard 7:
+# record cap conservative vs measured physical growth). Finite
+# capacity at the frozen 40 MiB hard cap is floor(40 MiB / 1,451)
+# = 28,906 deferred-only rows. The closed charge applies the same
+# factor to the measured 384 B all-in basis (596 B). Churn
+# allowance is excluded: it prices transient dead space, not
+# retained rows.
 def _deferred_row_charge(config: AdmissionConfig) -> int:
     return math.ceil(config.deferred_tombstone_bytes * config.safety_factor)
 
@@ -4249,6 +4268,20 @@ async def build_retention_review_artifact(
                 "write no tombstone row; presentations are counted exactly "
                 "once at finalize and recover as brand-new on "
                 "re-presentation while listed"
+            ),
+            "coverage_limitation": (
+                "overflowed identities are counted, never indexed, and "
+                "never closure evidence; an overflowed identity that "
+                "vanishes before re-presentation is individually "
+                "unrecoverable (aggregate count retained). Coverage "
+                "is therefore incomplete while presentations > 0."
+            ),
+            "physical_limitation": (
+                "the record cap is a logical (estimated-bytes) bound, "
+                "not a physical reclaim claim: DELETE/VACUUM create "
+                "reusable space only; physical exit past the hard cap "
+                "may require approved VACUUM FULL/REINDEX-class "
+                "maintenance measured before/after"
             ),
         },
         "growth_monitoring": {

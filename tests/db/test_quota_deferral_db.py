@@ -52,8 +52,9 @@ DEFERRED_MARGINAL = estimate_admission_bytes(
     new_jobs=0, new_occurrences=0, deferred=1, accepted_count=1, config=AdmissionConfig()
 )
 # E-R01: retained deferred tombstones are charged on the conservative
-# basis (safety factor applied): ceil(600 * 1.55) = 930 B each.
-RETAINED_DEFERRED = -(-(600 * 155) // 100)
+# basis (safety factor applied): ceil(936 * 1.55) = 1,451 B each
+# (Decision-4 measured logical width, disposable PG16).
+RETAINED_DEFERRED = -(-(936 * 155) // 100)
 SMALL_QUOTA = AdmissionConfig(source_quota_bytes_override=DEFERRED_MARGINAL)
 BIG_QUOTA = AdmissionConfig(source_quota_bytes_override=10**12)
 
@@ -444,7 +445,7 @@ async def test_t_s4_05_oldest_first(db_engine) -> None:
         await _backdate_deferred(factory, source_id, "a", now - timedelta(days=3))
         await _backdate_deferred(factory, source_id, "b", now - timedelta(days=2))
         await _backdate_deferred(factory, source_id, "c", now - timedelta(days=1))
-        # Retained deferred estimate = 3*930 (E-R01 conservative
+        # Retained deferred estimate = 3*1,451 (E-R01 conservative
         # basis); headroom for exactly one job.
         quota = 3 * RETAINED_DEFERRED + MARGINAL + 100
         cfg = AdmissionConfig(source_quota_bytes_override=quota)

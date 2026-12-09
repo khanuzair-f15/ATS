@@ -2,16 +2,18 @@
 
 Implements file 19 (19-e6-deadlock-test-design.md): X1-X8 deadlock
 matrix + C1-C10 claim-ownership matrix against the integrated schema
-(E 0025 + B 0026_limiter/0027_enrichment/0028_limiter_wal_opt) with
+(E 0025+0026 + B 0026_limiter/0027_enrichment/0028_limiter_wal_opt) with
 the Track B C1 advisory-lock candidate loaded from the wal-opt
 worktree (read-only; candidate HEAD recorded per run below).
 
 Integrated-schema fixture / renumbering record (test-only; B
 worktrees untouched):
-- E migrations 0001..0025 verbatim from this worktree.
+- E migrations 0001..0026 verbatim from this worktree
+  (0026_fetch_run_deferred_overflow, Decision-4 Task 5).
 - B 0026_limiter copied from track-b-wal-opt; down_revision patched
-  in the copy only: "0024_s7_coverage" -> "0025_storage_retention"
-  (file 15 required change 1).
+  in the copy only: "0024_s7_coverage" ->
+  "0026_fetch_run_deferred_overflow" (file 15 required change 1,
+  updated for E's 0026 slot after 0025 — file 24 §8).
 - B 0027_enrichment + 0028_limiter_wal_opt copied verbatim (0028 is
   C1's index trim chained on 0027; index-shape only).
 - Roles anon/authenticated/search_reader/search_limiter pre-created

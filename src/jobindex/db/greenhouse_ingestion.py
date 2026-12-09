@@ -516,6 +516,7 @@ async def persist_greenhouse_posts(
             raise AdmissionFencedError(
                 "admission reservation true-up fenced out", admission_plan
             )
+        run.deferred_overflow = overflow_count
 
 
 # Pay-enrichment detail calls per run, mirroring the generic ingestion

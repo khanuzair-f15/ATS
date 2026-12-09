@@ -1076,6 +1076,7 @@ async def ingest_listing(
     run.admission_deferred = counters.admission_deferred
     run.deferred_admitted = counters.deferred_admitted
     run.deferred_expired = counters.deferred_expired
+    run.deferred_overflow = counters.deferred_overflow
     run.pages_fetched = pages_fetched
     run.pages_expected = pages_fetched if exhausted else None
     run.listing_complete = listing_complete

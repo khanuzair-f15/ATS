@@ -59,6 +59,165 @@ async def _dispose_global_search_engine() -> AsyncGenerator[None, None]:
     await dispose_search_engine()
 
 
+@pytest.fixture(autouse=True)
+async def _isolate_storage_singletons(
+    request: pytest.FixtureRequest, postgres_available: bool
+) -> AsyncGenerator[None, None]:
+    """Restore S-1/S-3 singleton state around every DB test.
+
+    Production worker paths reconcile the storage budget as a side
+    effect (``run_storage_maintenance`` cadence inside
+    ``run_real_dispatch``, ``ensure_fresh_accounting``), bumping
+    ``storage_budget_state.epoch`` and recording drift. Tests driving
+    those paths snapshot nothing, so the mutation leaked across tests
+    sharing one database: once the seed ``measured_at`` aged past the
+    300 s reconcile cadence, the first worker-path test reset the
+    epoch and every later seed-state assertion failed depending on
+    execution order and wall-clock timing (Decision-4 Task 2). The
+    per-file snapshot/restore helpers only cover tests that call
+    reconciliation directly. This fixture snapshots the budget
+    singleton and ``retention_state`` rows before each DB test,
+    deletes admission reservations created during it, and restores
+    the snapshot afterwards, so every test starts from the state the
+    previous one started from.
+    """
+    if not request.node.get_closest_marker("db") or not postgres_available:
+        yield
+        return
+    import json
+
+    from sqlalchemy import bindparam
+
+    settings = get_settings()
+    _assert_safe_test_dsn(settings.database_url)
+    engine = create_async_engine(
+        settings.database_url,
+        pool_pre_ping=False,
+        pool_size=1,
+        max_overflow=0,
+        connect_args={"timeout": 10, "command_timeout": 30},
+    )
+    try:
+        async with engine.connect() as conn:
+            present = (
+                await conn.execute(
+                    text("SELECT to_regclass('public.storage_budget_state')")
+                )
+            ).scalar_one()
+            if present is None:
+                yield
+                return
+            budget = (
+                await conn.execute(
+                    text(
+                        "SELECT epoch, measured_db_bytes, measured_at, "
+                        "relation_bytes, reserved_bytes, drift_bytes, drift_at, "
+                        "updated_at FROM storage_budget_state WHERE id = 1"
+                    )
+                )
+            ).mappings().first()
+            retention = (
+                await conn.execute(
+                    text(
+                        "SELECT task_kind, run_id, claim_token, claimed_at, "
+                        "lease_until, cursor_at, cursor_id, batch_size, "
+                        "ewma_ms_per_row, pause_ms, consecutive_clean, batch_seq, "
+                        "horizon_approved_days, horizon_unapproved_days, "
+                        "run_started_at, updated_at FROM retention_state"
+                    )
+                )
+            ).mappings().all()
+            reservation_ids = set(
+                (
+                    await conn.execute(
+                        text("SELECT id FROM storage_admission_reservation")
+                    )
+                ).scalars().all()
+            )
+            platform_keys = set(
+                (await conn.execute(text("SELECT key FROM platform"))).scalars().all()
+            )
+        yield
+        async with engine.begin() as conn:
+            # Remove test-owned platforms created during the test.
+            # Several suites seed sources on throwaway platforms
+            # (fakeats, cq_*, recon_*) and their cleanups delete the
+            # sources but not always the platform; leftovers break the
+            # 78-row registry assertions and the benchmark generator's
+            # registry guard on later runs (Decision-4 Task 2).
+            # Platforms pinned by append-only publication records or
+            # still referenced by a source are left untouched: tests
+            # that record publication decisions must seed on registry
+            # platforms instead.
+            await conn.execute(
+                text(
+                    "DELETE FROM platform p WHERE p.key NOT IN :keys "
+                    "AND NOT EXISTS (SELECT 1 FROM source s "
+                    "WHERE s.platform_key = p.key) "
+                    "AND NOT EXISTS (SELECT 1 FROM publication_approval_record r "
+                    "WHERE r.platform_key = p.key)"
+                ).bindparams(bindparam("keys", expanding=True)),
+                {"keys": list(platform_keys)},
+            )
+            if reservation_ids:
+                await conn.execute(
+                    text(
+                        "DELETE FROM storage_admission_reservation "
+                        "WHERE id NOT IN :ids"
+                    ).bindparams(bindparam("ids", expanding=True)),
+                    {"ids": list(reservation_ids)},
+                )
+            else:
+                await conn.execute(
+                    text("DELETE FROM storage_admission_reservation")
+                )
+            if budget is not None:
+                await conn.execute(
+                    text(
+                        "UPDATE storage_budget_state SET epoch = :epoch, "
+                        "measured_db_bytes = :measured_db_bytes, "
+                        "measured_at = :measured_at, "
+                        "relation_bytes = CAST(:relation_bytes AS jsonb), "
+                        "reserved_bytes = :reserved_bytes, "
+                        "drift_bytes = :drift_bytes, drift_at = :drift_at, "
+                        "updated_at = :updated_at WHERE id = 1"
+                    ),
+                    {
+                        **dict(budget),
+                        "relation_bytes": json.dumps(budget["relation_bytes"] or {}),
+                    },
+                )
+            snapshot_kinds = [row["task_kind"] for row in retention]
+            for row in retention:
+                await conn.execute(
+                    text(
+                        "UPDATE retention_state SET run_id = :run_id, "
+                        "claim_token = :claim_token, claimed_at = :claimed_at, "
+                        "lease_until = :lease_until, cursor_at = :cursor_at, "
+                        "cursor_id = :cursor_id, batch_size = :batch_size, "
+                        "ewma_ms_per_row = :ewma_ms_per_row, "
+                        "pause_ms = :pause_ms, "
+                        "consecutive_clean = :consecutive_clean, "
+                        "batch_seq = :batch_seq, "
+                        "horizon_approved_days = :horizon_approved_days, "
+                        "horizon_unapproved_days = :horizon_unapproved_days, "
+                        "run_started_at = :run_started_at, "
+                        "updated_at = :updated_at WHERE task_kind = :task_kind"
+                    ),
+                    dict(row),
+                )
+            if snapshot_kinds:
+                await conn.execute(
+                    text(
+                        "DELETE FROM retention_state "
+                        "WHERE task_kind NOT IN :kinds"
+                    ).bindparams(bindparam("kinds", expanding=True)),
+                    {"kinds": snapshot_kinds},
+                )
+    finally:
+        await engine.dispose()
+
+
 @pytest.fixture(scope="session")
 def postgres_available() -> bool:
     """Check if PostgreSQL is available at the configured endpoint (session-scoped, runs once)."""

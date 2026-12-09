@@ -45,24 +45,21 @@ async def _no_sleep(_seconds: float) -> None:
     return None
 
 
-async def _seed_source(session: AsyncSession) -> tuple[UUID, str]:
-    platform_key = f"evict_{uuid4().hex}"
+async def _seed_source(session: AsyncSession) -> tuple[UUID, str, str]:
+    # Seed on a registry platform: publication approval records are
+    # append-only and pin their platform row forever (FK + DELETE
+    # trigger), so a test-owned platform leaks one row per run and
+    # breaks the 78-row registry assertions on any later run
+    # (Decision-4 Task 2). Unique tenant keys keep the
+    # (platform_key, tenant_key) identity distinct per source.
+    platform_key = "greenhouse"
+    tenant_key = f"eviction_{uuid4().hex[:12]}"
     source_id = uuid4()
-    await session.execute(
-        text(
-            "INSERT INTO platform (key, display_name, family, class, wave, transport, "
-            "auth_kind, coverage_state, coverage_reason, notes) "
-            "VALUES (:key, 'Eviction Test Platform', 'ats', 'C1', 'S3', "
-            "'api_json', 'none', 'outstanding', 'test', 'test') "
-            "ON CONFLICT (key) DO NOTHING"
-        ),
-        {"key": platform_key},
-    )
     session.add(
         Source(
             id=source_id,
             platform_key=platform_key,
-            tenant_key="eviction_tenant",
+            tenant_key=tenant_key,
             display_name="Eviction Test Tenant",
             entry_url="https://eviction.example.com/careers",
             transport_class=TransportClass.API_JSON,
@@ -71,7 +68,7 @@ async def _seed_source(session: AsyncSession) -> tuple[UUID, str]:
         )
     )
     await session.commit()
-    return source_id, platform_key
+    return source_id, platform_key, tenant_key
 
 
 async def _cleanup(
@@ -92,15 +89,8 @@ async def _cleanup(
             "DELETE FROM source WHERE id = :sid",
         ):
             await session.execute(text(stmt), {"sid": source_id, "key": platform_key})
-        # Publication records are append-only (trigger blocks DELETE) and
-        # pin their platform row; unique test keys make leftovers harmless.
-        try:
-            async with session.begin_nested():
-                await session.execute(
-                    text("DELETE FROM platform WHERE key = :key"), {"key": platform_key}
-                )
-        except DBAPIError:
-            pass
+        # The source sits on a registry platform (see _seed_source);
+        # the platform row is seed data and must remain.
         await session.execute(
             text(
                 "UPDATE retention_state SET run_id = NULL, claim_token = NULL, "
@@ -214,7 +204,7 @@ async def _job_row(session: AsyncSession, job_id: UUID) -> dict | None:
 async def test_evicts_past_horizon_and_writes_tombstone(db_engine) -> None:
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
+        source_id, platform_key, _tenant = await _seed_source(session)
     try:
         async with factory() as session:
             old = _job(
@@ -286,8 +276,8 @@ async def test_evicts_past_horizon_and_writes_tombstone(db_engine) -> None:
 async def test_horizon_approved_vs_unapproved(db_engine) -> None:
     factory = _factory(db_engine)
     async with factory() as session:
-        src_a, key_a = await _seed_source(session)
-        src_b, key_b = await _seed_source(session)
+        src_a, key_a, _tenant = await _seed_source(session)
+        src_b, key_b, _tenant = await _seed_source(session)
     try:
         async with factory() as session:
             for sid, prefix in ((src_a, "a"), (src_b, "b")):
@@ -315,7 +305,7 @@ async def test_horizon_approved_vs_unapproved(db_engine) -> None:
 async def test_horizon_from_publication_policy(db_engine) -> None:
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
+        source_id, platform_key, tenant_key = await _seed_source(session)
     try:
         async with factory() as session:
             job = _job(source_id, "policy-40", JobStatus.CLOSED, closure_days_ago=40)
@@ -325,7 +315,7 @@ async def test_horizon_from_publication_policy(db_engine) -> None:
             await record_publication_decision(
                 session,
                 platform_key=platform_key,
-                tenant_key="eviction_tenant",
+                tenant_key=tenant_key,
                 decision="approve",
                 decided_by="w3-test",
                 evidence_ref="test",
@@ -345,7 +335,7 @@ async def test_horizon_from_publication_policy(db_engine) -> None:
 async def test_promotion_and_visible_core(db_engine) -> None:
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
+        source_id, platform_key, _tenant = await _seed_source(session)
     changes: list[CanonicalChange] = []
     register_canonical_change_hook(changes.append)
     try:
@@ -431,7 +421,7 @@ async def test_promotion_and_visible_core(db_engine) -> None:
 async def test_fully_evicted_cluster_deleted(db_engine) -> None:
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
+        source_id, platform_key, _tenant = await _seed_source(session)
     changes: list[CanonicalChange] = []
     register_canonical_change_hook(changes.append)
     try:
@@ -477,7 +467,7 @@ async def test_promotion_ordering_constraints(db_engine) -> None:
     """The three measured D2 ordering constraints, as negative evidence."""
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
+        source_id, platform_key, _tenant = await _seed_source(session)
     try:
         async with factory() as session:
             canonical = _job(source_id, "oc", JobStatus.CLOSED, closure_days_ago=40)
@@ -526,7 +516,7 @@ async def test_change_event_unlink_insufficient_for_p1(db_engine) -> None:
     """Phase 1 flag decided: P1 deletes change events; unlink cannot work."""
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
+        source_id, platform_key, _tenant = await _seed_source(session)
     try:
         async with factory() as session:
             job = _job(source_id, "ce", JobStatus.CLOSED, closure_days_ago=40)
@@ -600,7 +590,7 @@ async def test_change_event_unlink_insufficient_for_p1(db_engine) -> None:
 async def test_claim_held_blocks_and_expired_lease_takeover(db_engine) -> None:
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
+        source_id, platform_key, _tenant = await _seed_source(session)
     try:
         async with factory() as session:
             job = _job(source_id, "claim", JobStatus.CLOSED, closure_days_ago=40)
@@ -642,7 +632,7 @@ async def test_claim_held_blocks_and_expired_lease_takeover(db_engine) -> None:
 async def test_resume_across_runs(db_engine) -> None:
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
+        source_id, platform_key, _tenant = await _seed_source(session)
     try:
         async with factory() as session:
             for i in range(60):
@@ -687,7 +677,7 @@ async def test_resume_across_runs(db_engine) -> None:
 async def test_skipped_locked_and_recheck_predicate(db_engine) -> None:
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
+        source_id, platform_key, _tenant = await _seed_source(session)
     try:
         async with factory() as session:
             held = _job(source_id, "held", JobStatus.CLOSED, closure_days_ago=40)
@@ -748,8 +738,8 @@ async def test_concurrent_persist_no_deadlock(db_engine) -> None:
     """T-S3-07 groundwork: eviction + persist-style locking, no deadlocks."""
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
-        other_id, other_key = await _seed_source(session)
+        source_id, platform_key, _tenant = await _seed_source(session)
+        other_id, other_key, _tenant = await _seed_source(session)
     try:
         async with factory() as session:
             canonical = _job(source_id, "dc", JobStatus.CLOSED, closure_days_ago=40)
@@ -827,7 +817,7 @@ async def test_eviction_ignores_tombstone_only_identities(db_engine) -> None:
     """Never-conflate 6 (behavioural): tombstones are never candidates."""
     factory = _factory(db_engine)
     async with factory() as session:
-        source_id, platform_key = await _seed_source(session)
+        source_id, platform_key, _tenant = await _seed_source(session)
     try:
         async with factory() as session:
             await session.execute(

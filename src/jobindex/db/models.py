@@ -525,6 +525,13 @@ class FetchRun(Base):
     deferred_expired: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("0")
     )
+    # E-R02 (Decision-4): denied identities beyond the deferred record
+    # cap in this run — counted exactly once, never indexed, never
+    # closure evidence. Durable per-run overflow accounting; the
+    # budget-state cumulative block covers the reservation path.
+    deferred_overflow: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
     pages_fetched: Mapped[int | None] = mapped_column(Integer)
     pages_expected: Mapped[int | None] = mapped_column(Integer)
     listing_complete: Mapped[bool] = mapped_column(
@@ -539,6 +546,7 @@ class FetchRun(Base):
         CheckConstraint("admission_deferred >= 0", name="admission_deferred_nonnegative"),
         CheckConstraint("deferred_admitted >= 0", name="deferred_admitted_nonnegative"),
         CheckConstraint("deferred_expired >= 0", name="deferred_expired_nonnegative"),
+        CheckConstraint("deferred_overflow >= 0", name="deferred_overflow_nonnegative"),
         Index("fetch_run_source_time", "source_id", text("started_at DESC")),
         Index(
             "fetch_run_failures",

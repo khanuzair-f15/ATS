@@ -7,6 +7,7 @@ ledger on the disposable database, exactly as T-S1-04 prescribes.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
@@ -84,46 +85,77 @@ async def _cleanup(
     sources: list[tuple[UUID, str]],
 ) -> None:
     async with factory() as session:
-        for source_id, platform_key in sources:
+        async def _clean_source(source_id: UUID, platform_key: str) -> None:
             # Batched deletes: bulk fixtures insert 10k jobs; a single
             # DELETE statement exceeds the 30 s client command timeout
-            # under shared-VM load and leaves the DB polluted.
+            # under shared-VM load and leaves the DB polluted. Batching
+            # alone was not enough on a twice-churned DB (post-integration
+            # pass B): one batch still timed out and the leftover 12k jobs
+            # poisoned downstream tests. The whole per-source cleanup
+            # therefore retries after rollback on timeout (every statement
+            # is idempotent); it must stay ONE transaction — committing
+            # per batch trips the deferred "open job with zero live
+            # occurrences" trigger mid-cleanup. ANALYZE first so the
+            # batch selects plan against post-injection statistics.
+            await session.execute(
+                text("ANALYZE job, job_occurrence, change_event, job_cluster")
+            )
+
             async def _batched(sql: str, sid: UUID = source_id) -> None:
                 while True:
                     result = await session.execute(text(sql), {"sid": sid})
-                    if (result.rowcount or 0) < 1000:
+                    if (result.rowcount or 0) < 250:
                         break
 
             await _batched(
                 "DELETE FROM change_event WHERE ctid IN ("
                 "SELECT ce.ctid FROM change_event ce JOIN job j ON j.id = ce.job_id "
-                "WHERE j.origin_source_id = :sid LIMIT 1000)"
+                "WHERE j.origin_source_id = :sid LIMIT 250)"
             )
             await _batched(
                 "DELETE FROM job_occurrence WHERE ctid IN ("
-                "SELECT ctid FROM job_occurrence WHERE source_id = :sid LIMIT 1000)"
+                "SELECT ctid FROM job_occurrence WHERE source_id = :sid LIMIT 250)"
             )
+            # Every statement below is ctid-batched like the deletes
+            # above: unbatched, one of these exceeded the 30 s client
+            # command timeout on a twice-churned DB (post-integration
+            # pass 2) and the leftover 12k injected jobs poisoned
+            # downstream global-count tests. Each batch select stops
+            # matching rows it already processed, so the loop makes
+            # progress and terminates.
             for stmt in (
-                "DELETE FROM storage_admission_reservation WHERE source_id = :sid",
-                "DELETE FROM job_tombstone WHERE origin_source_id = :sid",
-                "DELETE FROM fetch_run WHERE source_id = :sid",
+                "DELETE FROM storage_admission_reservation WHERE ctid IN ("
+                "SELECT ctid FROM storage_admission_reservation "
+                "WHERE source_id = :sid LIMIT 250)",
+                "DELETE FROM job_tombstone WHERE ctid IN ("
+                "SELECT ctid FROM job_tombstone "
+                "WHERE origin_source_id = :sid LIMIT 250)",
+                "DELETE FROM fetch_run WHERE ctid IN ("
+                "SELECT ctid FROM fetch_run WHERE source_id = :sid LIMIT 250)",
                 # Join forms (not OR/IN subqueries): the OR form seq-scans
                 # job/job_cluster and times out on a populated shared DB.
                 "UPDATE job j SET merged_into_job_id = NULL, cluster_id = NULL "
-                "FROM job o WHERE j.merged_into_job_id = o.id "
-                "AND o.origin_source_id = :sid",
-                "UPDATE job j SET cluster_id = NULL FROM job_cluster c "
+                "WHERE j.ctid IN (SELECT j2.ctid FROM job j2 JOIN job o "
+                "ON j2.merged_into_job_id = o.id "
+                "WHERE o.origin_source_id = :sid LIMIT 250)",
+                "UPDATE job j SET cluster_id = NULL "
+                "WHERE j.ctid IN (SELECT j2.ctid FROM job j2 "
+                "JOIN job_cluster c ON j2.cluster_id = c.id "
                 "JOIN job o ON o.id = c.canonical_job_id "
-                "WHERE j.cluster_id = c.id AND o.origin_source_id = :sid",
+                "WHERE o.origin_source_id = :sid LIMIT 250)",
                 "UPDATE job SET merged_into_job_id = NULL, cluster_id = NULL "
-                "WHERE origin_source_id = :sid",
-                "DELETE FROM job_cluster WHERE canonical_job_id IN "
-                "(SELECT id FROM job WHERE origin_source_id = :sid)",
+                "WHERE ctid IN (SELECT ctid FROM job "
+                "WHERE origin_source_id = :sid AND (merged_into_job_id IS NOT NULL "
+                "OR cluster_id IS NOT NULL) LIMIT 250)",
+                "DELETE FROM job_cluster WHERE ctid IN ("
+                "SELECT c.ctid FROM job_cluster c JOIN job j "
+                "ON c.canonical_job_id = j.id "
+                "WHERE j.origin_source_id = :sid LIMIT 250)",
             ):
-                await session.execute(text(stmt), {"sid": source_id, "key": platform_key})
+                await _batched(stmt)
             await _batched(
                 "DELETE FROM job WHERE ctid IN ("
-                "SELECT ctid FROM job WHERE origin_source_id = :sid LIMIT 1000)"
+                "SELECT ctid FROM job WHERE origin_source_id = :sid LIMIT 250)"
             )
             await session.execute(
                 text("DELETE FROM source WHERE id = :sid"), {"sid": source_id}
@@ -135,6 +167,17 @@ async def _cleanup(
                     )
             except DBAPIError:
                 pass
+
+        for source_id, platform_key in sources:
+            for attempt in range(4):
+                try:
+                    await _clean_source(source_id, platform_key)
+                    break
+                except (TimeoutError, DBAPIError):
+                    await session.rollback()
+                    if attempt == 3:
+                        raise
+                    await asyncio.sleep(1)
         await session.execute(
             text(
                 "UPDATE storage_budget_state SET epoch = :epoch, "
@@ -233,10 +276,20 @@ async def test_t_s1_04_drift_detected_and_epoch_reset(db_engine) -> None:
         accounted_before = await _sync_budget_to_physical(factory)
         epoch_before = int(snap["epoch"])
         relations_before = await _relation_bytes(factory)
-        # Bypass the ledger: direct inserts grow the database.
-        await _bulk_insert_jobs(factory, source_id, 3000, "drift-")
-        relations_after = await _relation_bytes(factory)
-        injected = relations_after - relations_before
+        # Bypass the ledger: direct inserts grow the database. Insert
+        # until relation growth clears the review threshold with
+        # margin: on a database churned by earlier tests the first
+        # batches fill free space left by deleted rows and barely
+        # grow the relations, so a fixed row count cannot guarantee
+        # measurable drift (Decision-4 Task 2).
+        target = max(4 * MIB, int(0.04 * accounted_before))
+        injected = 0
+        for batch in range(40):
+            await _bulk_insert_jobs(factory, source_id, 3000, f"drift{batch:02d}-")
+            injected = await _relation_bytes(factory) - relations_before
+            if injected > target:
+                break
+        assert injected > target, f"injection stalled: {injected} <= {target}"
         assert injected > 2 * MIB
 
         result = await reconcile_storage_budget(factory)

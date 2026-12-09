@@ -1669,3 +1669,114 @@ PG17 on integrated HEAD; full tests/db regression 359/361
 in-suite, both failures pass fresh-solo (cross-suite pollution
 class; earlier 44-failure run = search-DSN environment artifact,
 dispositioned by rerun). Push #5 requested (base `4bb9b1b0`).
+
+## §45 — Decision-4 closeout: G7 PASS, E-R02 ratified, E-R01 residual closed, pollution fixed (2026-12-09)
+
+**Section-numbering note:** file 25 §1.2 reserved §45 for Phase 5; the
+Decision-4 closeout task assigned §45 here. Phase 5 takes the next
+coordinator-allocated number at assembly (file 25's spine shifts by
+one; C §39→§46 recommendation unaffected in substance — coordinator
+confirms final numbers).
+
+**State.** Branch `ji-2026-12-08-02-storage-retention`, worktree
+`repo-ji02-storage`. Decision-4 commits over `cd69059` (Gate C B14
+fixture): `de79556` Task 3 E-R01, `d479c02` Task 4 G7, `f58960c`
+Task 5 E-R02, `e58bcc7`+`ac5650d` Task 2 pollution (rebased, zero
+overlap), `d4033fb`+`6e2da04` post-integration proof fixes, this
+§45 commit.
+Push #5 landed remote `0d278116` on
+`ji-2026-12-08-02-storage-retention-e1` (re-verify remote HEAD
+before push #6). Push #6 manifest: `/tmp/d4-push6-manifest.txt`
+(`git diff --name-only cd69059..HEAD`, blob SHA per file, secret
+scan clean); **not pushed** — coordinated queue, one push-files
+call, 100% `verify_tree.py` blob verification. Hosted untouched:
+0021, 152 jobs, extraction off. Full record: consolidation file
+`24-decision4-verification.md`; Phase 5 procedure: file 25.
+
+**Decisions.**
+- **G7 PASS.** Uzair Option 1 (2026-12-09): P1 `change_event`
+  capture-and-delete is permanent policy (not hosted execution).
+  Scope: strictly eligible closed jobs past source-tiered horizon
+  (90 d approved / 30 d unapproved, rechecked under lock); capture
+  into `closed_evicted` tombstone + delete events/occurrences/job
+  atomically with batch log + cursor; P2 unlink-and-retain
+  unchanged. Accepted audit limits: per-field history, per-event
+  `fetch_run` attribution and event sequence permanently lost for
+  evicted jobs; only `change_event_count`/`last_change_at` +
+  closure evidence survive until tombstone expiry/shed. Verbatim
+  scope in `src/jobindex/db/README.md`. Verified: negative scope
+  test + lock-timeout atomicity test; eviction/P2/rejoin 37 green.
+- **E-R02 ratified** (Uzair, 2026-12-09): denied new postings get a
+  durable deferred record where capacity permits, else explicit
+  exactly-once overflow accounting (durable per-run
+  `fetch_run.deferred_overflow`, cumulative reservation-path
+  counter, artifact coverage/physical limitation fields). Overflow
+  never indexed, never closure evidence; vanish-during-overflow
+  counted but individually unrecoverable; O(1) accounting.
+  Physical limitation stands: logical cap ≠ physical reclaim;
+  DELETE/VACUUM = reusable space only; over-hard physical exit may
+  need approved VACUUM FULL/REINDEX-class maintenance (none
+  authorized hosted). 8/8 safeguards pass (3 fixed: durable
+  counter, artifact visibility, charge recalibration).
+- **E-R01 residual closed.** Lock-timeout fail-closed path wrote
+  new uncapped uncharged deferred rows (`decision_for` unknown →
+  `overflow=False`); now `overflow=True` (counted, no row): 0 new
+  rows across 3 timeout waves × 20 identities (measured PG16).
+  Charge recalibrated: deferred row 936.0 B logical / 1,119.6 B
+  physical (n=3,000); charge 930→**1,451 B**; capacity
+  45,100→**28,906 rows** (≈30.9 MiB physical < 40 MiB hard cap).
+  Admitted marginal 5,519 B unchanged.
+- **U-6 Option A stands** (soft 24 / hard 40 MiB frozen, early
+  review λ̂ ≥100/day); **DEP-E-S5 stands** (limiter reservation
+  9.28 MiB provisional @10k, reconcile at integration, thresholds
+  unchanged). G5/M18 still partial — trigger constants unfrozen,
+  E-R06 guard enforced.
+- **Migration allocation:** E `0026_fetch_run_deferred_overflow`
+  provisional; recommend slot immediately after 0025 (B block
+  shifts +1); central allocation confirms (file 24 §8, file 25 §2).
+
+**Verification (all measured, disposable PG16 16.16 :55436 /
+PG17 17.12 :55437, NO_PROXY sanitized).**
+- Task 1: Gate C 23/23 PG16 + 23/23 PG17 vs preserved B14
+  `4bf5cd04`, deadlock delta 0 every row, identity 4/4
+  `verify_tree.py` (ratelimit `ec206874`, 0026 `7e903ff6`, 0027
+  `bfbbae0d`; WAL trim content-equal modulo renumber).
+- Task 2 pollution: 3 root causes (worker-path reconcile cadence
+  leaking epoch/drift; T-S1-04 free-space reuse; platform leakage
+  pinning registry at 79≠78) fixed test-side (autouse singleton
+  isolation fixture; churn-proof injection; registry-platform
+  seeding). Pre-integration: PG16 366/0 second consecutive run,
+  PG17 affected 133/0.
+- Post-integration (fresh DBs @0024→0025→0026, collection **391**):
+  PG16 full `tests/db` excl. Gate C: 367/1 (fixture lag, fixed
+  `d4033fb`) → second-run cleanup-timeout cascade (fixed `6e2da04`:
+  batched+ANALYZE+retry cleanup) → final consecutive pair on rebuilt
+  fresh DB **368/368 + 368/368**; victims in-suite green both;
+  PG17 affected 112/0; Gate C **23/23 PG16 + 23/23 PG17** after
+  chaining B 0026 on E 0026 in the test fixture; units+parity 35.
+- Not measured: hosted quota, W1–W17 latency, final chain + S1
+  (Phase 5), Gate C on integrated B code, WAL ≤2.5 GB/day
+  (modelled).
+
+**Resume commands.**
+```bash
+cd ~/workspace/jobindex-q22/repo-ji02-storage
+git log --oneline -8; git status --short   # expect clean at §45 commit
+# Harnesses (already-running layout; restart if stopped — files 07/08):
+# PG16 :55436 harness/pg16-fresh (binaries ~/workspace/pg16root),
+# PG17 :55437 harness/pg17-fresh (binaries ~/workspace/pg17root),
+# sockets /tmp/tracke-pg16-run, /tmp/tracke-pg17-run (recreate dirs).
+# psql needs LD_LIBRARY_PATH=~/workspace/pg16root/usr/lib/x86_64-linux-gnu
+# (PG16 psql speaks to both clusters).
+# Fresh proof DBs: ~/workspace/jobindex-q22/venv/bin/python /tmp/d4_build_dbs.py
+#   (explicit 0024->0025->0026_fetch_run_deferred_overflow; never bare head)
+# Collection: PYTHONPATH=$PWD/src NO_PROXY=localhost,127.0.0.1 \
+#   ~/workspace/jobindex-q22/venv/bin/python -m pytest tests/db --collect-only -q
+# Full PG16: JOBINDEX_DATABASE_URL=postgresql+asyncpg://jobindex@127.0.0.1:55436/d4post16 \
+#   JOBINDEX_SEARCH_DATABASE_URL=postgresql+asyncpg://search_reader:search_reader@127.0.0.1:55436/d4post16 \
+#   ... -m pytest tests/db --ignore=tests/db/test_gatec_cross_system_db.py -q
+# Gate C: venv/bin/python tests/db/gatec_schema_fixture.py  (rebuilds e_gatec_pg16/17)
+#   then pytest tests/db/test_gatec_cross_system_db.py -q per engine DSN.
+# Next: push #6 via queue (manifest /tmp/d4-push6-manifest.txt), then
+# Phase 5 per file 25 (assembly, allocation, V1-V10, Uzair S1 dispatch).
+```

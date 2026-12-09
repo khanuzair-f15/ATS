@@ -400,6 +400,7 @@ the one case invariant 3 exists to cover.
 | `admission_deferred` | `int not null default 0` | postings deferred by S-1 admission control (migration 0025) |
 | `deferred_admitted` | `int not null default 0` | deferred postings admitted on re-presentation (migration 0025) |
 | `deferred_expired` | `int not null default 0` | deferred postings expired by vanish rule / horizon (migration 0025) |
+| `deferred_overflow` | `int not null default 0` | denied identities beyond the deferred record cap, counted exactly once, never indexed (migration 0026 provisional) |
 | `pages_fetched` / `pages_expected` | `int` | |
 | `listing_complete` | `boolean not null default false` | **the only closure gate** |
 | `duration_ms` | `int` | |

@@ -64,7 +64,7 @@ register_platform_policy(
     ),
 )
 MIB = 1024 * 1024
-CHARGE = 930  # ceil(600 * 1.55), E-R02 deferred row charge
+CHARGE = 1451  # ceil(936 * 1.55), E-R02 deferred row charge (Decision-4 measured)
 BIG_QUOTA = AdmissionConfig(source_quota_bytes_override=10**12)
 
 
@@ -394,7 +394,7 @@ async def test_e_r02_sliding_horizon_and_vanish(db_engine) -> None:
     snap = await _snapshot_budget(factory)
     source_id = await _seed_source(factory)
     t0 = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
-    small_quota = AdmissionConfig(source_quota_bytes_override=1186)
+    small_quota = AdmissionConfig(source_quota_bytes_override=1707)  # one deferred marginal: ceil(936*1.55)+256
     try:
         await _set_budget(factory, measured_bytes=10 * MIB, measured_at=t0)
         ctx = _ctx(factory, small_quota)
@@ -561,13 +561,13 @@ async def test_e_r02_resumption_drains_oldest_first_exactly_once(db_engine) -> N
         # Budget freed (simulated via budget state): production caps,
         # quota headroom for exactly two admissions.
         await _set_budget(factory, measured_bytes=10 * MIB)
-        # Retained basis (E-R01): ceil(3 deferred * 600 * 1.55) = 2,790;
+        # Retained basis (E-R01): ceil(3 deferred * 936 * 1.55) = 4,353;
         # marginal per admission from the calibrated estimate.
         _cfg = AdmissionConfig()
         _marginal = estimate_admission_bytes(
             new_jobs=1, new_occurrences=1, deferred=0, accepted_count=1, config=_cfg
         )
-        quota = 2790 + 2 * _marginal + 100
+        quota = 4353 + 2 * _marginal + 100
         drain_cfg = AdmissionConfig(source_quota_bytes_override=quota)
         drained = await _ingest(
             factory, source_id, ["d05", "d04", "d03", "d02", "d01"], drain_cfg

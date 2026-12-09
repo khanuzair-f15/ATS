@@ -798,7 +798,7 @@ async def test_g4_deferred_resurrection_after_vanish_expiry(db_engine) -> None:
     factory = _factory(db_engine)
     snap = await _snapshot_budget(factory)
     sources: list[tuple[UUID, str]] = []
-    small_quota = AdmissionConfig(source_quota_bytes_override=1186)
+    small_quota = AdmissionConfig(source_quota_bytes_override=1707)  # one deferred marginal: ceil(936*1.55)+256
     big_quota = AdmissionConfig(source_quota_bytes_override=10**12)
     try:
         async with factory() as session:

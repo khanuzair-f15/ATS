@@ -1,17 +1,22 @@
-"""Build integrated Gate C schema DBs (E 0025 + B 0026/0027/0029).
+"""Build integrated Gate C schema DBs (E 0025+0026 + B 0026/0027/0029).
 
 Renumbering record (test-only; B worktrees untouched):
-- E migrations 0001..0025 copied verbatim from this worktree.
+- E migrations 0001..0026 copied verbatim from this worktree
+  (0026_fetch_run_deferred_overflow, Decision-4 Task 5, chains on
+  0025_storage_retention; the integrated ORM requires its column).
 - B 0026_limiter copied from track-b-wal-opt (B14 tree, preserved
   4bf5cd04; blob 7e903ff6 verified vs remote);
   down_revision patched in the COPY only: "0024_s7_coverage" ->
-  "0025_storage_retention" (file 15 required change 1).
+  "0026_fetch_run_deferred_overflow" (file 15 required change 1,
+  updated for E's Decision-4 0026 taking the slot after 0025 —
+  file 24 §8 allocation recommendation).
 - B 0027_enrichment copied verbatim (down_revision 0026_limiter).
 - B14 WAL trim: preserved as 0029_limiter_wal_opt (remote blob
   e56c8481; = local 0028 file with only revision/down_revision
   renumbered, diff-verified). COPY patches revision ->
   "0029_limiter_wal_opt", down_revision stays "0027_enrichment"
-  (provisional test chain 0024->0025->0026->0027->0029; remote
+  (provisional test chain 0024->0025->0026_fetch_run_deferred_overflow
+  ->0026_limiter->0027->0029; remote
   down_revision 0028_cluster_canonical_fix belongs to the full
   integration chain).
 - Roles anon/authenticated/search_reader/search_limiter pre-created
@@ -47,7 +52,7 @@ def build_dir() -> pathlib.Path:
     s = p.read_text()
     assert 'down_revision = "0024_s7_coverage"' in s
     p.write_text(s.replace('down_revision = "0024_s7_coverage"',
-                           'down_revision = "0025_storage_retention"'))
+                           'down_revision = "0026_fetch_run_deferred_overflow"'))
     p29 = WORK / "versions/0029_limiter_wal_opt.py"
     s29 = p29.read_text()
     assert 'revision = "0028_limiter_wal_opt"' in s29
@@ -116,7 +121,8 @@ def build(port: int, db: str, ini: pathlib.Path) -> None:
     psql(port, "postgres", f"CREATE DATABASE {db}")
     psql(port, db, ROLES)
     url = f"postgresql+asyncpg://jobindex@127.0.0.1:{port}/{db}"
-    for rev in ("0024_s7_coverage", "0025_storage_retention", "0026_limiter",
+    for rev in ("0024_s7_coverage", "0025_storage_retention",
+                "0026_fetch_run_deferred_overflow", "0026_limiter",
                 "0027_enrichment", "0029_limiter_wal_opt"):
         alembic(ini, url, "upgrade", rev)
     print(" current:", psql(port, db, "SELECT version_num FROM alembic_version"))
@@ -124,8 +130,8 @@ def build(port: int, db: str, ini: pathlib.Path) -> None:
     print(" after downgrade:", psql(port, db, "SELECT version_num FROM alembic_version"),
           "| rate_domain exists:",
           psql(port, db, "SELECT to_regclass('public.rate_domain') IS NOT NULL"))
-    for rev in ("0025_storage_retention", "0026_limiter", "0027_enrichment",
-                "0029_limiter_wal_opt"):
+    for rev in ("0025_storage_retention", "0026_fetch_run_deferred_overflow",
+                "0026_limiter", "0027_enrichment", "0029_limiter_wal_opt"):
         alembic(ini, url, "upgrade", rev)
     print(" after re-upgrade:", psql(port, db, "SELECT version_num FROM alembic_version"))
 
