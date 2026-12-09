@@ -65,11 +65,12 @@ from jobindex.dedup import (
     CanonicalCandidate,
     choose_canonical,
     is_duplicate_with_tokens,
+    partition_conflict_free,
     title_tokens,
 )
 from jobindex.normalize import NormalizedPosting, normalize_posting
 
-DEDUP_VERSION = "phase-h-v1"
+DEDUP_VERSION = "phase-h-v2-conflict-free"
 DEFAULT_DETAIL_BUDGET = 20
 
 # ---------------------------------------------------------------------------
@@ -276,35 +277,29 @@ async def _lock_dedup_companies(session: AsyncSession, companies: Any) -> None:
         )
 
 
-async def _union_component(
-    session: AsyncSession, member_ids: Any
-) -> tuple[Any, frozenset[Any]]:
-    """Atomically union every cluster touched by ``member_ids`` (PERF-03).
+async def _apply_partition(session: AsyncSession, id_groups: list[list[Any]]) -> None:
+    """Persist a conflict-free partition of dedup nodes (C-3 amendment).
 
-    ``member_ids`` is the complete duplicate component computed by
-    ``_assign_dedup``; the member set is re-expanded from the
-    database by cluster so no co-member is left behind. Lock order
-    follows the merged Gate C order (job rows by id, then
-    job_cluster rows by id) so concurrent unions cannot deadlock.
-    Canonical ownership transfers to the deterministic winner over
-    the union; loser cluster rows are deleted after every member has
-    moved, so no cluster is orphaned and the canonical unique index
-    never sees a collision. Returns (survivor cluster id, final
-    member ids).
+    Groups of >=2 members become one cluster each; singleton groups
+    are detached from any cluster. Existing clusters are reconciled:
+    a pre-amendment cluster whose members land in different groups
+    is split, members moving to their group's survivor cluster (the
+    canonical winner's cluster when unclaimed, else the lowest-id
+    unclaimed involved cluster, else a new cluster); involved
+    clusters left empty are deleted. Lock order follows the merged
+    Gate C order (job rows by id, then job_cluster rows by id), and
+    membership is read from the locked rows so a concurrent union
+    cannot leave a co-member behind (B29). Canonical ownership per
+    group follows `choose_canonical` over the group's members.
     """
-    member_id_list = list(member_ids)
-    # Lock members, then re-expand from the LOCKED rows: a concurrent
-    # union may have committed a new cluster (or moved members into
-    # one) after any pre-lock snapshot, so cluster membership read
-    # before locking can miss the survivor cluster row entirely —
-    # the canonical flip then never updates canonical_job_id and the
-    # deferred trigger aborts the commit (adversarial B29 finding).
-    # Loop until the locked set is closed under cluster co-membership:
-    # once every member is locked, no concurrent union can add a
-    # co-member (it would have to lock these rows first).
+    from sqlalchemy import delete as sa_delete
+    from sqlalchemy import update as sa_update
+    from sqlalchemy.orm import attributes as orm_attributes
+
+    all_ids = [jid for g in id_groups for jid in g]
     locked: dict[Any, Job] = {}
     cluster_ids: set[Any] = set()
-    pending_ids: set[Any] = set(member_id_list)
+    pending_ids: set[Any] = set(all_ids)
     while pending_ids:
         rows = list(
             await session.scalars(
@@ -326,12 +321,18 @@ async def _union_component(
         pending_ids = set()
         if new_clusters:
             co_member_ids = set(
-                await session.scalars(
-                    select(Job.id).where(Job.cluster_id.in_(new_clusters))
-                )
+                await session.scalars(select(Job.id).where(Job.cluster_id.in_(new_clusters)))
             )
+            # Co-members outside the partition keep their cluster
+            # only if the cluster survives for their group; pull
+            # them in as singleton-detach candidates is wrong (they
+            # were in the node closure), so any co-member not in
+            # all_ids is a concurrent addition: lock it and treat
+            # it as its own singleton group below.
             pending_ids = co_member_ids - locked.keys()
-    members = [locked[jid] for jid in sorted(locked, key=str)]
+    all_id_set = set(all_ids)
+    extra_singletons = [jid for jid in locked if jid not in all_id_set]
+    groups = [list(g) for g in id_groups] + [[jid] for jid in extra_singletons]
     clusters: list[JobCluster] = []
     if cluster_ids:
         clusters = list(
@@ -342,97 +343,133 @@ async def _union_component(
                 .with_for_update()
             )
         )
+    cluster_by_id = {c.id: c for c in clusters}
     live_ids = set(
         await session.scalars(
             select(JobOccurrence.job_id).where(
-                JobOccurrence.job_id.in_([m.id for m in members]),
+                JobOccurrence.job_id.in_([m.id for m in locked.values()]),
                 JobOccurrence.is_live.is_(True),
             )
         )
     )
-    cand_objs = [
-        CanonicalCandidate(
-            id=m.id,
-            is_live=m.id in live_ids,
-            first_seen_at=m.first_seen_at,
-            # Description text is transient (hash only); presence of a
-            # hash is the richness signal available at this layer.
-            description_text="x" if m.description_hash else "",
+    # Plan first, then write: canonical flags are cleared for every
+    # involved job before any new canonical is set, so the
+    # one-canonical-per-cluster unique index never sees the old
+    # canonical (possibly a split-off singleton) alongside the new.
+    plans: list[tuple[list[Job], Job, Any]] = []
+    claimed: set[Any] = set()
+    for group in groups:
+        members = [locked[jid] for jid in group if jid in locked]
+        if len(members) < 2:
+            continue
+        cand_objs = [
+            CanonicalCandidate(
+                id=m.id,
+                is_live=m.id in live_ids,
+                first_seen_at=m.first_seen_at,
+                description_text="x" if m.description_hash else "",
+            )
+            for m in members
+        ]
+        canonical = members[choose_canonical(cand_objs)]
+        involved = sorted(
+            {m.cluster_id for m in members if m.cluster_id is not None},
+            key=str,
         )
-        for m in members
+        survivor_id = canonical.cluster_id
+        if survivor_id is None or survivor_id in claimed:
+            survivor_id = next((cid for cid in involved if cid not in claimed), None)
+        if survivor_id is None:
+            cluster = JobCluster(
+                id=uuid4(),
+                canonical_job_id=canonical.id,
+                dedup_version=DEDUP_VERSION,
+            )
+            session.add(cluster)
+            await session.flush()
+            survivor_id = cluster.id
+            cluster_by_id[survivor_id] = cluster
+        claimed.add(survivor_id)
+        plans.append((members, canonical, survivor_id))
+    # Clear canonical flags only where they would collide: current
+    # canonicals that are not their group's new canonical (bounded
+    # by the number of involved clusters, not the component size).
+    new_canonical_ids = {canonical.id for _, canonical, _ in plans}
+    clear_ids = [
+        m.id
+        for m in locked.values()
+        if m.is_canonical and m.id not in new_canonical_ids
     ]
-    canonical = members[choose_canonical(cand_objs)]
-    # Survivor: the canonical winner's cluster (ownership stays put
-    # when possible), else the lowest cluster id, else a new cluster.
-    survivor_id = canonical.cluster_id
-    if survivor_id is None and clusters:
-        survivor_id = clusters[0].id
-    if survivor_id is None:
-        cluster = JobCluster(
-            id=uuid4(), canonical_job_id=canonical.id, dedup_version=DEDUP_VERSION
-        )
-        session.add(cluster)
-        await session.flush()
-        survivor_id = cluster.id
-        clusters = [cluster]
-    # Clear canonical flags first so the one-canonical-per-cluster
-    # unique index never sees two canonical rows mid-update; the
-    # deferred trigger validates final state (PERF-02 fix). Bulk
-    # UPDATEs instead of per-member ORM mutation: giant components
-    # (5,000 members) otherwise pay a 5,000-object changeset flush
-    # (B29 adversarial timing). Identity-map objects are synced
-    # with set_committed_value so no stale state survives.
-    from sqlalchemy import update as sa_update
-    from sqlalchemy.orm import attributes as orm_attributes
-
-    member_ids_all = [m.id for m in members]
-    await session.execute(
-        sa_update(Job)
-        .where(Job.id.in_(member_ids_all))
-        .values(
-            cluster_id=survivor_id,
-            is_canonical=False,
-            merged_into_job_id=canonical.id,
-        )
-    )
-    await session.execute(
-        sa_update(Job)
-        .where(Job.id == canonical.id)
-        .values(is_canonical=True, merged_into_job_id=None)
-    )
-    await session.execute(
-        sa_update(JobCluster)
-        .where(JobCluster.id == survivor_id)
-        .values(canonical_job_id=canonical.id, dedup_version=DEDUP_VERSION)
-    )
-    loser_ids = [c.id for c in clusters if c.id != survivor_id]
-    if loser_ids:
-        from sqlalchemy import delete as sa_delete
-
+    if clear_ids:
         await session.execute(
-            sa_delete(JobCluster).where(JobCluster.id.in_(loser_ids))
+            sa_update(Job)
+            .where(Job.id.in_(clear_ids))
+            .values(is_canonical=False)
+            .execution_options(synchronize_session=False)
         )
-    for member in members:
-        orm_attributes.set_committed_value(member, "cluster_id", survivor_id)
-        orm_attributes.set_committed_value(
-            member, "is_canonical", member.id == canonical.id
-        )
-        orm_attributes.set_committed_value(
-            member,
-            "merged_into_job_id",
-            None if member.id == canonical.id else canonical.id,
-        )
-    for cluster_row in clusters:
-        if cluster_row.id == survivor_id:
-            orm_attributes.set_committed_value(
-                cluster_row, "canonical_job_id", canonical.id
+        for jid in clear_ids:
+            orm_attributes.set_committed_value(locked[jid], "is_canonical", False)
+    planned_ids = {m.id for members, _, _ in plans for m in members}
+    for member in locked.values():
+        if member.id not in planned_ids and member.cluster_id is not None:
+            await session.execute(
+                sa_update(Job)
+                .where(Job.id == member.id)
+                .values(
+                    cluster_id=None,
+                    merged_into_job_id=None,
+                )
+                .execution_options(synchronize_session=False)
             )
-            orm_attributes.set_committed_value(
-                cluster_row, "dedup_version", DEDUP_VERSION
+            orm_attributes.set_committed_value(member, "cluster_id", None)
+            orm_attributes.set_committed_value(member, "merged_into_job_id", None)
+    for members, canonical, survivor_id in plans:
+        member_ids_all = [m.id for m in members]
+        await session.execute(
+            sa_update(Job)
+            .where(Job.id.in_(member_ids_all))
+            .values(
+                cluster_id=survivor_id,
+                is_canonical=False,
+                merged_into_job_id=canonical.id,
             )
-        else:
-            session.expunge(cluster_row)
-    return survivor_id, frozenset(m.id for m in members)
+            .execution_options(synchronize_session=False)
+        )
+        await session.execute(
+            sa_update(Job)
+            .where(Job.id == canonical.id)
+            .values(is_canonical=True, merged_into_job_id=None)
+            .execution_options(synchronize_session=False)
+        )
+        await session.execute(
+            sa_update(JobCluster)
+            .where(JobCluster.id == survivor_id)
+            .values(canonical_job_id=canonical.id, dedup_version=DEDUP_VERSION)
+            .execution_options(synchronize_session=False)
+        )
+        for member in members:
+            orm_attributes.set_committed_value(member, "cluster_id", survivor_id)
+            orm_attributes.set_committed_value(member, "is_canonical", member.id == canonical.id)
+            orm_attributes.set_committed_value(
+                member,
+                "merged_into_job_id",
+                None if member.id == canonical.id else canonical.id,
+            )
+        survivor_row = cluster_by_id.get(survivor_id)
+        if survivor_row is not None:
+            orm_attributes.set_committed_value(survivor_row, "canonical_job_id", canonical.id)
+            orm_attributes.set_committed_value(survivor_row, "dedup_version", DEDUP_VERSION)
+    empty_ids = [cid for cid in cluster_ids if cid not in claimed]
+    if empty_ids:
+        await session.execute(
+            sa_delete(JobCluster)
+            .where(JobCluster.id.in_(empty_ids))
+            .execution_options(synchronize_session=False)
+        )
+        for cid in empty_ids:
+            cluster_row = cluster_by_id.get(cid)
+            if cluster_row is not None:
+                session.expunge(cluster_row)
 
 
 async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
@@ -441,14 +478,15 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
     V3fix (OP-A): the same-company candidate pool is fetched once
     per call (column-light), each title is tokenized once, and an
     in-call inverted token index restricts scoring to candidates
-    that can reach the Jaccard threshold. Union completeness
-    (PERF-02 residual): each touched job's whole duplicate
-    component — every pool member duplicate-linked to any member
-    of the component, transitively, plus existing cluster
-    co-members — is unioned into one cluster, not just the first
-    match. The 0.85 duplicate decision itself is unchanged;
-    sub-threshold pairs never link. Matching policy, eligibility
-    and canonical choice are unchanged from the pre-V3fix path.
+    that can reach the Jaccard threshold. The node set is the
+    closure of the touched jobs under duplicate edges and existing
+    cluster co-membership. C-3 amendment (2026-12-09): nodes are
+    partitioned into conflict-free, duplicate-connected groups by
+    `dedup.partition_conflict_free` — no group contains a known
+    hard-attribute conflict, unknown-attribute bridges attach to
+    at most one conflict-free side, and pre-amendment clusters
+    containing conflicts are split. The 0.85 duplicate decision
+    itself is unchanged; sub-threshold pairs never link.
     """
     jobs = [j for j in touched if j.status is not JobStatus.CLOSED]
     if not jobs:
@@ -623,59 +661,90 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
                 ):
                     continue
                 if is_duplicate_with_tokens(
-                    normalized_by_id[rep], normalized_by_id[cid],
-                    rep_tokens, tokens_by_id[cid], threshold=threshold,
+                    normalized_by_id[rep],
+                    normalized_by_id[cid],
+                    rep_tokens,
+                    tokens_by_id[cid],
+                    threshold=threshold,
                 ):
                     result.add(csig)
         frozen = frozenset(result)
         neighbour_sigs_cache[sig] = frozen
         return frozen
 
-    processed: set[Any] = set()  # pool ids already unioned this call
-    for job in jobs:
-        if not job.company_normalized or job.id in processed:
-            continue
-        # Component: transitive closure over duplicate edges and
-        # existing cluster co-membership. Each signature and each
-        # cluster expands at most once per component.
-        component: set[Any] = {job.id}
-        stack = [job.id]
-        expanded_sigs: set[tuple[Any, ...]] = set()
-        pulled_sigs: set[tuple[Any, ...]] = set()
-        expanded_clusters: set[Any] = set()
-        while stack:
-            cur = stack.pop()
-            sig = sig_by_id.get(cur)
-            if sig is not None and sig not in expanded_sigs:
-                expanded_sigs.add(sig)
-                for nsig in neighbour_sigs(sig):
-                    if nsig in pulled_sigs:
-                        continue
-                    pulled_sigs.add(nsig)
-                    for mid in groups[nsig]:
-                        if mid not in component:
-                            component.add(mid)
-                            stack.append(mid)
-            cid = cluster_of.get(cur)
-            if cid is not None and cid not in expanded_clusters:
-                expanded_clusters.add(cid)
-                for mid in members_of_cluster.get(cid, ()):
-                    if mid not in component:
-                        component.add(mid)
+    # Node set: closure of the touched jobs under duplicate edges
+    # and existing cluster co-membership, so pre-amendment clusters
+    # containing hard conflicts are reconciled (split) whenever any
+    # member is touched. Connectivity for grouping comes from
+    # duplicate edges only; co-membership merely pulls members into
+    # the node set for re-partitioning.
+    nodes: set[Any] = {j.id for j in jobs if j.company_normalized}
+    stack = list(nodes)
+    expanded_sigs: set[tuple[Any, ...]] = set()
+    expanded_clusters: set[Any] = set()
+    while stack:
+        cur = stack.pop()
+        sig = sig_by_id.get(cur)
+        if sig is not None and sig not in expanded_sigs:
+            expanded_sigs.add(sig)
+            for nsig in neighbour_sigs(sig):
+                for mid in groups[nsig]:
+                    if mid not in nodes:
+                        nodes.add(mid)
                         stack.append(mid)
-        if len(component) < 2:
-            continue  # no duplicate and no co-member: nothing to union
-        survivor_id, final_members = await _union_component(session, component)
-        pool_members = {mid for mid in final_members if mid in sig_by_id}
-        processed |= pool_members
-        # Reflect the merged cluster in the snapshot maps so later
-        # touched jobs expand against post-union membership.
-        for mid in pool_members:
-            old = cluster_of.get(mid)
-            if old is not None and old != survivor_id:
-                members_of_cluster.get(old, set()).discard(mid)
-            cluster_of[mid] = survivor_id
-        members_of_cluster[survivor_id] = set(pool_members)
+        cid = cluster_of.get(cur)
+        if cid is not None and cid not in expanded_clusters:
+            expanded_clusters.add(cid)
+            for mid in members_of_cluster.get(cid, ()):
+                if mid not in nodes:
+                    nodes.add(mid)
+                    stack.append(mid)
+    if len(nodes) < 2:
+        return
+    # Conflict-free partition (C-3 amendment): deterministic,
+    # ingestion-order independent; unknown-attribute bridges attach
+    # to at most one conflict-free side and never merge conflicting
+    # components. See dedup.partition_conflict_free for the policy.
+    node_ids = [jid for jid in order if jid in nodes]
+    sig_index_of: dict[tuple[Any, ...], int] = {}
+    sig_of: list[int] = []
+    for jid in node_ids:
+        sig = sig_by_id[jid]
+        sig_of.append(sig_index_of.setdefault(sig, len(sig_index_of)))
+    sig_neighbours: dict[int, frozenset[int]] = {}
+    for sig, idx in sig_index_of.items():
+        sig_neighbours[idx] = frozenset(
+            sig_index_of[nsig] for nsig in neighbour_sigs(sig) if nsig in sig_index_of
+        )
+    first_seen_by_id = {row.id: row.first_seen_at for row in rows}
+    order_keys = [
+        (
+            first_seen_by_id[jid].isoformat()
+            if first_seen_by_id.get(jid) is not None
+            else "\uffff",
+            str(jid),
+        )
+        for jid in node_ids
+    ]
+    # Co-membership edges (weaker than duplicate edges): signatures
+    # sharing an existing cluster, for steal-case union preservation
+    # without keeping conflicting clusters together.
+    co_neighbours: dict[int, set[int]] = {}
+    for cid in expanded_clusters:
+        member_sigs = {
+            sig_index_of[sig_by_id[mid]] for mid in members_of_cluster.get(cid, ()) if mid in nodes
+        }
+        for s in member_sigs:
+            co_neighbours.setdefault(s, set()).update(member_sigs - {s})
+    index_groups = partition_conflict_free(
+        [normalized_by_id[jid] for jid in node_ids],
+        sig_of,
+        sig_neighbours,
+        order_keys,
+        co_neighbours={s: frozenset(v) for s, v in co_neighbours.items()},
+    )
+    id_groups = [[node_ids[i] for i in g] for g in index_groups]
+    await _apply_partition(session, id_groups)
 
 
 # ---------------------------------------------------------------------------
@@ -747,9 +816,7 @@ async def _persist_accepted(
         new_hash = _content_hash(normalized, posting)
         changed = fresh or job.content_hash != new_hash or job.status is not JobStatus.OPEN
         if not fresh and job.title != normalized.title:
-            _event(
-                pending_events, run, job, occurrence, "title", job.title, normalized.title
-            )
+            _event(pending_events, run, job, occurrence, "title", job.title, normalized.title)
         if not fresh and job.company != normalized.company:
             _event(
                 pending_events,
@@ -793,9 +860,7 @@ async def _persist_accepted(
         prev_posted = job.posted_at.astimezone(UTC).isoformat() if job.posted_at else None
         new_posted = normalized.posted_at.isoformat() if normalized.posted_at else None
         if not fresh and prev_posted != new_posted:
-            _event(
-                pending_events, run, job, occurrence, "posted_at", prev_posted, new_posted
-            )
+            _event(pending_events, run, job, occurrence, "posted_at", prev_posted, new_posted)
         if fresh or job.status is not JobStatus.OPEN:
             _event(
                 pending_events,
@@ -1243,9 +1308,7 @@ async def ingest_listing(
     # deadline-bounded with a persistence reserve; failures keep the
     # listing row. Still no database access.
     reserve_s = persistence_reserve_s(len(validated))
-    eligible = [
-        i for i, posting in enumerate(validated) if not posting.description_html.strip()
-    ]
+    eligible = [i for i, posting in enumerate(validated) if not posting.description_html.strip()]
     budget = max(0, detail_budget)
     deadline_bound = False
     if deadline is not None and budget > 0 and eligible:
@@ -1253,9 +1316,7 @@ async def ingest_listing(
             # Limiter state for the detail host; the source URL host is
             # the approximation available here — per-call deadline
             # checks below remain the hard guarantee.
-            available, rate, burst = await context.rate_snapshot(
-                validated[eligible[0]].source_url
-            )
+            available, rate, burst = await context.rate_snapshot(validated[eligible[0]].source_url)
         else:
             available, rate, burst = 1.0, 0.5, 1.0
         derived = derive_detail_budget(
@@ -1304,10 +1365,7 @@ async def ingest_listing(
             continue
         if detailed is not None:
             revalidated, _ = validate_posting(detailed, source.platform_key)
-            if (
-                revalidated is not None
-                and revalidated.external_id == validated[index].external_id
-            ):
+            if revalidated is not None and revalidated.external_id == validated[index].external_id:
                 detailed_by_index[index] = revalidated
                 detail_counters.succeeded += 1
                 continue
@@ -1622,9 +1680,7 @@ async def ingest_dispatch(
             connector=connector,
             tenant=tenant,
             run=run,
-            claim_token=(
-                UUID(str(_ct)) if (_ct := kwargs.pop("claim_token", None)) else None
-            ),
+            claim_token=(UUID(str(_ct)) if (_ct := kwargs.pop("claim_token", None)) else None),
             deadline=kwargs.get("deadline"),
             tombstone_lookup=kwargs.pop("tombstone_lookup", None),
             storage_admission=kwargs.pop("storage_admission", None),

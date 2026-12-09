@@ -1,0 +1,17 @@
+{
+  "corpus_postings": 125,
+  "truth_groups": 44,
+  "true_pairs": 132,
+  "old_connected_components": {
+    "false_merges": 530,
+    "false_splits": 0
+  },
+  "new_conflict_free": {
+    "false_merges": 53,
+    "false_splits": 35
+  },
+  "false_merges_prevented": 477,
+  "false_splits_introduced": 35,
+  "recall_old": 1.0,
+  "recall_new": 0.7348484848484849
+}

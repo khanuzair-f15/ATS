@@ -406,14 +406,17 @@ async def test_rollback_leaves_no_partial_cluster(db_session_commit):
 
 
 def _reference_partition(jobs: list[Job]) -> dict[UUID, frozenset[UUID]]:
-    """Brute-force reference: connected components of the duplicate graph.
+    """Brute-force reference: conflict-free partition (C-3 amendment).
 
-    All-pairs scan with no early exit: every duplicate pair unions,
-    so the partition is the transitive closure over duplicate edges
-    (union completeness, PERF-02 residual). Sub-threshold pairs
-    never union.
+    All-pairs duplicate edges (no index, no early exit) feed
+    `partition_conflict_free` directly, so the DB path's V3fix
+    signature index must reproduce exactly this partition:
+    duplicate-connected groups with no known hard-attribute
+    conflict; sub-threshold pairs never link.
     """
-    order = sorted(jobs, key=lambda j: (j.first_seen_at, str(j.id)))
+    from jobindex.dedup import partition_conflict_free, title_tokens
+
+    live = [j for j in jobs if j.status is not JobStatus.CLOSED]
     norm = {
         j.id: NormalizedPosting(
             title=j.title, company=j.company,
@@ -426,28 +429,40 @@ def _reference_partition(jobs: list[Job]) -> dict[UUID, frozenset[UUID]]:
             salary_is_estimated=j.salary_is_estimated, posted_at=j.posted_at,
             description_text="",
         )
-        for j in jobs
+        for j in live
     }
-    parent: dict[UUID, UUID] = {j.id: j.id for j in jobs}
 
-    def find(x: UUID) -> UUID:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
+    def sig(j: Job) -> tuple:
+        n = norm[j.id]
+        return (
+            n.company_normalized,
+            title_tokens(j.title),
+            n.country_code or None,
+            n.employment_type,
+            n.city_raw.casefold() if n.city_raw else None,
+            n.remote_status,
+        )
 
-    for job in order:
-        if job.status is JobStatus.CLOSED:
-            continue
-        for cand in order:
-            if cand.id == job.id or cand.status is JobStatus.CLOSED:
-                continue
-            if is_duplicate(norm[job.id], norm[cand.id]):
-                parent[find(job.id)] = find(cand.id)
-    groups: dict[UUID, set[UUID]] = {}
-    for j in jobs:
-        groups.setdefault(find(j.id), set()).add(j.id)
-    return {j.id: frozenset(groups[find(j.id)]) for j in jobs}
+    sig_ids: dict[tuple, int] = {}
+    sig_of = [sig_ids.setdefault(sig(j), len(sig_ids)) for j in live]
+    sig_neighbours: dict[int, frozenset[int]] = {}
+    reps: dict[int, Job] = {}
+    for j, s in zip(live, sig_of, strict=True):
+        reps.setdefault(s, j)
+    for s, rep in reps.items():
+        sig_neighbours[s] = frozenset(
+            t for t, other in reps.items() if is_duplicate(norm[rep.id], norm[other.id])
+        )
+    order_keys = [(j.first_seen_at.isoformat(), str(j.id)) for j in live]
+    groups = partition_conflict_free(
+        [norm[j.id] for j in live], sig_of, sig_neighbours, order_keys
+    )
+    result: dict[UUID, frozenset[UUID]] = {j.id: frozenset({j.id}) for j in jobs}
+    for group in groups:
+        members = frozenset(live[i].id for i in group)
+        for i in group:
+            result[live[i].id] = members
+    return result
 
 
 _ADVERSARIAL_TITLES = [

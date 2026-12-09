@@ -2392,3 +2392,57 @@ coefficient 0.001 pending approval.
   fix, liveness N≈18,298, 27.21 MiB rapid-cycle visible,
   B35/B36/B37 classified in flight. Cumulative supersession:
   checkpoint = final §39.39 state.
+
+### 39.40 B28–B38 preservation LANDED + verified (2026-12-09)
+
+- track-b/gate2-limiter-2026-12-08 @ ebc1db70a0eef856258345ad35b5521491103f3b
+  (parent 0ce1f427). verify_tree: 33/33 matched; manifest blob
+  ca9a1de9… matched. B28–B38 remotely verified.
+- In flight (separate preservation): B35 conflict-freedom,
+  B36 partitioned design, B37 staging bound.
+### 39.36 Component-level conflict-freedom implemented (B35, 2026-12-09)
+
+- C-3 amendment (Uzair Decision 1): `dedup.partition_conflict_free`
+  — Kruskal union over signature edges (duplicate edges first,
+  then existing-cluster co-membership edges), each union gated on
+  exact merged-profile conflict-freedom; 0.85 + remote exceptions
+  retained. Unknown bridges attach to the signature-smallest
+  conflict-free side, never merge conflicting sides.
+  `_apply_partition` replaces `_union_component`: plan-then-write
+  (targeted canonical-flag clearing, no unique-index collision),
+  Gate C lock order, split reconciliation, empty-cluster deletion.
+  DEDUP_VERSION phase-h-v2-conflict-free.
+- Verification: offline partition 7/7; DB conflict-free 5/5 PG16
+  (120-permutation determinism, pre-amendment split, enrichment
+  flip split, concurrent unions, cross-source recall); PG17 spot
+  7/7; adversarial+OPA correctness 31/31 PG16; staged/enrichment/
+  Greenhouse/ingestion 50/50. Skew ratios at loadavg 1.72:
+  0.134–0.497 (all PASS); contended repeats 0.94–1.97 at
+  loadavg 3.1–7.8 recorded as contention, not acceptance.
+- Recall corpus (125 postings, 132 true pairs): false merges
+  530→53 (477 prevented), false splits 0→35 (recall 1.000→0.735);
+  residuals are inherent unknown-attribute ambiguity.
+- Evidence: gate3-opa/ADDENDUM_CONFLICT_FREE.md +
+  conflict_recall.py/results. Untouched pre-amendment clusters
+  reconcile on first touch; backfill sweep is an integration
+  decision. Hosted NOT measured.
+
+### 39.41 B35 preservation package (B40, 2026-12-09)
+
+- Remote base re-verified fresh (list_commits): track-b/
+  gate2-limiter-2026-12-08 @ ebc1db70a0eef856258345ad35b5521491103f3b,
+  no drift. Milestone-range method as B27/B38 (base divergence
+  remains integration disposition, §39.29).
+- Carried milestones: B35 8134543 (component-level
+  conflict-freedom, §39.36) + merge 6079add (B39 0accb0c already
+  preserved at ebc1db70). B36/B37 remain in flight, preserved
+  separately when verified.
+- Manifest: docs/track-b-evidence-2026-12-08/
+  PRESERVATION_MANIFEST_B35.txt — 11 entries (5 absent remotely,
+  6 changed, 0 matching, 0 deletions; quota_research.csv
+  excluded). Entries SHA-256 over manifest minus checkpoint
+  line: 60f7e168890c13b51a81ccc5a9b1d3d43f507097c6c70dc3b1b50bcaa8bf2a83.
+  Secret scan CLEAN (11 files, 8 pattern classes, 0 hits).
+  Checkpoint reconciliation: §39.36 + §39.40 each exactly once,
+  no conflict markers. Cumulative supersession: checkpoint =
+  final §39.41 state. Push NOT issued (lead issues single card).

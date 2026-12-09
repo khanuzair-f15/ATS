@@ -175,7 +175,7 @@ async def _partition(session) -> tuple[frozenset[frozenset[str]], dict[str, str]
     for cid, members in by_cluster.items():
         exts = frozenset(m.origin_external_id for m in members)
         groups.add(exts)
-        if cid is not None:
+        if not isinstance(cid, tuple):
             canon = [m for m in members if m.is_canonical]
             assert len(canon) == 1, f"cluster {cid} has {len(canon)} canonicals"
             canonicals["|".join(sorted(exts))] = canon[0].origin_external_id
@@ -397,14 +397,13 @@ async def test_remote_city_waiver_edge_is_exact(db_session_commit):
 
 
 async def test_unknown_field_bridge_characterization(db_session_commit):
-    """Characterization (adjudication item, see ADDENDUM_ADVERSARIAL.md).
+    """C-3 amendment (2026-12-09): conflict-free components.
 
     Bridge B has unknown country/city, so it is a pairwise C-3
     duplicate of both A (US/Austin) and C (CA/Toronto), while A and C
-    hard-conflict pairwise. Under B24's approved connected-components
-    semantics all three merge. Component-level conflict-freedom is
-    NOT part of the pairwise C-3 contract; requiring it would change
-    approved matching semantics and needs separate approval.
+    hard-conflict pairwise. Under the amended policy the sides are
+    never merged: B attaches to exactly one conflict-free side —
+    the signature-smallest (CA/Toronto) — and A stays separate.
     """
     source = await make_source(db_session_commit)
     a = await _seed(db_session_commit, source,
@@ -419,7 +418,7 @@ async def test_unknown_field_bridge_characterization(db_session_commit):
     await _assign_dedup(db_session_commit, [a, bridge, c])
     await db_session_commit.commit()
     partition, _ = await _partition(db_session_commit)
-    assert partition == frozenset({frozenset({"A", "B", "C"})})
+    assert partition == frozenset({frozenset({"B", "C"}), frozenset({"A"})})
     assert await _canonical_violations(db_session_commit) == 0
 
 

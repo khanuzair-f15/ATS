@@ -6,6 +6,17 @@ occurrences; ingestion uses these decisions to assign `job.cluster_id`,
 different `company_normalized` (or an unknown company on either side) is
 never a duplicate, and conflicting country / employment type / city blocks
 a merge even when titles match exactly.
+
+C-3 amendment (Uzair, 2026-12-09): component-level conflict-freedom.
+The 0.85 direct-match threshold and the remote-location exceptions are
+unchanged, but a cluster (component) must contain no pair of members
+with a known hard-attribute conflict (country, employment type, city,
+remote-vs-onsite). An unknown-attribute bridge job — pairwise duplicate
+of two mutually conflicting sides — must not merge those sides; it
+attaches to at most one conflict-free side under the deterministic
+partition policy in `partition_conflict_free`, or stays unclustered.
+Existing clusters that already contain conflicts are reconciled by
+re-partitioning whenever dedup touches any member.
 """
 
 from __future__ import annotations
@@ -97,9 +108,7 @@ def match_score(a: NormalizedPosting, b: NormalizedPosting) -> float:
         a.employment_type is not EmploymentType.UNKNOWN
         and b.employment_type is not EmploymentType.UNKNOWN
     ):
-        score = (
-            score + (1 - score) * 0.1 if a.employment_type is b.employment_type else score * 0.5
-        )
+        score = score + (1 - score) * 0.1 if a.employment_type is b.employment_type else score * 0.5
     if a.remote_status is not RemoteStatus.UNKNOWN and b.remote_status is not RemoteStatus.UNKNOWN:
         if a.remote_status is b.remote_status:
             score = score + (1 - score) * 0.05
@@ -108,9 +117,7 @@ def match_score(a: NormalizedPosting, b: NormalizedPosting) -> float:
     return min(1.0, max(0.0, score))
 
 
-def is_duplicate(
-    a: NormalizedPosting, b: NormalizedPosting, *, threshold: float = 0.85
-) -> bool:
+def is_duplicate(a: NormalizedPosting, b: NormalizedPosting, *, threshold: float = 0.85) -> bool:
     """Conservative duplicate decision (contract C-3).
 
     Requires the same non-empty `company_normalized` and title similarity
@@ -152,6 +159,249 @@ def is_duplicate_with_tokens(
     if _city_conflict(a, b):
         return False
     return {a.remote_status, b.remote_status} != {RemoteStatus.REMOTE, RemoteStatus.ONSITE}
+
+
+def hard_conflict(a: NormalizedPosting, b: NormalizedPosting) -> bool:
+    """Known hard-attribute conflict between two postings (C-3).
+
+    True iff some dimension is known on both sides and disagrees:
+    country, employment type, city (waived when both are remote —
+    the remote-location exception), or remote-vs-onsite status.
+    Unknown attributes never conflict. This is exactly the conflict
+    half of `is_duplicate_with_tokens`, exposed for component-level
+    conflict-freedom checks.
+    """
+    if a.country_code and b.country_code and a.country_code != b.country_code:
+        return True
+    if (
+        a.employment_type is not EmploymentType.UNKNOWN
+        and b.employment_type is not EmploymentType.UNKNOWN
+        and a.employment_type is not b.employment_type
+    ):
+        return True
+    if _city_conflict(a, b):
+        return True
+    return {a.remote_status, b.remote_status} == {RemoteStatus.REMOTE, RemoteStatus.ONSITE}
+
+
+# ---------------------------------------------------------------------------
+# Conflict-free component partition (C-3 amendment, 2026-12-09)
+# ---------------------------------------------------------------------------
+
+_UNKNOWN_SORT = "\uffff"  # unknowns sort after every known value
+
+
+def _profile_signature(n: NormalizedPosting) -> tuple[str, str, str, str]:
+    return (
+        n.country_code or _UNKNOWN_SORT,
+        n.employment_type.value
+        if n.employment_type is not EmploymentType.UNKNOWN
+        else _UNKNOWN_SORT,
+        n.city_raw.casefold() if n.city_raw else _UNKNOWN_SORT,
+        n.remote_status.value if n.remote_status is not RemoteStatus.UNKNOWN else _UNKNOWN_SORT,
+    )
+
+
+def _unknown_dimensions(n: NormalizedPosting) -> int:
+    return sum(
+        (
+            not n.country_code,
+            n.employment_type is EmploymentType.UNKNOWN,
+            not n.city_raw,
+            n.remote_status is RemoteStatus.UNKNOWN,
+        )
+    )
+
+
+class _GroupProfile:
+    """Merged known-attribute profile of a conflict-free group.
+
+    Pairwise conflict-freedom of the merged group is decidable from
+    this summary: country/employment conflict iff two distinct known
+    values meet; remote conflict iff REMOTE and ONSITE both appear;
+    city conflict iff two distinct known cities meet without both
+    members being remote (tracked via `nonremote_cities`).
+    """
+
+    __slots__ = ("cities", "country", "employment", "has_onsite", "has_remote", "nonremote_cities")
+
+    def __init__(self) -> None:
+        self.country: str | None = None
+        self.employment: EmploymentType | None = None
+        self.cities: set[str] = set()
+        self.nonremote_cities: set[str] = set()
+        self.has_remote = False
+        self.has_onsite = False
+
+    def accepts(self, n: NormalizedPosting) -> bool:
+        """True iff adding `n` keeps the group pairwise conflict-free."""
+        if n.country_code and self.country and n.country_code != self.country:
+            return False
+        if (
+            n.employment_type is not EmploymentType.UNKNOWN
+            and self.employment is not None
+            and n.employment_type is not self.employment
+        ):
+            return False
+        if n.remote_status is RemoteStatus.REMOTE and self.has_onsite:
+            return False
+        if n.remote_status is RemoteStatus.ONSITE and self.has_remote:
+            return False
+        if n.city_raw:
+            city = n.city_raw.casefold()
+            if n.remote_status is RemoteStatus.REMOTE:
+                # Conflicts only with a non-remote member in another city.
+                if self.nonremote_cities - {city}:
+                    return False
+            elif self.cities - {city}:
+                return False
+        return True
+
+    def add(self, n: NormalizedPosting) -> None:
+        if n.country_code:
+            self.country = n.country_code
+        if n.employment_type is not EmploymentType.UNKNOWN:
+            self.employment = n.employment_type
+        if n.city_raw:
+            city = n.city_raw.casefold()
+            self.cities.add(city)
+            if n.remote_status is not RemoteStatus.REMOTE:
+                self.nonremote_cities.add(city)
+        if n.remote_status is RemoteStatus.REMOTE:
+            self.has_remote = True
+        elif n.remote_status is RemoteStatus.ONSITE:
+            self.has_onsite = True
+
+    def signature(self) -> tuple[str, str, str, str]:
+        remote = (
+            RemoteStatus.REMOTE.value
+            if self.has_remote
+            else RemoteStatus.ONSITE.value
+            if self.has_onsite
+            else _UNKNOWN_SORT
+        )
+        return (
+            self.country or _UNKNOWN_SORT,
+            self.employment.value if self.employment is not None else _UNKNOWN_SORT,
+            ",".join(sorted(self.cities)) or _UNKNOWN_SORT,
+            remote,
+        )
+
+
+def _profiles_compatible(p: _GroupProfile, q: _GroupProfile) -> bool:
+    """True iff every cross pair between two conflict-free groups is
+    conflict-free (exact on the merged-profile summaries)."""
+    if p.country and q.country and p.country != q.country:
+        return False
+    if p.employment is not None and q.employment is not None and p.employment is not q.employment:
+        return False
+    if (p.has_remote and q.has_onsite) or (p.has_onsite and q.has_remote):
+        return False
+    # City: a cross pair conflicts iff the cities differ and the
+    # pair is not both-remote.
+    if any(q.cities - {c} for c in p.nonremote_cities):
+        return False
+    if any(p.cities - {c} for c in q.nonremote_cities):
+        return False
+    return True
+
+
+def partition_conflict_free(
+    postings: Sequence[NormalizedPosting],
+    sig_of: Sequence[int],
+    sig_neighbours: Mapping[int, frozenset[int]],
+    order_keys: Sequence[tuple[str, ...]],
+    co_neighbours: Mapping[int, frozenset[int]] | None = None,
+) -> list[list[int]]:
+    """Partition duplicate-linked postings into conflict-free groups.
+
+    Deterministic policy (C-3 amendment): edges between signatures
+    are processed Kruskal-style — duplicate edges first, then
+    existing-cluster co-membership edges (`co_neighbours`), each
+    class in order of (smaller endpoint profile signature, larger
+    endpoint profile signature, signature indices). An edge unions
+    its two groups iff the merged group stays pairwise
+    conflict-free, otherwise the edge is skipped. Co-membership is
+    weaker connectivity than duplication: it preserves unions whose
+    duplicate link moved (the PERF-03 steal case) but never keeps a
+    conflicting pre-amendment cluster together, because duplicate
+    edges are processed first and conflict-forming co-membership
+    edges are skipped. Postings sharing a signature always stay
+    together (identical profiles and duplicate edges, so this is
+    without loss). An unknown-attribute bridge between two mutually
+    conflicting sides therefore attaches to exactly one side — the
+    side reached by the earliest-processed edge, i.e. the
+    signature-smallest conflict-free side — and never merges the
+    sides; a bridge whose every edge would create a conflict stays
+    in its own group. The result depends only on attributes and
+    edges, never on ingestion order. Groups are returned ordered by
+    (merged-profile signature, smallest member order key), members
+    ordered by `order_keys`.
+    """
+    sigs = sorted(set(sig_of))
+    rep: dict[int, int] = {}
+    for i, s in enumerate(sig_of):
+        rep.setdefault(s, i)
+    profiles: dict[int, _GroupProfile] = {}
+    for s in sigs:
+        profile = _GroupProfile()
+        profile.add(postings[rep[s]])
+        profiles[s] = profile
+    parent: dict[int, int] = {s: s for s in sigs}
+    group_profile: dict[int, _GroupProfile] = dict(profiles)
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def _edges(neighbours: Mapping[int, frozenset[int]]) -> set[tuple[int, int]]:
+        out: set[tuple[int, int]] = set()
+        for s in sigs:
+            for t in neighbours.get(s, frozenset()):
+                if t in profiles and t != s:
+                    out.add((min(s, t), max(s, t)))
+        return out
+
+    def edge_key(edge: tuple[int, int]) -> tuple[tuple[str, ...], tuple[str, ...], int, int]:
+        a, b = edge
+        pa, pb = profiles[a].signature(), profiles[b].signature()
+        return (min(pa, pb), max(pa, pb), a, b)
+
+    ordered_edges = sorted(_edges(sig_neighbours), key=edge_key)
+    if co_neighbours:
+        ordered_edges += sorted(_edges(co_neighbours), key=edge_key)
+
+    for a, b in ordered_edges:
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            continue
+        if not _profiles_compatible(group_profile[ra], group_profile[rb]):
+            continue
+        # Union by smaller root index (deterministic shape); merge
+        # the profile summaries directly (exact, O(1)).
+        root, other = (ra, rb) if ra < rb else (rb, ra)
+        parent[other] = root
+        merged = group_profile[root]
+        src = group_profile[other]
+        merged.country = merged.country or src.country
+        merged.employment = merged.employment or src.employment
+        merged.cities |= src.cities
+        merged.nonremote_cities |= src.nonremote_cities
+        merged.has_remote = merged.has_remote or src.has_remote
+        merged.has_onsite = merged.has_onsite or src.has_onsite
+    members_by_root: dict[int, list[int]] = {}
+    for i, s in enumerate(sig_of):
+        members_by_root.setdefault(find(s), []).append(i)
+    groups = [sorted(members, key=lambda i: order_keys[i]) for members in members_by_root.values()]
+    groups.sort(
+        key=lambda g: (
+            group_profile[find(sig_of[g[0]])].signature(),
+            order_keys[g[0]],
+        )
+    )
+    return groups
 
 
 # ---------------------------------------------------------------------------
@@ -246,9 +496,11 @@ __all__ = [
     "CanonicalCandidate",
     "blocking_key",
     "choose_canonical",
+    "hard_conflict",
     "is_duplicate",
     "is_duplicate_with_tokens",
     "match_score",
+    "partition_conflict_free",
     "title_fingerprint",
     "title_tokens",
     "token_similarity",
