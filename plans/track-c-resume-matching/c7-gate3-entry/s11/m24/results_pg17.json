@@ -1,0 +1,55 @@
+{
+ "engine": 17,
+ "pg_version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+ "baseline_m24_subset": {
+  "summary_line": [
+   " M24_SUBSET_SUMMARY |   22 |    0"
+  ],
+  "fail_rows": []
+ },
+ "s11_pg_proofs": {
+  "tests": {
+   "test_proof1_version_skew": "PASS",
+   "test_proof1b_dishonest_counts_refused": "PASS",
+   "test_proof2_rollback_mid_flight": "PASS",
+   "test_proof3_corrupt_artifact_pg_untouched": "PASS",
+   "test_proof4_epoch_servability_weights_artifact": "PASS",
+   "test_proof5_provenance_and_m23": "PASS",
+   "test_proof6_fc71_recorded_seq_fold": "PASS",
+   "test_retention_a_cursor_window": "PASS",
+   "test_retention_b_rollback_window": "PASS",
+   "test_retention_c_reproducibility": "PASS",
+   "test_retention_d_stale_cache_currency": "PASS",
+   "test_retention_e_five_epoch_classification": "PASS",
+   "test_retention_f_suspect_holds_predecessor_slot": "PASS",
+   "test_stop2_publish_blocked_two_suspects": "PASS",
+   "test_stop1_stop3_fresh_servability_and_dict_retention": "PASS"
+  },
+  "passed": 15,
+  "failed": 0,
+  "exit_code": 0,
+  "tail": [
+   "...............                                                          [100%]",
+   "15 passed in 78.01s (0:01:18)"
+  ]
+ },
+ "offline_loader_proofs": {
+  "tests": {
+   "test_real_bundles_load_and_match_pinned_shas": "PASS",
+   "test_sha_mismatch_fails_closed": "PASS",
+   "test_truncated_artifact_fails_closed": "PASS",
+   "test_format_version_plus_one_is_incompatible": "PASS",
+   "test_missing_files_fail_closed": "PASS",
+   "test_weights_tamper_fails_closed": "PASS",
+   "test_artifact_inputs_are_dictionary_data_only": "PASS",
+   "test_restricted_extraction_leaves_artifact_hashes_unchanged": "PASS"
+  },
+  "passed": 8,
+  "failed": 0,
+  "exit_code": 0,
+  "tail": [
+   "........                                                                 [100%]",
+   "8 passed in 14.90s"
+  ]
+ }
+}
