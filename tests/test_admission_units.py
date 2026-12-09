@@ -40,12 +40,14 @@ NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
 
 def test_estimate_formula_matches_design() -> None:
     cfg = AdmissionConfig()
-    # Phase 4 E-R01/E-R06: (2026 job + 182 skill planning + 771
-    # occurrence + 416 change event) * 1.55 ceil + 256 churn = 5,519.
+    # Phase 4 E-R01/E-R06, M18 re-based 2026-12-09: (2026 job + 251
+    # skill planning (W1-density projection; measured s(1) 196.77
+    # B/job at 6.03 skills/job, C Gate 3a S1) + 771 occurrence + 416
+    # change event) * 1.55 ceil + 256 churn = 5,626.
     # Current-schema marginal (skill planning excluded) is 5,237.
     assert estimate_admission_bytes(
         new_jobs=1, new_occurrences=1, deferred=0, accepted_count=1, config=cfg
-    ) == 5519
+    ) == 5626
     # Deferred-only charge: ceil(936*1.55) + 256 (no change event:
     # a deferred posting writes a tombstone, not an event).
     assert estimate_admission_bytes(
@@ -60,7 +62,7 @@ def test_estimate_formula_matches_design() -> None:
     # posting; events = 2 new x1 + 2 updates x2 = 6.
     assert estimate_admission_bytes(
         new_jobs=2, new_occurrences=2, deferred=1, accepted_count=5, config=cfg
-    ) == -(-((2 * 3395 + 936 + 4 * 416) * 155) // 100) + 5 * 256
+    ) == -(-((2 * 3464 + 936 + 4 * 416) * 155) // 100) + 5 * 256
 
 
 def test_estimate_covers_measured_slopes() -> None:
@@ -88,7 +90,7 @@ def test_estimate_covers_measured_slopes() -> None:
     assert current_schema_marginal >= 4927.488  # batch-1 bulk slope, measured
     assert current_schema_marginal >= 4857.856  # 2k-4k bulk slope, measured
     assert current_schema_marginal >= 3911.7  # E-R01 real-path slope, measured
-    assert marginal >= 4857.856 + 182  # covers slope + skill planning
+    assert marginal >= 4857.856 + 251  # covers slope + skill planning
     # Batch coverage: 1,000-posting reservation covers slope x N.
     batch = estimate_admission_bytes(
         new_jobs=1000, new_occurrences=1000, deferred=0,
@@ -118,15 +120,22 @@ def test_skill_planning_guard_e_r06() -> None:
     assert cfg.skill_bytes_per_job == 0
     assert cfg.skill_measured is False
     # Capacity paths charge the planning allowance, never zero.
-    assert cfg.effective_skill_bytes_per_job == 182
-    assert retention.SKILL_PLANNING_BYTES_PER_JOB == 182
-    # D-2 ceilings unchanged and binding.
+    # M18 re-based 2026-12-09: 251 B/job W1-density projection
+    # (measured s(1) 196.77 B/job max at 6.03 skills/job).
+    assert cfg.effective_skill_bytes_per_job == 251
+    assert retention.SKILL_PLANNING_BYTES_PER_JOB == 251
+    # D-2 ceilings unchanged and binding. The planning allowance is
+    # a conservative reserve charge, not a measured claim, so it
+    # may exceed the per-job ceiling; the freeze guard below is
+    # what enforces the ceilings on measured values.
     assert retention.SKILL_D2_PER_JOB_CEILING_BYTES == 200
     assert retention.SKILL_D2_FIXED_CEILING_BYTES == 8 * MIB
-    assert cfg.effective_skill_bytes_per_job <= 200
-    # Planning reserve: variable + fixed warning (estimated).
+    # Planning reserve: variable + measured as-built fixed
+    # (16.727 MiB, C Gate 3a S1; breaches D-2, stop-and-decide).
     reserve = retention.skill_planning_reserve_bytes(1000)
-    assert reserve == 1000 * 182 + retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL
+    assert reserve == 1000 * 251 + retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL
+    assert retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL == int(16.727 * MIB)
+    assert retention.SKILL_PLANNING_FIXED_BYTES_COEXISTENCE == int(26.422 * MIB)
     reserve_coex = retention.skill_planning_reserve_bytes(1000, coexistence=True)
     assert reserve_coex > reserve
     assert retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL > 8 * MIB  # warning state

@@ -1780,3 +1780,369 @@ git log --oneline -8; git status --short   # expect clean at §45 commit
 # Next: push #6 via queue (manifest /tmp/d4-push6-manifest.txt), then
 # Phase 5 per file 25 (assembly, allocation, V1-V10, Uzair S1 dispatch).
 ```
+
+## §46 — Remaining findings: E-R07 fixed, migration recommendation, Gate C S1 directive, G5 inputs (2026-12-09)
+
+**Authority:** Uzair directive 2026-12-09 15:08 IST (push #6 approved
+separately and executing in parallel; this section's commits ride the
+next verified milestone push). Base: `875b482` (§45). Full record:
+consolidation file `26-remaining-findings.md`; Phase 5 procedure
+updated in file 25 (SHA `ec964b63…`).
+
+**E-R07 — persistent-lock retention retry loop: FIXED** (commit
+`85f588f`). Defect: in `evict_closed_jobs` /
+`shed_tombstone_fields`, a lock-timeout batch rolls back, decrements
+`seq` (persisted batch_seq not consumed) and calls
+`observe(rows_selected=0, timed_out=True)`, which never seeds the
+controller EWMA; predictive `should_stop` never fires and
+`max_batches` never binds — persistent lock contention retries past
+budget and claim lease without bound. P2 prune shared the
+prediction-only stop rule. Reproduced pre-fix on disposable PG16
+(occurrence-row lock held; no termination within 8 s against a 2 s
+budget — measured). Fix (all three batch loops): hard stop at
+elapsed ≥ budget; `MAX_CONSECUTIVE_TIMEOUTS = 5` consecutive-timeout
+cap (calibration gate); attempts-based `max_batches` (seq semantics
+unchanged); `stop_reason` on Prune/Evict/Shed reports. Atomicity
+preserved: rolled-back batches consume no persisted batch_seq,
+delete nothing, write no tombstone; claim released on every stop
+path; a later run resumes normally (regression test proves eviction
+after lock release). Verification (disposable PG16 :55436 @0026,
+NO_PROXY sanitized): new `tests/db/test_retention_retry_bound.py`
+2/2 pass; affected suites retention_p2 + eviction + pressure +
+controller 44/44; g4 + d4 + deferred-boundedness + rejoin 32/32;
+Ruff/Mypy clean. Collection **393** (391 + 2). Registered in
+`plans/S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md` (E-R07; E-R01/02/03/05
+dispositions recorded CLOSED per §45; E-R06 open by design).
+
+**Migration recommendation (finding 3).** E recommends
+`0026_fetch_run_deferred_overflow` at final slot **0026, immediately
+after 0025** (`down_revision` already `0025_storage_retention`;
+Decision-4 proof ran explicit 0024→0025→0026 both engines).
+Reconciled dependent numbering (file 25 §2.2, coordinator confirms
+at central allocation; **no file renumbered unilaterally**): B block
+shifts +1 → 0027_limiter (down 0026), 0028_enrichment,
+0029_cluster_canonical_fix, 0030_limiter_wal_opt,
+0031_staged_ingestion; D coverage → 0032 (+0033 Wave 1b if separate);
+F M-F1/M-F2 → 0034/0035 (+0036 mf4); C schema → 0036/0037 at Gate 3a.
+References to reconcile at allocation: Gate C fixture chain,
+schema-parity tests, `migrations/README.md`, `docs/schema.md`, S1
+workflow migration step, F `0026_scheduler_secret` provisional, D
+coverage revision. Checkpoint spine consequence: E §45/§46 occupy
+the slot file 25 originally recommended for C's §39 renumber; C
+Gate 1 → §47 recommended, D → §48, Phase 5 → §49 (coordinator
+confirms).
+
+**Gate C S1 directive (finding 4).** Recorded: the **complete**
+23-row Gate C matrix enters final S1 verification after rewiring to
+the integrated repository's own code and final migration chain
+(file 25 §3.2/§3.3). Inclusion is the default; exclusion requires a
+recorded coordinator decision. Decision-4 evidence (23/23 both
+engines vs B14 `4bf5cd04`) remains cross-worktree-candidate
+evidence until V2 runs on integrated B code.
+
+**G5 inputs (finding 5; G5 stays partial).** Registered inputs:
+(1) C M18 eight-field measured set — not measured (Gate 3a);
+(2) B Phase D staging physicals — logical transient peak 6.84 MiB
+@10,000 postings measured by B; physical allocation, reusable
+space after finalization deletes, abandoned-generation growth,
+concurrent peaks + budget-admission behaviour, jobs displaced —
+**not measured**, pending B delivery. Consumption procedure (file
+25 §6.3): staging relations counted once via final-head
+per-relation decomposition; 9.28 MiB limiter reservation covers
+rate tables only (no absorption of staging, no double-count);
+transient peak as peak term, reusable floor as floor term, never
+both for the same bytes; abandoned-generation bound additive with
+cleanup-cadence basis. Thresholds unchanged (400 MiB, T-S1 320,
+T-S2 360, tombstone 24/40, D-2 ceilings). B pairs reserve
+coefficient 0.001 approved (12 s ceiling) noted as B input.
+
+**Phase 5 preparation updated** (finding 2): file 25 §0 ground
+truth = `875b482` + §46 commits, collection 393, G7 PASS, E-R02
+complete; §2 allocation table reconciled; §3.3 directive recorded;
+§6.3 added; limits L8/L9/L16 closed, L17/L18 added. No repo copy
+of file 25 exists (verified by grep); consolidation file is the
+single copy.
+
+**Not measured / limits stand:** hosted quota accounting, W1–W17
+latency, final integrated migration chain, Gate C on integrated B
+code, integrated collection, S1 at candidate SHA, M18 set, B
+staging physicals. No Track E closure, integration-readiness or
+production-readiness claim. Hosted untouched (0021, 152 jobs,
+extraction off). No push from this section (push #6 covers
+`875b482`; §46 commits await the next milestone push).
+
+**Resume:** `git log --oneline -3` expect §46 commit over
+`85f588f` over `875b482`; harnesses per §45 resume commands
+(PG16 :55436 binaries `~/workspace/pg16root`, fresh DB
+`er07_fix16` @0026 used for E-R07 verification — disposable,
+droppable). Next: consume push #6 landing, Phase 5 per file 25.
+
+## §47 — G5 M18 consumption: measured re-base, storage-decision table (2026-12-09)
+
+**Authority:** Track C Gate 3a S1 handoff 2026-12-09 15:35 IST
+(`S1_MEASUREMENT_REPORT.md` §8, C `track-c/c7-gate3-entry`
+@ `1d8036a` local; read directly from the C worktree). Full
+record: consolidation file `27-g5-m18-consumption.md`; register
+D-E-22 (supersedes D-E-13); file 25 §6 updated. Base: `adcbdc3`
+(§46). Local commits only; rides the next verified milestone
+push (push #6 covers `875b482`; §46/§47 await the next push).
+
+**Measured set (C S1, disposable PG16+PG17, both engines agree;
+hosted not measured):** fixed one-dictionary **16.727 MiB**
+(alias 6.203, dictionary 4.906 incl. trigram 3.305, mapping
+2.867, weights 2.609 @5 epochs); coexistence **26.422 MiB**
+(simulated re-issue); s(1)=196.12/196.77 B/job measured at 6.03
+skills/job (**pass** ≤200, corpus-conditional); W1-density
+≈251 B/job (**projection**, would fail); s(0)=62.1; GIN
+942,080 B @26,390 eligible, churn +88.7%/6k-union wave;
+displacement @p=1 **fail all** D-2 ceilings (10,418/11,079/
+10,069/14,528 vs 7,900/8,400/7,300/11,200). **Stop-and-report
+triggered** (fixed > 8 MiB): C dependent schema implementation
+stays stopped.
+
+**Re-base executed (supersessions visible):** planning
+allowances 182 B/job + 10.91/13.06 MiB (estimated) superseded
+in `retention.py`, this section, register D-E-22, file 25 §6.
+Replacement planning inputs: **251 B/job** (W1-density
+projection, conservative reserve charge; measured 196.77 max
+recorded), fixed **16.727/26.422 MiB** (measured as-built).
+Admission marginal 5,519 → **5,626 B/posting**. **E-R06 guard
+stays armed**: `SKILL_MEASURED=False`,
+`assert_trigger_constants_freezable()` raises (post-decision
+set unselected); guard message updated; `trigger_constants_frozen`
+False everywhere. Verification (this session): admission units
+16/16; `test_storage_admission_db.py` 10/10 on fresh disposable
+PG16 @ explicit 0026 (`g5m18_16`, :55436); Ruff/Mypy clean.
+Collection unchanged (no test added/removed).
+
+**Capacity verdicts (file 27 §3; corpus-shrink planning,
+Gate 5 final authority):** capacity @340 MiB usable — status
+quo 85,135 (as-gen p=1) / 112,484 (REINDEX p=1); **S11
+artefact-residency (≈2.8 MiB) 89,196 / 117,482, displacement
+pass all ceilings @p=1** (6,622/7,018/6,009/9,530); S11+2-epoch
+(≈1.25) pass all with margin; S11 coexistence (≈5.4 est.)
+pass all; S8-stack (≈7.87) fixed pass by 0.13 MiB but
+displacement **fail** @p=1 (marg@340 7,487 > 7,300; REINDEX
+11,350 > 11,200), pass @p=0.5 only; S4 requires amending
+ceilings (fixed ≥16.727/26.422; displacement ≥14,528).
+W1-density sensitivity (projection): S11 p=1 fails two
+ceilings; S11+2-epoch passes barely (REINDEX margin 50 jobs).
+T-S1/T-S2 size thresholds unchanged; job-count equivalents
+re-derived in file 27 §3.3 (REINDEX p=1 incl. limiter+staging
+terms: S11 104,520 @320 / 118,875 @360 vs status quo
+99,521 / 113,877). Accounting: skill fixed counted once
+(S11 artefact bytes outside DB budget); GIN inside s(p),
+workspace only in headroom; limiter 9.28 MiB counted once vs
+decomposition; staging 6.84 MiB logical placeholder
+**superseded by B30 measured physicals (§47 addendum)**;
+tombstone 24/40 sub-budget inside 400 MiB.
+
+**Recommendation (adoption is Uzair's):** S11 (+2-epoch
+weights) is the only option keeping all D-2 ceilings
+binding-feasible at p=1. **Final displacement re-derivation
+explicitly pending Uzair's storage decision**, then C
+post-decision implementation + Gate 5 realized measurement +
+B staging physicals; only then file 25 §6.2 steps 2–7 execute
+and G5 can close. G5 verdict: **partial** (inputs measured;
+decision + Gate 5 + staging physicals outstanding). No
+closure/integration/production-readiness claim.
+
+**Spine consequence:** this §47 occupies the slot §46
+recommended for C Gate 1; recommended spine shifts +1 (C
+Gate 1 → §48, D → §49, Phase 5 → §50; file 25 §1.2 updated;
+coordinator confirms).
+
+**Resume:** `git log --oneline -3` expect §47 commit over
+`adcbdc3`; PG16 harness :55436 (binaries `~/workspace/pg16root`,
+`LD_LIBRARY_PATH=~/workspace/pg16root/usr/lib/x86_64-linux-gnu`
+for psql; fresh DB `g5m18_16` @0026 disposable). Next: Uzair
+storage decision (S11/S8-stack/S4); Phase 5 per file 25;
+~~consume B staging physicals~~ done in §47 addendum.
+
+### §47 addendum — B30 staging physicals consumed (2026-12-09)
+
+**Source:** B `ADDENDUM_STAGING_STORAGE.md` (B30; disposable
+PG16.16 @55470, 10k boards; hosted not measured; PG17 sizes
+not run). Full record: file 27 §7. **Measured terms replace
+the 6.84 MiB logical placeholder:** single-board staging
+peak **6.898 MiB** (heap 5.586 + indexes 1.219 + generation
+64 KiB; logical 4.871 MiB, physical/logical 1.40×); full-run
+transient **10.19 MiB** pre-vacuum (drain dead versions);
+3-board concurrent **20.77 MiB**; retained post-VACUUM floor
+**1.297 MiB** (heap fully reusable, run-2 peak exact);
+index high-water **+0.851 MiB per 10k delete/reinsert cycle**
+(1.219→2.070; 5.51 MiB after 4 abandonment cycles); orphan
+defect **fixed by B** (transactional supersession delete);
+admission deferral bounded pass (rows held 10,000).
+
+**Recomputed (file 27 §7.3, REINDEX p=1 @340 usable, limiter
++ staging as size terms):** S11 capacity 113,687 (floor) /
+111,677 (peak) / 110,496 (transient) / 106,700 (3-board);
+S11+2-epoch 114,243 / 112,233 / 111,052 / 107,256; status quo
+108,689 / 106,679 / 105,498 / 101,702. **D-2 displacement
+verdicts unchanged** (staging option-independent; S11 still
+pass all, status quo fail all). T-S1/T-S2 size thresholds
+unchanged; job equivalents −1,202 (transient) / −4,998
+(3-board) vs placeholder rows (S11: 103,318/117,673
+transient; 99,522/113,877 3-board). **Concurrency
+assumption:** no proven scheduler bound in E tree (batch 5,
+overlapping invocations not disproven) — planning uses
+measured 3-board peak; 5-board sensitivity 34.62 MiB
+(estimated) leaves only 5.38 MiB of T-S2 headroom
+(**partial**); proving ≤3 concurrent boards or accepting
+5-board deferral posture is a freeze input. Headroom @3
+boards: **pass** (≈16.5 MiB spare after GIN/epoch terms).
+Double-count check explicit (file 27 §7.5): limiter 9.28
+MiB = rate relations only, staging distinct relations,
+tombstone sub-budget separate, peak/floor never both
+charged. **Recommendation unchanged (S11+2-epoch).** G5
+still **partial**: blockers now Uzair storage decision +
+Gate 5 realized set + concurrency-bound proof; E-R06 guard
+armed; no freeze.
+
+**E ops items (approved maintenance only; no hosted
+destructive maintenance authorized):** (1) periodic REINDEX
+CONCURRENTLY / VACUUM FULL for staging indexes — growth
++0.851 MiB/cycle @10k (≈+1.07 under abandonment churn),
+unbounded without maintenance; suggested trigger index
+bytes >2× single-cycle floor (≈2.4 MiB @10k scale),
+calibrated at integration; (2) generation-row retention
+(64 KiB floor, grows with count) into E retention scope;
+(3) dormant-source staged payloads (≤1 board/source)
+reclaimed via B supersession or E pass under B contract.
+B operating-envelope finding noted (pool ≳19,318 defers
+permanently under 12 s reserve — Uzair decision, B-owned).
+
+**Resume (addendum):** HEAD = this addendum commit over
+`6ef1adf`; file 27 §7 + file 25 §6.3/L17 updated. Next:
+Uzair storage decision; integration concurrency-bound
+proof; Phase 5 per file 25.
+
+## §48 — Decisions 2–4 recorded; E-R07 PG17 verified (2026-12-09)
+
+**Authority:** Uzair decisions 2026-12-09 18:07 IST (Track E —
+Preservation, S11 Storage Decision and G5 Completion). Full
+record: consolidation file `28-decisions-2-5-execution.md`;
+register D-E-23/24/25. Base: `3f26c19` (§47 addendum). Local
+commits only; push #6 re-issue runs in parallel on frozen
+`875b482` (Decision 1, separate execution — this section does
+not touch that package). §46–§48 ride the next consolidated
+preservation batch (push #7 candidate, file 28 §4).
+
+**E-R07 PG17 verification — pass (measured).** Frozen scope:
+HEAD `3f26c19`; fresh disposable DB `jobindex_e_er07_pg17` on
+the PG17 harness (127.0.0.1:55437, server 17.12, data
+directory `harness/pg17-fresh` — identity read back before any
+destructive statement); explicit-revision chain
+`0024_s7_coverage → 0025_storage_retention →
+0026_fetch_run_deferred_overflow`, each step read back from
+`alembic_version`; `search_reader` provisioned + granted on
+the fresh DB; `NO_PROXY` sanitized to loopback,
+`PYTHONPATH` pinned to this worktree's `src`; load average
+3.53/5.66/3.65 at collection (moderate sibling load, no
+timing-gated assertion in scope). Suites (57 collected):
+`test_retention_retry_bound.py` (2, the E-R07 regression),
+`test_retention_eviction.py`, `test_retention_p2.py`,
+`test_g4_invariants_lifecycle.py`, `test_d4_er01_g7_er02_db.py`,
+`test_deferred_boundedness_db.py`, `test_tombstone_rejoin.py`
+— **57 passed in 230.40 s, zero failures/skips**. Offline
+controller units `test_retention_controller.py` 15/15.
+Disposable DB dropped after the run; PG17 harness left
+running for sibling use. E-R07 is now verified on **both**
+engines (PG16 §46 + PG17 here); register entry updated.
+Hosted behaviour: not measured.
+
+**Decision 2 — S11 + two-epoch weights retention APPROVED
+(Uzair 2026-12-09).** S11 artefact residency with weights
+retention reduced to two epochs is the selected storage
+architecture; full matching coverage (p=1) remains the
+product target — **no automatic 50% coverage cap is
+approved**. Binding limits unchanged: 400 MiB budget, fixed
+skill overhead ≤8 MiB, marginal ≤200 B/job, D-2 displacement
+ceilings 7,900/8,400/7,300/11,200, pressure thresholds
+320/360 MiB, tombstone 24/40 MiB. The S11+2-epoch fixed
+figure (≈1.25 MiB) is an **estimate, not a measured
+acceptance result** — acceptance requires C's Gate 5 realized
+measurement (Decision 4). Artefact requirements (binding on
+C's implementation): artefacts stay within approved project
+infrastructure (no new hosting provider, no paid
+infrastructure); immutable artefact versioning; manifest
+hashes; integrity verification at load; reproducible builds;
+bounded runtime memory; fail-closed behaviour on missing or
+invalid artefacts. **Owed by Track C before permanent
+adoption:** verify two-epoch weights retention does not break
+cursor validity, historical-epoch guarantees, rollback,
+reproducibility, or security requirements; stop and report
+any incompatibility. E-side consequence: planning inputs stay
+at the §47 measured re-base (251 B/job projection charge +
+16.727/26.422 MiB as-built fixed) until Gate 5 realized
+figures land; **E-R06 guard stays armed**; no trigger freeze,
+no threshold relaxation, no silent coverage reduction.
+Register: D-E-23.
+
+**Decision 3 — staging concurrency envelope (Uzair
+2026-12-09).** Maximum **three concurrent staged boards** is
+the preferred operating envelope, subject to measured
+verification; the limit must be **global** across overlapping
+dispatches and workers. Implementation + verification are
+Track B's (Phase D seam); E records the requirements the G5
+freeze will consume: admission **byte-aware**, not solely
+board-count-aware; boards exceeding 10,000 postings included
+in the bound; overlapping staging + drain-phase physical
+peaks verified; dormant and abandoned generations accounted
+across all sources; reservations proven bounded under
+retries, worker crashes and claim reclamation; fairness and
+eventual progress preserved; no staging-data deletion outside
+B's lifecycle contract. The measured 20.77 MiB three-board
+peak (B30) is **not a universal upper bound**. E ops items
+stand (§47 addendum): staging-index high-water growth
+(+0.851 MiB/cycle @10k) and generation-row retention
+registered; bounded maintenance procedures prepared
+(REINDEX CONCURRENTLY / VACUUM FULL under approved
+maintenance only) — **no hosted REINDEX or VACUUM FULL is
+authorized or executed**. Register: D-E-24.
+
+**Decision 4 — G5 completion criteria (Uzair 2026-12-09).**
+G5 remains **partial**. Completion requires C's S11
+implementation + Gate 5 realized measurements verifying all
+eight: (1) fixed overhead under normal and coexistence
+operation; (2) marginal B/job at realized corpus density;
+(3) all four D-2 displacement ceilings; (4) the independent
+200 B/job limit; (5) matching correctness, coverage and
+latency; (6) artefact loading, integrity and runtime
+resource costs; (7) integrated limiter + staging + retention
+storage; (8) global concurrency and aggregate
+dormant-generation bounds. **W1-density warning (binding):**
+the ≈251 B/job projection exceeds the independent 200 B/job
+ceiling even where displacement arithmetic passes — Gate 5
+must measure realized density; a realized figure above
+200 B/job fails criterion (4) regardless of displacement.
+If any binding ceiling fails: stop and report with measured
+evidence; no silent threshold relaxation or coverage
+reduction. Before freezing trigger constants, E re-proves
+**E-R01 reservation coverage** on the final schema with
+realized inputs (coverage ≥1.0× on the concurrent proof
+basis of §44/§45, re-derived — the §47 marginal 5,626 is a
+planning input, not the frozen constant). Only then does the
+file 25 §6.2 freeze sequence run. Register: D-E-25.
+
+**Decision 5 state (this section's execution):** E-R07 PG17
+pass (above); E-only collection **393** stands as the
+milestone reference (not the final integration count; final
+count re-measured on the integrated candidate, file 25 §4);
+Phase 5 preparation refreshed (file 25 §0/§2/§6: C S11
+schema sequencing added to the allocation table; Gate C
+rewiring status unchanged — rewiring executes at B landing,
+§3.2); push #7 candidate manifest prepared (file 28 §4;
+base = push #6 landed SHA once known — dependency noted, not
+pushed). Final integrated migration-chain verification +
+complete Gate C matrix on both engines remain Phase 5
+execution items (file 25 §§2.3/3.2/5), not measured yet.
+
+**Resume:** HEAD = this section's commit over `3f26c19`.
+Next: push #6 landed SHA → finalize push #7 base; C S11
+implementation + 2-epoch compatibility verification (C-owned,
+D-E-23); B global byte-aware ≤3-board envelope verification
+(B-owned, D-E-24); Gate 5 realized set → E-R01 re-proof →
+§6.2 freeze (D-E-25). G5 partial; hosted quota, W1–W17
+latency, final chain, integrated S1: not measured.

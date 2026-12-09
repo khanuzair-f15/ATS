@@ -1323,6 +1323,35 @@ and an empty publication allowlist.
   `SKILL_BYTES_PER_JOB = 0` placeholder barred from
   trigger-finalization/production claims until C M18 measured set.
   Ownership: Track E Phase 4 (G1–G10, file 20). Checkpoint §44.
+  Dispositions at Decision-4 closeout (checkpoint §45): E-R01
+  CLOSED (residual fixed, charge 1,451 B, capacity 28,906);
+  E-R02 CLOSED (ratified, 8/8 safeguards); E-R03 CLOSED
+  (collection 391 measured); E-R05 CLOSED (Gate C 23/23 both
+  engines); E-R06 OPEN by design (G5 partial until M18).
+- **E-R07 (persistent-lock retention retry loop, FIXED
+  2026-12-09; ID assigned at remaining-findings execution,
+  checkpoint §46):** in `evict_closed_jobs` /
+  `shed_tombstone_fields` a lock-timeout batch rolls back,
+  decrements `seq` (persisted batch_seq not consumed) and calls
+  `observe(rows_selected=0, timed_out=True)`, which never seeds
+  the controller EWMA; the predictive `should_stop` therefore
+  never fires and `max_batches` never binds — under persistent
+  lock contention the run retries past its budget and claim
+  lease without bound (reproduced: no termination within 8 s
+  against a 2 s budget, disposable PG16). P2 prune shared the
+  prediction-only stop rule. Fix: hard elapsed ≥ budget stop +
+  `MAX_CONSECUTIVE_TIMEOUTS = 5` consecutive-timeout cap +
+  attempts-based `max_batches` in all three batch loops;
+  `stop_reason` recorded; rolled-back batches still consume no
+  persisted batch_seq and delete nothing (atomicity preserved).
+  Regression: `tests/db/test_retention_retry_bound.py` (2 tests,
+  PG16 pass); affected suites green (44 + 32). **PG17 verified
+  2026-12-09 (checkpoint §48): 57/57 pass** (retry-bound +
+  eviction + P2 + G4 invariants + D4 E-R01/G7/E-R02 + deferred
+  boundedness + tombstone rejoin) on fresh disposable PG17
+  17.12 @ explicit 0026; controller units 15/15. E-R07 closed
+  on both engines; hosted not measured. Ownership:
+  Track E. Checkpoint §46/§48.
 - **RM-19 (resume-matching investigation defect) CLOSED
   2026-12-07:** verification under -06 Track E established RM-19 was
   the same `_event(session, …)` defect as CI-2026-12-07-09, fixed

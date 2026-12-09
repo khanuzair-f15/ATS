@@ -79,6 +79,14 @@ LOCK_WAIT_MS_PER_BACKEND = 100
 DEFAULT_BUDGET_S = 20.0
 DEFAULT_LOCK_TIMEOUT_MS = 2000
 
+# E-R07 runtime stop: a batch loop ends (reschedule=True) after this many
+# consecutive lock/statement-timeout batches, and always ends once elapsed
+# reaches the budget. Without these bounds a timeout-only run never seeds
+# the controller EWMA (observe skips zero-row samples), so the predictive
+# should_stop never fires and the run retries past its budget and lease.
+# Calibration gate: re-derive from hosted lock-wait measurements.
+MAX_CONSECUTIVE_TIMEOUTS = 5
+
 # Measured marginal (Track D2, disposable PG16 synthetic seed): bytes per
 # occurrence. est_bytes_reclaimed is labelled estimated; realized reclaim
 # needs VACUUM (monitor-vacuum-analyze).
@@ -205,24 +213,31 @@ MERGED_LOCK_ORDER = (
     "storage_admission_reservation",
 )
 # Skill storage reserve (E-R06). SKILL_BYTES_PER_JOB is the measured
-# slot: 0 means unmeasured (Track C M18 pending) and must never feed a
-# capacity or trigger claim directly. Until M18 lands, every capacity
-# path charges the conservative planning allowance instead: 182 B/job
-# (estimated interim upper of Track C's 174-182 B/job range) per job,
-# so jobs admitted today reserve the skill rows they will gain when
-# the -05 schema lands. Fixed planning warnings are C5 interim
-# estimates (decision register 2026-12-08): ~10.91 MiB central /
-# ~13.06 MiB coexistence with limiter state; planning warnings, not
-# accepted limits. D-2 Option A ceilings (accepted by Uzair
-# 2026-12-08 02:15 IST) remain binding and unchanged: <=200 B/job and
-# <=8 MiB fixed; measured fixed overhead above 8 MiB at Gate 3a is a
-# stop-and-decide. Re-derive all skill planning values from the M18
-# realized measurement; SKILL_MEASURED flips only then.
+# slot: 0 means unmeasured and must never feed a capacity or trigger
+# claim directly. Track C Gate 3a S1 (2026-12-09, disposable
+# PG16+PG17) delivered the M18 measured set: s(1)=196.12/196.77
+# B/job at 6.03 skills/job (corpus-conditional; W1-density
+# projection ~251 B/job), fixed 16.727 MiB one dictionary /
+# 26.422 MiB two-dictionary coexistence (simulated re-issue).
+# Measured fixed breaches the D-2 8 MiB ceiling, so stop-and-decide
+# applies: SKILL_MEASURED stays False and the E-R06 guard stays
+# armed until Uzair's storage decision selects the post-decision
+# fixed figure (S11 / S8-stack / S4). Planning allowances below are
+# re-based on the measured set (superseding the estimated
+# 182 B/job + 10.91/13.06 MiB): per-job planning charges the
+# conservative W1-density projection 251 B/job so jobs admitted
+# today reserve the skill rows they will gain at production
+# density; fixed planning uses the measured as-built figures.
+# D-2 Option A ceilings (accepted by Uzair 2026-12-08 02:15 IST)
+# remain binding and unchanged: <=200 B/job and <=8 MiB fixed.
+# Gate 5 realized measurement on the admitted corpus replaces the
+# planning values; SKILL_MEASURED flips only on the post-decision
+# measured set.
 SKILL_BYTES_PER_JOB = 0
 SKILL_MEASURED = False
-SKILL_PLANNING_BYTES_PER_JOB = 182
-SKILL_PLANNING_FIXED_BYTES_CENTRAL = int(10.91 * _MIB)
-SKILL_PLANNING_FIXED_BYTES_COEXISTENCE = int(13.06 * _MIB)
+SKILL_PLANNING_BYTES_PER_JOB = 251
+SKILL_PLANNING_FIXED_BYTES_CENTRAL = int(16.727 * _MIB)
+SKILL_PLANNING_FIXED_BYTES_COEXISTENCE = int(26.422 * _MIB)
 SKILL_D2_PER_JOB_CEILING_BYTES = 200
 SKILL_D2_FIXED_CEILING_BYTES = 8 * _MIB
 
@@ -543,6 +558,9 @@ class PruneReport:
     batches: list[dict[str, Any]] = field(default_factory=list)
     elapsed_s: float = 0.0
     reschedule: bool = False
+    # E-R07: why a rescheduled run stopped ("budget_exhausted",
+    # "consecutive_lock_timeouts", "max_batches"); None on scan_complete.
+    stop_reason: str | None = None
     scan_complete: bool = False
     cursor: Cursor | None = None
     controller_state: dict[str, Any] = field(default_factory=dict)
@@ -730,14 +748,22 @@ async def prune_closed_job_occurrences(
     started = clock()
     cursor: Cursor | None = None
     seq = 0
+    consecutive_timeouts = 0
 
     while True:
         if max_batches is not None and seq >= max_batches:
             report.reschedule = True
+            report.stop_reason = "max_batches"
             break
         elapsed_ms = (clock() - started) * 1000.0
-        if controller.should_stop(elapsed_ms=elapsed_ms, budget_ms=budget_ms):
+        # E-R07 hard stop: elapsed >= budget ends the run even when the
+        # EWMA never seeded (timeout-only runs), where the predictive
+        # should_stop alone would retry forever.
+        if elapsed_ms >= budget_ms or controller.should_stop(
+            elapsed_ms=elapsed_ms, budget_ms=budget_ms
+        ):
             report.reschedule = True
+            report.stop_reason = "budget_exhausted"
             break
 
         seq += 1
@@ -810,8 +836,14 @@ async def prune_closed_job_occurrences(
                 "timed_out": timed_out,
             }
         )
+        consecutive_timeouts = consecutive_timeouts + 1 if timed_out else 0
+        if consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS:
+            report.reschedule = True
+            report.stop_reason = "consecutive_lock_timeouts"
+            break
         if max_batches is not None and seq >= max_batches:
             report.reschedule = True
+            report.stop_reason = "max_batches"
             break
         await sleep(controller.pause_ms / 1000.0)
 
@@ -1178,6 +1210,8 @@ class EvictReport:
     canonical_changes: list[CanonicalChange] = field(default_factory=list)
     elapsed_s: float = 0.0
     reschedule: bool = False
+    # E-R07: why a rescheduled run stopped; None on scan_complete/blocked.
+    stop_reason: str | None = None
     scan_complete: bool = False
     blocked: bool = False
     blocked_reason: str | None = None
@@ -1527,14 +1561,25 @@ async def evict_closed_jobs(
 
     cursor: Cursor | None = None
     seq = 0
+    # E-R07: attempts counts every batch try (seq alone cannot bound the
+    # loop: a rolled-back timeout batch decrements seq so the persisted
+    # batch_seq is not consumed). consecutive_timeouts caps retrying
+    # under persistent lock contention.
+    attempts = 0
+    consecutive_timeouts = 0
     try:
         while True:
-            if max_batches is not None and seq >= max_batches:
+            if max_batches is not None and attempts >= max_batches:
                 report.reschedule = True
+                report.stop_reason = "max_batches"
                 break
             elapsed_ms = (clock() - started) * 1000.0
-            if controller.should_stop(elapsed_ms=elapsed_ms, budget_ms=budget_ms):
+            # E-R07 hard stop: see prune_closed_job_occurrences.
+            if elapsed_ms >= budget_ms or controller.should_stop(
+                elapsed_ms=elapsed_ms, budget_ms=budget_ms
+            ):
                 report.reschedule = True
+                report.stop_reason = "budget_exhausted"
                 break
             if seq >= 1:
                 async with session_factory() as session:
@@ -1546,6 +1591,7 @@ async def evict_closed_jobs(
                     report.reschedule = True
                     break
             seq += 1
+            attempts += 1
             outcome: _BatchOutcome | None = None
             timed_out = False
             batch_started = clock()
@@ -1620,8 +1666,14 @@ async def evict_closed_jobs(
                 report.batches.append(outcome.stats)
                 report.canonical_changes.extend(outcome.changes)
                 report.hook_errors += _emit_canonical_changes(outcome.changes)
-            if max_batches is not None and seq >= max_batches:
+            consecutive_timeouts = consecutive_timeouts + 1 if timed_out else 0
+            if consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS:
                 report.reschedule = True
+                report.stop_reason = "consecutive_lock_timeouts"
+                break
+            if max_batches is not None and attempts >= max_batches:
+                report.reschedule = True
+                report.stop_reason = "max_batches"
                 break
             await sleep(controller.pause_ms / 1000.0)
     finally:
@@ -2367,11 +2419,14 @@ def estimate_admission_bytes(
 
 
 def skill_planning_reserve_bytes(jobs: int, *, coexistence: bool = False) -> int:
-    """Conservative skill planning reserve (estimated until M18, E-R06).
+    """Conservative skill planning reserve (E-R06, M18 re-based).
 
-    Variable part at the interim upper planning rate plus the C5
-    fixed planning warning (central, or coexistence with limiter
-    state). Planning warning only: D-2 ceilings stay binding.
+    Variable part at the W1-density projection rate (251 B/job;
+    measured s(1) 196.77 B/job max at 6.03 skills/job) plus the
+    measured as-built fixed overhead (16.727 MiB central /
+    26.422 MiB coexistence, C Gate 3a S1). Planning reserve only:
+    D-2 ceilings stay binding and the post-decision fixed figure
+    replaces these values when Uzair's storage decision lands.
     """
     fixed = (
         SKILL_PLANNING_FIXED_BYTES_COEXISTENCE
@@ -2384,18 +2439,21 @@ def skill_planning_reserve_bytes(jobs: int, *, coexistence: bool = False) -> int
 def assert_trigger_constants_freezable(config: AdmissionConfig | None = None) -> None:
     """Hard guard (E-R06): trigger constants cannot freeze unmeasured.
 
-    Raises while skill bytes are unmeasured (M18 pending) or the
-    measured skill costs breach the binding D-2 ceilings
-    (stop-and-decide). Callers finalizing trigger constants (G5)
-    must pass this guard first; ``trigger_constants_frozen`` stays
-    False everywhere until it passes.
+    Raises while the post-decision measured set is unselected
+    (M18 as-built fixed breaches D-2; Uzair storage decision
+    pending) or the measured skill costs breach the binding D-2
+    ceilings (stop-and-decide). Callers finalizing trigger
+    constants (G5) must pass this guard first;
+    ``trigger_constants_frozen`` stays False everywhere until it
+    passes.
     """
     cfg = config if config is not None else AdmissionConfig()
     if not cfg.skill_measured or cfg.skill_bytes_per_job <= 0:
         raise RuntimeError(
-            "trigger constants blocked: skill bytes per job unmeasured "
-            "(Track C M18 pending); planning allowance binds capacity "
-            "paths but cannot support trigger finalization"
+            "trigger constants blocked: post-decision skill bytes "
+            "unmeasured (M18 as-built breaches D-2 fixed ceiling; "
+            "storage decision pending); planning allowance binds "
+            "capacity paths but cannot support trigger finalization"
         )
     if cfg.skill_bytes_per_job > SKILL_D2_PER_JOB_CEILING_BYTES:
         raise RuntimeError(
@@ -4861,6 +4919,8 @@ class ShedReport:
     batches: list[dict[str, Any]] = field(default_factory=list)
     elapsed_s: float = 0.0
     reschedule: bool = False
+    # E-R07: why a rescheduled run stopped; None on scan_complete/blocked.
+    stop_reason: str | None = None
     scan_complete: bool = False
     blocked: bool = False
     blocked_reason: str | None = None
@@ -4936,16 +4996,25 @@ async def shed_tombstone_fields(
         )
     stage1_age, stage2_age = shed_age_thresholds(report.pressure_band)
     seq = 0
+    # E-R07: attempts/consecutive_timeouts bound the loop (see evict).
+    attempts = 0
+    consecutive_timeouts = 0
     try:
         while True:
-            if max_batches is not None and seq >= max_batches:
+            if max_batches is not None and attempts >= max_batches:
                 report.reschedule = True
+                report.stop_reason = "max_batches"
                 break
             elapsed_ms = (clock() - started) * 1000.0
-            if controller.should_stop(elapsed_ms=elapsed_ms, budget_ms=budget_ms):
+            # E-R07 hard stop: see prune_closed_job_occurrences.
+            if elapsed_ms >= budget_ms or controller.should_stop(
+                elapsed_ms=elapsed_ms, budget_ms=budget_ms
+            ):
                 report.reschedule = True
+                report.stop_reason = "budget_exhausted"
                 break
             seq += 1
+            attempts += 1
             size_before = controller.batch_size
             batch_started = clock()
             timed_out = False
@@ -5098,8 +5167,14 @@ async def shed_tombstone_fields(
             elif stats is not None:
                 stats["duration_ms"] = round(duration_ms)
                 report.batches.append(stats)
-            if max_batches is not None and seq >= max_batches:
+            consecutive_timeouts = consecutive_timeouts + 1 if timed_out else 0
+            if consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS:
                 report.reschedule = True
+                report.stop_reason = "consecutive_lock_timeouts"
+                break
+            if max_batches is not None and attempts >= max_batches:
+                report.reschedule = True
+                report.stop_reason = "max_batches"
                 break
             await sleep(controller.pause_ms / 1000.0)
     finally:
@@ -5174,17 +5249,21 @@ async def trigger_calibration_inputs(
             ),
             "trigger_freeze_blocked": True,
             "label": (
-                "estimated interim planning (C5); D-2 ceilings binding; "
-                "trigger finalization blocked until M18 measurement "
-                "(assert_trigger_constants_freezable)"
+                "M18 measured set consumed (C Gate 3a S1 2026-12-09): "
+                "fixed 16.727/26.422 MiB breaches D-2 8 MiB ceiling, "
+                "stop-and-decide; planning re-based (251 B/job "
+                "projection, measured fixed); D-2 ceilings binding; "
+                "trigger finalization blocked until Uzair's storage "
+                "decision (assert_trigger_constants_freezable)"
             ),
         },
         "required_from_track_c_m18": [
-            "realized skill bytes per job (production-shape, replaces interim "
-            "174-182 B/job planning allowance)",
-            "skill dictionary fixed overhead bytes at production vocabulary size "
-            "(replaces C5 10.91 MiB central / 13.06 MiB coexistence planning "
-            "warnings; D-2 fixed ceiling 8 MiB binding)",
+            "post-decision fixed overhead bytes for the option Uzair "
+            "selects (S11 / S8-stack / S4; replaces measured as-built "
+            "16.727 MiB planning figure)",
+            "Gate 5 realized skill bytes per job on the admitted "
+            "corpus (replaces 251 B/job W1-density projection; "
+            "measured s(1) 196.77 B/job at 6.03 skills/job)",
             "skill storage growth per admission at 8,000-10,000 tenant cardinalities",
             "promotion-triggered skill recompute write amplification (bytes per promotion)",
         ],
