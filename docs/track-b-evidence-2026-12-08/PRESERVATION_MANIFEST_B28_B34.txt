@@ -1,0 +1,40 @@
+#PRESERVATION_MANIFEST_B28_B34
+#base_remote=0ce1f427825dc69e52d5a9e04aa401aaac690d4d
+#branch=track-b/gate2-limiter-2026-12-08
+#carried=B28:4478749,B29:e81d6e2,B30:93fcf54,B31:bd93ef2,B32:bea43d4,B33:55ec6ac,B34:cbf0cb6,B38:this-package
+#cumulative_supersession=checkpoint-final-39.39
+#entries_sha256_minus_checkpoint_line=67ec5d2bf1d685409288504d63928cb1cdaddc9dfbe9ce4a591e68986715091f
+#secret_scan=CLEAN
+8c297f6c67dfaba4cfea66790788a1d9ed9cb010	IMPLEMENTATION_CHECKPOINT.md
+8188f249b097697c67b8260cf9c7131cec005552	docs/track-b-evidence-2026-12-08/README.md
+a8ba2c7754a102e9cd231f5f44462d983de5c540	docs/track-b-evidence-2026-12-08/TRACK_B_HANDOFF.md
+f09881db072a0b9d934d67cd6bebd5befe129634	docs/track-b-evidence-2026-12-08/gate3-opa/ADDENDUM_ADVERSARIAL.md
+ca53b3f50039965182220dd0ba98d68b536dbf94	docs/track-b-evidence-2026-12-08/gate3-opa/adversarial_results_b29.json
+7a94d12620bc884995f8a6544ba98b741c6a07d7	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_MEMORY_TIMING.md
+7f210422b568ad3d37f18b2307a4e6ffc0f2ea85	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_STAGING_STORAGE.md
+6159849a5a8ebf2b25d48678b963c16367920ee2	docs/track-b-evidence-2026-12-08/gate3-phased/README.md
+80180ac4d35402a0f91f57802a3ec8a0b4cc4d1b	docs/track-b-evidence-2026-12-08/gate3-phased/memory_probe_b33.py
+e2be649945d50fc1c1bf113a52b77c0e138281c6	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_b33_summary.json
+ba47ae4ae0d6979586e959aaeb46c9e85c48463c	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_bench.py
+6b4d996fc74bed4826bde888710c6dcfc67b4045	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_memprobe.json
+6b4d996fc74bed4826bde888710c6dcfc67b4045	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_memprobe_finalize.json
+735dffe0431dc3ce2fc4fa337875513182dbedd4	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_probe_b33_duplicates10000.json
+1c1da3d55d3e15c1b9167f13611381b192c20c3d	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_probe_b33_duplicates5000.json
+931de5310902d9f6cee15db46dc9fc047c53283e	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_results_b28.json
+b71919ff47cf1196f9d8df1bb257f2fcd854f2b6	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_results_b28dup.json
+8b23e26730e8b2899618173891bf39ead001912a	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_results_b33a.json
+16d0f1637262d249ef1639608383ce256bae3f9b	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_results_b33dup5k.json
+b5d87ac0247465a083c391035a782c037cb70e38	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_results_b33init10k.json
+5e4c6265bb26161c9ab3746ae9351f1f731dfd6a	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_results_contended_partial.json
+0a7d4e37f9391b2f06d61be7a32eb17e7711f61a	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_results_honest.json
+158bae5228e32738d4339475ff84d6dca4a18077	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_results_honest_contended.json
+fe0b5671181e21eaf442afee904d50bd79daa341	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_results_memtrace1.json
+e91cd293e6847fa0ebabc443e86f83fc80f1f33d	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_rollback.json
+030a2bfc8d120123296d5e0344fa45bf494a745a	docs/track-b-evidence-2026-12-08/gate3-phased/memory_timing_summary.json
+69f559ad7f60ba11bd492ac14954adc9088bae55	docs/track-b-evidence-2026-12-08/gate3-phased/staging_storage_bench.py
+42f64c33381c6ed34af62a317358ade153283c07	docs/track-b-evidence-2026-12-08/gate3-phased/staging_storage_results.json
+b86834115ced3420f165c9bf8f64619c1a5ddd81	src/jobindex/db/greenhouse_ingestion.py
+7054a1e62c32d03a66fe697f96c32825ed075f77	src/jobindex/db/ingestion.py
+957c2c9ed5e5fd7a7f32e4c58f560bdc44b6baea	src/jobindex/db/staged.py
+304cb9a8578d16b147aebc9838ce4860f92c2789	tests/db/test_dedup_adversarial_db.py
+9828b83af1f34187cbdf5ff8291e3b0c743322ab	tests/db/test_staged_db.py

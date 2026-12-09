@@ -40,6 +40,7 @@ from jobindex.db.ingestion import (
     _content_hash,
     _Counters,
     _evaluate_closures,
+    _load_closure_inputs,
     _persist_accepted,
     validate_posting,
 )
@@ -238,14 +239,33 @@ async def create_generation(
     claim_token: UUID | None,
 ) -> IngestGeneration:
     """Create a generation, superseding older active ones (fencing)."""
+    superseded_ids = (
+        await session.scalars(
+            select(IngestGeneration.id).where(
+                IngestGeneration.source_id == source.id,
+                IngestGeneration.state.in_(("staging", "persisting")),
+            )
+        )
+    ).all()
     await session.execute(
         update(IngestGeneration)
-        .where(
-            IngestGeneration.source_id == source.id,
-            IngestGeneration.state.in_(("staging", "persisting")),
-        )
+        .where(IngestGeneration.id.in_(superseded_ids))
         .values(state="superseded")
     )
+    if superseded_ids:
+        # Bounded cleanup (B30): a superseded generation is fenced
+        # forever (_lock_generation rejects it), so its staged
+        # payloads can never be resumed or finalized. Delete them
+        # here so abandoned generations cannot accumulate staging
+        # storage across repeated supersessions. The generation
+        # rows remain as the durable audit/fencing record.
+        await session.execute(
+            text(
+                "DELETE FROM ingest_staged_posting "
+                "WHERE generation_id = ANY(:ids)"
+            ),
+            {"ids": list(superseded_ids)},
+        )
     next_no = (
         await session.scalar(
             select(func.coalesce(func.max(IngestGeneration.generation_no), 0)).where(
@@ -501,6 +521,19 @@ async def persist_next_segment(
             if storage_admission is not None and new_ids:
                 defer_new = not await storage_admission(session, source, len(new_ids))
             seg_ids = [p.external_id for p in segment]
+            # B29: dedup company advisory before segment job locks.
+            from jobindex.db.ingestion import _lock_dedup_companies
+
+            await _lock_dedup_companies(
+                session,
+                {
+                    normalize_posting(
+                        _payload_posting(row.payload),
+                        company_fallback=source.display_name or source.tenant_key,
+                    ).company_normalized
+                    for row in segment
+                },
+            )
             jobs = {
                 j.origin_external_id: j
                 for j in (
@@ -671,30 +704,11 @@ async def _finalize_locked(
             )
         ).all()
     )
-    jobs = {
-        j.origin_external_id: j
-        for j in (
-            await session.scalars(
-                select(Job)
-                .where(Job.origin_source_id == source.id)
-                .order_by(Job.id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
-            )
-        ).all()
-    }
-    occurrences = {
-        o.external_id: o
-        for o in (
-            await session.scalars(
-                select(JobOccurrence)
-                .where(JobOccurrence.source_id == source.id)
-                .order_by(JobOccurrence.id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
-            )
-        ).all()
-    }
+    # Column-light closure inputs (B33): the previous whole-board
+    # ORM load cost ~40 MB of finalize memory at N=10,000 (B28).
+    # Same rows locked FOR UPDATE in the same order; only the
+    # columns closure evaluation needs are materialized.
+    jobs, occurrences = await _load_closure_inputs(session, source)
     absent_ids = {
         k for k, o in occurrences.items() if k not in seen and o.is_live
     }

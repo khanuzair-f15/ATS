@@ -33,12 +33,13 @@ import math
 import time
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Protocol
 from uuid import UUID, uuid4
 
 import httpx
-from sqlalchemy import false, func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import attributes as orm_attributes
 
 from jobindex.connectors.base import Connector, RawPosting, Tenant, closure_eligible
 from jobindex.connectors.context import (
@@ -170,11 +171,15 @@ def _audit_value(value: str | None) -> str | None:
     return value
 
 
+class _IdRef(Protocol):
+    id: UUID
+
+
 def _event(
     pending: list[ChangeEvent],
     run: FetchRun,
-    job: Job,
-    occurrence: JobOccurrence,
+    job: _IdRef,
+    occurrence: _IdRef,
     field_name: str,
     before: str | None,
     after: str | None,
@@ -249,6 +254,28 @@ def _job_normalized(job: Job) -> NormalizedPosting:
 DEDUP_THRESHOLD = 0.85
 
 
+async def _lock_dedup_companies(session: AsyncSession, companies: Any) -> None:
+    """Serialize dedup per company for this transaction (B29).
+
+    Concurrent cross-source ingestions compute duplicate components
+    from disjoint snapshots and can leave permanently split
+    clusters (identical refreshes touch nothing, so nothing ever
+    re-bridges them). A transaction-scoped advisory lock per
+    company, taken before the pool snapshot, makes the second
+    ingestion's dedup observe the first's committed jobs and
+    bridge. Lock order: claim/share locks, then this advisory
+    (companies sorted), then job rows, then cluster rows — persist
+    paths acquire it before load_existing so no cycle can form
+    with job row locks. Re-acquiring in the same transaction (the
+    _assign_dedup call below) is immediate.
+    """
+    for company in sorted({c for c in companies if c}):
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+            {"k": f"dedup:{company}"},
+        )
+
+
 async def _union_component(
     session: AsyncSession, member_ids: Any
 ) -> tuple[Any, frozenset[Any]]:
@@ -266,24 +293,45 @@ async def _union_component(
     member ids).
     """
     member_id_list = list(member_ids)
-    cluster_ids = {
-        cid
-        for cid in await session.scalars(
-            select(Job.cluster_id).where(Job.id.in_(member_id_list))
-        )
-        if cid is not None
-    }
-    members = list(
-        await session.scalars(
-            select(Job)
-            .where(
-                (Job.cluster_id.in_(cluster_ids) if cluster_ids else false())
-                | (Job.id.in_(member_id_list))
+    # Lock members, then re-expand from the LOCKED rows: a concurrent
+    # union may have committed a new cluster (or moved members into
+    # one) after any pre-lock snapshot, so cluster membership read
+    # before locking can miss the survivor cluster row entirely —
+    # the canonical flip then never updates canonical_job_id and the
+    # deferred trigger aborts the commit (adversarial B29 finding).
+    # Loop until the locked set is closed under cluster co-membership:
+    # once every member is locked, no concurrent union can add a
+    # co-member (it would have to lock these rows first).
+    locked: dict[Any, Job] = {}
+    cluster_ids: set[Any] = set()
+    pending_ids: set[Any] = set(member_id_list)
+    while pending_ids:
+        rows = list(
+            await session.scalars(
+                select(Job)
+                .where(Job.id.in_(pending_ids))
+                .order_by(Job.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
-            .order_by(Job.id)
-            .with_for_update()
         )
-    )
+        for row in rows:
+            locked[row.id] = row
+        new_clusters = {
+            row.cluster_id
+            for row in locked.values()
+            if row.cluster_id is not None and row.cluster_id not in cluster_ids
+        }
+        cluster_ids |= new_clusters
+        pending_ids = set()
+        if new_clusters:
+            co_member_ids = set(
+                await session.scalars(
+                    select(Job.id).where(Job.cluster_id.in_(new_clusters))
+                )
+            )
+            pending_ids = co_member_ids - locked.keys()
+    members = [locked[jid] for jid in sorted(locked, key=str)]
     clusters: list[JobCluster] = []
     if cluster_ids:
         clusters = list(
@@ -329,23 +377,61 @@ async def _union_component(
         clusters = [cluster]
     # Clear canonical flags first so the one-canonical-per-cluster
     # unique index never sees two canonical rows mid-update; the
-    # deferred trigger validates final state (PERF-02 fix).
+    # deferred trigger validates final state (PERF-02 fix). Bulk
+    # UPDATEs instead of per-member ORM mutation: giant components
+    # (5,000 members) otherwise pay a 5,000-object changeset flush
+    # (B29 adversarial timing). Identity-map objects are synced
+    # with set_committed_value so no stale state survives.
+    from sqlalchemy import update as sa_update
+    from sqlalchemy.orm import attributes as orm_attributes
+
+    member_ids_all = [m.id for m in members]
+    await session.execute(
+        sa_update(Job)
+        .where(Job.id.in_(member_ids_all))
+        .values(
+            cluster_id=survivor_id,
+            is_canonical=False,
+            merged_into_job_id=canonical.id,
+        )
+    )
+    await session.execute(
+        sa_update(Job)
+        .where(Job.id == canonical.id)
+        .values(is_canonical=True, merged_into_job_id=None)
+    )
+    await session.execute(
+        sa_update(JobCluster)
+        .where(JobCluster.id == survivor_id)
+        .values(canonical_job_id=canonical.id, dedup_version=DEDUP_VERSION)
+    )
+    loser_ids = [c.id for c in clusters if c.id != survivor_id]
+    if loser_ids:
+        from sqlalchemy import delete as sa_delete
+
+        await session.execute(
+            sa_delete(JobCluster).where(JobCluster.id.in_(loser_ids))
+        )
     for member in members:
-        member.cluster_id = survivor_id
-        member.is_canonical = False
-        member.merged_into_job_id = canonical.id if member.id != canonical.id else None
-    await session.flush()
-    canonical.is_canonical = True
-    canonical.merged_into_job_id = None
+        orm_attributes.set_committed_value(member, "cluster_id", survivor_id)
+        orm_attributes.set_committed_value(
+            member, "is_canonical", member.id == canonical.id
+        )
+        orm_attributes.set_committed_value(
+            member,
+            "merged_into_job_id",
+            None if member.id == canonical.id else canonical.id,
+        )
     for cluster_row in clusters:
         if cluster_row.id == survivor_id:
-            cluster_row.canonical_job_id = canonical.id
-            cluster_row.dedup_version = DEDUP_VERSION
-    await session.flush()
-    for cluster_row in clusters:
-        if cluster_row.id != survivor_id:
-            await session.delete(cluster_row)
-    await session.flush()
+            orm_attributes.set_committed_value(
+                cluster_row, "canonical_job_id", canonical.id
+            )
+            orm_attributes.set_committed_value(
+                cluster_row, "dedup_version", DEDUP_VERSION
+            )
+        else:
+            session.expunge(cluster_row)
     return survivor_id, frozenset(m.id for m in members)
 
 
@@ -371,6 +457,7 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
     companies = {j.company_normalized for j in jobs if j.company_normalized}
     if not companies:
         return
+    await _lock_dedup_companies(session, companies)
     rows = (
         await session.execute(
             select(
@@ -402,6 +489,17 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
     ).all()
     normalized_by_id: dict[Any, NormalizedPosting] = {}
     tokens_by_id: dict[Any, frozenset[str]] = {}
+    # Tokenize once per distinct title (B29: duplicate-dense pools
+    # repeat titles thousands of times).
+    _token_cache: dict[str, frozenset[str]] = {}
+
+    def _tokens(title: str) -> frozenset[str]:
+        cached = _token_cache.get(title)
+        if cached is None:
+            cached = title_tokens(title)
+            _token_cache[title] = cached
+        return cached
+
     order: list[Any] = []
     company_by_id: dict[Any, str] = {}
     cluster_of: dict[Any, Any] = {}
@@ -426,7 +524,7 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
             description_text="",
         )
         normalized_by_id[row.id] = n
-        tokens_by_id[row.id] = title_tokens(row.title)
+        tokens_by_id[row.id] = _tokens(row.title)
         company_by_id[row.id] = row.company_normalized
         cluster_of[row.id] = row.cluster_id
         if row.cluster_id is not None:
@@ -438,7 +536,7 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
     for job in jobs:
         if job.company_normalized and job.id not in normalized_by_id:
             normalized_by_id[job.id] = _job_normalized(job)
-            tokens_by_id[job.id] = title_tokens(job.title)
+            tokens_by_id[job.id] = _tokens(job.title)
             company_by_id[job.id] = job.company_normalized
             cluster_of[job.id] = job.cluster_id
             if job.cluster_id is not None:
@@ -463,10 +561,6 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
         keep = len(toks) - math.ceil(threshold * len(toks)) + 1
         return ordered[: max(1, keep)]
 
-    index: dict[tuple[str, str], list[Any]] = {}
-    for jid in order:
-        for tok in prefix(tokens_by_id[jid]):
-            index.setdefault((company_by_id[jid], tok), []).append(jid)
     # Duplicate decisions depend only on (company, tokens, country,
     # employment, city, remote), so pool members sharing that
     # signature share one neighbour set. Grouping by signature keeps
@@ -489,6 +583,16 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
     for jid in order:
         groups.setdefault(sig_by_id[jid], []).append(jid)
 
+    # Prefix index over SIGNATURES, not jobs (B29): probing returns
+    # candidate signatures directly, so candidate collection stays
+    # proportional to distinct signatures even when one title
+    # dominates the pool (per-job lists held 5,000 ids per token).
+    sig_index: dict[tuple[str, str], set[tuple[Any, ...]]] = {}
+    for gsig, members_ in groups.items():
+        rep = members_[0]
+        for tok in prefix(tokens_by_id[rep]):
+            sig_index.setdefault((company_by_id[rep], tok), set()).add(gsig)
+
     neighbour_sigs_cache: dict[tuple[Any, ...], frozenset[tuple[Any, ...]]] = {}
 
     def neighbour_sigs(sig: tuple[Any, ...]) -> frozenset[tuple[Any, ...]]:
@@ -500,15 +604,20 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
         rep_tokens = tokens_by_id[rep]
         result: set[tuple[Any, ...]] = set()
         if rep_tokens:  # empty tokens: similarity 0 against everyone
-            candidate_ids: set[Any] = set()
-            for tok in rep_tokens:
-                for cid in index.get((company_by_id[rep], tok), ()):
-                    if cid != rep:
-                        candidate_ids.add(cid)
+            # Prefix-filter theorem: a matching pair's prefixes
+            # intersect, so probing the signature index with the
+            # rep's prefix tokens only (not every token) finds every
+            # candidate signature that can reach the threshold
+            # (B29 adversarial timing: per-job probing/scoring made
+            # variant-dense pools quadratic despite grouping).
+            candidate_sigs: set[tuple[Any, ...]] = set()
+            for tok in prefix(rep_tokens):
+                candidate_sigs |= sig_index.get((company_by_id[rep], tok), set())
             # Exact bound: Jaccard >= t requires
             # shared*(1+t) >= t*(|A|+|B|) with shared = |A&B|.
             size_a = len(rep_tokens)
-            for cid in candidate_ids:
+            for csig in candidate_sigs:
+                cid = groups[csig][0]
                 if len(rep_tokens & tokens_by_id[cid]) * (1.0 + threshold) < (
                     threshold * (size_a + len(tokens_by_id[cid])) - 1e-9
                 ):
@@ -517,7 +626,7 @@ async def _assign_dedup(session: AsyncSession, touched: list[Job]) -> None:
                     normalized_by_id[rep], normalized_by_id[cid],
                     rep_tokens, tokens_by_id[cid], threshold=threshold,
                 ):
-                    result.add(sig_by_id[cid])
+                    result.add(csig)
         frozen = frozenset(result)
         neighbour_sigs_cache[sig] = frozen
         return frozen
@@ -757,13 +866,132 @@ async def _persist_accepted(
     return touched, version_check
 
 
+@dataclass
+class _ClosureJob:
+    """Column-light closure input for one job (B33).
+
+    Closure evaluation reads only id/status/stale_since_at and
+    writes status/stale_since_at/closure evidence/last_changed_at;
+    loading full Job entities for the whole board cost ~40 MB of
+    the finalizing invocation's memory at N=10,000 (B28).
+    """
+
+    id: UUID
+    status: JobStatus
+    stale_since_at: datetime | None
+
+
+@dataclass
+class _ClosureOccurrence:
+    id: UUID
+    job_id: UUID
+    is_live: bool
+
+
+async def _load_closure_inputs(
+    session: AsyncSession, source: Source
+) -> tuple[dict[str, _ClosureJob], dict[str, _ClosureOccurrence]]:
+    """Column-light closure inputs, rows locked FOR UPDATE.
+
+    Lock order matches the previous whole-board ORM load (job rows
+    by id, then occurrence rows by id); only the columns closure
+    evaluation needs are materialized.
+    """
+    jobs: dict[str, _ClosureJob] = {}
+    job_rows = await session.execute(
+        select(Job.id, Job.origin_external_id, Job.status, Job.stale_since_at)
+        .where(Job.origin_source_id == source.id)
+        .order_by(Job.id)
+        .with_for_update()
+    )
+    for job_row in job_rows:
+        jobs[job_row.origin_external_id] = _ClosureJob(
+            id=job_row.id,
+            status=job_row.status,
+            stale_since_at=job_row.stale_since_at,
+        )
+    occurrences: dict[str, _ClosureOccurrence] = {}
+    occurrence_rows = await session.execute(
+        select(
+            JobOccurrence.id,
+            JobOccurrence.external_id,
+            JobOccurrence.job_id,
+            JobOccurrence.is_live,
+        )
+        .where(JobOccurrence.source_id == source.id)
+        .order_by(JobOccurrence.id)
+        .with_for_update()
+    )
+    for occurrence_row in occurrence_rows:
+        occurrences[occurrence_row.external_id] = _ClosureOccurrence(
+            id=occurrence_row.id,
+            job_id=occurrence_row.job_id,
+            is_live=occurrence_row.is_live,
+        )
+    return jobs, occurrences
+
+
+def _closure_inputs_from_orm(
+    jobs: dict[str, Job], occurrences: dict[str, JobOccurrence]
+) -> tuple[dict[str, _ClosureJob], dict[str, _ClosureOccurrence]]:
+    """Light closure inputs from already-loaded ORM dicts.
+
+    Preserves the caller's dict keys and iteration order exactly.
+    """
+    return (
+        {
+            k: _ClosureJob(id=j.id, status=j.status, stale_since_at=j.stale_since_at)
+            for k, j in jobs.items()
+        },
+        {
+            k: _ClosureOccurrence(id=o.id, job_id=o.job_id, is_live=o.is_live)
+            for k, o in occurrences.items()
+        },
+    )
+
+
+async def _bulk_update_by_ids(
+    session: AsyncSession,
+    model: type[Job] | type[JobOccurrence],
+    ids: list[UUID],
+    **values: Any,
+) -> None:
+    """Uniform bulk UPDATE by id + identity-map sync (B33).
+
+    Closure transitions set the same values on every affected row,
+    so one Core UPDATE per transition group replaces per-entity
+    ORM flushes. ORM objects already in the session (segment or
+    persist working set) are synced via set_committed_value so
+    later same-transaction readers (e.g. _assign_dedup's status
+    filter) observe the transition; server-evaluated values
+    (updated_at=now()) are expired instead.
+    """
+    if not ids:
+        return
+    for start in range(0, len(ids), 2000):
+        await session.execute(
+            update(model)
+            .where(model.id.in_(ids[start : start + 2000]))
+            .values(**values)
+            .execution_options(synchronize_session=False)
+        )
+    id_set = set(ids)
+    for obj in list(session.identity_map.values()):
+        if isinstance(obj, model) and obj.id in id_set:
+            for key, value in values.items():
+                if key == "updated_at":
+                    session.expire(obj, ["updated_at"])
+                else:
+                    orm_attributes.set_committed_value(obj, key, value)
+
+
 async def _evaluate_closures(
     session: AsyncSession,
     *,
     source: Source,
     run: FetchRun,
-    jobs: dict[str, Job],
-    occurrences: dict[str, JobOccurrence],
+    jobs: dict[str, _ClosureJob],
+    occurrences: dict[str, _ClosureOccurrence],
     seen: set[str],
     live_before: int,
     counters: _Counters,
@@ -773,8 +1001,11 @@ async def _evaluate_closures(
     """Absence-based stale/close transitions for a complete listing.
 
     Caller must have established complete-listing proof (single-shot:
-    listing_complete; Phase D: complete-generation proof) and loaded
-    jobs/occurrences FOR UPDATE. Mass-closure guard (C-4) preserved.
+    listing_complete; Phase D: complete-generation proof) and locked
+    the job/occurrence rows FOR UPDATE (see _load_closure_inputs).
+    Mass-closure guard (C-4) preserved. Inputs are column-light
+    records (B33); transitions are uniform bulk UPDATEs applied at
+    the same points the ORM flushes previously made them visible.
     """
     # Publish this run as complete evidence before consulting the
     # closure view (which requires a successful complete run started
@@ -790,9 +1021,11 @@ async def _evaluate_closures(
         for k, o in occurrences.items()
         if k not in seen and k in jobs and jobs[k].id == o.job_id and o.is_live
     ]
+    await _bulk_update_by_ids(
+        session, JobOccurrence, [o.id for _, o in absent], is_live=False
+    )
     for _, occurrence in absent:
         occurrence.is_live = False
-    await session.flush()
     other_live = set(
         await session.scalars(
             select(JobOccurrence.job_id)
@@ -801,14 +1034,21 @@ async def _evaluate_closures(
         )
     )
     absent_jobs = [(j, o) for j, o in absent if j.id not in other_live]
-    for job, occurrence in absent_jobs:
-        if job.status is JobStatus.OPEN:
-            job.status = JobStatus.STALE
-            job.stale_since_at = close_now
-            job.last_changed_at = close_now
-            counters.stale += 1
-            _event(pending_events, run, job, occurrence, "status", "open", "stale")
-    await session.flush()
+    staling = [(j, o) for j, o in absent_jobs if j.status is JobStatus.OPEN]
+    for job, occurrence in staling:
+        job.status = JobStatus.STALE
+        job.stale_since_at = close_now
+        counters.stale += 1
+        _event(pending_events, run, job, occurrence, "status", "open", "stale")
+    await _bulk_update_by_ids(
+        session,
+        Job,
+        [j.id for j, _ in staling],
+        status=JobStatus.STALE,
+        stale_since_at=close_now,
+        last_changed_at=close_now,
+        updated_at=func.now(),
+    )
     candidates = set(
         await session.scalars(
             text(
@@ -822,6 +1062,7 @@ async def _evaluate_closures(
     # Also consider previously-staled jobs still absent (not in `absent`
     # because their occurrence was already non-live): they are closure
     # candidates too when the view admits them.
+    closable_ids = {j.id for j, _ in closable}
     stale_absent = [
         (jobs[k], o)
         for k, o in occurrences.items()
@@ -830,7 +1071,7 @@ async def _evaluate_closures(
         and jobs[k].id == o.job_id
         and jobs[k].id in candidates
         and jobs[k].id not in other_live
-        and all(jobs[k].id != j.id for j, _ in closable)
+        and jobs[k].id not in closable_ids
     ]
     closable.extend(stale_absent)
     threshold = max(10, math.ceil(0.5 * live_before))
@@ -860,12 +1101,19 @@ async def _evaluate_closures(
         closable = confirmed
     for job, occurrence in closable:
         job.status = JobStatus.CLOSED
-        job.closure_evidence_kind = ClosureEvidence.ABSENT_FROM_FULL_LISTING
-        job.closure_evidence_at = close_now
-        job.last_changed_at = close_now
         counters.closed += 1
         enrichment_closed_ids.append(job.id)
         _event(pending_events, run, job, occurrence, "status", "stale", "closed")
+    await _bulk_update_by_ids(
+        session,
+        Job,
+        [j.id for j, _ in closable],
+        status=JobStatus.CLOSED,
+        closure_evidence_kind=ClosureEvidence.ABSENT_FROM_FULL_LISTING,
+        closure_evidence_at=close_now,
+        last_changed_at=close_now,
+        updated_at=func.now(),
+    )
     session.add_all(pending_events)
     pending_events.clear()
     await session.flush()
@@ -1128,6 +1376,18 @@ async def ingest_listing(
     enrichment_observations: list[Any] = []
     enrichment_closed_ids: list[Any] = []
     if accepted:
+        # B29: dedup company advisory before load_existing job locks
+        # (lock order: advisory -> job rows -> cluster rows).
+        await _lock_dedup_companies(
+            session,
+            {
+                normalize_posting(
+                    posting,
+                    company_fallback=source.display_name or source.tenant_key,
+                ).company_normalized
+                for posting, _verified in accepted
+            },
+        )
         await load_existing()
         assert jobs is not None and occurrences is not None
         touched, version_check = await _persist_accepted(
@@ -1163,12 +1423,15 @@ async def ingest_listing(
     if listing_complete:
         await load_existing()
         assert jobs is not None and occurrences is not None
+        closure_jobs, closure_occurrences = _closure_inputs_from_orm(
+            jobs, occurrences
+        )
         await _evaluate_closures(
             session,
             source=source,
             run=run,
-            jobs=jobs,
-            occurrences=occurrences,
+            jobs=closure_jobs,
+            occurrences=closure_occurrences,
             seen=seen,
             live_before=live_before,
             counters=counters,

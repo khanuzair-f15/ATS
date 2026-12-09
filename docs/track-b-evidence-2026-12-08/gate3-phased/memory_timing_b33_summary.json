@@ -1,0 +1,176 @@
+{
+ "milestone": "B33",
+ "prompt": "JI-PROMPT-2026-12-08-01",
+ "method": "B28 matched same-process baseline (sampled peak during persistence minus post-connection RSS), disposable PG16, hosted NOT measured",
+ "target_mb": 64.0,
+ "before_b28": {
+  "initial_10000_finalize_mb": 74.5,
+  "duplicates_10000_finalize_mb": 73.0,
+  "initial_5000_finalize_mb": 40.9,
+  "duplicates_5000_finalize_mb": 42.9,
+  "nonfinalizing_max_mb": 36.0
+ },
+ "after_b33": {
+  "initial_5000_honest_full_run": {
+   "scenario": "initial",
+   "size": 5000,
+   "segments": 13,
+   "final_state": "finalized",
+   "jobs": 5000,
+   "loadavg_start": [
+    0.6748046875,
+    0.78955078125,
+    0.390625
+   ],
+   "loadavg_end": [
+    0.9716796875,
+    0.849609375,
+    0.42822265625
+   ],
+   "finalize_incremental_mb": [
+    24.46
+   ],
+   "finalize_peak_rss_mb": [
+    92.1
+   ],
+   "finalize_baseline_mb": [
+    67.6
+   ],
+   "nonfinalizing_incremental_max_mb": 25.78,
+   "nonfinalizing_incremental_median_mb": 21.97
+  },
+  "initial_10000_persist_anchored_full_run": {
+   "scenario": "initial",
+   "size": 10000,
+   "segments": 52,
+   "final_state": "finalized",
+   "jobs": 10000,
+   "loadavg_start": [
+    3.48486328125,
+    5.61962890625,
+    3.64501953125
+   ],
+   "loadavg_end": [
+    15.52490234375,
+    9.400390625,
+    6.6015625
+   ],
+   "finalize_incremental_mb": [
+    33.2
+   ],
+   "finalize_peak_rss_mb": [
+    100.6
+   ],
+   "finalize_baseline_mb": [
+    67.4
+   ],
+   "nonfinalizing_incremental_max_mb": 36.38,
+   "nonfinalizing_incremental_median_mb": 24.44
+  },
+  "duplicates_5000_honest_partial_deferred": {
+   "scenario": "duplicates",
+   "size": 5000,
+   "segments": 53,
+   "final_state": "deferred",
+   "jobs": 2388,
+   "loadavg_start": [
+    3.24755859375,
+    2.24462890625,
+    1.0908203125
+   ],
+   "loadavg_end": [
+    6.908203125,
+    6.60888671875,
+    3.509765625
+   ],
+   "finalize_incremental_mb": [],
+   "finalize_peak_rss_mb": [],
+   "finalize_baseline_mb": [],
+   "nonfinalizing_incremental_max_mb": 16.28,
+   "nonfinalizing_incremental_median_mb": 15.18
+  },
+  "duplicates_5000_probe": {
+   "scenario": "duplicates",
+   "size": 5000,
+   "loadavg": [
+    7.05859375,
+    5.77783203125,
+    6.28466796875
+   ],
+   "probes": [
+    {
+     "label": "nonfinalizing_midpool",
+     "state": "persisted",
+     "segment_size": 64,
+     "persisted_total": 2582,
+     "rss_connect_mb": 67.2,
+     "rss_peak_sampled_mb": 84.21,
+     "rss_incremental_mb": 17.01,
+     "persist_s": 11.4
+    },
+    {
+     "label": "finalizing",
+     "state": "persisted",
+     "segment_size": 51,
+     "persisted_total": 4890,
+     "rss_connect_mb": 67.4,
+     "rss_peak_sampled_mb": 87.35,
+     "rss_incremental_mb": 19.95,
+     "persist_s": 13.86
+    },
+    {
+     "label": "finalizing2",
+     "state": "finalized",
+     "segment_size": 500,
+     "persisted_total": 5000,
+     "rss_connect_mb": 67.47,
+     "rss_peak_sampled_mb": 86.6,
+     "rss_incremental_mb": 19.13,
+     "persist_s": 4.62
+    }
+   ]
+  },
+  "duplicates_10000_probe": {
+   "scenario": "duplicates",
+   "size": 10000,
+   "loadavg": [
+    1.10693359375,
+    3.54833984375,
+    4.40185546875
+   ],
+   "probes": [
+    {
+     "label": "nonfinalizing_midpool",
+     "state": "persisted",
+     "segment_size": 20,
+     "persisted_total": 5033,
+     "rss_connect_mb": 67.31,
+     "rss_peak_sampled_mb": 88.36,
+     "rss_incremental_mb": 21.05,
+     "persist_s": 6.1
+    },
+    {
+     "label": "finalizing",
+     "state": "persisted",
+     "segment_size": 16,
+     "persisted_total": 9823,
+     "rss_connect_mb": 67.09,
+     "rss_peak_sampled_mb": 95.6,
+     "rss_incremental_mb": 28.51,
+     "persist_s": 5.9
+    },
+    {
+     "label": "finalizing2",
+     "state": "finalized",
+     "segment_size": 500,
+     "persisted_total": 10000,
+     "rss_connect_mb": 67.34,
+     "rss_peak_sampled_mb": 95.8,
+     "rss_incremental_mb": 28.46,
+     "persist_s": 4.35
+    }
+   ]
+  }
+ },
+ "verdict": "finalize incremental <=64 MB at N=10000 normal (33.2) and duplicates (28.5); strict 64 MB target MET locally"
+}

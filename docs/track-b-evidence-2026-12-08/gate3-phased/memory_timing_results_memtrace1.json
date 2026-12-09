@@ -1,0 +1,5192 @@
+[
+ {
+  "scenario": "initial",
+  "size": 10000,
+  "segments": 57,
+  "loadavg_start": [
+   1.7451171875,
+   1.65380859375,
+   1.89453125
+  ],
+  "loadavg_end": [
+   2.2705078125,
+   2.51904296875,
+   2.34228515625
+  ],
+  "final_state": "finalized",
+  "gen_state": "finalized",
+  "jobs": 10000,
+  "total_wall_s": 1666.6989126950002,
+  "invocation_wall": {
+   "median": 28.88243163299967,
+   "p95": 42.30631935400015,
+   "max": 55.62898952100022,
+   "sum": 1666.6112799170028
+  },
+  "persist": {
+   "median": 22.98806445800028,
+   "p95": 36.3269602270002,
+   "max": 50.14364964700053,
+   "sum": 1338.1990279850038
+  },
+  "overhead": {
+   "median": 5.492823085000055,
+   "p95": 6.45332596299977,
+   "max": 9.64074536300086,
+   "sum": 328.412251931999
+  },
+  "overhead_fraction": 0.19704353883627762,
+  "phases": {
+   "t_import_s": {
+    "median": 0.9402013090002583,
+    "p95": 1.8344972979998602,
+    "max": 2.852645897000002,
+    "sum": 66.22876561600197
+   },
+   "t_connect_s": {
+    "median": 0.3783224320000045,
+    "p95": 0.4892596670006242,
+    "max": 0.7337230450002608,
+    "sum": 22.60886396899832
+   },
+   "t_limiter_s": {
+    "median": 0.179966857999716,
+    "p95": 0.27272000699986165,
+    "max": 0.6024118610002915,
+    "sum": 11.544934403998013
+   },
+   "t_fetch_validate_s": {
+    "median": 0.6115132129998528,
+    "p95": 0.7383838720002132,
+    "max": 1.7558089939993806,
+    "sum": 36.90478079200375
+   },
+   "t_persist_wall_s": {
+    "median": 23.000085638999735,
+    "p95": 36.33933563200026,
+    "max": 50.51016568999967,
+    "sum": 1339.2841241250007
+   },
+   "t_child_total_s": {
+    "median": 25.560543422000137,
+    "p95": 39.16738874699968,
+    "max": 52.624973125,
+    "sum": 1478.162038959002
+   }
+  },
+  "memory": {
+   "rss_import_mb": {
+    "median": 63.26171875,
+    "p95": 63.51171875,
+    "max": 63.5390625,
+    "sum": 3609.06640625
+   },
+   "rss_connect_mb": {
+    "median": 70.47265625,
+    "p95": 70.73046875,
+    "max": 70.81640625,
+    "sum": 4018.71484375
+   },
+   "rss_fetch_mb": {
+    "median": 76.13671875,
+    "p95": 76.45703125,
+    "max": 76.47265625,
+    "sum": 4342.09765625
+   },
+   "rss_peak_sampled_mb": {
+    "median": 122.15234375,
+    "p95": 146.29296875,
+    "max": 217.94921875,
+    "sum": 7116.9140625
+   },
+   "rss_incremental_mb": {
+    "median": 51.640625,
+    "p95": 75.8359375,
+    "max": 147.55078125,
+    "sum": 3098.19921875
+   },
+   "ru_maxrss_mb": {
+    "median": 122.01171875,
+    "p95": 146.03515625,
+    "max": 225.6171875,
+    "sum": 7142.87109375
+   }
+  },
+  "max_invocation_wall_s": 55.62898952100022,
+  "segments_detail": [
+   {
+    "state": "persisted",
+    "segment_size": 175,
+    "reserve_s": 10.734375,
+    "n_pool": 10000,
+    "touched": 175,
+    "persist_s": 7.594990016999873,
+    "persisted_total": 175,
+    "segments_done": 1,
+    "detail": "",
+    "t_import_s": 1.1681235910000396,
+    "t_connect_s": 0.47997476899990943,
+    "t_limiter_s": 0.26394091899965133,
+    "t_fetch_validate_s": 0.5891805410001325,
+    "t_persist_wall_s": 7.610009115000139,
+    "t_child_total_s": 10.138186180000048,
+    "rss_import_mb": 63.1796875,
+    "rss_connect_mb": 70.39453125,
+    "rss_fetch_mb": 76.1171875,
+    "rss_peak_sampled_mb": 97.6015625,
+    "rss_incremental_mb": 27.20703125,
+    "ru_maxrss_mb": 97.23828125,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.641596794128418,
+      "count": 6475
+     },
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.3900575637817383,
+      "count": 7081
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3818511962890625,
+      "count": 350
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21981048583984375,
+      "count": 1869
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.1917877197265625,
+      "count": 747
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1071624755859375,
+      "count": 747
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08252716064453125,
+      "count": 1090
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "connection.py:504",
+      "size_mb": 0.07403373718261719,
+      "count": 749
+     },
+     {
+      "file": "state.py:211",
+      "size_mb": 0.0720977783203125,
+      "count": 350
+     },
+     {
+      "file": "__init__.py:314",
+      "size_mb": 0.0667572021484375,
+      "count": 350
+     }
+    ],
+    "trace_total_mb": 5.803546905517578,
+    "wall_s": 13.247375976000058,
+    "overhead_s": 5.652385959000185
+   },
+   {
+    "state": "persisted",
+    "segment_size": 181,
+    "reserve_s": 10.858125000000001,
+    "n_pool": 10000,
+    "touched": 181,
+    "persist_s": 8.17163427100013,
+    "persisted_total": 356,
+    "segments_done": 2,
+    "detail": "",
+    "t_import_s": 0.805034047999925,
+    "t_connect_s": 0.3783224320000045,
+    "t_limiter_s": 0.18720511999981682,
+    "t_fetch_validate_s": 0.5931571490000351,
+    "t_persist_wall_s": 8.188091781999901,
+    "t_child_total_s": 10.183730707999985,
+    "rss_import_mb": 63.19140625,
+    "rss_connect_mb": 70.33203125,
+    "rss_fetch_mb": 76.03515625,
+    "rss_peak_sampled_mb": 97.92578125,
+    "rss_incremental_mb": 27.59375,
+    "ru_maxrss_mb": 97.65234375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6410207748413086,
+      "count": 6462
+     },
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.4321937561035156,
+      "count": 7399
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3949432373046875,
+      "count": 362
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21981048583984375,
+      "count": 1869
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1090850830078125,
+      "count": 765
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08245849609375,
+      "count": 1089
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "connection.py:504",
+      "size_mb": 0.07463645935058594,
+      "count": 746
+     },
+     {
+      "file": "state.py:211",
+      "size_mb": 0.0745697021484375,
+      "count": 362
+     },
+     {
+      "file": "__init__.py:314",
+      "size_mb": 0.0690460205078125,
+      "count": 362
+     }
+    ],
+    "trace_total_mb": 5.954228401184082,
+    "wall_s": 13.374258362000091,
+    "overhead_s": 5.2026240909999615
+   },
+   {
+    "state": "persisted",
+    "segment_size": 177,
+    "reserve_s": 10.775625,
+    "n_pool": 10000,
+    "touched": 177,
+    "persist_s": 8.657144290999895,
+    "persisted_total": 533,
+    "segments_done": 3,
+    "detail": "",
+    "t_import_s": 0.8688764840003387,
+    "t_connect_s": 0.3509286809999139,
+    "t_limiter_s": 0.2021241980000923,
+    "t_fetch_validate_s": 0.6408243779997065,
+    "t_persist_wall_s": 8.671628716000214,
+    "t_child_total_s": 10.758763860000272,
+    "rss_import_mb": 63.40625,
+    "rss_connect_mb": 70.6640625,
+    "rss_fetch_mb": 76.34765625,
+    "rss_peak_sampled_mb": 98.8203125,
+    "rss_incremental_mb": 28.15625,
+    "ru_maxrss_mb": 98.48046875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6414785385131836,
+      "count": 6471
+     },
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.46196746826171875,
+      "count": 7480
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3862152099609375,
+      "count": 354
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21981048583984375,
+      "count": 1869
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1078033447265625,
+      "count": 753
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.10021209716796875,
+      "count": 606
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.0935821533203125,
+      "count": 534
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08245849609375,
+      "count": 1089
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "connection.py:504",
+      "size_mb": 0.07408714294433594,
+      "count": 746
+     }
+    ],
+    "trace_total_mb": 6.039797782897949,
+    "wall_s": 13.953367100999913,
+    "overhead_s": 5.2962228100000175
+   },
+   {
+    "state": "persisted",
+    "segment_size": 173,
+    "reserve_s": 10.693125000000002,
+    "n_pool": 10000,
+    "touched": 173,
+    "persist_s": 9.555637698999817,
+    "persisted_total": 706,
+    "segments_done": 4,
+    "detail": "",
+    "t_import_s": 0.8121131009997953,
+    "t_connect_s": 0.3653674669999418,
+    "t_limiter_s": 0.1698955090000709,
+    "t_fetch_validate_s": 0.6191767340001206,
+    "t_persist_wall_s": 9.568863301999954,
+    "t_child_total_s": 11.562652747999891,
+    "rss_import_mb": 63.18359375,
+    "rss_connect_mb": 70.4453125,
+    "rss_fetch_mb": 76.12890625,
+    "rss_peak_sampled_mb": 99.60546875,
+    "rss_incremental_mb": 29.16015625,
+    "ru_maxrss_mb": 99.234375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.641413688659668,
+      "count": 6471
+     },
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.4894533157348633,
+      "count": 7557
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3774871826171875,
+      "count": 346
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21981048583984375,
+      "count": 1869
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.1309356689453125,
+      "count": 783
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.12393951416015625,
+      "count": 707
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1065216064453125,
+      "count": 741
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08245849609375,
+      "count": 1089
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "connection.py:504",
+      "size_mb": 0.07353782653808594,
+      "count": 746
+     }
+    ],
+    "trace_total_mb": 6.11634635925293,
+    "wall_s": 15.202967947999696,
+    "overhead_s": 5.647330248999879
+   },
+   {
+    "state": "persisted",
+    "segment_size": 179,
+    "reserve_s": 10.816875,
+    "n_pool": 10000,
+    "touched": 179,
+    "persist_s": 9.853847355999733,
+    "persisted_total": 885,
+    "segments_done": 5,
+    "detail": "",
+    "t_import_s": 1.8344972979998602,
+    "t_connect_s": 0.4430333430000246,
+    "t_limiter_s": 0.22384944800023732,
+    "t_fetch_validate_s": 0.6178379520001727,
+    "t_persist_wall_s": 9.867811548999725,
+    "t_child_total_s": 13.028755247999925,
+    "rss_import_mb": 63.18359375,
+    "rss_connect_mb": 70.390625,
+    "rss_fetch_mb": 75.98828125,
+    "rss_peak_sampled_mb": 100.50390625,
+    "rss_incremental_mb": 30.11328125,
+    "ru_maxrss_mb": 100.203125,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6414899826049805,
+      "count": 6471
+     },
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.5312957763671875,
+      "count": 7880
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3905792236328125,
+      "count": 358
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21981048583984375,
+      "count": 1869
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.16179656982421875,
+      "count": 956
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.1553497314453125,
+      "count": 886
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1084442138671875,
+      "count": 759
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08245849609375,
+      "count": 1089
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "connection.py:504",
+      "size_mb": 0.07436180114746094,
+      "count": 746
+     }
+    ],
+    "trace_total_mb": 6.296743392944336,
+    "wall_s": 16.21422524799982,
+    "overhead_s": 6.360377892000088
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 10.280541997,
+    "persisted_total": 1065,
+    "segments_done": 6,
+    "detail": "",
+    "t_import_s": 0.891836160999901,
+    "t_connect_s": 0.4073834599998918,
+    "t_limiter_s": 0.20672740899999553,
+    "t_fetch_validate_s": 0.6051823259999765,
+    "t_persist_wall_s": 10.299052944999858,
+    "t_child_total_s": 12.440063561999978,
+    "rss_import_mb": 63.28515625,
+    "rss_connect_mb": 70.4921875,
+    "rss_fetch_mb": 76.17578125,
+    "rss_peak_sampled_mb": 101.37890625,
+    "rss_incremental_mb": 30.88671875,
+    "ru_maxrss_mb": 101.00390625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6407384872436523,
+      "count": 6461
+     },
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.5668582916259766,
+      "count": 8084
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.081939697265625,
+      "count": 1085
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "connection.py:504",
+      "size_mb": 0.07449913024902344,
+      "count": 746
+     },
+     {
+      "file": "state.py:211",
+      "size_mb": 0.07415771484375,
+      "count": 360
+     },
+     {
+      "file": "state.py:1039",
+      "size_mb": 0.06866455078125,
+      "count": 180
+     }
+    ],
+    "trace_total_mb": 5.737527847290039,
+    "wall_s": 15.49771336699996,
+    "overhead_s": 5.21717136999996
+   },
+   {
+    "state": "persisted",
+    "segment_size": 176,
+    "reserve_s": 10.754999999999999,
+    "n_pool": 10000,
+    "touched": 176,
+    "persist_s": 10.903942691000339,
+    "persisted_total": 1241,
+    "segments_done": 7,
+    "detail": "",
+    "t_import_s": 0.9885621109997373,
+    "t_connect_s": 0.4409817089999706,
+    "t_limiter_s": 0.2635927259998425,
+    "t_fetch_validate_s": 0.7383838720002132,
+    "t_persist_wall_s": 10.916888672999903,
+    "t_child_total_s": 13.398223878999943,
+    "rss_import_mb": 63.19140625,
+    "rss_connect_mb": 70.4375,
+    "rss_fetch_mb": 76.15625,
+    "rss_peak_sampled_mb": 102.125,
+    "rss_incremental_mb": 31.6875,
+    "ru_maxrss_mb": 101.59765625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6406641006469727,
+      "count": 6461
+     },
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.5951004028320312,
+      "count": 8164
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.384033203125,
+      "count": 352
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.10748291015625,
+      "count": 750
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "connection.py:504",
+      "size_mb": 0.07394981384277344,
+      "count": 746
+     },
+     {
+      "file": "state.py:211",
+      "size_mb": 0.072509765625,
+      "count": 352
+     },
+     {
+      "file": "state.py:1039",
+      "size_mb": 0.067138671875,
+      "count": 176
+     }
+    ],
+    "trace_total_mb": 5.7403459548950195,
+    "wall_s": 16.396765776000393,
+    "overhead_s": 5.492823085000055
+   },
+   {
+    "state": "persisted",
+    "segment_size": 177,
+    "reserve_s": 10.775625,
+    "n_pool": 10000,
+    "touched": 177,
+    "persist_s": 11.795712723000179,
+    "persisted_total": 1418,
+    "segments_done": 8,
+    "detail": "",
+    "t_import_s": 0.9139450769998803,
+    "t_connect_s": 0.3487466999999924,
+    "t_limiter_s": 0.16397311499986245,
+    "t_fetch_validate_s": 0.6044058890001907,
+    "t_persist_wall_s": 11.806195020999894,
+    "t_child_total_s": 13.861769049000031,
+    "rss_import_mb": 63.35546875,
+    "rss_connect_mb": 70.39453125,
+    "rss_fetch_mb": 76.125,
+    "rss_peak_sampled_mb": 105.07421875,
+    "rss_incremental_mb": 34.6796875,
+    "ru_maxrss_mb": 106.37109375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.641139030456543,
+      "count": 6470
+     },
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.6314144134521484,
+      "count": 8365
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3862152099609375,
+      "count": 354
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.24887847900390625,
+      "count": 1419
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.11824798583984375,
+      "count": 1409
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1078033447265625,
+      "count": 753
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "connection.py:504",
+      "size_mb": 0.07408714294433594,
+      "count": 746
+     }
+    ],
+    "trace_total_mb": 6.211194038391113,
+    "wall_s": 17.067736664000222,
+    "overhead_s": 5.272023941000043
+   },
+   {
+    "state": "persisted",
+    "segment_size": 178,
+    "reserve_s": 10.79625,
+    "n_pool": 10000,
+    "touched": 178,
+    "persist_s": 11.904103178000241,
+    "persisted_total": 1596,
+    "segments_done": 9,
+    "detail": "",
+    "t_import_s": 0.8218324119998215,
+    "t_connect_s": 0.3533755079997718,
+    "t_limiter_s": 0.16915522599992983,
+    "t_fetch_validate_s": 0.5945429210000839,
+    "t_persist_wall_s": 11.914980431000004,
+    "t_child_total_s": 13.878495192999708,
+    "rss_import_mb": 63.16796875,
+    "rss_connect_mb": 70.453125,
+    "rss_fetch_mb": 76.14453125,
+    "rss_peak_sampled_mb": 105.66015625,
+    "rss_incremental_mb": 35.20703125,
+    "ru_maxrss_mb": 106.43359375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.6663627624511719,
+      "count": 8567
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.641728401184082,
+      "count": 6483
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.388397216796875,
+      "count": 356
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.28011322021484375,
+      "count": 1597
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.13318634033203125,
+      "count": 1587
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.108123779296875,
+      "count": 756
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "connection.py:504",
+      "size_mb": 0.07422447204589844,
+      "count": 746
+     }
+    ],
+    "trace_total_mb": 6.296477317810059,
+    "wall_s": 17.000609520000125,
+    "overhead_s": 5.096506341999884
+   },
+   {
+    "state": "persisted",
+    "segment_size": 181,
+    "reserve_s": 10.858125000000001,
+    "n_pool": 10000,
+    "touched": 181,
+    "persist_s": 12.714312547999725,
+    "persisted_total": 1777,
+    "segments_done": 10,
+    "detail": "",
+    "t_import_s": 0.8425015640000311,
+    "t_connect_s": 0.3902826529997583,
+    "t_limiter_s": 0.1949448850000408,
+    "t_fetch_validate_s": 0.5861085930000627,
+    "t_persist_wall_s": 12.726285987999745,
+    "t_child_total_s": 14.767270903999815,
+    "rss_import_mb": 63.21875,
+    "rss_connect_mb": 70.52734375,
+    "rss_fetch_mb": 76.24609375,
+    "rss_peak_sampled_mb": 106.34375,
+    "rss_incremental_mb": 35.81640625,
+    "ru_maxrss_mb": 106.47265625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7038784027099609,
+      "count": 8820
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6393556594848633,
+      "count": 6434
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3949432373046875,
+      "count": 362
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.3118743896484375,
+      "count": 1778
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.14837646484375,
+      "count": 1768
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1090850830078125,
+      "count": 765
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.076690673828125,
+      "count": 1436
+     }
+    ],
+    "trace_total_mb": 6.403684616088867,
+    "wall_s": 18.127820816000167,
+    "overhead_s": 5.413508268000442
+   },
+   {
+    "state": "persisted",
+    "segment_size": 177,
+    "reserve_s": 10.775625,
+    "n_pool": 10000,
+    "touched": 177,
+    "persist_s": 12.905428106000272,
+    "persisted_total": 1954,
+    "segments_done": 11,
+    "detail": "",
+    "t_import_s": 0.868231926000135,
+    "t_connect_s": 0.35242749300005016,
+    "t_limiter_s": 0.17617728200002603,
+    "t_fetch_validate_s": 0.603072775000328,
+    "t_persist_wall_s": 12.916559760999917,
+    "t_child_total_s": 14.940947626000252,
+    "rss_import_mb": 63.32421875,
+    "rss_connect_mb": 70.33203125,
+    "rss_fetch_mb": 76.03125,
+    "rss_peak_sampled_mb": 106.90625,
+    "rss_incremental_mb": 36.57421875,
+    "ru_maxrss_mb": 106.47265625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7336483001708984,
+      "count": 8901
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6407833099365234,
+      "count": 6463
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3862152099609375,
+      "count": 354
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.34293365478515625,
+      "count": 1955
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16323089599609375,
+      "count": 1945
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1078033447265625,
+      "count": 753
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0863037109375,
+      "count": 1616
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.452381134033203,
+    "wall_s": 18.01625240200019,
+    "overhead_s": 5.110824295999919
+   },
+   {
+    "state": "persisted",
+    "segment_size": 170,
+    "reserve_s": 10.631249999999998,
+    "n_pool": 10000,
+    "touched": 170,
+    "persist_s": 13.54692607800007,
+    "persisted_total": 2124,
+    "segments_done": 12,
+    "detail": "",
+    "t_import_s": 0.9192729669998698,
+    "t_connect_s": 0.3569274090000363,
+    "t_limiter_s": 0.3520884629997454,
+    "t_fetch_validate_s": 0.6459180759998162,
+    "t_persist_wall_s": 13.558808130000216,
+    "t_child_total_s": 15.86007693800002,
+    "rss_import_mb": 63.21484375,
+    "rss_connect_mb": 70.38671875,
+    "rss_fetch_mb": 76.09375,
+    "rss_peak_sampled_mb": 107.6640625,
+    "rss_incremental_mb": 37.27734375,
+    "ru_maxrss_mb": 107.33984375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7332420349121094,
+      "count": 8779
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6405735015869141,
+      "count": 6458
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.370941162109375,
+      "count": 340
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.105560302734375,
+      "count": 732
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0889739990234375,
+      "count": 1666
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.413664817810059,
+    "wall_s": 19.243242958999872,
+    "overhead_s": 5.696316880999802
+   },
+   {
+    "state": "persisted",
+    "segment_size": 177,
+    "reserve_s": 10.775625,
+    "n_pool": 10000,
+    "touched": 177,
+    "persist_s": 14.127255412000068,
+    "persisted_total": 2301,
+    "segments_done": 13,
+    "detail": "",
+    "t_import_s": 0.991199074999713,
+    "t_connect_s": 0.34925966099990546,
+    "t_limiter_s": 0.1808013929999106,
+    "t_fetch_validate_s": 0.6090668460001325,
+    "t_persist_wall_s": 14.139720400999977,
+    "t_child_total_s": 16.30330720699976,
+    "rss_import_mb": 63.51171875,
+    "rss_connect_mb": 70.71875,
+    "rss_fetch_mb": 76.45703125,
+    "rss_peak_sampled_mb": 108.8984375,
+    "rss_incremental_mb": 38.1796875,
+    "ru_maxrss_mb": 108.59765625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7424221038818359,
+      "count": 8947
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6414213180541992,
+      "count": 6477
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3862152099609375,
+      "count": 354
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1078033447265625,
+      "count": 753
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08849334716796875,
+      "count": 1657
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.474466323852539,
+    "wall_s": 19.4771479850001,
+    "overhead_s": 5.349892573000034
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 14.971208799000124,
+    "persisted_total": 2481,
+    "segments_done": 14,
+    "detail": "",
+    "t_import_s": 0.962421102999997,
+    "t_connect_s": 0.40079355299985764,
+    "t_limiter_s": 0.26163779699982115,
+    "t_fetch_validate_s": 0.7230944470002214,
+    "t_persist_wall_s": 14.983211461999872,
+    "t_child_total_s": 17.36381372400001,
+    "rss_import_mb": 63.19140625,
+    "rss_connect_mb": 70.2109375,
+    "rss_fetch_mb": 75.92578125,
+    "rss_peak_sampled_mb": 109.125,
+    "rss_incremental_mb": 38.9140625,
+    "ru_maxrss_mb": 108.75390625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7454147338867188,
+      "count": 9019
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6403894424438477,
+      "count": 6455
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08838653564453125,
+      "count": 1655
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.0821380615234375,
+      "count": 1087
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.498307228088379,
+    "wall_s": 20.424078761000146,
+    "overhead_s": 5.4528699620000225
+   },
+   {
+    "state": "persisted",
+    "segment_size": 181,
+    "reserve_s": 10.858125000000001,
+    "n_pool": 10000,
+    "touched": 181,
+    "persist_s": 15.452331283000149,
+    "persisted_total": 2662,
+    "segments_done": 15,
+    "detail": "",
+    "t_import_s": 1.1333002499995928,
+    "t_connect_s": 0.47155388900000617,
+    "t_limiter_s": 0.1877996240000357,
+    "t_fetch_validate_s": 0.8373302410000178,
+    "t_persist_wall_s": 15.464339605000077,
+    "t_child_total_s": 18.128899206999904,
+    "rss_import_mb": 63.30859375,
+    "rss_connect_mb": 70.296875,
+    "rss_fetch_mb": 76.03125,
+    "rss_peak_sampled_mb": 109.99609375,
+    "rss_incremental_mb": 39.69921875,
+    "ru_maxrss_mb": 109.59765625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7464122772216797,
+      "count": 9043
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6395044326782227,
+      "count": 6437
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3949432373046875,
+      "count": 362
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1090850830078125,
+      "count": 765
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08838653564453125,
+      "count": 1655
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.505946159362793,
+    "wall_s": 21.35466611699985,
+    "overhead_s": 5.902334833999703
+   },
+   {
+    "state": "persisted",
+    "segment_size": 177,
+    "reserve_s": 10.775625,
+    "n_pool": 10000,
+    "touched": 177,
+    "persist_s": 16.05895941300014,
+    "persisted_total": 2839,
+    "segments_done": 16,
+    "detail": "",
+    "t_import_s": 0.9126357290001579,
+    "t_connect_s": 0.36050617899991266,
+    "t_limiter_s": 0.1860171349999291,
+    "t_fetch_validate_s": 0.6415715309999541,
+    "t_persist_wall_s": 16.07307186800017,
+    "t_child_total_s": 18.19847137700026,
+    "rss_import_mb": 63.47265625,
+    "rss_connect_mb": 70.66796875,
+    "rss_fetch_mb": 76.3125,
+    "rss_peak_sampled_mb": 111.7265625,
+    "rss_incremental_mb": 41.05859375,
+    "ru_maxrss_mb": 111.44921875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7424221038818359,
+      "count": 8947
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.640472412109375,
+      "count": 6457
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3862152099609375,
+      "count": 354
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1078033447265625,
+      "count": 753
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08860015869140625,
+      "count": 1659
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.474795341491699,
+    "wall_s": 21.528471051999986,
+    "overhead_s": 5.4695116389998475
+   },
+   {
+    "state": "persisted",
+    "segment_size": 177,
+    "reserve_s": 10.775625,
+    "n_pool": 10000,
+    "touched": 177,
+    "persist_s": 16.576154916000178,
+    "persisted_total": 3016,
+    "segments_done": 17,
+    "detail": "",
+    "t_import_s": 0.8727337729997089,
+    "t_connect_s": 0.3603716370002985,
+    "t_limiter_s": 0.1726101799999924,
+    "t_fetch_validate_s": 0.6406374369998957,
+    "t_persist_wall_s": 16.593458529000145,
+    "t_child_total_s": 18.664519188999748,
+    "rss_import_mb": 63.38671875,
+    "rss_connect_mb": 70.640625,
+    "rss_fetch_mb": 76.3203125,
+    "rss_peak_sampled_mb": 112.47265625,
+    "rss_incremental_mb": 41.83203125,
+    "ru_maxrss_mb": 112.26171875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7424221038818359,
+      "count": 8947
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6415901184082031,
+      "count": 6480
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3862152099609375,
+      "count": 354
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1078033447265625,
+      "count": 753
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08849334716796875,
+      "count": 1657
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.4747114181518555,
+    "wall_s": 21.902940832999775,
+    "overhead_s": 5.326785916999597
+   },
+   {
+    "state": "persisted",
+    "segment_size": 179,
+    "reserve_s": 10.816875,
+    "n_pool": 10000,
+    "touched": 179,
+    "persist_s": 17.2171090490001,
+    "persisted_total": 3195,
+    "segments_done": 18,
+    "detail": "",
+    "t_import_s": 1.605965148999985,
+    "t_connect_s": 0.4273693549998825,
+    "t_limiter_s": 0.22992076599985012,
+    "t_fetch_validate_s": 0.6008756920000451,
+    "t_persist_wall_s": 17.228746543999932,
+    "t_child_total_s": 20.11716749199968,
+    "rss_import_mb": 63.18359375,
+    "rss_connect_mb": 70.4453125,
+    "rss_fetch_mb": 76.06640625,
+    "rss_peak_sampled_mb": 113.0625,
+    "rss_incremental_mb": 42.6171875,
+    "ru_maxrss_mb": 112.734375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7444171905517578,
+      "count": 8995
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6413583755493164,
+      "count": 6475
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3905792236328125,
+      "count": 358
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1084442138671875,
+      "count": 759
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08838653564453125,
+      "count": 1655
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.490239143371582,
+    "wall_s": 23.26843372400026,
+    "overhead_s": 6.05132467500016
+   },
+   {
+    "state": "persisted",
+    "segment_size": 179,
+    "reserve_s": 10.816875,
+    "n_pool": 10000,
+    "touched": 179,
+    "persist_s": 17.55695348600011,
+    "persisted_total": 3374,
+    "segments_done": 19,
+    "detail": "",
+    "t_import_s": 0.863607753999986,
+    "t_connect_s": 0.36470134499995766,
+    "t_limiter_s": 0.17670025799998257,
+    "t_fetch_validate_s": 0.6152756100000261,
+    "t_persist_wall_s": 17.568499784000323,
+    "t_child_total_s": 19.61371667200001,
+    "rss_import_mb": 63.33984375,
+    "rss_connect_mb": 70.41015625,
+    "rss_fetch_mb": 76.10546875,
+    "rss_peak_sampled_mb": 113.9296875,
+    "rss_incremental_mb": 43.51953125,
+    "ru_maxrss_mb": 113.68359375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7444171905517578,
+      "count": 8995
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6405363082885742,
+      "count": 6456
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3905792236328125,
+      "count": 358
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1084442138671875,
+      "count": 759
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08843994140625,
+      "count": 1656
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.4932966232299805,
+    "wall_s": 22.73143392799966,
+    "overhead_s": 5.174480441999549
+   },
+   {
+    "state": "persisted",
+    "segment_size": 178,
+    "reserve_s": 10.79625,
+    "n_pool": 10000,
+    "touched": 178,
+    "persist_s": 18.890518919999977,
+    "persisted_total": 3552,
+    "segments_done": 20,
+    "detail": "",
+    "t_import_s": 0.9388271930001792,
+    "t_connect_s": 0.3677956169999561,
+    "t_limiter_s": 0.22293582600013906,
+    "t_fetch_validate_s": 0.5976959109998461,
+    "t_persist_wall_s": 18.901120708000235,
+    "t_child_total_s": 21.054372327000237,
+    "rss_import_mb": 63.2578125,
+    "rss_connect_mb": 70.51953125,
+    "rss_fetch_mb": 76.12890625,
+    "rss_peak_sampled_mb": 114.73828125,
+    "rss_incremental_mb": 44.21875,
+    "ru_maxrss_mb": 114.4609375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7434196472167969,
+      "count": 8971
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6413679122924805,
+      "count": 6475
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.388397216796875,
+      "count": 356
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.108123779296875,
+      "count": 756
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08849334716796875,
+      "count": 1657
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.480790138244629,
+    "wall_s": 24.17904809399988,
+    "overhead_s": 5.288529173999905
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 18.44326296899999,
+    "persisted_total": 3732,
+    "segments_done": 21,
+    "detail": "",
+    "t_import_s": 1.5147492920000332,
+    "t_connect_s": 0.39462976699996943,
+    "t_limiter_s": 0.179966857999716,
+    "t_fetch_validate_s": 0.692558432000169,
+    "t_persist_wall_s": 18.45456880399979,
+    "t_child_total_s": 21.262096122999992,
+    "rss_import_mb": 63.49609375,
+    "rss_connect_mb": 70.69921875,
+    "rss_fetch_mb": 76.44140625,
+    "rss_peak_sampled_mb": 115.70703125,
+    "rss_incremental_mb": 45.0078125,
+    "ru_maxrss_mb": 115.40625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7454147338867188,
+      "count": 9019
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6413335800170898,
+      "count": 6475
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08843994140625,
+      "count": 1656
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.498770713806152,
+    "wall_s": 24.354589710000255,
+    "overhead_s": 5.911326741000266
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 19.303236808999827,
+    "persisted_total": 3912,
+    "segments_done": 22,
+    "detail": "",
+    "t_import_s": 0.8398988419999114,
+    "t_connect_s": 0.3449195170001076,
+    "t_limiter_s": 0.18300325400014117,
+    "t_fetch_validate_s": 0.6673098439996465,
+    "t_persist_wall_s": 19.315122929000154,
+    "t_child_total_s": 21.373938289999842,
+    "rss_import_mb": 63.48046875,
+    "rss_connect_mb": 70.66796875,
+    "rss_fetch_mb": 76.30859375,
+    "rss_peak_sampled_mb": 116.3125,
+    "rss_incremental_mb": 45.64453125,
+    "ru_maxrss_mb": 115.84375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7454147338867188,
+      "count": 9019
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.640777587890625,
+      "count": 6462
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08843994140625,
+      "count": 1656
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.499107360839844,
+    "wall_s": 24.556585966000057,
+    "overhead_s": 5.25334915700023
+   },
+   {
+    "state": "persisted",
+    "segment_size": 178,
+    "reserve_s": 10.79625,
+    "n_pool": 10000,
+    "touched": 178,
+    "persist_s": 19.45179556200037,
+    "persisted_total": 4090,
+    "segments_done": 23,
+    "detail": "",
+    "t_import_s": 1.437071386000298,
+    "t_connect_s": 0.4279179810000642,
+    "t_limiter_s": 0.27272000699986165,
+    "t_fetch_validate_s": 0.6084701590002624,
+    "t_persist_wall_s": 19.466066475999924,
+    "t_child_total_s": 22.238982172000306,
+    "rss_import_mb": 63.39453125,
+    "rss_connect_mb": 70.65625,
+    "rss_fetch_mb": 76.33984375,
+    "rss_peak_sampled_mb": 117.21484375,
+    "rss_incremental_mb": 46.55859375,
+    "ru_maxrss_mb": 116.921875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7434196472167969,
+      "count": 8971
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.641291618347168,
+      "count": 6473
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.388397216796875,
+      "count": 356
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.35100555419921875,
+      "count": 2001
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.108123779296875,
+      "count": 756
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0885467529296875,
+      "count": 1658
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.4826507568359375,
+    "wall_s": 25.4458903310001,
+    "overhead_s": 5.99409476899973
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 20.3422693550001,
+    "persisted_total": 4270,
+    "segments_done": 24,
+    "detail": "",
+    "t_import_s": 0.851205168999968,
+    "t_connect_s": 0.38230264499998157,
+    "t_limiter_s": 0.18276204099993265,
+    "t_fetch_validate_s": 0.6583265799999936,
+    "t_persist_wall_s": 20.35515337300012,
+    "t_child_total_s": 22.453551550000157,
+    "rss_import_mb": 63.171875,
+    "rss_connect_mb": 70.265625,
+    "rss_fetch_mb": 75.96875,
+    "rss_peak_sampled_mb": 117.640625,
+    "rss_incremental_mb": 47.375,
+    "ru_maxrss_mb": 117.3046875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7454147338867188,
+      "count": 9019
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6400470733642578,
+      "count": 6447
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.350830078125,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0883331298828125,
+      "count": 1654
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.0821380615234375,
+      "count": 1087
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.499482154846191,
+    "wall_s": 25.62087560000009,
+    "overhead_s": 5.278606244999992
+   },
+   {
+    "state": "persisted",
+    "segment_size": 181,
+    "reserve_s": 10.858125000000001,
+    "n_pool": 10000,
+    "touched": 181,
+    "persist_s": 20.80078082600039,
+    "persisted_total": 4451,
+    "segments_done": 25,
+    "detail": "",
+    "t_import_s": 0.8761960179999733,
+    "t_connect_s": 0.3658262260000811,
+    "t_limiter_s": 0.1797316850002062,
+    "t_fetch_validate_s": 0.5950703749999775,
+    "t_persist_wall_s": 20.81206042299982,
+    "t_child_total_s": 22.853036605999932,
+    "rss_import_mb": 63.3203125,
+    "rss_connect_mb": 70.3515625,
+    "rss_fetch_mb": 76.046875,
+    "rss_peak_sampled_mb": 118.45703125,
+    "rss_incremental_mb": 48.10546875,
+    "ru_maxrss_mb": 118.16015625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7464122772216797,
+      "count": 9043
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6398334503173828,
+      "count": 6445
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3949432373046875,
+      "count": 362
+     },
+     {
+      "file": "loading.py:240",
+      "size_mb": 0.350830078125,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1090850830078125,
+      "count": 765
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08838653564453125,
+      "count": 1655
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.509054183959961,
+    "wall_s": 26.446858742999666,
+    "overhead_s": 5.646077916999275
+   },
+   {
+    "state": "persisted",
+    "segment_size": 179,
+    "reserve_s": 10.816875,
+    "n_pool": 10000,
+    "touched": 179,
+    "persist_s": 22.259660429000178,
+    "persisted_total": 4630,
+    "segments_done": 26,
+    "detail": "",
+    "t_import_s": 0.9326750750001338,
+    "t_connect_s": 0.34559867699999813,
+    "t_limiter_s": 0.1637442410001313,
+    "t_fetch_validate_s": 0.6131030440001268,
+    "t_persist_wall_s": 22.273093932999927,
+    "t_child_total_s": 24.351476780000212,
+    "rss_import_mb": 63.3984375,
+    "rss_connect_mb": 70.6484375,
+    "rss_fetch_mb": 76.31640625,
+    "rss_peak_sampled_mb": 120.1015625,
+    "rss_incremental_mb": 49.453125,
+    "ru_maxrss_mb": 119.84375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7444171905517578,
+      "count": 8995
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6406993865966797,
+      "count": 6460
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3905792236328125,
+      "count": 358
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1084442138671875,
+      "count": 759
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08849334716796875,
+      "count": 1657
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.0821380615234375,
+      "count": 1087
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.490277290344238,
+    "wall_s": 28.06809218499984,
+    "overhead_s": 5.808431755999663
+   },
+   {
+    "state": "persisted",
+    "segment_size": 173,
+    "reserve_s": 10.693125000000002,
+    "n_pool": 10000,
+    "touched": 173,
+    "persist_s": 22.98806445800028,
+    "persisted_total": 4803,
+    "segments_done": 27,
+    "detail": "",
+    "t_import_s": 0.8945100000000821,
+    "t_connect_s": 0.3890295179999157,
+    "t_limiter_s": 0.21935832800045318,
+    "t_fetch_validate_s": 0.7052796749999288,
+    "t_persist_wall_s": 23.000085638999735,
+    "t_child_total_s": 25.240841715999977,
+    "rss_import_mb": 63.26171875,
+    "rss_connect_mb": 70.5234375,
+    "rss_fetch_mb": 76.234375,
+    "rss_peak_sampled_mb": 120.5390625,
+    "rss_incremental_mb": 50.015625,
+    "ru_maxrss_mb": 120.296875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7368755340576172,
+      "count": 8851
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6407737731933594,
+      "count": 6462
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3774871826171875,
+      "count": 346
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1065216064453125,
+      "count": 741
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0887603759765625,
+      "count": 1662
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.439720153808594,
+    "wall_s": 28.631527491999805,
+    "overhead_s": 5.643463033999524
+   },
+   {
+    "state": "persisted",
+    "segment_size": 178,
+    "reserve_s": 10.79625,
+    "n_pool": 10000,
+    "touched": 178,
+    "persist_s": 22.326514752000094,
+    "persisted_total": 4981,
+    "segments_done": 28,
+    "detail": "",
+    "t_import_s": 1.8151258660000167,
+    "t_connect_s": 0.5022567360001631,
+    "t_limiter_s": 0.19077347499978714,
+    "t_fetch_validate_s": 0.6822030739999718,
+    "t_persist_wall_s": 22.337865546000103,
+    "t_child_total_s": 25.560543422000137,
+    "rss_import_mb": 63.15625,
+    "rss_connect_mb": 70.4453125,
+    "rss_fetch_mb": 76.13671875,
+    "rss_peak_sampled_mb": 121.55078125,
+    "rss_incremental_mb": 51.10546875,
+    "ru_maxrss_mb": 121.21875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7434196472167969,
+      "count": 8971
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6410980224609375,
+      "count": 6469
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.388397216796875,
+      "count": 356
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.108123779296875,
+      "count": 756
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08843994140625,
+      "count": 1656
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.485377311706543,
+    "wall_s": 28.88243163299967,
+    "overhead_s": 6.555916880999575
+   },
+   {
+    "state": "persisted",
+    "segment_size": 171,
+    "reserve_s": 10.651875,
+    "n_pool": 10000,
+    "touched": 171,
+    "persist_s": 22.81691432200023,
+    "persisted_total": 5152,
+    "segments_done": 29,
+    "detail": "",
+    "t_import_s": 0.8335350649999782,
+    "t_connect_s": 0.35192096199989464,
+    "t_limiter_s": 0.18428559199992378,
+    "t_fetch_validate_s": 0.5852201060001789,
+    "t_persist_wall_s": 22.828325338000013,
+    "t_child_total_s": 24.826637842999844,
+    "rss_import_mb": 63.2421875,
+    "rss_connect_mb": 70.51171875,
+    "rss_fetch_mb": 76.19921875,
+    "rss_peak_sampled_mb": 122.15234375,
+    "rss_incremental_mb": 51.640625,
+    "ru_maxrss_mb": 122.01171875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7342395782470703,
+      "count": 8803
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6412639617919922,
+      "count": 6473
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3731231689453125,
+      "count": 342
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1058807373046875,
+      "count": 735
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0888671875,
+      "count": 1664
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.423358917236328,
+    "wall_s": 27.903677886999958,
+    "overhead_s": 5.086763564999728
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 23.178127985000174,
+    "persisted_total": 5332,
+    "segments_done": 30,
+    "detail": "",
+    "t_import_s": 1.7913365029999113,
+    "t_connect_s": 0.5074926570000571,
+    "t_limiter_s": 0.1762848540001869,
+    "t_fetch_validate_s": 0.6025177110000186,
+    "t_persist_wall_s": 23.191588148999926,
+    "t_child_total_s": 26.296656800000164,
+    "rss_import_mb": 63.203125,
+    "rss_connect_mb": 70.47265625,
+    "rss_fetch_mb": 76.1640625,
+    "rss_peak_sampled_mb": 123.05859375,
+    "rss_incremental_mb": 52.5859375,
+    "ru_maxrss_mb": 122.78515625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7454147338867188,
+      "count": 9019
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6409311294555664,
+      "count": 6465
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0883331298828125,
+      "count": 1654
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.501336097717285,
+    "wall_s": 29.407407433000117,
+    "overhead_s": 6.229279447999943
+   },
+   {
+    "state": "persisted",
+    "segment_size": 181,
+    "reserve_s": 10.858125000000001,
+    "n_pool": 10000,
+    "touched": 181,
+    "persist_s": 23.63823778999995,
+    "persisted_total": 5513,
+    "segments_done": 31,
+    "detail": "",
+    "t_import_s": 0.8671706500003893,
+    "t_connect_s": 0.3781367130000035,
+    "t_limiter_s": 0.17053761299985126,
+    "t_fetch_validate_s": 0.6415321720000975,
+    "t_persist_wall_s": 23.650984192000124,
+    "t_child_total_s": 25.7358848570002,
+    "rss_import_mb": 63.2578125,
+    "rss_connect_mb": 70.2421875,
+    "rss_fetch_mb": 75.859375,
+    "rss_peak_sampled_mb": 124.7734375,
+    "rss_incremental_mb": 54.53125,
+    "ru_maxrss_mb": 124.4140625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7464122772216797,
+      "count": 9043
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6403427124023438,
+      "count": 6454
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3949432373046875,
+      "count": 362
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1090850830078125,
+      "count": 765
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08827972412109375,
+      "count": 1653
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.508525848388672,
+    "wall_s": 29.07346393700027,
+    "overhead_s": 5.435226147000321
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 25.38294379099989,
+    "persisted_total": 5693,
+    "segments_done": 32,
+    "detail": "",
+    "t_import_s": 1.6156990019999284,
+    "t_connect_s": 0.4511747629999263,
+    "t_limiter_s": 0.17222148500013645,
+    "t_fetch_validate_s": 0.6379925609999191,
+    "t_persist_wall_s": 25.395473418000165,
+    "t_child_total_s": 28.297462603999975,
+    "rss_import_mb": 63.41796875,
+    "rss_connect_mb": 70.6015625,
+    "rss_fetch_mb": 76.26171875,
+    "rss_peak_sampled_mb": 125.96875,
+    "rss_incremental_mb": 55.3671875,
+    "ru_maxrss_mb": 125.70703125,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7454147338867188,
+      "count": 9019
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6411504745483398,
+      "count": 6470
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0883331298828125,
+      "count": 1654
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.500643730163574,
+    "wall_s": 31.679360089000056,
+    "overhead_s": 6.2964162980001674
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 33.323320646999946,
+    "persisted_total": 5873,
+    "segments_done": 33,
+    "detail": "",
+    "t_import_s": 1.7137928100000863,
+    "t_connect_s": 0.4504889820000244,
+    "t_limiter_s": 0.17832076399963626,
+    "t_fetch_validate_s": 0.6091062760001478,
+    "t_persist_wall_s": 33.33482628399997,
+    "t_child_total_s": 36.31387864199996,
+    "rss_import_mb": 63.23046875,
+    "rss_connect_mb": 70.41796875,
+    "rss_fetch_mb": 76.09765625,
+    "rss_peak_sampled_mb": 122.9453125,
+    "rss_incremental_mb": 52.52734375,
+    "ru_maxrss_mb": 122.4921875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7454147338867188,
+      "count": 9019
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6405963897705078,
+      "count": 6459
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0883331298828125,
+      "count": 1654
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.500650405883789,
+    "wall_s": 39.71713428399971,
+    "overhead_s": 6.3938136369997665
+   },
+   {
+    "state": "persisted",
+    "segment_size": 179,
+    "reserve_s": 10.816875,
+    "n_pool": 10000,
+    "touched": 179,
+    "persist_s": 26.392061896000087,
+    "persisted_total": 6052,
+    "segments_done": 34,
+    "detail": "",
+    "t_import_s": 1.5986439530001917,
+    "t_connect_s": 0.45362577700007023,
+    "t_limiter_s": 0.18513924399985626,
+    "t_fetch_validate_s": 0.5886084809999375,
+    "t_persist_wall_s": 26.40511543899993,
+    "t_child_total_s": 29.25577578100001,
+    "rss_import_mb": 63.2421875,
+    "rss_connect_mb": 70.515625,
+    "rss_fetch_mb": 76.0625,
+    "rss_peak_sampled_mb": 127.21875,
+    "rss_incremental_mb": 56.703125,
+    "ru_maxrss_mb": 126.8203125,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7444171905517578,
+      "count": 8995
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6409235000610352,
+      "count": 6463
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3905792236328125,
+      "count": 358
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1084442138671875,
+      "count": 759
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08843994140625,
+      "count": 1656
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.490111351013184,
+    "wall_s": 32.498146722,
+    "overhead_s": 6.106084825999915
+   },
+   {
+    "state": "persisted",
+    "segment_size": 176,
+    "reserve_s": 10.754999999999999,
+    "n_pool": 10000,
+    "touched": 176,
+    "persist_s": 26.66778449700041,
+    "persisted_total": 6228,
+    "segments_done": 35,
+    "detail": "",
+    "t_import_s": 0.8535877700001038,
+    "t_connect_s": 0.3662445149998348,
+    "t_limiter_s": 0.17729335999956675,
+    "t_fetch_validate_s": 0.6179845220003699,
+    "t_persist_wall_s": 26.681621117000304,
+    "t_child_total_s": 28.722702658000344,
+    "rss_import_mb": 63.40625,
+    "rss_connect_mb": 70.39453125,
+    "rss_fetch_mb": 76.0,
+    "rss_peak_sampled_mb": 131.828125,
+    "rss_incremental_mb": 61.43359375,
+    "ru_maxrss_mb": 135.37109375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7398681640625,
+      "count": 8923
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6411151885986328,
+      "count": 6469
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.384033203125,
+      "count": 352
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.10748291015625,
+      "count": 750
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0885467529296875,
+      "count": 1658
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.464616775512695,
+    "wall_s": 32.11195909700018,
+    "overhead_s": 5.444174599999769
+   },
+   {
+    "state": "persisted",
+    "segment_size": 179,
+    "reserve_s": 10.816875,
+    "n_pool": 10000,
+    "touched": 179,
+    "persist_s": 26.61579660100051,
+    "persisted_total": 6407,
+    "segments_done": 36,
+    "detail": "",
+    "t_import_s": 0.8476175350006088,
+    "t_connect_s": 0.34850550800001656,
+    "t_limiter_s": 0.16562312600035511,
+    "t_fetch_validate_s": 0.6453322850002223,
+    "t_persist_wall_s": 26.632711328999903,
+    "t_child_total_s": 28.66743470200072,
+    "rss_import_mb": 63.25,
+    "rss_connect_mb": 70.453125,
+    "rss_fetch_mb": 76.0625,
+    "rss_peak_sampled_mb": 132.65625,
+    "rss_incremental_mb": 62.203125,
+    "ru_maxrss_mb": 134.36328125,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7444171905517578,
+      "count": 8995
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6413202285766602,
+      "count": 6474
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3905792236328125,
+      "count": 358
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1084442138671875,
+      "count": 759
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08838653564453125,
+      "count": 1655
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.494384765625,
+    "wall_s": 32.336962960000164,
+    "overhead_s": 5.721166358999653
+   },
+   {
+    "state": "persisted",
+    "segment_size": 176,
+    "reserve_s": 10.754999999999999,
+    "n_pool": 10000,
+    "touched": 176,
+    "persist_s": 28.412407394000184,
+    "persisted_total": 6583,
+    "segments_done": 37,
+    "detail": "",
+    "t_import_s": 1.9041372890005732,
+    "t_connect_s": 0.454310396999972,
+    "t_limiter_s": 0.17663105399969936,
+    "t_fetch_validate_s": 0.6025485569998636,
+    "t_persist_wall_s": 28.424663829000565,
+    "t_child_total_s": 31.58642141100063,
+    "rss_import_mb": 63.5234375,
+    "rss_connect_mb": 70.73046875,
+    "rss_fetch_mb": 76.46484375,
+    "rss_peak_sampled_mb": 133.76171875,
+    "rss_incremental_mb": 63.03125,
+    "ru_maxrss_mb": 137.29296875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7398681640625,
+      "count": 8923
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6412868499755859,
+      "count": 6473
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.384033203125,
+      "count": 352
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.10748291015625,
+      "count": 750
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0885467529296875,
+      "count": 1658
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.4662065505981445,
+    "wall_s": 34.865733356999954,
+    "overhead_s": 6.45332596299977
+   },
+   {
+    "state": "persisted",
+    "segment_size": 178,
+    "reserve_s": 10.79625,
+    "n_pool": 10000,
+    "touched": 178,
+    "persist_s": 28.722687566000786,
+    "persisted_total": 6761,
+    "segments_done": 38,
+    "detail": "",
+    "t_import_s": 0.8562033930002144,
+    "t_connect_s": 0.37484920999941096,
+    "t_limiter_s": 0.17812927600061812,
+    "t_fetch_validate_s": 0.606518264999977,
+    "t_persist_wall_s": 28.733761212999525,
+    "t_child_total_s": 30.775408804999643,
+    "rss_import_mb": 63.3984375,
+    "rss_connect_mb": 70.609375,
+    "rss_fetch_mb": 76.3046875,
+    "rss_peak_sampled_mb": 134.34375,
+    "rss_incremental_mb": 63.734375,
+    "ru_maxrss_mb": 137.86328125,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7434196472167969,
+      "count": 8971
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6403675079345703,
+      "count": 6454
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.388397216796875,
+      "count": 356
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.108123779296875,
+      "count": 756
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08849334716796875,
+      "count": 1657
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.0821380615234375,
+      "count": 1087
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.48121452331543,
+    "wall_s": 33.953213031000814,
+    "overhead_s": 5.230525465000028
+   },
+   {
+    "state": "persisted",
+    "segment_size": 177,
+    "reserve_s": 10.775625,
+    "n_pool": 10000,
+    "touched": 177,
+    "persist_s": 28.047139416999926,
+    "persisted_total": 6938,
+    "segments_done": 39,
+    "detail": "",
+    "t_import_s": 1.3745862309997392,
+    "t_connect_s": 0.35497701600070286,
+    "t_limiter_s": 0.1778961159998289,
+    "t_fetch_validate_s": 0.583067409999785,
+    "t_persist_wall_s": 28.060120842000288,
+    "t_child_total_s": 30.57491428600042,
+    "rss_import_mb": 63.5390625,
+    "rss_connect_mb": 70.76953125,
+    "rss_fetch_mb": 76.47265625,
+    "rss_peak_sampled_mb": 135.25,
+    "rss_incremental_mb": 64.48046875,
+    "ru_maxrss_mb": 135.88671875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7424221038818359,
+      "count": 8947
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6409540176391602,
+      "count": 6467
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3862152099609375,
+      "count": 354
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1078033447265625,
+      "count": 753
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08849334716796875,
+      "count": 1657
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.477893829345703,
+    "wall_s": 33.70249860500007,
+    "overhead_s": 5.655359188000148
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 30.160608850000244,
+    "persisted_total": 7118,
+    "segments_done": 40,
+    "detail": "",
+    "t_import_s": 0.8471361310002976,
+    "t_connect_s": 0.3549548129994946,
+    "t_limiter_s": 0.1681096639995303,
+    "t_fetch_validate_s": 0.6284770760003084,
+    "t_persist_wall_s": 30.17129307200048,
+    "t_child_total_s": 32.19386374500027,
+    "rss_import_mb": 63.2421875,
+    "rss_connect_mb": 70.41796875,
+    "rss_fetch_mb": 76.10546875,
+    "rss_peak_sampled_mb": 135.88671875,
+    "rss_incremental_mb": 65.46875,
+    "ru_maxrss_mb": 138.4609375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7454147338867188,
+      "count": 9019
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6410312652587891,
+      "count": 6468
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08838653564453125,
+      "count": 1655
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.0821380615234375,
+      "count": 1087
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.50042724609375,
+    "wall_s": 35.323057755000264,
+    "overhead_s": 5.162448905000019
+   },
+   {
+    "state": "persisted",
+    "segment_size": 181,
+    "reserve_s": 10.858125000000001,
+    "n_pool": 10000,
+    "touched": 181,
+    "persist_s": 29.201950353999564,
+    "persisted_total": 7299,
+    "segments_done": 41,
+    "detail": "",
+    "t_import_s": 1.0755315749993315,
+    "t_connect_s": 0.37935016700066626,
+    "t_limiter_s": 0.20325711199984653,
+    "t_fetch_validate_s": 0.6115132129998528,
+    "t_persist_wall_s": 29.216697894999925,
+    "t_child_total_s": 31.50930709399927,
+    "rss_import_mb": 63.23828125,
+    "rss_connect_mb": 70.44921875,
+    "rss_fetch_mb": 76.046875,
+    "rss_peak_sampled_mb": 136.5,
+    "rss_incremental_mb": 66.05078125,
+    "ru_maxrss_mb": 138.05078125,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7464122772216797,
+      "count": 9043
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6410884857177734,
+      "count": 6469
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3949432373046875,
+      "count": 362
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1090850830078125,
+      "count": 765
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0883331298828125,
+      "count": 1654
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.506089210510254,
+    "wall_s": 34.95448213599957,
+    "overhead_s": 5.7525317820000055
+   },
+   {
+    "state": "persisted",
+    "segment_size": 181,
+    "reserve_s": 10.858125000000001,
+    "n_pool": 10000,
+    "touched": 181,
+    "persist_s": 31.904050661999463,
+    "persisted_total": 7480,
+    "segments_done": 42,
+    "detail": "",
+    "t_import_s": 1.1863142169995626,
+    "t_connect_s": 0.389187265000146,
+    "t_limiter_s": 0.1634783219997189,
+    "t_fetch_validate_s": 0.7616591320002044,
+    "t_persist_wall_s": 31.929287891000058,
+    "t_child_total_s": 34.45412131899957,
+    "rss_import_mb": 63.37890625,
+    "rss_connect_mb": 70.62109375,
+    "rss_fetch_mb": 76.30078125,
+    "rss_peak_sampled_mb": 137.50390625,
+    "rss_incremental_mb": 66.8828125,
+    "ru_maxrss_mb": 137.21484375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7464122772216797,
+      "count": 9043
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6406946182250977,
+      "count": 6461
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3949432373046875,
+      "count": 362
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1090850830078125,
+      "count": 765
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08827972412109375,
+      "count": 1653
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.5119218826293945,
+    "wall_s": 41.370930550000594,
+    "overhead_s": 9.466879888001131
+   },
+   {
+    "state": "persisted",
+    "segment_size": 172,
+    "reserve_s": 10.6725,
+    "n_pool": 10000,
+    "touched": 172,
+    "persist_s": 30.714619348999804,
+    "persisted_total": 7652,
+    "segments_done": 43,
+    "detail": "",
+    "t_import_s": 2.852645897000002,
+    "t_connect_s": 0.7337230450002608,
+    "t_limiter_s": 0.6024118610002915,
+    "t_fetch_validate_s": 1.7558089939993806,
+    "t_persist_wall_s": 30.729477255000347,
+    "t_child_total_s": 36.70688167299977,
+    "rss_import_mb": 63.4296875,
+    "rss_connect_mb": 70.6484375,
+    "rss_fetch_mb": 76.3359375,
+    "rss_peak_sampled_mb": 138.33984375,
+    "rss_incremental_mb": 67.69140625,
+    "ru_maxrss_mb": 140.84765625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7356643676757812,
+      "count": 8827
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6414308547973633,
+      "count": 6475
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.37530517578125,
+      "count": 344
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.106201171875,
+      "count": 738
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08881378173828125,
+      "count": 1663
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.434850692749023,
+    "wall_s": 40.355364712000664,
+    "overhead_s": 9.64074536300086
+   },
+   {
+    "state": "persisted",
+    "segment_size": 178,
+    "reserve_s": 10.79625,
+    "n_pool": 10000,
+    "touched": 178,
+    "persist_s": 31.14000134700018,
+    "persisted_total": 7830,
+    "segments_done": 44,
+    "detail": "",
+    "t_import_s": 0.9813922429993909,
+    "t_connect_s": 0.391158008000275,
+    "t_limiter_s": 0.16709580999940954,
+    "t_fetch_validate_s": 0.5939747680004075,
+    "t_persist_wall_s": 31.151672942000005,
+    "t_child_total_s": 33.30999521499962,
+    "rss_import_mb": 63.234375,
+    "rss_connect_mb": 70.46875,
+    "rss_fetch_mb": 76.06640625,
+    "rss_peak_sampled_mb": 139.015625,
+    "rss_incremental_mb": 68.546875,
+    "ru_maxrss_mb": 141.62890625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7434196472167969,
+      "count": 8971
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6410770416259766,
+      "count": 6468
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.388397216796875,
+      "count": 356
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.108123779296875,
+      "count": 756
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08849334716796875,
+      "count": 1657
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.4859724044799805,
+    "wall_s": 36.531944826000654,
+    "overhead_s": 5.391943479000474
+   },
+   {
+    "state": "persisted",
+    "segment_size": 179,
+    "reserve_s": 10.816875,
+    "n_pool": 10000,
+    "touched": 179,
+    "persist_s": 31.555382438999914,
+    "persisted_total": 8009,
+    "segments_done": 45,
+    "detail": "",
+    "t_import_s": 1.0156798079997316,
+    "t_connect_s": 0.4892596670006242,
+    "t_limiter_s": 0.24003774500033614,
+    "t_fetch_validate_s": 0.6637110539995774,
+    "t_persist_wall_s": 31.56661820000045,
+    "t_child_total_s": 34.00228436100042,
+    "rss_import_mb": 63.3359375,
+    "rss_connect_mb": 70.3125,
+    "rss_fetch_mb": 76.0625,
+    "rss_peak_sampled_mb": 139.62890625,
+    "rss_incremental_mb": 69.31640625,
+    "ru_maxrss_mb": 141.44140625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7444171905517578,
+      "count": 8995
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6407070159912109,
+      "count": 6461
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3905792236328125,
+      "count": 358
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1084442138671875,
+      "count": 759
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08843994140625,
+      "count": 1656
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.489631652832031,
+    "wall_s": 37.0542011080006,
+    "overhead_s": 5.498818669000684
+   },
+   {
+    "state": "persisted",
+    "segment_size": 182,
+    "reserve_s": 10.87875,
+    "n_pool": 10000,
+    "touched": 182,
+    "persist_s": 32.979114693000156,
+    "persisted_total": 8191,
+    "segments_done": 46,
+    "detail": "",
+    "t_import_s": 0.8974112820005757,
+    "t_connect_s": 0.37278671999956714,
+    "t_limiter_s": 0.16745812500084867,
+    "t_fetch_validate_s": 0.5890886819997831,
+    "t_persist_wall_s": 32.99094200399941,
+    "t_child_total_s": 35.0412839669998,
+    "rss_import_mb": 63.5234375,
+    "rss_connect_mb": 70.7421875,
+    "rss_fetch_mb": 76.34765625,
+    "rss_peak_sampled_mb": 140.81640625,
+    "rss_incremental_mb": 70.07421875,
+    "ru_maxrss_mb": 141.62890625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7474098205566406,
+      "count": 9067
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6411228179931641,
+      "count": 6468
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.397125244140625,
+      "count": 364
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.109405517578125,
+      "count": 768
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08827972412109375,
+      "count": 1653
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.52021598815918,
+    "wall_s": 38.29413217799993,
+    "overhead_s": 5.315017484999771
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 33.26630053700046,
+    "persisted_total": 8371,
+    "segments_done": 47,
+    "detail": "",
+    "t_import_s": 1.5051762809998763,
+    "t_connect_s": 0.4010400639999716,
+    "t_limiter_s": 0.1784898690002592,
+    "t_fetch_validate_s": 0.5985975470002813,
+    "t_persist_wall_s": 33.278625695999835,
+    "t_child_total_s": 35.987095899999986,
+    "rss_import_mb": 63.2421875,
+    "rss_connect_mb": 70.41796875,
+    "rss_fetch_mb": 76.08984375,
+    "rss_peak_sampled_mb": 141.33203125,
+    "rss_incremental_mb": 70.9140625,
+    "ru_maxrss_mb": 144.9921875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7454147338867188,
+      "count": 9019
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6412324905395508,
+      "count": 6472
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0883331298828125,
+      "count": 1654
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.502530097961426,
+    "wall_s": 39.1355334079999,
+    "overhead_s": 5.86923287099944
+   },
+   {
+    "state": "persisted",
+    "segment_size": 177,
+    "reserve_s": 10.775625,
+    "n_pool": 10000,
+    "touched": 177,
+    "persist_s": 33.555790364999666,
+    "persisted_total": 8548,
+    "segments_done": 48,
+    "detail": "",
+    "t_import_s": 0.847520540000005,
+    "t_connect_s": 0.35012678499970207,
+    "t_limiter_s": 0.1746288940003069,
+    "t_fetch_validate_s": 0.6191166150001663,
+    "t_persist_wall_s": 33.56685432799986,
+    "t_child_total_s": 35.584249161000116,
+    "rss_import_mb": 63.50390625,
+    "rss_connect_mb": 70.81640625,
+    "rss_fetch_mb": 76.3671875,
+    "rss_peak_sampled_mb": 142.41015625,
+    "rss_incremental_mb": 71.59375,
+    "ru_maxrss_mb": 142.171875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7424221038818359,
+      "count": 8947
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6408748626708984,
+      "count": 6463
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3862152099609375,
+      "count": 354
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1078033447265625,
+      "count": 753
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0885467529296875,
+      "count": 1658
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.480626106262207,
+    "wall_s": 38.71218844299983,
+    "overhead_s": 5.156398078000166
+   },
+   {
+    "state": "persisted",
+    "segment_size": 181,
+    "reserve_s": 10.858125000000001,
+    "n_pool": 10000,
+    "touched": 181,
+    "persist_s": 33.827184077999846,
+    "persisted_total": 8729,
+    "segments_done": 49,
+    "detail": "",
+    "t_import_s": 1.548859631000596,
+    "t_connect_s": 0.4025752219995411,
+    "t_limiter_s": 0.18147043899989512,
+    "t_fetch_validate_s": 0.6020169780003926,
+    "t_persist_wall_s": 33.83808074999979,
+    "t_child_total_s": 36.60175667600015,
+    "rss_import_mb": 63.2109375,
+    "rss_connect_mb": 70.22265625,
+    "rss_fetch_mb": 75.93359375,
+    "rss_peak_sampled_mb": 142.7265625,
+    "rss_incremental_mb": 72.50390625,
+    "ru_maxrss_mb": 142.28515625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7464122772216797,
+      "count": 9043
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6411972045898438,
+      "count": 6472
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3949432373046875,
+      "count": 362
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1090850830078125,
+      "count": 765
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0883331298828125,
+      "count": 1654
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.509288787841797,
+    "wall_s": 39.732934757000294,
+    "overhead_s": 5.905750679000448
+   },
+   {
+    "state": "persisted",
+    "segment_size": 178,
+    "reserve_s": 10.79625,
+    "n_pool": 10000,
+    "touched": 178,
+    "persist_s": 33.37750319099996,
+    "persisted_total": 8907,
+    "segments_done": 50,
+    "detail": "",
+    "t_import_s": 1.1262557290001496,
+    "t_connect_s": 0.3458149130001402,
+    "t_limiter_s": 0.16948999899977935,
+    "t_fetch_validate_s": 0.6109150849997604,
+    "t_persist_wall_s": 33.391149286000655,
+    "t_child_total_s": 35.6664579670005,
+    "rss_import_mb": 63.421875,
+    "rss_connect_mb": 70.6484375,
+    "rss_fetch_mb": 76.33203125,
+    "rss_peak_sampled_mb": 143.86328125,
+    "rss_incremental_mb": 73.21484375,
+    "ru_maxrss_mb": 143.63671875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7434196472167969,
+      "count": 8971
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6413259506225586,
+      "count": 6474
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.388397216796875,
+      "count": 356
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.108123779296875,
+      "count": 756
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08843994140625,
+      "count": 1656
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.486706733703613,
+    "wall_s": 38.8152808750001,
+    "overhead_s": 5.437777684000139
+   },
+   {
+    "state": "persisted",
+    "segment_size": 181,
+    "reserve_s": 10.858125000000001,
+    "n_pool": 10000,
+    "touched": 181,
+    "persist_s": 34.94372105699949,
+    "persisted_total": 9088,
+    "segments_done": 51,
+    "detail": "",
+    "t_import_s": 0.8954805390003457,
+    "t_connect_s": 0.3913106179998067,
+    "t_limiter_s": 0.24133540599996195,
+    "t_fetch_validate_s": 0.5903609150000193,
+    "t_persist_wall_s": 34.95617758299977,
+    "t_child_total_s": 37.11668136499975,
+    "rss_import_mb": 63.50390625,
+    "rss_connect_mb": 70.72265625,
+    "rss_fetch_mb": 76.31640625,
+    "rss_peak_sampled_mb": 144.7421875,
+    "rss_incremental_mb": 74.01953125,
+    "ru_maxrss_mb": 144.47265625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7464122772216797,
+      "count": 9043
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6402444839477539,
+      "count": 6452
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.3949432373046875,
+      "count": 362
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1090850830078125,
+      "count": 765
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0883331298828125,
+      "count": 1654
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.5119781494140625,
+    "wall_s": 40.18010999799935,
+    "overhead_s": 5.236388940999859
+   },
+   {
+    "state": "persisted",
+    "segment_size": 180,
+    "reserve_s": 10.8375,
+    "n_pool": 10000,
+    "touched": 180,
+    "persist_s": 35.717661182000484,
+    "persisted_total": 9268,
+    "segments_done": 52,
+    "detail": "",
+    "t_import_s": 1.0690361000006305,
+    "t_connect_s": 0.3814826429997993,
+    "t_limiter_s": 0.16383770199990977,
+    "t_fetch_validate_s": 0.5812480450003932,
+    "t_persist_wall_s": 35.729064424999706,
+    "t_child_total_s": 37.94816483700015,
+    "rss_import_mb": 63.5,
+    "rss_connect_mb": 70.7109375,
+    "rss_fetch_mb": 76.45703125,
+    "rss_peak_sampled_mb": 145.51171875,
+    "rss_incremental_mb": 74.80078125,
+    "ru_maxrss_mb": 145.9609375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7454147338867188,
+      "count": 9019
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6409292221069336,
+      "count": 6466
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.39276123046875,
+      "count": 360
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.1087646484375,
+      "count": 762
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08838653564453125,
+      "count": 1655
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.501377105712891,
+    "wall_s": 41.092471535000186,
+    "overhead_s": 5.3748103529997024
+   },
+   {
+    "state": "persisted",
+    "segment_size": 178,
+    "reserve_s": 10.79625,
+    "n_pool": 10000,
+    "touched": 178,
+    "persist_s": 36.125517041999956,
+    "persisted_total": 9446,
+    "segments_done": 53,
+    "detail": "",
+    "t_import_s": 1.7358783310000945,
+    "t_connect_s": 0.3708749560000797,
+    "t_limiter_s": 0.2808397339995281,
+    "t_fetch_validate_s": 0.6132281119998879,
+    "t_persist_wall_s": 36.13769491899984,
+    "t_child_total_s": 39.16738874699968,
+    "rss_import_mb": 63.2578125,
+    "rss_connect_mb": 70.4921875,
+    "rss_fetch_mb": 76.09375,
+    "rss_peak_sampled_mb": 146.08203125,
+    "rss_incremental_mb": 75.58984375,
+    "ru_maxrss_mb": 145.80859375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7434196472167969,
+      "count": 8971
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6406612396240234,
+      "count": 6461
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.388397216796875,
+      "count": 356
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.108123779296875,
+      "count": 756
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.08843994140625,
+      "count": 1656
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.488491058349609,
+    "wall_s": 42.30631935400015,
+    "overhead_s": 6.180802312000196
+   },
+   {
+    "state": "persisted",
+    "segment_size": 172,
+    "reserve_s": 10.6725,
+    "n_pool": 10000,
+    "touched": 172,
+    "persist_s": 36.3269602270002,
+    "persisted_total": 9618,
+    "segments_done": 54,
+    "detail": "",
+    "t_import_s": 0.8328469010002664,
+    "t_connect_s": 0.3499527929998294,
+    "t_limiter_s": 0.17275726099978783,
+    "t_fetch_validate_s": 0.6410048890002145,
+    "t_persist_wall_s": 36.33933563200026,
+    "t_child_total_s": 38.35918026700074,
+    "rss_import_mb": 63.2421875,
+    "rss_connect_mb": 70.4921875,
+    "rss_fetch_mb": 76.13671875,
+    "rss_peak_sampled_mb": 146.51171875,
+    "rss_incremental_mb": 76.01953125,
+    "ru_maxrss_mb": 146.33984375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7356643676757812,
+      "count": 8827
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.641169548034668,
+      "count": 6470
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.37530517578125,
+      "count": 344
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.106201171875,
+      "count": 738
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0887603759765625,
+      "count": 1662
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.431980133056641,
+    "wall_s": 41.41044149699974,
+    "overhead_s": 5.083481269999538
+   },
+   {
+    "state": "persisted",
+    "segment_size": 186,
+    "reserve_s": 10.96125,
+    "n_pool": 10000,
+    "touched": 186,
+    "persist_s": 37.629350094000074,
+    "persisted_total": 9804,
+    "segments_done": 55,
+    "detail": "",
+    "t_import_s": 1.5635617939997246,
+    "t_connect_s": 0.37953284099967277,
+    "t_limiter_s": 0.16833335899991653,
+    "t_fetch_validate_s": 0.5729208770007972,
+    "t_persist_wall_s": 37.64163051600008,
+    "t_child_total_s": 40.35265845499998,
+    "rss_import_mb": 63.25,
+    "rss_connect_mb": 70.5390625,
+    "rss_fetch_mb": 76.23828125,
+    "rss_peak_sampled_mb": 146.76171875,
+    "rss_incremental_mb": 76.22265625,
+    "ru_maxrss_mb": 146.234375,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7298641204833984,
+      "count": 8809
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6410436630249023,
+      "count": 6468
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.405853271484375,
+      "count": 372
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.110687255859375,
+      "count": 780
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0880126953125,
+      "count": 1648
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     }
+    ],
+    "trace_total_mb": 6.522860527038574,
+    "wall_s": 44.032449860999805,
+    "overhead_s": 6.4030997669997305
+   },
+   {
+    "state": "persisted",
+    "segment_size": 192,
+    "reserve_s": 11.085,
+    "n_pool": 10000,
+    "touched": 192,
+    "persist_s": 37.78194357199936,
+    "persisted_total": 9996,
+    "segments_done": 56,
+    "detail": "",
+    "t_import_s": 1.8745786930003305,
+    "t_connect_s": 0.35476633999951446,
+    "t_limiter_s": 0.21635439100009535,
+    "t_fetch_validate_s": 0.6221151420004389,
+    "t_persist_wall_s": 37.78880345400012,
+    "t_child_total_s": 40.88484694700037,
+    "rss_import_mb": 63.25,
+    "rss_connect_mb": 70.45703125,
+    "rss_fetch_mb": 76.0625,
+    "rss_peak_sampled_mb": 146.29296875,
+    "rss_incremental_mb": 75.8359375,
+    "ru_maxrss_mb": 146.03515625,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.7000885009765625,
+      "count": 8395
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6397409439086914,
+      "count": 6440
+     },
+     {
+      "file": "persistence.py:1706",
+      "size_mb": 0.4189453125,
+      "count": 384
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.3509521484375,
+      "count": 2000
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.183135986328125,
+      "count": 728
+     },
+     {
+      "file": "ingestion.py:567",
+      "size_mb": 0.16709136962890625,
+      "count": 1991
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.11260986328125,
+      "count": 798
+     },
+     {
+      "file": "ingestion.py:589",
+      "size_mb": 0.0876922607421875,
+      "count": 1642
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.08206939697265625,
+      "count": 1086
+     },
+     {
+      "file": "state.py:211",
+      "size_mb": 0.0791015625,
+      "count": 384
+     }
+    ],
+    "trace_total_mb": 6.518659591674805,
+    "wall_s": 44.21548170799997,
+    "overhead_s": 6.433538136000607
+   },
+   {
+    "state": "finalized",
+    "segment_size": 500,
+    "reserve_s": 9.9975,
+    "n_pool": 10000,
+    "touched": 4,
+    "persist_s": 50.14364964700053,
+    "persisted_total": 10000,
+    "segments_done": 57,
+    "detail": "",
+    "t_import_s": 0.9402013090002583,
+    "t_connect_s": 0.35665668199999345,
+    "t_limiter_s": 0.1790290589997312,
+    "t_fetch_validate_s": 0.6029352180003116,
+    "t_persist_wall_s": 50.51016568999967,
+    "t_child_total_s": 52.624973125,
+    "rss_import_mb": 63.35546875,
+    "rss_connect_mb": 70.3984375,
+    "rss_fetch_mb": 76.125,
+    "rss_peak_sampled_mb": 217.94921875,
+    "rss_incremental_mb": 147.55078125,
+    "ru_maxrss_mb": 225.6171875,
+    "fetch_validated": 500,
+    "trace_top": [
+     {
+      "file": "selector_events.py:1027",
+      "size_mb": 0.9025096893310547,
+      "count": 7547
+     },
+     {
+      "file": "<frozen importlib._bootstrap>:488",
+      "size_mb": 0.6407918930053711,
+      "count": 6465
+     },
+     {
+      "file": "loading.py:233",
+      "size_mb": 0.37999725341796875,
+      "count": 3970
+     },
+     {
+      "file": "annotation.py:292",
+      "size_mb": 0.2579193115234375,
+      "count": 348
+     },
+     {
+      "file": "<frozen importlib._bootstrap_external>:753",
+      "size_mb": 0.21875,
+      "count": 1862
+     },
+     {
+      "file": "langhelpers.py:1456",
+      "size_mb": 0.18917083740234375,
+      "count": 752
+     },
+     {
+      "file": "loading.py:1090",
+      "size_mb": 0.12176513671875,
+      "count": 1995
+     },
+     {
+      "file": "<string>:1",
+      "size_mb": 0.09835052490234375,
+      "count": 1305
+     },
+     {
+      "file": "phased_bench.py:78",
+      "size_mb": 0.078582763671875,
+      "count": 920
+     },
+     {
+      "file": "phased_bench.py:75",
+      "size_mb": 0.06522178649902344,
+      "count": 1000
+     },
+     {
+      "file": "phased_bench.py:72",
+      "size_mb": 0.064849853515625,
+      "count": 500
+     },
+     {
+      "file": "langhelpers.py:1343",
+      "size_mb": 0.0585784912109375,
+      "count": 231
+     }
+    ],
+    "trace_total_mb": 5.342073440551758,
+    "wall_s": 55.62898952100022,
+    "overhead_s": 5.485339873999692
+   }
+  ]
+ }
+]

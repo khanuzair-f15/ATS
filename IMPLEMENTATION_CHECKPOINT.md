@@ -2183,3 +2183,212 @@ coefficient 0.001 pending approval.
   100% verify_tree.py blob verification follow under
   JI-PROMPT-2026-12-09-01. B18–B26 remain locally committed
   until remotely verified.
+
+### 39.33 Consolidated preservation LANDED + verified (2026-12-09)
+
+- Push: track-b/gate2-limiter-2026-12-08 @ 0ce1f427825dc69e52d5a9e04aa401aaac690d4d
+  (parent 789d5581, no drift). 40 files (39 manifest + manifest).
+- verify_tree.py: manifest=39 matched=39 missing=0 mismatch=0;
+  manifest blob matched. B18–B27 now remotely verified
+  (cumulative supersession: checkpoint = final state).
+- Base divergence (291 pin-lineage files + remote-only LICENSE)
+  recorded §39.29 for coordinator disposition at integration —
+  milestone preservation, not base replacement.
+
+### 39.31 Adversarial dedup verification (B29, 2026-12-09)
+
+- §39.28 item 3 complete. Evidence:
+  docs/track-b-evidence-2026-12-08/gate3-opa/ADDENDUM_ADVERSARIAL.md
+  + adversarial_results_b29.json; tests
+  tests/db/test_dedup_adversarial_db.py (17 tests). PG16.16 +
+  PG17.12 disposable @0030 (ports 55473/55474; 55470/55471 held by
+  sibling tracks). Hosted NOT measured. 0.85 threshold unchanged.
+- (a) Bridge chain + diamond: all 24 ingestion permutations give
+  identical partition + canonical — PASS.
+- (b) Hard negatives: direct conflicts + partial-signature bridges
+  never link; signature grouping creates no false edges; remote
+  city-waiver exact — PASS. Characterization: unknown-field bridge
+  merges pairwise-conflicting endpoints under approved
+  connected-components semantics; component-level conflict-freedom
+  is an adjudication item (semantics change needs approval), not
+  fixed here.
+- (c) Skew timing: pre-fix dedup phase exceeded reserve on every
+  skew shape (chain 2.85x, variants 5.99x contended). Three
+  exactness-preserving fixes: signature prefix index + per-
+  signature scoring (was per-job quadratic), prefix probing,
+  bulk union UPDATEs + per-distinct-title token cache. Post-fix
+  dedup-phase measured/reserve: skew50 0.61/0.42, group500
+  0.31/0.27, chain5000 0.90/0.87, variants 0.90/0.74, union501
+  0.33/0.43 (PG16/PG17). Pairs estimate bounds dedup phase in
+  tested shapes; chain/variants margin thin (0.87-0.90 dedup
+  phase alone, contended) — full-segment re-validation at
+  integration still required. No coefficient change.
+- (d) Concurrent unions: TWO defects reproduced + fixed.
+  (1) Canonical-flip commit abort: _union_component pre-lock
+  cluster snapshot missed concurrently created cluster row;
+  deferred trigger aborted the bridging commit. Fix: lock
+  members, re-expand co-membership from locked rows until closed.
+  (2) Concurrent cross-source split clusters (disjoint snapshots;
+  identical refresh never re-bridges). Fix: per-company advisory
+  lock (dedup:<company>) before pool snapshot and before
+  load_existing in generic/staged/greenhouse paths; lock order
+  claim/share -> advisory -> job -> cluster. Post-fix: one
+  survivor, no orphans, no deadlock in tested scenarios.
+- Suites: PG16 adversarial+OP-A 31/31, PG17 adversarial 17/17,
+  PG16 ingestion/greenhouse/staged/enrichment regression 50/50.
+  Ruff clean; mypy clean (2 pre-existing greenhouse union-attr
+  errors on base untouched).
+- Sibling B28/B30 uncommitted work in this worktree not staged
+  into B29.
+
+### 39.32 Staging physical storage verification (B30, 2026-12-09)
+
+- Outstanding verification 4 (§39.28) executed on disposable
+  PG16 @55470, chain 0030. Evidence:
+  gate3-phased/ADDENDUM_STAGING_STORAGE.md + staging_storage_
+  results.json + staging_storage_bench.py.
+- (a) Physical peak @10,000 staged: 6.898 MiB combined
+  (staged heap 5.586 + indexes 1.219 + generation 64 KiB);
+  logical payload+hash 4.871 MiB (511 B/row); physical/logical
+  1.40x. Jobs displaced 2,951 @ measured 2,451 B/job.
+- (b) Finalization deletes rows; physical retained pre-vacuum
+  10.125 MiB (drain churn grows heap); VACUUM truncates heap
+  to 0, indexes retain high-water (1.273 -> 2.070 MiB after one
+  cycle; 5.51 MiB after 4 abandonment cycles); heap reuse
+  exact (run-2 heap peak == run-1). REINDEX/VACUUM FULL resets
+  indexes; periodic index maintenance = Track E ops item.
+- (c) FINDING fixed: superseded generations kept all staged
+  rows forever (10,000 orphans survived supersession +
+  superseding finalize; unbounded across cycles).
+  create_generation now deletes superseded generations' staged
+  postings in the same transaction (fenced forever; generation
+  rows retained). Post-fix: rows bounded at one board across
+  abandonment cycles; physical dead space bounded by vacuum
+  cadence (~2x peak), heap reuse exact after VACUUM.
+- (d) 3 concurrent boards: peak 20.77 MiB, 8,887 displaced.
+  LIVENESS BOUND found: same-company pool >~19,318 makes every
+  segment infeasible (index term 1.25*(1+0.00047N) > 12 s);
+  fail-closed deferral is contract-correct but large pools
+  cannot progress. Material operating-point relief (index-cost
+  sharing/partitioning/coefficient) returns to Uzair; B25
+  verified N=15,000.
+- (e) Storage-admission deferral bounded: staged rows stable
+  at 10,000 across repeated closed-admission calls; supersede
+  cycles bounded post-fix; recovery finalizes normally.
+- Tests: staged 8/8 (incl. new cleanup regression test);
+  combined staged+ingestion+greenhouse+dedup+enrichment 64/64
+  PG16. Ruff clean. Hosted NOT measured; PG17 storage spot not
+  run (recorded). Runtime restart interrupted first bench run;
+  harness now checkpoints per scenario, re-run from truncated DB.
+
+### 39.30 B28 memory / invocation-timing / convergence verification (§39.28 items 1+2+5)
+
+- Memory (matched same-process baselines, baseline 67 MB not
+  ~77): strict 64 MB segment-attributable target NOT MET by the
+  finalizing invocation at N=10,000 (incremental 73–75 MB,
+  exceedance ~10 MB); met by every non-finalizing segment
+  (max 36 MB) and at N≤5,000 (finalize ≤43 MB). Attribution:
+  _finalize_locked whole-board ORM materialization (Job +
+  JobOccurrence, ~10k objects each) + asyncpg buffers. Bounded
+  fix candidate (report only): column-light/streamed closure
+  inputs or a finalize memory-admission term (~7.3 KB/job).
+  Bound not relaxed.
+- Full invocation timing (honest 15 s from process start, load
+  ~2.2): max wall 4.11 s across 1,500/10,000 normal+duplicates;
+  imports ~0.9 s, connect 0.05, limiter ~0.07 (waits ~0 at this
+  spacing), synthetic fetch+validate ~0.05 (no network; hosted
+  not measured). Subsequent-operations measured 1.0–1.5 s vs
+  3.0 s provisional allowance (covers local; hosted fetch/cold
+  start/multi-worker waits unpriced). Under load 4–13 segments
+  defer fail-closed as designed (contention artefact).
+- Rollback: write-txn 0.6–1.7 ms; finalize-failure path 0.337 s.
+  SEC-18 basis (local): abort by ~14.65 s of 15 s (0.5 s headroom
+  → timeout 14.5 s); hosted rollback re-measurement required
+  before final.
+- Convergence: duplicates-10,000 = 580 invocations, 1,487 s,
+  overhead fraction 0.51; initial-10,000 = 56, 133 s, 0.53.
+  Provisional-correctness evidence only.
+- Evidence: gate3-phased/ADDENDUM_MEMORY_TIMING.md +
+  memory_timing_summary.json. Port 55472 (55470 sibling-held).
+  VM restart incident recorded; partial state discarded.
+
+### 39.35 Uzair final decisions: conflict-freedom, partitioned dedup, preservation (2026-12-09 17:57 IST)
+
+- Decision 1: component-level conflict-freedom APPROVED as
+  matching-policy direction (C-3 amendment). Unknown-attribute
+  bridges must not merge components with known hard-attribute
+  conflicts; ambiguous bridges treated conservatively (never
+  arbitrarily assigned to a conflicting component). 0.85 direct
+  threshold + remote-location exceptions retained. Verify order
+  independence, unknown bridges, hard negatives, existing-cluster
+  reconciliation/splitting, canonical ownership, concurrent
+  unions, cross-source recall, false merges/splits, enrichment-
+  driven attribute changes.
+- Decision 2: signature-partitioned dedup selected (bounded
+  research/design/prototypes; permanent adoption needs evidence).
+  Durable serialized index snapshots NOT implemented. Liveness
+  arithmetic corrected: 1.25×(1+0.00047N)=12 → N≈18,298 (not
+  19,318); reconcile vs choose_segment_size + measure real max
+  feasible segment across touched counts/multiplicities/memory/
+  deadlines. Until relief verified: fail-closed, explicit
+  oversized-pool blocking record, no indefinite high-frequency
+  retries, closure protection preserved, retained staged payloads
+  accounted, coverage limitation exposed. Permanent starvation
+  not accepted as final architecture.
+- Decision 3: column-light closure repair approved; 64 MB strict;
+  re-measure at 10,000 + larger cross-source pools incl.
+  finalization + native costs. 14.5 s timeout = provisional local
+  SEC-18 input only; actual remaining deadline with rollback/
+  cleanup headroom; hosted rollback unmeasured.
+- Decision 4: B30 cleanup fix accepted; logical deletion ≠
+  physical reclamation; coordinate E (pre-staging admission,
+  dormant expiry, audit retention, concurrent staging, index
+  high-water, maintenance). 27.21 MiB rapid-cycle measurement
+  stays visible; no universal 2× bound claimed.
+- Decision 5: consolidated B28–B33 preservation prioritized;
+  handoff reconciled (B29 adversarial, B30 staging, B28
+  memory/timing); stale figures replaced; failures + base
+  divergence retained.
+
+### 39.34 B33 finalization memory fix: 64 MB target met locally (§39.28 item 1)
+
+- Fix: column-light closure inputs (_load_closure_inputs:
+  job id/origin_external_id/status/stale_since_at; occurrence
+  id/external_id/job_id/is_live; same FOR UPDATE lock order);
+  _evaluate_closures on light records with uniform bulk Core
+  UPDATEs at the previous flush points (updated_at=now()
+  preserved; identity-map sync via set_committed_value).
+  Semantics/proof/tombstone seam/lock order/guard unchanged.
+- Measured (B28 matched-baseline method, PG16): finalize
+  incremental initial-10,000 74.5 -> 33.2 MB; duplicates-10,000
+  73.0 -> 28.5 MB; initial-5,000 40.9 -> 24.5; duplicates-5,000
+  42.9 -> 19.1. Non-finalizing max 36.4 MB. Strict 64 MB
+  segment-attributable target MET locally; hosted
+  re-measurement still required.
+- Tests: PG16 46/46 (staged+ingestion+dedup-OPA+enrichment)
+  + 35/35 (adversarial+greenhouse); PG17 spot 35/35. Ruff/
+  mypy clean on changed files (2 pre-existing greenhouse
+  mypy errors unchanged).
+- Evidence: ADDENDUM_MEMORY_TIMING.md B33 section +
+  memory_timing_b33_summary.json. Incidents: VM restart +
+  /tmp tmpfs fill (cluster relocated; partial honest dup-5k
+  run preserved, deferred fail-closed under load).
+
+### 39.39 Consolidated preservation package B28–B34 (B38, 2026-12-09)
+
+- Remote base re-verified fresh (list_commits): track-b/
+  gate2-limiter-2026-12-08 @ 0ce1f427825dc69e52d5a9e04aa401aaac690d4d,
+  no drift. Milestone-range method as B27 (291-file base
+  divergence + remote-only LICENSE remain integration
+  disposition, §39.29).
+- Carried milestones: B28 4478749, B29 e81d6e2, B30 93fcf54,
+  B31 bd93ef2, B32 bea43d4, B33 55ec6ac, B34 cbf0cb6, B38
+  (this package: handoff reconciliation + manifest). B35/B36/
+  B37 in flight, preserved separately when verified.
+- Manifest: docs/track-b-evidence-2026-12-08/
+  PRESERVATION_MANIFEST_B28_B34.txt (entries SHA-256 over
+  manifest minus checkpoint line: 67ec5d2bf1d685409288504d63928cb1cdaddc9dfbe9ce4a591e68986715091f).
+  Handoff reconciled: B28/B29/B30 landed results, B33 memory
+  fix, liveness N≈18,298, 27.21 MiB rapid-cycle visible,
+  B35/B36/B37 classified in flight. Cumulative supersession:
+  checkpoint = final §39.39 state.

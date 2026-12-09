@@ -1,0 +1,691 @@
+[
+ {
+  "scenario": "initial",
+  "size": 1500,
+  "segments": 4,
+  "loadavg_start": [
+   7.23193359375,
+   4.00146484375,
+   1.7373046875
+  ],
+  "loadavg_end": [
+   6.40283203125,
+   4.0732421875,
+   1.83203125
+  ],
+  "final_state": "finalized",
+  "gen_state": "finalized",
+  "jobs": 1500,
+  "total_wall_s": 31.413990884999976,
+  "invocation_wall": {
+   "median": 7.843676996499994,
+   "p95": 8.296782789999952,
+   "max": 8.665379563999977,
+   "sum": 31.413633835999917
+  },
+  "persist": {
+   "median": 4.199676615499925,
+   "p95": 4.242246882000018,
+   "max": 4.5775381790001575,
+   "sum": 16.677258631000086
+  },
+  "overhead": {
+   "median": 3.704724296499876,
+   "p95": 3.7192446109997945,
+   "max": 4.508273215000145,
+   "sum": 14.736375204999831
+  },
+  "overhead_fraction": 0.46910229454597496,
+  "phases": {
+   "t_import_s": {
+    "median": 2.5365546644999313,
+    "p95": 2.7944338989998414,
+    "max": 2.8289493429999766,
+    "sum": 9.902745761999768
+   },
+   "t_connect_s": {
+    "median": 0.18031043900009536,
+    "p95": 0.2056242520000069,
+    "max": 0.24372515999993993,
+    "sum": 0.7214380030000029
+   },
+   "t_limiter_s": {
+    "median": 0.12201127100013309,
+    "p95": 0.12696162500014907,
+    "max": 0.27682337500004905,
+    "sum": 0.6346030030001657
+   },
+   "t_fetch_validate_s": {
+    "median": 0.12849928649995945,
+    "p95": 0.13067100099988238,
+    "max": 0.15120814500005508,
+    "sum": 0.46551011799988373
+   },
+   "t_persist_wall_s": {
+    "median": 4.414625987000136,
+    "p95": 4.582558209000126,
+    "max": 4.773975378999921,
+    "sum": 17.30744398600018
+   },
+   "t_child_total_s": {
+    "median": 7.2990409304999275,
+    "p95": 7.686593488999961,
+    "max": 7.8300128220000715,
+    "sum": 29.032881985999893
+   }
+  },
+  "memory": {
+   "rss_import_mb": {
+    "median": 63.298828125,
+    "p95": 63.34765625,
+    "max": 63.35546875,
+    "sum": 253.078125
+   },
+   "rss_connect_mb": {
+    "median": 67.212890625,
+    "p95": 67.3125,
+    "max": 67.3515625,
+    "sum": 268.80078125
+   },
+   "rss_fetch_mb": {
+    "median": 67.931640625,
+    "p95": 68.0390625,
+    "max": 68.04296875,
+    "sum": 271.625
+   },
+   "rss_peak_sampled_mb": {
+    "median": 85.3046875,
+    "p95": 85.32421875,
+    "max": 87.2890625,
+    "sum": 341.98828125
+   },
+   "rss_incremental_mb": {
+    "median": 18.1171875,
+    "p95": 18.30078125,
+    "max": 20.17578125,
+    "sum": 73.1875
+   },
+   "ru_maxrss_mb": {
+    "median": 84.86328125,
+    "p95": 84.9765625,
+    "max": 86.921875,
+    "sum": 340.296875
+   }
+  },
+  "max_invocation_wall_s": 8.665379563999977,
+  "segments_detail": [
+   {
+    "state": "persisted",
+    "segment_size": 443,
+    "reserve_s": 8.444,
+    "n_pool": 1500,
+    "touched": 443,
+    "persist_s": 3.7003672210000786,
+    "persisted_total": 443,
+    "segments_done": 1,
+    "detail": "",
+    "t_import_s": 2.7944338989998414,
+    "t_connect_s": 0.15499662600018382,
+    "t_limiter_s": 0.12696162500014907,
+    "t_fetch_validate_s": 0.13067100099988238,
+    "t_persist_wall_s": 3.7042166329999873,
+    "t_child_total_s": 6.911488371999894,
+    "rss_import_mb": 63.34765625,
+    "rss_connect_mb": 67.3125,
+    "rss_fetch_mb": 68.0390625,
+    "rss_peak_sampled_mb": 84.08984375,
+    "rss_incremental_mb": 16.77734375,
+    "ru_maxrss_mb": 83.6484375,
+    "fetch_validated": 500,
+    "wall_s": 7.390571203000036,
+    "overhead_s": 3.6902039819999573
+   },
+   {
+    "state": "persisted",
+    "segment_size": 500,
+    "reserve_s": 9.25625,
+    "n_pool": 1500,
+    "touched": 500,
+    "persist_s": 4.242246882000018,
+    "persisted_total": 943,
+    "segments_done": 2,
+    "detail": "",
+    "t_import_s": 2.0006870899999285,
+    "t_connect_s": 0.11709196499987229,
+    "t_limiter_s": 0.11375708599985046,
+    "t_fetch_validate_s": 0.12632757200003653,
+    "t_persist_wall_s": 4.2466937650001455,
+    "t_child_total_s": 6.604787302999966,
+    "rss_import_mb": 63.35546875,
+    "rss_connect_mb": 67.3515625,
+    "rss_fetch_mb": 68.04296875,
+    "rss_peak_sampled_mb": 85.28515625,
+    "rss_incremental_mb": 17.93359375,
+    "ru_maxrss_mb": 84.75,
+    "fetch_validated": 500,
+    "wall_s": 7.060900278999952,
+    "overhead_s": 2.8186533969999346
+   },
+   {
+    "state": "persisted",
+    "segment_size": 444,
+    "reserve_s": 8.45825,
+    "n_pool": 1500,
+    "touched": 444,
+    "persist_s": 4.5775381790001575,
+    "persisted_total": 1387,
+    "segments_done": 3,
+    "detail": "",
+    "t_import_s": 2.8289493429999766,
+    "t_connect_s": 0.24372515999993993,
+    "t_limiter_s": 0.11706091700011712,
+    "t_fetch_validate_s": 0.05730339999990974,
+    "t_persist_wall_s": 4.582558209000126,
+    "t_child_total_s": 7.8300128220000715,
+    "rss_import_mb": 63.25,
+    "rss_connect_mb": 67.0234375,
+    "rss_fetch_mb": 67.71875,
+    "rss_peak_sampled_mb": 85.32421875,
+    "rss_incremental_mb": 18.30078125,
+    "ru_maxrss_mb": 84.9765625,
+    "fetch_validated": 500,
+    "wall_s": 8.296782789999952,
+    "overhead_s": 3.7192446109997945
+   },
+   {
+    "state": "finalized",
+    "segment_size": 500,
+    "reserve_s": 5.918375,
+    "n_pool": 1500,
+    "touched": 113,
+    "persist_s": 4.157106348999832,
+    "persisted_total": 1500,
+    "segments_done": 4,
+    "detail": "",
+    "t_import_s": 2.278675430000021,
+    "t_connect_s": 0.2056242520000069,
+    "t_limiter_s": 0.27682337500004905,
+    "t_fetch_validate_s": 0.15120814500005508,
+    "t_persist_wall_s": 4.773975378999921,
+    "t_child_total_s": 7.686593488999961,
+    "rss_import_mb": 63.125,
+    "rss_connect_mb": 67.11328125,
+    "rss_fetch_mb": 67.82421875,
+    "rss_peak_sampled_mb": 87.2890625,
+    "rss_incremental_mb": 20.17578125,
+    "ru_maxrss_mb": 86.921875,
+    "fetch_validated": 500,
+    "wall_s": 8.665379563999977,
+    "overhead_s": 4.508273215000145
+   }
+  ]
+ },
+ {
+  "scenario": "initial",
+  "size": 5000,
+  "segments": 8,
+  "loadavg_start": [
+   7.52392578125,
+   4.791015625,
+   2.1982421875
+  ],
+  "loadavg_end": [
+   6.2041015625,
+   4.90576171875,
+   2.42431640625
+  ],
+  "final_state": "deferred",
+  "gen_state": "persisting",
+  "jobs": 1384,
+  "total_wall_s": 66.89983492099987,
+  "invocation_wall": {
+   "median": 8.18707465600005,
+   "p95": 10.284519457999977,
+   "max": 11.00272270299979,
+   "sum": 66.89918823099993
+  },
+  "persist": {
+   "median": 2.746806811000056,
+   "p95": 3.137492553000129,
+   "max": 4.80272867199983,
+   "sum": 21.24268487800009
+  },
+  "overhead": {
+   "median": 5.394976472999929,
+   "p95": 6.19963972000005,
+   "max": 11.00272270299979,
+   "sum": 45.656503352999835
+  },
+  "overhead_fraction": 0.6824606279957838,
+  "phases": {
+   "t_import_s": {
+    "median": 3.966587021999999,
+    "p95": 4.9037873659999605,
+    "max": 7.483298912999999,
+    "sum": 33.02930694800011
+   },
+   "t_connect_s": {
+    "median": 0.18316626549994908,
+    "p95": 0.1921110299999782,
+    "max": 0.4762013780000416,
+    "sum": 1.5862043289996564
+   },
+   "t_limiter_s": {
+    "median": 0.15558032800004185,
+    "p95": 0.1919312400000308,
+    "max": 0.2846908840001561,
+    "sum": 1.3481304410004213
+   },
+   "t_fetch_validate_s": {
+    "median": 0.10573287099998652,
+    "p95": 0.20245149499987747,
+    "max": 0.23989619200006018,
+    "sum": 1.0648570809999
+   },
+   "t_persist_wall_s": {
+    "median": 2.757804930500015,
+    "p95": 3.1405373320001218,
+    "max": 4.806043802999966,
+    "sum": 22.64390719400012
+   },
+   "t_child_total_s": {
+    "median": 7.37467869850002,
+    "p95": 8.580082320999963,
+    "max": 9.846497055999862,
+    "sum": 59.674305687000015
+   }
+  },
+  "memory": {
+   "rss_import_mb": {
+    "median": 63.22265625,
+    "p95": 63.3203125,
+    "max": 63.37109375,
+    "sum": 505.6484375
+   },
+   "rss_connect_mb": {
+    "median": 67.14453125,
+    "p95": 67.296875,
+    "max": 67.35546875,
+    "sum": 537.13671875
+   },
+   "rss_fetch_mb": {
+    "median": 67.84375,
+    "p95": 67.99609375,
+    "max": 68.07421875,
+    "sum": 542.7890625
+   },
+   "rss_peak_sampled_mb": {
+    "median": 81.26953125,
+    "p95": 81.71484375,
+    "max": 82.2109375,
+    "sum": 640.66796875
+   },
+   "rss_incremental_mb": {
+    "median": 14.154296875,
+    "p95": 14.640625,
+    "max": 15.17578125,
+    "sum": 103.53125
+   },
+   "ru_maxrss_mb": {
+    "median": 80.73046875,
+    "p95": 81.38671875,
+    "max": 82.05859375,
+    "sum": 641.44921875
+   }
+  },
+  "max_invocation_wall_s": 11.00272270299979,
+  "segments_detail": [
+   {
+    "state": "persisted",
+    "segment_size": 164,
+    "reserve_s": 6.955,
+    "n_pool": 5000,
+    "touched": 164,
+    "persist_s": 2.7813810590000685,
+    "persisted_total": 164,
+    "segments_done": 1,
+    "detail": "",
+    "t_import_s": 4.244308606000004,
+    "t_connect_s": 0.13968215099998815,
+    "t_limiter_s": 0.17141116400011924,
+    "t_fetch_validate_s": 0.09555140199995549,
+    "t_persist_wall_s": 2.7876100040000438,
+    "t_child_total_s": 7.4387748070000725,
+    "rss_import_mb": 63.37109375,
+    "rss_connect_mb": 67.35546875,
+    "rss_fetch_mb": 68.07421875,
+    "rss_peak_sampled_mb": 79.90625,
+    "rss_incremental_mb": 12.55078125,
+    "ru_maxrss_mb": 79.484375,
+    "fetch_validated": 500,
+    "wall_s": 8.221104851000064,
+    "overhead_s": 5.439723791999995
+   },
+   {
+    "state": "persisted",
+    "segment_size": 278,
+    "reserve_s": 8.87875,
+    "n_pool": 5000,
+    "touched": 278,
+    "persist_s": 3.137492553000129,
+    "persisted_total": 442,
+    "segments_done": 2,
+    "detail": "",
+    "t_import_s": 2.588397678000092,
+    "t_connect_s": 0.09383792299991,
+    "t_limiter_s": 0.11115186200004246,
+    "t_fetch_validate_s": 0.06426518099988243,
+    "t_persist_wall_s": 3.1405373320001218,
+    "t_child_total_s": 5.998441829000058,
+    "rss_import_mb": 63.234375,
+    "rss_connect_mb": 67.00390625,
+    "rss_fetch_mb": 67.70703125,
+    "rss_peak_sampled_mb": 81.25,
+    "rss_incremental_mb": 14.24609375,
+    "ru_maxrss_mb": 80.66796875,
+    "fetch_validated": 500,
+    "wall_s": 6.5975095090000195,
+    "overhead_s": 3.4600169559998903
+   },
+   {
+    "state": "persisted",
+    "segment_size": 271,
+    "reserve_s": 8.760625,
+    "n_pool": 5000,
+    "touched": 271,
+    "persist_s": 2.7122325630000432,
+    "persisted_total": 713,
+    "segments_done": 3,
+    "detail": "",
+    "t_import_s": 2.5861926580000727,
+    "t_connect_s": 0.1305508949999421,
+    "t_limiter_s": 0.13642207500015502,
+    "t_fetch_validate_s": 0.11110789700001078,
+    "t_persist_wall_s": 2.727999856999986,
+    "t_child_total_s": 5.692484008000065,
+    "rss_import_mb": 63.2109375,
+    "rss_connect_mb": 67.24609375,
+    "rss_fetch_mb": 67.9453125,
+    "rss_peak_sampled_mb": 81.71484375,
+    "rss_incremental_mb": 14.46875,
+    "ru_maxrss_mb": 81.28515625,
+    "fetch_validated": 500,
+    "wall_s": 6.126819286999989,
+    "overhead_s": 3.414586723999946
+   },
+   {
+    "state": "persisted",
+    "segment_size": 177,
+    "reserve_s": 7.1743749999999995,
+    "n_pool": 5000,
+    "touched": 177,
+    "persist_s": 2.8452509429998827,
+    "persisted_total": 890,
+    "segments_done": 4,
+    "detail": "",
+    "t_import_s": 3.9176058269999885,
+    "t_connect_s": 0.18742812499999673,
+    "t_limiter_s": 0.1795504469998832,
+    "t_fetch_validate_s": 0.10035784499996225,
+    "t_persist_wall_s": 2.848805511000137,
+    "t_child_total_s": 7.234048555000072,
+    "rss_import_mb": 63.2421875,
+    "rss_connect_mb": 67.2265625,
+    "rss_fetch_mb": 67.9375,
+    "rss_peak_sampled_mb": 81.2890625,
+    "rss_incremental_mb": 14.0625,
+    "ru_maxrss_mb": 80.79296875,
+    "fetch_validated": 500,
+    "wall_s": 8.153044461000036,
+    "overhead_s": 5.307793518000153
+   },
+   {
+    "state": "persisted",
+    "segment_size": 125,
+    "reserve_s": 6.296875000000001,
+    "n_pool": 5000,
+    "touched": 125,
+    "persist_s": 2.2548679409999295,
+    "persisted_total": 1015,
+    "segments_done": 5,
+    "detail": "",
+    "t_import_s": 4.9037873659999605,
+    "t_connect_s": 0.17890440599990143,
+    "t_limiter_s": 0.13974949199996445,
+    "t_fetch_validate_s": 0.0928843730000608,
+    "t_persist_wall_s": 2.2578368150000188,
+    "t_child_total_s": 7.573394520999955,
+    "rss_import_mb": 63.07421875,
+    "rss_connect_mb": 66.91015625,
+    "rss_fetch_mb": 67.6328125,
+    "rss_peak_sampled_mb": 80.76953125,
+    "rss_incremental_mb": 13.859375,
+    "ru_maxrss_mb": 80.546875,
+    "fetch_validated": 500,
+    "wall_s": 8.45450766099998,
+    "overhead_s": 6.19963972000005
+   },
+   {
+    "state": "persisted",
+    "segment_size": 166,
+    "reserve_s": 6.98875,
+    "n_pool": 5000,
+    "touched": 166,
+    "persist_s": 2.708731147000208,
+    "persisted_total": 1181,
+    "segments_done": 6,
+    "detail": "",
+    "t_import_s": 4.015568217000009,
+    "t_connect_s": 0.18748842099989815,
+    "t_limiter_s": 0.1919312400000308,
+    "t_fetch_validate_s": 0.20245149499987747,
+    "t_persist_wall_s": 2.7129182470000615,
+    "t_child_total_s": 7.310582589999967,
+    "rss_import_mb": 63.1015625,
+    "rss_connect_mb": 67.0625,
+    "rss_fetch_mb": 67.75,
+    "rss_peak_sampled_mb": 81.703125,
+    "rss_incremental_mb": 14.640625,
+    "ru_maxrss_mb": 81.38671875,
+    "fetch_validated": 500,
+    "wall_s": 8.05896030100007,
+    "overhead_s": 5.350229153999862
+   },
+   {
+    "state": "persisted",
+    "segment_size": 203,
+    "reserve_s": 7.613125,
+    "n_pool": 5000,
+    "touched": 203,
+    "persist_s": 4.80272867199983,
+    "persisted_total": 1384,
+    "segments_done": 7,
+    "detail": "",
+    "t_import_s": 3.2901476829999865,
+    "t_connect_s": 0.1921110299999782,
+    "t_limiter_s": 0.13322327700007008,
+    "t_fetch_validate_s": 0.15834269600009065,
+    "t_persist_wall_s": 4.806043802999966,
+    "t_child_total_s": 8.580082320999963,
+    "rss_import_mb": 63.09375,
+    "rss_connect_mb": 67.03515625,
+    "rss_fetch_mb": 67.74609375,
+    "rss_peak_sampled_mb": 82.2109375,
+    "rss_incremental_mb": 15.17578125,
+    "ru_maxrss_mb": 82.05859375,
+    "fetch_validated": 500,
+    "wall_s": 10.284519457999977,
+    "overhead_s": 5.481790786000147
+   },
+   {
+    "state": "deferred",
+    "segment_size": 0,
+    "reserve_s": 4.204375,
+    "n_pool": 5000,
+    "touched": 0,
+    "persist_s": 0.0,
+    "persisted_total": 0,
+    "segments_done": 0,
+    "detail": "no feasible segment fits reserve/deadline/memory",
+    "t_import_s": 7.483298912999999,
+    "t_connect_s": 0.4762013780000416,
+    "t_limiter_s": 0.2846908840001561,
+    "t_fetch_validate_s": 0.23989619200006018,
+    "t_persist_wall_s": 1.3621556249997866,
+    "t_child_total_s": 9.846497055999862,
+    "rss_import_mb": 63.3203125,
+    "rss_connect_mb": 67.296875,
+    "rss_fetch_mb": 67.99609375,
+    "rss_peak_sampled_mb": 71.82421875,
+    "rss_incremental_mb": 4.52734375,
+    "ru_maxrss_mb": 75.2265625,
+    "fetch_validated": 500,
+    "wall_s": 11.00272270299979,
+    "overhead_s": 11.00272270299979
+   }
+  ]
+ },
+ {
+  "scenario": "initial",
+  "size": 10000,
+  "segments": 1,
+  "loadavg_start": [
+   1.56103515625,
+   3.5712890625,
+   2.22412109375
+  ],
+  "loadavg_end": [
+   1.3203125,
+   3.453125,
+   2.19970703125
+  ],
+  "final_state": "deferred",
+  "gen_state": "staging",
+  "jobs": 0,
+  "total_wall_s": 6.589050038000096,
+  "invocation_wall": {
+   "median": 6.588917487000117,
+   "p95": 6.588917487000117,
+   "max": 6.588917487000117,
+   "sum": 6.588917487000117
+  },
+  "persist": {
+   "median": 0.0,
+   "p95": 0.0,
+   "max": 0.0,
+   "sum": 0.0
+  },
+  "overhead": {
+   "median": 6.588917487000117,
+   "p95": 6.588917487000117,
+   "max": 6.588917487000117,
+   "sum": 6.588917487000117
+  },
+  "overhead_fraction": 0.9999798831395703,
+  "phases": {
+   "t_import_s": {
+    "median": 4.191931428999851,
+    "p95": 4.191931428999851,
+    "max": 4.191931428999851,
+    "sum": 4.191931428999851
+   },
+   "t_connect_s": {
+    "median": 0.2038946190000388,
+    "p95": 0.2038946190000388,
+    "max": 0.2038946190000388,
+    "sum": 0.2038946190000388
+   },
+   "t_limiter_s": {
+    "median": 0.3118285939999623,
+    "p95": 0.3118285939999623,
+    "max": 0.3118285939999623,
+    "sum": 0.3118285939999623
+   },
+   "t_fetch_validate_s": {
+    "median": 0.10733813400020153,
+    "p95": 0.10733813400020153,
+    "max": 0.10733813400020153,
+    "sum": 0.10733813400020153
+   },
+   "t_persist_wall_s": {
+    "median": 0.8580726509999295,
+    "p95": 0.8580726509999295,
+    "max": 0.8580726509999295,
+    "sum": 0.8580726509999295
+   },
+   "t_child_total_s": {
+    "median": 5.678663578999931,
+    "p95": 5.678663578999931,
+    "max": 5.678663578999931,
+    "sum": 5.678663578999931
+   }
+  },
+  "memory": {
+   "rss_import_mb": {
+    "median": 63.37890625,
+    "p95": 63.37890625,
+    "max": 63.37890625,
+    "sum": 63.37890625
+   },
+   "rss_connect_mb": {
+    "median": 67.34375,
+    "p95": 67.34375,
+    "max": 67.34375,
+    "sum": 67.34375
+   },
+   "rss_fetch_mb": {
+    "median": 68.07421875,
+    "p95": 68.07421875,
+    "max": 68.07421875,
+    "sum": 68.07421875
+   },
+   "rss_peak_sampled_mb": {
+    "median": 71.84375,
+    "p95": 71.84375,
+    "max": 71.84375,
+    "sum": 71.84375
+   },
+   "rss_incremental_mb": {
+    "median": 4.5,
+    "p95": 4.5,
+    "max": 4.5,
+    "sum": 4.5
+   },
+   "ru_maxrss_mb": {
+    "median": 75.2265625,
+    "p95": 75.2265625,
+    "max": 75.2265625,
+    "sum": 75.2265625
+   }
+  },
+  "max_invocation_wall_s": 6.588917487000117,
+  "segments_detail": [
+   {
+    "state": "deferred",
+    "segment_size": 0,
+    "reserve_s": 7.145625,
+    "n_pool": 10000,
+    "touched": 0,
+    "persist_s": 0.0,
+    "persisted_total": 0,
+    "segments_done": 0,
+    "detail": "no feasible segment fits reserve/deadline/memory",
+    "t_import_s": 4.191931428999851,
+    "t_connect_s": 0.2038946190000388,
+    "t_limiter_s": 0.3118285939999623,
+    "t_fetch_validate_s": 0.10733813400020153,
+    "t_persist_wall_s": 0.8580726509999295,
+    "t_child_total_s": 5.678663578999931,
+    "rss_import_mb": 63.37890625,
+    "rss_connect_mb": 67.34375,
+    "rss_fetch_mb": 68.07421875,
+    "rss_peak_sampled_mb": 71.84375,
+    "rss_incremental_mb": 4.5,
+    "ru_maxrss_mb": 75.2265625,
+    "fetch_validated": 500,
+    "wall_s": 6.588917487000117,
+    "overhead_s": 6.588917487000117
+   }
+  ]
+ }
+]

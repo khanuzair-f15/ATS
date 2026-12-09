@@ -194,6 +194,19 @@ async def persist_greenhouse_posts(
     posts: dict[str, GreenhousePosting],
     now: datetime,
 ) -> None:
+    # B29: dedup company advisory before job locks (lock order:
+    # advisory -> job rows -> cluster rows).
+    from jobindex.db.ingestion import _lock_dedup_companies
+
+    await _lock_dedup_companies(
+        session,
+        {
+            _normalized(
+                post, post.company_name or source.display_name or source.tenant_key
+            ).company_normalized
+            for post in posts.values()
+        },
+    )
     jobs = {
         j.origin_external_id: j
         for j in await session.scalars(

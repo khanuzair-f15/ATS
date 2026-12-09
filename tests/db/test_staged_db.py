@@ -397,3 +397,42 @@ async def test_termination_boundaries(db_session_commit) -> None:
     assert seg.state == "finalized"
     async with factory() as s:
         assert (await s.scalar(select(func.count()).select_from(Job))) == 40
+
+
+@pytest.mark.asyncio
+async def test_superseded_generation_staged_rows_cleaned(db_session_commit) -> None:
+    """B30: superseding a generation deletes its staged payloads.
+
+    A superseded generation is fenced forever, so its staged rows
+    can never be resumed; create_generation must reclaim them so
+    abandoned generations cannot accumulate staging storage. The
+    generation row itself remains as the fencing/audit record.
+    """
+    session = db_session_commit
+    source, run = await _source_run(session)
+    token = uuid4()
+    gen = await create_generation(session, source=source, run=run, claim_token=token)
+    await stage_postings(
+        session, generation=gen, postings=[_posting(i) for i in range(5)],
+        source=source, next_cursor="p2", pagination_complete=False, total_expected=5,
+    )
+    await session.commit()
+    rows_before = await session.scalar(
+        select(func.count()).select_from(IngestStagedPosting)
+        .where(IngestStagedPosting.generation_id == gen.id)
+    )
+    assert rows_before == 5
+    # Worker dies; next run creates a new generation, superseding gen.
+    run2 = FetchRun(id=uuid4(), source_id=source.id, started_at=NOW, worker_id="test")
+    session.add(run2)
+    await session.flush()
+    gen2 = await create_generation(session, source=source, run=run2, claim_token=token)
+    await session.commit()
+    rows_after = await session.scalar(
+        select(func.count()).select_from(IngestStagedPosting)
+        .where(IngestStagedPosting.generation_id == gen.id)
+    )
+    assert rows_after == 0
+    old = await session.get(IngestGeneration, gen.id)
+    assert old is not None and old.state == "superseded"
+    assert gen2.generation_no == gen.generation_no + 1
