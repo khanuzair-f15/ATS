@@ -171,3 +171,43 @@ WS-F flips (with B review).
   gate states updated from STEP6_PACKET.md to post-milestone
   evidence (G9/G10/G11/G14b/G17 pass locally; G6–G8 partial on B
   candidate; guard basis 383).
+
+## Addendum 2026-12-09 — C-3 conflict-freedom (via Track B)
+
+Uzair approved component-level conflict-freedom as matching-policy
+direction: unknown-attribute bridges must not merge components with
+known hard-attribute conflicts; ambiguous bridges are treated
+conservatively; the 0.85 direct-match threshold and existing valid
+remote-location exceptions are retained. Track B (B35) is implementing
++ verifying (order independence, recall / false-merge / false-split
+counts, enrichment-driven splits). Step 6 G6/G7 integrated verification
+must include the conflict-freedom cases in addition to the PERF harness;
+B supplies the test corpora. Oversized-pool liveness bound corrected
+to N≈18,298; signature-partitioned design is prototype-only, adoption
+gated. This addendum rides the next verified documentation batch.
+
+## Acceptance record 2026-12-09 — integration-support status
+
+Uzair accepted Track D's implementation and preservation closure at
+remote HEAD `83abde9748aca4845ad3075c0c21f2fb7274676e` (78/78
+addressed; 66 implemented; 12 BLOCKED; 187 register entries; 349/349
+verified; 8 stale paths removed; A22 F-accepted; DEP-D-01 locally
+verified). Integration and production readiness are NOT complete and
+must not be described as such.
+
+Binding carry-overs to the main coordinator:
+- ERR-D-2026-183 stays OPEN until the wall-clock scale failure receives
+  a valid integrated CI disposition; the assertion is not weakened.
+- C-3 conflict-freedom amendment binding (see addendum above): B
+  corpora join G6/G7 alongside the PERF harness; N≈18,298 recorded as
+  the corrected estimated oversized-pool bound; signature-partitioned
+  design prototype-only until separately authorized.
+- The integrated DB guard is set ONLY by re-measuring the landed tree;
+  Track D's independent 383 is never reused as the integrated value.
+- S1 dispatch and workflow modifications remain Uzair's actions.
+- The permanent error register stays active during central
+  integration: every new error documented; existing IDs reopened on
+  recurrence.
+- Track D is in integration-support status: no implementation restart,
+  no repeated investigations, no independent integration operations;
+  remaining decisions route through the main coordinator.

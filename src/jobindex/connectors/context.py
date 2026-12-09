@@ -1141,7 +1141,10 @@ class ConnectorContext:
             )
             method = current.method
             content: bytes | None = current.content
-            headers = dict(current.headers)
+            # httpx.Headers, not dict(): dict(Headers) lowercases keys, so
+            # Title-Case pops would silently no-op and bodyless hops would
+            # carry stale framing headers (ERR-D-2026-194).
+            headers = httpx.Headers(current.headers)
             if response.status_code in (307, 308):
                 if not same_origin:
                     raise DestinationBlockedError(
@@ -1150,7 +1153,7 @@ class ConnectorContext:
             elif method == "POST":
                 method = "GET"
                 content = None
-                for name in ("Content-Length", "Content-Type", "Transfer-Encoding"):
+                for name in ("content-length", "content-type", "transfer-encoding"):
                     headers.pop(name, None)
             if not same_origin:
                 for name in list(headers):

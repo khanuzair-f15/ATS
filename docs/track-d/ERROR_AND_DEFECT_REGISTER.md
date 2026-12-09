@@ -6,19 +6,19 @@ Binding register per JI-PROMPT-2026-12-09-03 §7. Machine-readable twin: `error_
 
 Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → CLOSED`. Alternate states: `BLOCKED`, `DEFERRED`, `EXTERNAL_RESTRICTION`, `NOT_REPRODUCIBLE`, `NOT_MEASURED`. An error is `CLOSED` only after evidence-supported verification. Evidence labels: confirmed / suspected / external restriction / environmental / injected-test / unmeasured risk. Verification words follow the evidence-labelled reporting skill: pass / fail / partial / estimated / not measured / blocked.
 
-## Statistics (2026-12-09 skip correction)
+## Statistics (2026-12-09 Gate 5 dispositions)
 
-- Total unique errors: **187**
-- Critical/high severity: **42** (high 42, critical 0)
-- Open (DISCOVERED/TRIAGED/INVESTIGATING/FIXED): **40**
-- Fixed but unverified: **4**
-- Verified or closed: **65**
+- Total unique errors: **194**
+- Critical/high severity: **44** (high 44, critical 0)
+- Open (DISCOVERED/TRIAGED/INVESTIGATING/FIXED): **46**
+- Fixed but unverified: **8**
+- Verified or closed: **66**
 - Reopened: **0**
 - Deferred: **6**
 - External blockers (EXTERNAL_RESTRICTION + BLOCKED): **27**
 - Not measured: **45**
-- By status: BLOCKED 12, DEFERRED 6, DISCOVERED 1, EXTERNAL_RESTRICTION 15, FIXED 4, INVESTIGATING 7, NOT_MEASURED 45, NOT_REPRODUCIBLE 4, TRIAGED 28, VERIFIED 65
-- By severity: high 42, low 63, medium 82
+- By status: BLOCKED 12, DEFERRED 6, DISCOVERED 1, EXTERNAL_RESTRICTION 15, FIXED 8, INVESTIGATING 7, NOT_MEASURED 45, NOT_REPRODUCIBLE 4, TRIAGED 30, VERIFIED 66
+- By severity: high 44, low 64, medium 86
 
 ## Index
 
@@ -211,6 +211,13 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 | ERR-D-2026-185 | Conftest settings mock eager-raise diverges from production lazy settings resolution | search API tests | low | TRIAGED | confirmed |
 | ERR-D-2026-186 | Stale renamed-away remote paths linger after push-files (8 paths) | oraclerecruiting, phenompeople (tests/fixtures) | low | VERIFIED | confirmed |
 | ERR-D-2026-187 | S1 skipped==0 incompatibility: 12 unconditional runtime skips in test_board_wrong_host_posting_rejected | wpjobmanager, jobkit, ejobsitesoftwarecom (board cases); 12 fixed-policy cases skipped | high | VERIFIED | confirmed |
+| ERR-D-2026-188 | Gate 5 R1: Trakstar cap declaration gap — B encodes 100/300s per-IP, D connector declares no cap | trakstar | medium | TRIAGED | confirmed |
+| ERR-D-2026-189 | Gate 5 R2: JazzHR route-split loosening risk — keyed-API 4.0 encoding must never loosen feed/applytojob routes | jazzhr | high | FIXED | confirmed |
+| ERR-D-2026-190 | Gate 5 R3: Jobvite quota scope mismatch — B 500/day is the paid authenticated Feed API, D uses the public route | jobvite | medium | FIXED | confirmed |
+| ERR-D-2026-191 | Gate 5 R4: self-hosted set divergence — B provisions 3, D declares 9 source+host-only board engines | wpjobmanager, ejobsitesoftwarecom, jobkit, exenzo, jobboardhq, nodex, artha, jobmount, talenetic | medium | FIXED | confirmed |
+| ERR-D-2026-192 | Gate 5 R5: §7.2 trace inventory stale — '26 connectors' (Wave 1a era) superseded by 66 implemented | all 66 implemented platforms | low | TRIAGED | confirmed |
+| ERR-D-2026-193 | Gate 5 pending cap encodings: iCIMS 10k/day, Taleo 25k/day, SAP 25/min, Teamtailor ≤3/day, Freshteam Trial 10/min | icims, taleo, sapsuccessfactors, teamtailor, freshteam | medium | FIXED | confirmed |
+| ERR-D-2026-194 | A23 301/302/303 conversion leaves stale Content-Length/Content-Type on bodyless GET hop (Title-Case pop on lowercase header dict) | shared transport (all connectors using POST with redirect following) | high | VERIFIED | confirmed |
 
 ## Entries
 
@@ -5637,9 +5644,214 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Cross-track dependencies:** ERR-D-2026-175 (operator guard count); ERR-D-2026-183 (contention flakes); Step 6 / D-5 operator patch
 - **Closure justification:** Not closed: VERIFIED locally; CLOSED after S1 passes on the integrated candidate with skipped == 0.
 
+### ERR-D-2026-188 — Gate 5 R1: Trakstar cap declaration gap — B encodes 100/300s per-IP, D connector declares no cap
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator (Gate 5 prep) / Step 6 / Gate 5 / trakstar
+- **Component:** Gate 5 limiter-contract conformance (§7 execution)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 3c5525e (Gate 5 conformance plan)
+- **Environment:** local worktree repo-ji03-connectors; Gate 5 contract GATE5_CONTRACTS_V1.md e2c78dae vs D declarations (code inspection; no integrated run yet)
+- **Severity / priority:** medium / P2 — Step 6 Gate 5 (§7)
+- **Classification:** contract conformance gap (missing cap declaration)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** Gate5-R1
+- **Status:** TRIAGED
+- **Expected behaviour:** D connector carries a DEP-C-16 cap declaration matching the enforced per-IP quota (≤100 requests / 5 min / IP), so limiter encoding and connector declaration agree
+- **Actual behaviour:** B §1 encodes rate 100/300 s (jsapi applicability unverified); the Wave 1a Trakstar connector has no cap declaration (pre-DEP-C-16), so the 0.5 rps undocumented default (≈150/300 s) would exceed the encoded cap if the encoding were not applied
+- **Sanitized message:** Caps table verdict: gap — register candidate R1 (GATE5_CONFORMANCE_PLAN.md §4)
+- **Reproduction:** Compare GATE5_CONTRACTS_V1.md §1 trakstar encoding against the trakstar connector declarations in the D candidate (code inspection)
+- **Evidence location:** docs/track-d/GATE5_CONFORMANCE_PLAN.md §4 (caps verification table); GATE5_CONTRACTS_V1.md e2c78dae (Track B §1 encodings); coordinator dispositions 2026-12-09; B57 GATE5_R1_R5.md (61911e0)
+- **Root cause:** Confirmed: Wave 1a connectors predate the DEP-C-16 declaration discipline; the Trakstar quota (≤100/5min/IP, measured Wave 1a) was recorded in evidence but never added as a connector cap declaration.
+- **Affected platforms/components:** Gate 5 §7 caps verification for trakstar; limiter encoding correctness at integration
+- **Proposed resolution:** Coordinator disposition R1: B encoding 100/300s per-IP stands; D adds the matching cap declaration at §7 execution
+- **Implemented resolution:** B encoding confirmed at B57 (61911e0): Trakstar 100/300s per-IP. D declaration still due at §7 (D connector declares no cap yet); status remains TRIAGED.
+- **Fixing commit:** none yet (coordinator disposition recorded; fix at §7 execution / B-side encoding)
+- **Regression test:** Gate 5 §7 caps verification (encoded vs declared) on the integrated candidate; trakstar connector declaration test
+- **Verification results:** B encoding: confirmed by B57 record (pass, B-side). D declaration + §7 verification: not measured (TRIAGED).
+- **Remaining limitations:** jsapi applicability of the 100/300s encoding remains unverified on the B side; D declaration must state the route scope it covers.
+- **Cross-track dependencies:** Track B Gate 5 §1 encoding (e2c78dae); Step 6 §7 execution
+- **Closure justification:** Not closed: CLOSED after D cap declaration lands and §7 caps verification passes on the integrated candidate.
+
+### ERR-D-2026-189 — Gate 5 R2: JazzHR route-split loosening risk — keyed-API 4.0 encoding must never loosen feed/applytojob routes
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator (Gate 5 prep) / Step 6 / Gate 5 / jazzhr
+- **Component:** Gate 5 limiter-contract conformance (§7 execution)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 3c5525e (Gate 5 conformance plan)
+- **Environment:** local worktree repo-ji03-connectors; Gate 5 contract GATE5_CONTRACTS_V1.md e2c78dae vs D declarations (code inspection; no integrated run yet)
+- **Severity / priority:** high / P1 — Step 6 Gate 5 (§7, encoding order)
+- **Classification:** contract conformance risk (route-scope loosening)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** Gate5-R2
+- **Status:** FIXED
+- **Expected behaviour:** Limiter encoding is route-aware: the 4.0 keyed-API ceiling applies only to the keyed API route; the public feed (≤1/day/tenant) and applytojob host (0.5 rps strict spacing) keep their stricter constraints
+- **Actual behaviour:** B §1 encodes rate 4.0 (keyed-API ceiling) with source poll 86,400 s; route split (§1E) is pending — applying the 4.0 encoding before the split would loosen the feed/applytojob routes above D's declared constraints
+- **Sanitized message:** Caps table verdict: mismatch risk — R2 (GATE5_CONFORMANCE_PLAN.md §4)
+- **Reproduction:** Compare GATE5_CONTRACTS_V1.md §1 jazzhr encoding against D jazzhr declarations (feed ≤1/day/tenant; 0.5 rps on applytojob host)
+- **Evidence location:** docs/track-d/GATE5_CONFORMANCE_PLAN.md §4 (caps verification table); GATE5_CONTRACTS_V1.md e2c78dae (Track B §1 encodings); coordinator dispositions 2026-12-09; B57 GATE5_R1_R5.md (61911e0)
+- **Root cause:** Confirmed: B's encoding was derived from the keyed-API ceiling without the route split that scopes it; D's stricter public-route constraints exist only as connector declarations until the split encoding lands.
+- **Affected platforms/components:** Gate 5 §7 caps verification for jazzhr; any pre-split encoding application at integration
+- **Proposed resolution:** Coordinator disposition R2: route split required before B encoding applies; D's 0.5 rps + daily-poll govern until then; B owns the split encoding; D verifies at §7
+- **Implemented resolution:** B57 landed the host-derived route split: api.resumatorapi.com → platform:jazzhr:api @4.0 rps; all other/unknown hosts → public 0.5 rps + daily poll (fail-closed); caller assertions never trusted. Track B B57 61911e0 (local, rides B's next preservation batch; B-side suites 6/6 PG16+PG17 new DB tests, 41/41 regression; evidence GATE5_R1_R5.md, track-b-gate5 worktree)
+- **Fixing commit:** 61911e0 (Track B B57, local; rides B next preservation batch)
+- **Regression test:** Gate 5 §7 caps verification incl. route-scope assertions (feed and applytojob routes never exceed D declarations)
+- **Verification results:** B-side: pass (6/6 PG16+PG17 new DB tests, 41/41 regression at 61911e0). D cross-check: not measured (FIXED, not VERIFIED).
+- **Remaining limitations:** D §7 verification must still prove feed/applytojob routes never exceed D declarations on the integrated candidate; unknown-host fail-closed behaviour to be exercised there.
+- **Cross-track dependencies:** Track B B57 route split (61911e0); Step 6 §7 D cross-check
+- **Closure justification:** Not closed: FIXED on B candidate. Closure condition: D cross-check at Gate 5 §7 on the integrated candidate (route-scope/cap assertions against D declarations); not VERIFIED — D has not cross-checked the B encodings.
+
+### ERR-D-2026-190 — Gate 5 R3: Jobvite quota scope mismatch — B 500/day is the paid authenticated Feed API, D uses the public route
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator (Gate 5 prep) / Step 6 / Gate 5 / jobvite
+- **Component:** Gate 5 limiter-contract conformance (§7 execution)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 3c5525e (Gate 5 conformance plan)
+- **Environment:** local worktree repo-ji03-connectors; Gate 5 contract GATE5_CONTRACTS_V1.md e2c78dae vs D declarations (code inspection; no integrated run yet)
+- **Severity / priority:** medium / P2 — Step 6 Gate 5 (§7)
+- **Classification:** contract conformance gap (quota scope)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** Gate5-R3
+- **Status:** FIXED
+- **Expected behaviour:** Both declarations state their route scope: B's 500/day daily_quota scoped to the paid authenticated Feed API; D's public-route declaration (0.5 rps + robots) recorded as the governing constraint for the route actually used
+- **Actual behaviour:** B §1 encodes daily_quota 500 (documented) without route scope; D's connector uses the public feed route (500/day is the paid authenticated API, not used) with 0.5 rps declared — the unscoped quota could be misread as governing, or as permitting, the public route
+- **Sanitized message:** Caps table verdict: scope mismatch — R3 (GATE5_CONFORMANCE_PLAN.md §4)
+- **Reproduction:** Compare GATE5_CONTRACTS_V1.md §1 jobvite encoding against D jobvite declarations and the Wave 2 live-verification record (public route)
+- **Evidence location:** docs/track-d/GATE5_CONFORMANCE_PLAN.md §4 (caps verification table); GATE5_CONTRACTS_V1.md e2c78dae (Track B §1 encodings); coordinator dispositions 2026-12-09; B57 GATE5_R1_R5.md (61911e0)
+- **Root cause:** Confirmed: the documented 500/day quota belongs to Jobvite's paid authenticated Feed API; D implemented and live-verified the public route, so the quota encoding and the connector declaration describe different routes.
+- **Affected platforms/components:** Gate 5 §7 caps verification for jobvite; quota accounting semantics at integration
+- **Proposed resolution:** Coordinator disposition R3: B 500/day = paid authenticated API only; D public route governed by 0.5 rps default + robots; record the scope in both declarations at §7
+- **Implemented resolution:** B57 scoped the 500/day quota to platform:jobvite:api only (paid authenticated Feed API); D's public route is outside that quota scope. Track B B57 61911e0 (local, rides B's next preservation batch; B-side suites 6/6 PG16+PG17 new DB tests, 41/41 regression; evidence GATE5_R1_R5.md, track-b-gate5 worktree)
+- **Fixing commit:** 61911e0 (Track B B57, local; rides B next preservation batch)
+- **Regression test:** Gate 5 §7 caps verification (scope annotations present in both declarations; public route never quota-accounted against 500/day)
+- **Verification results:** B-side: pass (6/6 PG16+PG17, 41/41 regression at 61911e0). D cross-check: not measured (FIXED, not VERIFIED).
+- **Remaining limitations:** If the authenticated Feed API is ever adopted (separate authorization), the 500/day quota becomes governing for that route and this entry's scope note must be revisited.
+- **Cross-track dependencies:** Track B B57 quota scoping (61911e0); Step 6 §7 D cross-check
+- **Closure justification:** Not closed: FIXED on B candidate. Closure condition: D cross-check at Gate 5 §7 on the integrated candidate (route-scope/cap assertions against D declarations); not VERIFIED — D has not cross-checked the B encodings.
+
+### ERR-D-2026-191 — Gate 5 R4: self-hosted set divergence — B provisions 3, D declares 9 source+host-only board engines
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator (Gate 5 prep) / Step 6 / Gate 5 / wpjobmanager, ejobsitesoftwarecom, jobkit, exenzo, jobboardhq, nodex, artha, jobmount, talenetic
+- **Component:** Gate 5 limiter-contract conformance (§7 execution)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 3c5525e (Gate 5 conformance plan)
+- **Environment:** local worktree repo-ji03-connectors; Gate 5 contract GATE5_CONTRACTS_V1.md e2c78dae vs D declarations (code inspection; no integrated run yet)
+- **Severity / priority:** medium / P2 — Step 6 Gate 5 (§7)
+- **Classification:** contract conformance gap (limiter domain provisioning set)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** Gate5-R4
+- **Status:** FIXED
+- **Expected behaviour:** B's SELF_HOSTED_PLATFORMS provisioning set matches D's source+host-only declarations, so no phantom platform-aggregate limiter domains derive for self-hosted board engines
+- **Actual behaviour:** B provisions SELF_HOSTED_PLATFORMS = {wpjobmanager, ejobsitesoftwarecom, jobkit} (3); D additionally declares exenzo, jobboardhq, nodex, artha, jobmount, talenetic as source+host-only ('self-hosted board engine; no platform aggregate') — 9 total; the 6 unprovisioned engines would derive phantom platform domains
+- **Sanitized message:** Caps table verdict: mismatch — R4 (GATE5_CONFORMANCE_PLAN.md §4)
+- **Reproduction:** Compare GATE5_CONTRACTS_V1.md SELF_HOSTED_PLATFORMS against D connector limiter-domain declarations (Wave 3 board engines)
+- **Evidence location:** docs/track-d/GATE5_CONFORMANCE_PLAN.md §4 (caps verification table); GATE5_CONTRACTS_V1.md e2c78dae (Track B §1 encodings); coordinator dispositions 2026-12-09; B57 GATE5_R1_R5.md (61911e0)
+- **Root cause:** Confirmed: B's set was frozen at the Wave 1a inventory; Wave 3 added six self-hosted board engines whose source+host-only declarations B provisioning never picked up.
+- **Affected platforms/components:** Gate 5 §7 limiter-domain derivation for 6 Wave 3 board engines; fairness/contention semantics (M19) at integration
+- **Proposed resolution:** Coordinator disposition R4: D's 9-member set accepted (3 B + 6 Wave 3 board engines, source+host-only); B extends provisioning to all 9; D verifies at §7 (G1–G5 re-verification incl. R4 extension)
+- **Implemented resolution:** B57 extended self-hosted provisioning to D's 9 (wpjobmanager, ejobsitesoftwarecom, jobkit, exenzo, jobboardhq, nodex, artha, jobmount, talenetic), source+host domains only. Track B B57 61911e0 (local, rides B's next preservation batch; B-side suites 6/6 PG16+PG17 new DB tests, 41/41 regression; evidence GATE5_R1_R5.md, track-b-gate5 worktree)
+- **Fixing commit:** 61911e0 (Track B B57, local; rides B next preservation batch)
+- **Regression test:** Gate 5 §7 G1–G5 re-verification with the extended set; domain-derivation assertions for all 9 engines
+- **Verification results:** B-side: pass (6/6 PG16+PG17, 41/41 regression at 61911e0). D cross-check: not measured (FIXED, not VERIFIED).
+- **Remaining limitations:** talenetic is DOCUMENTED (no vendor-confirmed tenant); its provisioning is harmless but its domain derivation stays unexercised until a tenant exists.
+- **Cross-track dependencies:** Track B B57 provisioning extension (61911e0); Step 6 §7 D cross-check
+- **Closure justification:** Not closed: FIXED on B candidate. Closure condition: D cross-check at Gate 5 §7 on the integrated candidate (route-scope/cap assertions against D declarations); not VERIFIED — D has not cross-checked the B encodings.
+
+### ERR-D-2026-192 — Gate 5 R5: §7.2 trace inventory stale — '26 connectors' (Wave 1a era) superseded by 66 implemented
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator (Gate 5 prep) / Step 6 / Gate 5 / all 66 implemented platforms
+- **Component:** Gate 5 limiter-contract conformance (§7 execution)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 3c5525e (Gate 5 conformance plan)
+- **Environment:** local worktree repo-ji03-connectors; Gate 5 contract GATE5_CONTRACTS_V1.md e2c78dae vs D declarations (code inspection; no integrated run yet)
+- **Severity / priority:** low / P3 — Step 6 Gate 5 (§7.2 execution scope)
+- **Classification:** documentation defect (stale inventory count)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** Gate5-R5
+- **Status:** TRIAGED
+- **Expected behaviour:** Gate 5 §7.2 traces run over the full frozen inventory of 66 implemented connectors
+- **Actual behaviour:** Contract text (D7-era) says '26 connectors' — the Wave 1a-era inventory; the frozen inventory is now 66 implemented connectors, so a literal §7.2 run would silently omit 40 connectors from trace coverage
+- **Sanitized message:** GATE5_CONFORMANCE_PLAN.md §3/§4 R5: §7.2 '26 connectors' stale inventory vs 66 (documentation)
+- **Reproduction:** Compare the §7.2 inventory text against the D registry (66 keys, mechanically reconciled in PLATFORM_COVERAGE_MATRIX.md)
+- **Evidence location:** docs/track-d/GATE5_CONFORMANCE_PLAN.md §4 (caps verification table); GATE5_CONTRACTS_V1.md e2c78dae (Track B §1 encodings); coordinator dispositions 2026-12-09; B57 GATE5_R1_R5.md (61911e0)
+- **Root cause:** Confirmed: the 26-count predates Waves 1b–3; the contract text was never updated as the inventory grew to 66.
+- **Affected platforms/components:** Gate 5 §7.2 trace coverage scope at integration (40 connectors would be untraced)
+- **Proposed resolution:** Coordinator disposition R5: §7.2 traces run over all 66; the 26-count is superseded; conformance plan corrected 2026-12-09
+- **Implemented resolution:** B §7.2 trace inventory is now route-aware over 66 (B57 61911e0), superseding the stale 26-connector inventory. Closure = traces executed over 66 on the integrated candidate; status remains TRIAGED.
+- **Fixing commit:** none yet (coordinator disposition recorded; fix at §7 execution / B-side encoding)
+- **Regression test:** §7.2 trace run node-ID set diffed against the 66-key registry (shrink = stop, per plan §3 stop rule)
+- **Verification results:** Route-aware 66 inventory: confirmed by B57 record (pass, B-side). Trace execution over 66: not measured until §7 (TRIAGED).
+- **Remaining limitations:** Closure requires the actual §7.2 traces executed over all 66 on the integrated candidate, not the plan correction alone.
+- **Cross-track dependencies:** Track B Gate 5 contract text (D7); Step 6 §7.2 execution
+- **Closure justification:** Not closed: CLOSED after §7.2 traces execute over all 66 implemented connectors on the integrated candidate.
+
+### ERR-D-2026-193 — Gate 5 pending cap encodings: iCIMS 10k/day, Taleo 25k/day, SAP 25/min, Teamtailor ≤3/day, Freshteam Trial 10/min
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator (Gate 5 prep) / Step 6 / Gate 5 / icims, taleo, sapsuccessfactors, teamtailor, freshteam
+- **Component:** Gate 5 limiter-contract conformance (§7 execution)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 3c5525e (Gate 5 conformance plan)
+- **Environment:** local worktree repo-ji03-connectors; Gate 5 contract GATE5_CONTRACTS_V1.md e2c78dae vs D declarations (code inspection; no integrated run yet)
+- **Severity / priority:** medium / P2 — Step 6 Gate 5 (§7)
+- **Classification:** contract conformance gap (conditional caps not yet encoded)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** Gate5-pending-encodings
+- **Status:** FIXED
+- **Expected behaviour:** B encodes the five D-declared conditional caps (iCIMS 10,000/day; Taleo 25,000/day; SAP SuccessFactors 25/min composing under the 0.5 rps default; Teamtailor ≤3 polls/day via poll_interval; Freshteam Trial 10/min conservative) so limiter behaviour matches declarations at integration
+- **Actual behaviour:** All five caps are declared D-side (measured/declared in connector evidence) but recorded as conditional/not-encoded in B §1; until encoded, only the 0.5 rps default and connector-side discipline enforce them
+- **Sanitized message:** Caps table verdicts: pending encoding ×5 (GATE5_CONFORMANCE_PLAN.md §4)
+- **Reproduction:** Compare GATE5_CONTRACTS_V1.md §1 conditional-cap records against D declarations (icims 10000/day; taleo 25,000/day; sapsuccessfactors PLATFORM_RATE_CAP_PER_MIN=25; teamtailor MAX_POLLS_PER_DAY=3; freshteam Trial 10/min)
+- **Evidence location:** docs/track-d/GATE5_CONFORMANCE_PLAN.md §4 (caps verification table); GATE5_CONTRACTS_V1.md e2c78dae (Track B §1 encodings); coordinator dispositions 2026-12-09; B57 GATE5_R1_R5.md (61911e0)
+- **Root cause:** Confirmed: B §1 recorded these caps as conditional pending D declaration evidence; D declarations now exist (Waves 1b–3 evidence) but the encodings have not been applied.
+- **Affected platforms/components:** Gate 5 §7 caps verification for 5 platforms; quota safety at integration (iCIMS/Taleo daily quotas are hard vendor limits)
+- **Proposed resolution:** Coordinator disposition: B encodes the five caps from D declarations (Freshteam: Trial 10/min conservative unless plan evidence); D cross-checks encoded vs declared at §7
+- **Implemented resolution:** B57 landed the pending cap encodings: iCIMS 10k/day; Taleo 25k/day; SAP 25/60s burst 1; Teamtailor poll 28,800 s; Freshteam Trial 10/60s burst 1. Track B B57 61911e0 (local, rides B's next preservation batch; B-side suites 6/6 PG16+PG17 new DB tests, 41/41 regression; evidence GATE5_R1_R5.md, track-b-gate5 worktree)
+- **Fixing commit:** 61911e0 (Track B B57, local; rides B next preservation batch)
+- **Regression test:** Gate 5 §7 caps verification per platform (encoded value == declared value; SAP min-composition binds ≈0.42 rps; Teamtailor poll_interval enforces ≤3/day)
+- **Verification results:** B-side: pass (6/6 PG16+PG17, 41/41 regression at 61911e0). D cross-check: not measured (FIXED, not VERIFIED).
+- **Remaining limitations:** Freshteam cap is plan-dependent (Trial 10, Growth/Pro 50, Ent 100 per min); encoding Trial is conservative — revisit only with plan evidence. SAP 25/60s binds below the 0.5 rps default; min-composition must be proven at §7, not assumed.
+- **Cross-track dependencies:** Track B B57 cap encodings (61911e0); Step 6 §7 D cross-check
+- **Closure justification:** Not closed: FIXED on B candidate. Closure condition: D cross-check at Gate 5 §7 on the integrated candidate (route-scope/cap assertions against D declarations); not VERIFIED — D has not cross-checked the B encodings.
+
+### ERR-D-2026-194 — A23 301/302/303 conversion leaves stale Content-Length/Content-Type on bodyless GET hop (Title-Case pop on lowercase header dict)
+
+- **Discovered:** 2026-12-10
+- **Team / wave / platform:** D coordinator (Gate 5 §7 to-write tests, M8 cell) / Step 6 / Gate 5 / shared transport (all connectors using POST with redirect following)
+- **Component:** shared transport — ConnectorContext._send_with_redirect_policy (A23 redirect conversion)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ d4fc36f (defect proven; xfail-strict)
+- **Environment:** local worktree repo-ji03-connectors; MockTransport capture + real-wire loopback server (gate5-tests evidence)
+- **Severity / priority:** high / P1 — request-framing integrity; Step 6 Gate 5 (§7 M8)
+- **Classification:** confirmed defect (case-sensitivity; request-framing integrity)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** Gate5-M8-redirect-headers
+- **Status:** VERIFIED
+- **Expected behaviour:** POST→301/302/303 converts to a bodyless GET: method rewritten, body dropped, and Content-Length/Content-Type/Transfer-Encoding removed from the hop request
+- **Actual behaviour:** Method conversion and body drop were correct, but the framing headers survived: dict(current.headers) has lowercase keys, so pops of Title-Case names were no-ops (measured content-length: 9 on an empty GET, MockTransport and real-wire receipt). On a real transport this declares body bytes that never arrive (server waits / keep-alive framing desync). Credential stripping used name.lower() and was unaffected
+- **Sanitized message:** M8 assertions: 'content-length' not in hop.headers failed on 301/302/303 (5 tests xfail-strict at d4fc36f)
+- **Reproduction:** tests/connectors/test_gate5_conformance.py M8 cell: POST json body, upstream replies 301/302/303 with Location; inspect second request headers (MockTransport capture and real-wire server receipt)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/gate5-tests/EVIDENCE.md (M8 defect section + fix addendum); tests/connectors/test_gate5_conformance.py M8 cell
+- **Root cause:** Confirmed: _send_with_redirect_policy built headers = dict(current.headers) (httpx.Headers dict() yields lowercase keys) then popped Title-Case names ('Content-Length', 'Content-Type', 'Transfer-Encoding') — silent no-ops. _send_bounded already used httpx.Headers with lowercase pops; the redirect path did not
+- **Affected platforms/components:** Every POST→301/302/303 redirect hop on the shared transport (all connectors); request-framing integrity on keep-alive connections
+- **Proposed resolution:** Pop case-insensitively: carry httpx.Headers and pop lowercase names, as _send_bounded does (gate5-tests fix direction)
+- **Implemented resolution:** headers = httpx.Headers(current.headers); pops use lowercase names (content-length, content-type, transfer-encoding). Single seam in _send_with_redirect_policy; audit of adjacent redirect/header code found no other Title-Case-on-lowercase-dict instance (all other sites use httpx.Headers or name.lower() comparisons; inject_secret_headers setdefault operates on a Title-Case plain dict by construction — noted, not this defect). M8 xfail markers removed after XPASS(strict) on all 5
+- **Fixing commit:** local fix commit on d4fc36f (rides next verified docs batch)
+- **Regression test:** tests/connectors/test_gate5_conformance.py M8 cell (5 tests: 301/302/303 conversion, cross-origin credential strip, real-wire hop headers) — pass
+- **Verification results:** VERIFIED locally: M8 5/5 pass (XPASS-strict before marker removal, incl. real-wire); gate5 file 26 passed / 8 skipped (integrated-only); shared-security subset 304 passed (unchanged); tests/connectors collection 2,917; broad offline suite: 3,525 passed / 0 failed / 8 skipped (= 3,499 baseline + 26 gate5-file passes; 8 integrated-only skips). Ruff check clean; Mypy --strict clean on context.py. Integrated/CI/hosted: not measured
+- **Remaining limitations:** Local verification only. Closure condition: Gate 5 §7 M8 cell green on the integrated candidate (merged ConnectorContext). 307/308 body forwarding unchanged (same-origin only, fail-closed cross-origin)
+- **Cross-track dependencies:** Step 6 Gate 5 §7 (M8 cell); Track B merged-context verification
+- **Closure justification:** Not closed: VERIFIED locally. Closure condition: §7 integrated run (M8 cell pass on merged ConnectorContext with B limiter active)
+
 ## Change history
 
 - 2026-12-09: register seeded with 26 entries (ERR-D-2026-001…026) by Team D-H; sync check pass.
 - 2026-12-09: coordinator merge B — 223 team proposals merged into 149 new permanent entries (ERR-D-2026-027…175) plus lifecycle updates to seeded entries; collisions renumbered with aliases preserved; true duplicates grouped with occurrence counts. Sync check: see evidence pack `integration/evidence/comprehensive-2026-12-09/coordinator-register-merge/`.
 - 2026-12-09: final reconciliation (closure directive §4–5) — 11 new permanent entries ERR-D-2026-176…186 (registration defects 176–179, search_reader grant 180, coverage invariant 181, html_engine JSON bypass 182, contention flakes 183, preservation interruption 184, conftest divergence 185, stale remote paths 186); lifecycle updates: ERR-D-2026-001/002 VERIFIED locally, ERR-D-2026-003 VERIFIED (Track F final acceptance, SEC-16 pass locally verified, disposition 85347efc…), ERR-D-2026-017/018/019 FIXED on Track B candidate (integrated harness run outstanding), ERR-D-2026-035 VERIFIED locally, ERR-D-2026-016 occurrences +1, ERR-D-2026-025/175 verification text updated. No entry CLOSED where Step 6 integrated/CI/hosted verification remains outstanding. Fixing commits updated to db035828 / remote 34389aad where preserved.
 - 2026-12-09: skip correction (closure directive §8) — ERR-D-2026-187 added (S1 skipped==0 incompatibility; collect-time BOARD_CASES filter; VERIFIED locally, closure needs S1 on integrated candidate); ERR-D-2026-183 occurrences 3→8 (5 greenhouse scale wall-clock recurrences under shared-VM overload during verification; functional assertions passed). One duplicated change-history line from the prior generation removed by regeneration.
+- 2026-12-09: Gate 5 coordinator dispositions filed — 6 new permanent entries ERR-D-2026-188…193 (R1 Trakstar cap declaration gap; R2 JazzHR route-split loosening risk; R3 Jobvite quota scope; R4 self-hosted set divergence 3-vs-9; R5 §7.2 26-count superseded by 66; 193 pending encodings iCIMS/Taleo/SAP/Teamtailor/Freshteam). All TRIAGED: dispositions recorded, fixes execute at Step 6 §7 (B-side encodings/provisioning; D declaration edits + verification). No entry CLOSED — closure requires §7 verification on the integrated candidate. Evidence: docs/track-d/GATE5_CONFORMANCE_PLAN.md §4; GATE5_CONTRACTS_V1.md e2c78dae.
+- 2026-12-10: ERR-D-2026-194 added + fixed same day (M8 redirect header defect proven by Gate 5 §7 to-write tests at d4fc36f; httpx.Headers case-insensitive pops in _send_with_redirect_policy; VERIFIED locally — M8 5/5 incl. real-wire, shared-security 304 unchanged, collection 2,917; closure needs §7 integrated run). Evidence: integration/evidence/comprehensive-2026-12-09/gate5-tests/.
