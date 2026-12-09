@@ -192,3 +192,13 @@ Remaining blockers: C VA set → E-R01 re-proof (§5,
 unchanged, not executed) → integrated re-measurement →
 freeze only if every binding criterion passes. Register:
 D-E-28; checkpoint §50.
+
+**Supersession (2026-12-09, E-R09, file 33):** §3's
+capacity formula omitted the Phase 0 fixed
+job-related overhead F_base (REINDEX 9,846,755 B;
+as-gen 31,297,431 B). All §3 capacity and
+trigger-equivalent figures are superseded by file 33
+§3.1/§3.3 (VA REINDEX peak-sustainable 105,219;
+trigger equivalents 98,022 @320 / 112,416 @360).
+Criteria verdicts, the VA recommendation/approval
+record, and the §5 E-R01 re-proof procedure stand.

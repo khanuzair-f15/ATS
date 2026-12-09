@@ -233,6 +233,17 @@ the staging input; it does not by itself close G5.
 - Hosted figures, PG17 B37 spot, integrated candidate:
   **not measured**.
 
+**Supersession (2026-12-09, E-R09, file 33):** §3's
+capacity arithmetic omitted the Phase 0 fixed
+job-related overhead F_base. Corrected REINDEX
+peak-sustainable capacities: **105,219 VA scenario**
+(was 108,601), 104,930 @196.28, 103,628 @232.98;
+trigger equivalents VA 98,022 @320 / 112,416 @360.
+B37 measured set, criteria verdicts, staging freeze
+term, and displacement cross-checks in this file
+stand; only the capacity/trigger arithmetic is
+superseded (file 33 §3, D-E-29, checkpoint §51).
+
 Skipped: independent E re-bench of the B37 envelope (B's
 612-sample bench + 8/8 DB tests are the measured basis;
 E re-running them would duplicate, not verify). Risk to

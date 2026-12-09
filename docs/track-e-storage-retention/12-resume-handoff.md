@@ -64,3 +64,59 @@ When dedicated branches integrate into final-backend-integration: checkpoint app
   `/usr/lib/postgresql/17`); start via pg17root `pg_ctl`, socket
   `/tmp/tracke-pg17-run`, port 55437. Collection scope note:
   393 requires `PYTHONPATH=$PWD:$PWD/src` (file 28 §4).
+
+## Addendum 2026-12-09 late (checkpoint §§49–54; push #10 preparation, file 37)
+
+- E local HEAD at this addendum: §54 commit `2b0d535` + §52 commit
+  `92d48ed` on top (log order: `92d48ed` §52 over `2b0d535` §54 over
+  `0a0a743`/`270729c` §53 over `9b0150d`/`4fa63f9` §52 code over
+  `b1fc261` §51 over `0f30d51` §50), plus push #10 preparation commits
+  (D-E-32 renumber + docs sync + file 37). Read back `git log` before
+  relying on any HEAD named here.
+- Preservation: push #8 landed `366dcee4…` (39/39 blobs, docs package);
+  push #9 landed `c3da2222…` (12/12 blobs, manifest `4bd73f06…`, local
+  `0f30d51`). Remote `-e1` HEAD re-verified `c3da2222…` via
+  `call-read-tool list_commits` in push #10 preparation (file 37).
+  Push #10 is **prepared, not pushed** — one consolidated batch onto
+  base `c3da2222…`, approval pending Uzair (Decision 6). No pending
+  approval cards at preparation (`permissions.list_pending` empty;
+  register checked).
+- §51 (D-E-29, file 33): E-R09 capacity reconciliation executed —
+  F_base byte-exact (REINDEX 9,846,755 B / as-gen 31,297,431 B) was
+  omitted in files 30/32; VA REINDEX capacity corrected 108,601 →
+  105,219 (pre-reserve scenario, not guaranteed sustainable capacity);
+  one authoritative equation (file 33 §2.4). E-R08/E-R10 registered.
+- §52 (D-E-31, file 34): VA final consumed — G5 criteria 2+4 **pass**
+  (disposable; Gate 5 realized density remains final authority);
+  planning re-base 233 → 189 B/job. E-R01 re-proof **pass with
+  correction #2** (VA skill-population transient 2,404 B/job charged;
+  marginal 7,934; PG17 raw 1.533 / PG16 r2 raw 1.343; drift read as
+  positive-drift ≤1 MiB, confirmation owed at freeze). Integration
+  seam: skill eligibility must clear inside the persist transaction
+  (DEP-E-I7 hook in-txn; C notified).
+- §53 (D-E-30, file 35): E-R08 Option (a) E side **pass** (disposable
+  PG16+PG17; `storage_footprint_snapshot`, atomic
+  reserve/revalidate/release, lone cap = usable headroom to 340 MiB).
+  B49 alignment reported complete by Track B (`6cb9e30`; B-side suites
+  41/41 PG16, 33/33 PG17 spot — B-reported, not E-re-measured);
+  E-R08 closes at integration + E-R10. Cadence alignment owed:
+  120 s lone staleness bound vs 300 s reconcile cadence.
+- §54 (D-E-32, file 36; renumbered from D-E-30 as cited in `2b0d535`):
+  retained change_event measured (363.2 B/event; m_event central
+  2,143 B/job) — **stop-and-report capacity correction: 60,631 central,
+  55,655 with T_tomb 24 MiB reserve**; 105,219 superseded as planning
+  capacity. Maintenance: per-index REINDEX CONCURRENTLY W≈15 MiB,
+  trigger 348 MiB; VACUUM FULL `job` fails near budget. Uzair
+  change_event policy decision pending (accept 55,655 / authorize
+  policy review / defer to hosted telemetry).
+- G5 remains **partial**; E-R06 armed; no constants frozen. Freeze
+  blockers: Uzair change_event policy decision, E-R08 integrated
+  verification, E-R10, Gate 5 realized density, integrated chain +
+  Gate C rewiring + S1 (Phase 5, file 25), drift-interpretation
+  confirmation. Collection **397** (milestone reference; Phase 5
+  re-measures, never sums). Hosted untouched (0021, 152 jobs,
+  extraction off); hosted quota/latency not measured.
+- Resume: read file 37 (push #10 package) → on Uzair approval execute
+  push #10 (one push-files card, verify_tree.py 100%) → E-R10
+  integrated run at Phase 5 assembly → freeze only if every binding
+  criterion passes.

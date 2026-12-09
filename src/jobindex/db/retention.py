@@ -214,25 +214,33 @@ MERGED_LOCK_ORDER = (
 )
 # Skill storage reserve (E-R06). SKILL_BYTES_PER_JOB is the measured
 # slot: 0 means unmeasured and must never feed a capacity or trigger
-# claim directly. Track C S11 measurement (2026-12-09, disposable
-# PG16.16+PG17.12; supersedes the Gate 3a S1 as-built set for S11
-# planning): fixed 0.625 MiB @2 epochs / 0.633 MiB coexistence
-# (PASS vs D-2 8 MiB, 12.8x margin); s(1)=196.12/196.28 B/job at
-# 5.911 skills/job (PASS thin) and 232.98 B/job at W1 density
-# 8.494 (FAIL vs 200; crossing ~6.18 skills/job). Planning
-# allowances below charge the conservative measured W1 figure
-# (233 B/job) so jobs admitted today reserve skill rows at the
-# densest measured corpus; fixed planning uses the S11 measured
-# figures. SKILL_MEASURED stays False and the E-R06 guard stays
-# armed: Gate 5 realized-density measurement is the final
-# authority for the marginal ceiling, and the VA delta-varint
-# encoding decision (188.25 B/job at W1, measured by C, not
-# adopted) is a separate Uzair decision before any freeze.
+# claim directly. Track C S11+VA final measurement (2026-12-09,
+# disposable PG16.16+PG17.12; supersedes the S11 pre-VA set):
+# fixed 0.625 MiB @2 epochs / 0.6328 MiB coexistence (PASS vs
+# D-2 8 MiB, 12.8x margin); VA delta-varint s(1)=159.42/159.25
+# B/job at 5.911 skills/job and 188.25/188.42 B/job at W1 density
+# 8.494 (PASS both vs 200; crossing ~9.3 skills/job, linear fit).
+# Planning allowances below charge the conservative measured W1
+# VA figure (189 B/job = ceil of 188.42) so jobs admitted today
+# reserve skill rows at the densest measured corpus; fixed
+# planning uses the measured figures. SKILL_MEASURED stays False
+# and the E-R06 guard stays armed: Gate 5 realized-density
+# measurement on the admitted corpus is the final authority for
+# the marginal ceiling before any trigger freeze.
 # D-2 Option A ceilings (accepted by Uzair 2026-12-08 02:15 IST)
 # remain binding and unchanged: <=200 B/job and <=8 MiB fixed.
 SKILL_BYTES_PER_JOB = 0
 SKILL_MEASURED = False
-SKILL_PLANNING_BYTES_PER_JOB = 233
+SKILL_PLANNING_BYTES_PER_JOB = 189
+# E-R01 correction #2 (VA re-proof, 2026-12-09): measured transient
+# dead-tuple bytes of one VA skill-population write pair (occurrence
+# evidence UPDATE + job union UPDATE) per new posting, beyond the
+# retained skill bytes already charged. Measured raw population
+# cost 2,593 B/job (PG17, W1 density, n=2,000; retained 189 charged
+# separately) -> transient 2,404 B/job. Charged post-multiplier
+# (physical transient bytes; the safety factor covers retained
+# slope variance). Re-derive at Gate 5 / E-R10 integrated run.
+SKILL_TRANSIENT_BYTES_PER_JOB = 2404
 SKILL_PLANNING_FIXED_BYTES_CENTRAL = int(0.625 * _MIB)
 SKILL_PLANNING_FIXED_BYTES_COEXISTENCE = int(0.633 * _MIB)
 SKILL_D2_PER_JOB_CEILING_BYTES = 200
@@ -252,6 +260,30 @@ RESERVATION_TTL_S = 300
 RECONCILE_CADENCE_S = 300
 ACCOUNTING_STALE_AFTER_S = 900
 LEDGER_DRIFT_TOLERANCE_BYTES = 1 * _MIB
+# E-R08 storage-aware lone-board admission (Option (a), Uzair
+# 2026-12-09 22:07 IST; B48 contract alignment). Staleness bounds,
+# stated explicitly so B's read contract and E's provider agree:
+# general S-1 admission fails closed when accounting is stale
+# beyond ACCOUNTING_STALE_AFTER_S (900 s) or the reserved counter
+# drifts from the ledger by more than LEDGER_DRIFT_TOLERANCE_BYTES
+# (1 MiB). The lone-board exception path uses the stricter
+# LONE_SNAPSHOT_STALE_AFTER_S (120 s, provisional B48 bound): a
+# lone board may only be admitted against a snapshot at most 120 s
+# old, because its single transient can consume tens of MiB.
+LONE_SNAPSHOT_STALE_AFTER_S = 120
+# B37 staging envelope (B-owned, measured disposable PG16): at most
+# 3 concurrently admitted staged boards and at most 30 MiB of
+# effective staging charges. E mirrors the charge formula only to
+# project a candidate board's peak for the lone-board contract;
+# B remains the formula's owner and re-derives it. Charge =
+# max(postings x 700 B, logical x 1.40) x 1.47 drain factor
+# (B30 physicals: 6.898 MiB peak @10k, physical/logical 1.40x;
+# B43 lone peaks: 100k charge 98.234 MiB). Re-derive if B's
+# measured charge basis changes.
+STAGING_ENVELOPE_CHARGE_BYTES = 30 * _MIB
+STAGING_BYTES_PER_POSTING = 700
+STAGING_PHYSICAL_FACTOR = 1.40
+STAGING_DRAIN_FACTOR = 1.47
 DRIFT_WARN_BYTES = 2 * _MIB  # <=2 MiB silent reset; 2-8 MiB warning
 DRIFT_REVIEW_BYTES = 8 * _MIB  # >8 MiB or >2%: retention review + recalibration
 # Drift thresholds kept at Phase 3 calibration (injected drift detected
@@ -2205,6 +2237,15 @@ class AdmissionConfig:
     reservation_ttl_s: int = RESERVATION_TTL_S
     accounting_stale_after_s: int = ACCOUNTING_STALE_AFTER_S
     ledger_drift_tolerance_bytes: int = LEDGER_DRIFT_TOLERANCE_BYTES
+    # E-R08 lone-board path (Option (a)): stricter snapshot
+    # staleness bound than general admission, the B37 normal
+    # staging envelope charge, and the 400 MiB hard budget the
+    # lone exception must never bypass. The binding lone cap is
+    # remaining headroom to usable_bytes (340 MiB); the hard
+    # budget is the outer safety contract (B48 headroom formula).
+    lone_snapshot_stale_after_s: int = LONE_SNAPSHOT_STALE_AFTER_S
+    staging_envelope_charge_bytes: int = STAGING_ENVELOPE_CHARGE_BYTES
+    hard_budget_bytes: int = BUDGET_HARD_BYTES
     safety_factor: float = SAFETY_FACTOR
     churn_allowance_bytes: int = CHURN_ALLOWANCE_BYTES
     job_row_bytes: int = EST_JOB_ROW_BYTES
@@ -2216,6 +2257,7 @@ class AdmissionConfig:
     skill_fixed_bytes: int = 0
     skill_measured: bool = SKILL_MEASURED
     skill_planning_bytes_per_job: int = SKILL_PLANNING_BYTES_PER_JOB
+    skill_transient_bytes_per_job: int = SKILL_TRANSIENT_BYTES_PER_JOB
 
     @property
     def effective_skill_bytes_per_job(self) -> int:
@@ -2238,6 +2280,12 @@ class AdmissionConfig:
             raise ValueError("deferred record cap must be positive")
         if self.reservation_ttl_s <= 0 or self.accounting_stale_after_s <= 0:
             raise ValueError("reservation TTL / stale bound must be positive")
+        if self.lone_snapshot_stale_after_s <= 0:
+            raise ValueError("lone snapshot stale bound must be positive")
+        if self.staging_envelope_charge_bytes <= 0:
+            raise ValueError("staging envelope charge must be positive")
+        if self.hard_budget_bytes < self.usable_bytes:
+            raise ValueError("hard budget must be >= usable bytes")
         if self.usable_bytes <= 0 or self.restrict_ceiling_bytes < self.usable_bytes:
             raise ValueError("budget ceilings must be positive and ordered")
         if self.skill_measured and self.skill_bytes_per_job <= 0:
@@ -2402,7 +2450,11 @@ def estimate_admission_bytes(
     posting, ``events_per_update`` per non-deferred update;
     deferred postings write a tombstone instead), the measured
     tombstone cost per deferred posting, the safety factor on the
-    sum, and the churn allowance per accepted posting.
+    sum, the churn allowance per accepted posting, and the measured
+    VA skill-population transient per new posting (E-R01
+    correction #2: extraction UPDATE dead tuples consume physical
+    budget until vacuum; retained skill bytes are charged in the
+    raw sum, the transient post-multiplier).
     """
     updates = max(accepted_count - deferred - new_jobs, 0)
     event_count = new_jobs + updates * config.events_per_update
@@ -2412,18 +2464,22 @@ def estimate_admission_bytes(
         + deferred * config.deferred_tombstone_bytes
         + event_count * config.change_event_bytes
     )
-    return math.ceil(raw * config.safety_factor) + accepted_count * config.churn_allowance_bytes
+    return (
+        math.ceil(raw * config.safety_factor)
+        + accepted_count * config.churn_allowance_bytes
+        + new_jobs * config.skill_transient_bytes_per_job
+    )
 
 
 def skill_planning_reserve_bytes(jobs: int, *, coexistence: bool = False) -> int:
-    """Conservative skill planning reserve (E-R06, S11 re-based).
+    """Conservative skill planning reserve (E-R06, VA re-based).
 
-    Variable part at the measured W1 rate (233 B/job; C S11
-    s(1) 232.98 B/job at 8.494 skills/job, 196.28 at 5.911) plus
-    the S11 measured fixed overhead (0.625 MiB central /
-    0.633 MiB coexistence). Planning reserve only: D-2 ceilings
-    stay binding; Gate 5 realized-density measurement replaces
-    the variable rate before any trigger freeze.
+    Variable part at the measured W1 VA rate (189 B/job; C final
+    VA s(1) 188.25/188.42 B/job at 8.494 skills/job, 159.42/159.25
+    at 5.911) plus the measured fixed overhead (0.625 MiB central /
+    0.633 MiB coexistence planning). Planning reserve only: D-2
+    ceilings stay binding; Gate 5 realized-density measurement
+    replaces the variable rate before any trigger freeze.
     """
     fixed = (
         SKILL_PLANNING_FIXED_BYTES_COEXISTENCE
@@ -2436,9 +2492,10 @@ def skill_planning_reserve_bytes(jobs: int, *, coexistence: bool = False) -> int
 def assert_trigger_constants_freezable(config: AdmissionConfig | None = None) -> None:
     """Hard guard (E-R06): trigger constants cannot freeze unmeasured.
 
-    Raises while the post-decision measured set is unselected
-    (M18 as-built fixed breaches D-2; Uzair storage decision
-    pending) or the measured skill costs breach the binding D-2
+    Raises while the Gate 5 realized-density measured set is
+    unlanded (S11+VA disposable set passes D-2; admitted-corpus
+    density remains final authority) or the measured skill costs
+    breach the binding D-2
     ceilings (stop-and-decide). Callers finalizing trigger
     constants (G5) must pass this guard first;
     ``trigger_constants_frozen`` stays False everywhere until it
@@ -2447,9 +2504,9 @@ def assert_trigger_constants_freezable(config: AdmissionConfig | None = None) ->
     cfg = config if config is not None else AdmissionConfig()
     if not cfg.skill_measured or cfg.skill_bytes_per_job <= 0:
         raise RuntimeError(
-            "trigger constants blocked: post-decision skill bytes "
-            "unmeasured (M18 as-built breaches D-2 fixed ceiling; "
-            "storage decision pending); planning allowance binds "
+            "trigger constants blocked: Gate 5 realized-density "
+            "skill bytes unmeasured (S11+VA disposable set passes "
+            "D-2; E-R08/E-R10 also open); planning allowance binds "
             "capacity paths but cannot support trigger finalization"
         )
     if cfg.skill_bytes_per_job > SKILL_D2_PER_JOB_CEILING_BYTES:
@@ -2846,6 +2903,611 @@ _RELEASE_RESERVATION_SQL = text(
     RETURNING id
     """
 )
+
+
+# --- E-R08: storage-aware lone-board admission (Option (a)) ----------------
+# B37 bounds normal staging (<=3 boards, <=30 MiB effective charges)
+# but a lone board above ~30,570 postings exceeds the envelope by
+# design, and B43 measured that staging admission never consulted
+# the resident corpus: at a 362.4 MiB corpus a 100k lone board
+# peaks the database near 445 MiB, bypassing the 400 MiB contract.
+# Option (a) closes that with E's authoritative S-1 footprint:
+# the lone exception is admitted only against remaining headroom
+# to the 340 MiB usable budget (the 400 MiB hard budget is the
+# outer safety contract and is never bypassed), with the check
+# and the reservation atomic under the budget lock.
+#
+# B48 read contract (B reads, E provides): storage_footprint_snapshot
+# exposes resident_bytes + outstanding_reservation_bytes +
+# measured_at; B48 headroom = 400 MiB - (resident + outstanding +
+# candidate projected peak). E's binding admission cap is stricter:
+# remaining headroom to usable_bytes (340 MiB). Both are exposed
+# below (hard_headroom_bytes / usable_headroom_bytes) so the two
+# formulas cannot drift apart silently.
+#
+# Lock order (Gate C merged order): storage_budget_state is
+# position 1 and is taken FIRST, before B's staging-bound lock
+# (which slots with the rate_reservation family, position 4) and
+# before any staging-relation lock. B must never hold its
+# staging-bound lock while requesting the budget lock. The atomic
+# token across the two locks is the E reservation row: E commits
+# the reservation under the budget lock; B then admits staging
+# rows under its staging-bound lock only for an active E
+# reservation, so competing workers cannot double-reserve the
+# same headroom (outstanding includes every active reservation).
+#
+# Deferral semantics (distinct, B48): storage_headroom = the
+# board fits the lone cap in principle but current headroom
+# (resident + outstanding) is insufficient; retry when headroom
+# frees. oversized_blocked = the board cannot fit even if every
+# outstanding reservation cleared at the current resident size;
+# persistent non-fit, reported with supported_max_postings as
+# the supported-size boundary. accounting_stale = fail-closed on
+# missing/stale (>120 s lone bound)/drifted (>1 MiB) accounting.
+# concurrency_deferred stays B's staging-lock domain (3-board
+# limit); E never returns it.
+
+
+class LoneDeferralReason(StrEnum):
+    """E-R08 lone-board deferral reasons (B48 contract names)."""
+
+    STORAGE_HEADROOM = "storage_headroom"
+    OVERSIZED_BLOCKED = "oversized_blocked"
+    ACCOUNTING_STALE = "accounting_stale"
+    CONCURRENCY_DEFERRED = "concurrency_deferred"
+
+
+def staging_projected_peak_bytes(
+    postings: int, *, logical_bytes: int | None = None
+) -> int:
+    """Projected staging peak charge for one board (B37 formula).
+
+    Mirrors B's measured charge: max(postings x 700 B, logical x
+    1.40) x 1.47 drain factor. B owns the formula; E uses it only
+    to price a candidate board against storage headroom.
+    """
+    if postings < 0:
+        raise ValueError("postings must be nonnegative")
+    base = postings * STAGING_BYTES_PER_POSTING
+    if logical_bytes is not None:
+        base = max(base, math.ceil(logical_bytes * STAGING_PHYSICAL_FACTOR))
+    return math.ceil(base * STAGING_DRAIN_FACTOR)
+
+
+@dataclass(frozen=True)
+class StorageFootprintSnapshot:
+    """B48 footprint interface over the S-1 accounting singleton.
+
+    resident_bytes is the measured database size at the current
+    epoch start (storage_budget_state.measured_db_bytes);
+    outstanding_reservation_bytes is the ledger sum of charges
+    not yet absorbed into the measured size (active unexpired
+    reservations at estimate, committed reservations at their
+    applied value) -- the two never double-count: reconciliation
+    absorbs committed bytes into resident and excludes them from
+    outstanding. measured_at is the epoch measurement time.
+    """
+
+    resident_bytes: int
+    outstanding_reservation_bytes: int
+    measured_at: datetime
+    epoch: int
+    counter_drift_bytes: int
+    reliable: bool
+
+    @property
+    def accounted_bytes(self) -> int:
+        return self.resident_bytes + self.outstanding_reservation_bytes
+
+    def hard_headroom_bytes(self, config: AdmissionConfig) -> int:
+        """B48 headroom basis: 400 MiB hard budget minus accounted."""
+        return config.hard_budget_bytes - self.accounted_bytes
+
+    def usable_headroom_bytes(self, config: AdmissionConfig) -> int:
+        """Binding E cap basis: 340 MiB usable minus accounted."""
+        return config.usable_bytes - self.accounted_bytes
+
+    def age_s(self, now: datetime) -> float:
+        return (now - self.measured_at).total_seconds()
+
+    def stale_for_lone(self, now: datetime, config: AdmissionConfig) -> bool:
+        return self.age_s(now) > config.lone_snapshot_stale_after_s
+
+    def stale_general(self, now: datetime, config: AdmissionConfig) -> bool:
+        return self.age_s(now) > config.accounting_stale_after_s
+
+
+# Outstanding charges for the footprint: active reservations count
+# only while unexpired (an expired reservation's bytes are
+# reclaimable and the reserve path sweeps them); committed rows
+# count until reconciliation absorbs them into the measured size.
+_OUTSTANDING_SQL = text(
+    """
+    SELECT coalesce(sum(CASE
+        WHEN state = 'active' THEN est_bytes
+        WHEN delta_applied_at IS NOT NULL THEN actual_bytes
+        ELSE est_bytes END), 0)
+    FROM storage_admission_reservation
+    WHERE epoch = :epoch AND (
+        (state = 'active' AND expires_at > CAST(:now_ref AS timestamptz))
+        OR state = 'committed')
+    """
+)
+
+
+async def _footprint_from_budget(
+    session: AsyncSession,
+    budget: Any,
+    *,
+    config: AdmissionConfig,
+    now_ref: datetime,
+    reserved_override: int | None = None,
+) -> StorageFootprintSnapshot:
+    epoch = int(budget.epoch)
+    outstanding = int(
+        (
+            await session.execute(
+                _OUTSTANDING_SQL, {"epoch": epoch, "now_ref": now_ref}
+            )
+        ).scalar_one()
+    )
+    ledger_expected = int(
+        (await session.execute(_LEDGER_EXPECTED_SQL, {"epoch": epoch})).scalar_one()
+    )
+    counter = (
+        reserved_override
+        if reserved_override is not None
+        else int(budget.reserved_bytes)
+    )
+    drift = abs(counter - ledger_expected)
+    return StorageFootprintSnapshot(
+        resident_bytes=int(budget.measured_db_bytes),
+        outstanding_reservation_bytes=outstanding,
+        measured_at=budget.measured_at,
+        epoch=epoch,
+        counter_drift_bytes=drift,
+        reliable=drift <= config.ledger_drift_tolerance_bytes,
+    )
+
+
+async def storage_footprint_snapshot(
+    session: AsyncSession,
+    *,
+    config: AdmissionConfig | None = None,
+    now: datetime | None = None,
+    for_update: bool = False,
+) -> StorageFootprintSnapshot | None:
+    """Authoritative S-1 footprint for B48 lone-board admission.
+
+    Returns None when the budget singleton is missing (callers
+    fail closed; missing is never headroom). With
+    ``for_update=True`` the budget row is locked FOR UPDATE
+    (merged-order position 1) so the caller can make its check
+    and reservation atomic; the plain read is advisory only.
+    """
+    cfg = config or AdmissionConfig()
+    now_ref = now if now is not None else datetime.now(UTC)
+    sql = _BUDGET_LOCK_SQL if for_update else _BUDGET_READ_SQL
+    budget = (await session.execute(sql)).first()
+    if budget is None:
+        return None
+    return await _footprint_from_budget(
+        session, budget, config=cfg, now_ref=now_ref
+    )
+
+
+@dataclass(frozen=True)
+class LoneBoardDecision:
+    """One lone-board storage-admission outcome (E-R08)."""
+
+    admitted: bool
+    lone_exception: bool
+    reason: LoneDeferralReason | None
+    candidate_peak_bytes: int
+    cap_bytes: int
+    usable_headroom_bytes: int
+    hard_headroom_bytes: int
+    supported_max_postings: int
+    snapshot_age_s: float | None
+
+
+def evaluate_lone_board(
+    snapshot: StorageFootprintSnapshot | None,
+    *,
+    candidate_peak_bytes: int,
+    config: AdmissionConfig,
+    now: datetime,
+) -> LoneBoardDecision:
+    """Pure lone-board storage decision over a footprint snapshot.
+
+    Normal path cap = min(30 MiB envelope charge, usable
+    headroom). Lone exception (candidate above the envelope):
+    cap = usable headroom to 340 MiB, which is always inside
+    the 400 MiB hard budget, so the exception can never bypass
+    the overall storage contract. Fail-closed (accounting_stale)
+    on a missing snapshot, age beyond the 120 s lone bound, or
+    counter drift beyond 1 MiB. oversized_blocked means the
+    candidate cannot fit even with zero outstanding reservations
+    at the current resident size (persistent non-fit);
+    storage_headroom means it fits in principle once outstanding
+    reservations clear.
+    """
+    envelope = config.staging_envelope_charge_bytes
+    lone_exception = candidate_peak_bytes > envelope
+    if snapshot is None:
+        return LoneBoardDecision(
+            admitted=False, lone_exception=lone_exception,
+            reason=LoneDeferralReason.ACCOUNTING_STALE,
+            candidate_peak_bytes=candidate_peak_bytes, cap_bytes=0,
+            usable_headroom_bytes=0, hard_headroom_bytes=0,
+            supported_max_postings=0, snapshot_age_s=None,
+        )
+    usable_headroom = snapshot.usable_headroom_bytes(config)
+    hard_headroom = snapshot.hard_headroom_bytes(config)
+    age = snapshot.age_s(now)
+    charge_per_posting = STAGING_BYTES_PER_POSTING * STAGING_DRAIN_FACTOR
+    supported_max = max(int(usable_headroom // charge_per_posting), 0)
+    cap = usable_headroom if lone_exception else min(envelope, usable_headroom)
+    if not snapshot.reliable or snapshot.stale_for_lone(now, config):
+        return LoneBoardDecision(
+            admitted=False, lone_exception=lone_exception,
+            reason=LoneDeferralReason.ACCOUNTING_STALE,
+            candidate_peak_bytes=candidate_peak_bytes, cap_bytes=max(cap, 0),
+            usable_headroom_bytes=usable_headroom,
+            hard_headroom_bytes=hard_headroom,
+            supported_max_postings=supported_max, snapshot_age_s=age,
+        )
+    if candidate_peak_bytes <= cap:
+        return LoneBoardDecision(
+            admitted=True, lone_exception=lone_exception, reason=None,
+            candidate_peak_bytes=candidate_peak_bytes, cap_bytes=cap,
+            usable_headroom_bytes=usable_headroom,
+            hard_headroom_bytes=hard_headroom,
+            supported_max_postings=supported_max, snapshot_age_s=age,
+        )
+    # Persistent non-fit test: would the candidate fit usable
+    # headroom if every outstanding reservation cleared?
+    fits_if_cleared = candidate_peak_bytes <= (
+        config.usable_bytes - snapshot.resident_bytes
+    )
+    reason = (
+        LoneDeferralReason.STORAGE_HEADROOM
+        if fits_if_cleared
+        else LoneDeferralReason.OVERSIZED_BLOCKED
+    )
+    return LoneBoardDecision(
+        admitted=False, lone_exception=lone_exception, reason=reason,
+        candidate_peak_bytes=candidate_peak_bytes, cap_bytes=max(cap, 0),
+        usable_headroom_bytes=usable_headroom,
+        hard_headroom_bytes=hard_headroom,
+        supported_max_postings=supported_max, snapshot_age_s=age,
+    )
+
+
+@dataclass
+class LoneBoardReservation:
+    """Atomic lone-board check + reservation outcome."""
+
+    decision: LoneBoardDecision
+    reservation_id: int | None = None
+    epoch: int | None = None
+    charged_bytes: int = 0
+
+
+async def _sweep_expired_locked(
+    session: AsyncSession, budget: Any, *, now_ref: datetime
+) -> int:
+    """Lazy expiry sweep under the held budget lock (reserve parity).
+
+    Returns the swept bytes so footprint drift is computed
+    against the post-sweep counter, not the pre-sweep row value.
+    """
+    swept = list(
+        (
+            await session.execute(
+                _SWEEP_EXPIRED_RESERVATIONS_SQL, {"now_ref": now_ref}
+            )
+        ).scalars()
+    )
+    swept_bytes = sum(int(v) for v in swept)
+    if swept_bytes:
+        await session.execute(_ADJUST_RESERVED_SQL, {"delta": -swept_bytes})
+    return swept_bytes
+
+
+async def reserve_lone_board(
+    context: AdmissionContext,
+    *,
+    source_id: UUID,
+    candidate_postings: int,
+    candidate_peak_bytes: int | None = None,
+    logical_bytes: int | None = None,
+    fetch_run_id: UUID | None = None,
+    ttl_s: int | None = None,
+    now: datetime | None = None,
+) -> LoneBoardReservation:
+    """Atomically check storage headroom and reserve a lone board.
+
+    One short transaction: budget lock (position 1), expiry
+    sweep, footprint snapshot from the locked row, lone-board
+    evaluation, and -- only when admitted -- the reservation
+    insert (position 8) plus the reserved-counter increment.
+    Competing workers serialize on the budget lock and every
+    active reservation counts in outstanding, so the same
+    headroom cannot be reserved twice. A deferred outcome
+    writes no reservation; the sweep still commits. Timeouts
+    fail closed as accounting_stale with no partial writes.
+    """
+    config = context.config
+    now_ref = now if now is not None else datetime.now(UTC)
+    peak = (
+        candidate_peak_bytes
+        if candidate_peak_bytes is not None
+        else staging_projected_peak_bytes(
+            candidate_postings, logical_bytes=logical_bytes
+        )
+    )
+    try:
+        async with context.session_factory() as session:
+            await _set_admission_timeouts(session)
+            budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+            if budget is None:
+                await session.rollback()
+                return LoneBoardReservation(
+                    decision=evaluate_lone_board(
+                        None, candidate_peak_bytes=peak,
+                        config=config, now=now_ref,
+                    )
+                )
+            swept = await _sweep_expired_locked(session, budget, now_ref=now_ref)
+            snapshot = await _footprint_from_budget(
+                session, budget, config=config, now_ref=now_ref,
+                reserved_override=int(budget.reserved_bytes) - swept,
+            )
+            decision = evaluate_lone_board(
+                snapshot, candidate_peak_bytes=peak,
+                config=config, now=now_ref,
+            )
+            if not decision.admitted:
+                await session.commit()
+                return LoneBoardReservation(
+                    decision=decision, epoch=snapshot.epoch
+                )
+            reservation_id = int(
+                (
+                    await session.execute(
+                        _INSERT_RESERVATION_SQL,
+                        {
+                            "sid": source_id,
+                            "run_id": (
+                                fetch_run_id
+                                if context.fetch_run_committed
+                                else None
+                            ),
+                            "worker_id": context.worker_id,
+                            "claim_token": context.claim_token,
+                            "epoch": snapshot.epoch,
+                            "est_jobs": candidate_postings,
+                            "est_occ": candidate_postings,
+                            "est_deferred": 0,
+                            "est_bytes": peak,
+                            "now_ref": now_ref,
+                            "ttl_s": ttl_s or config.reservation_ttl_s,
+                        },
+                    )
+                ).scalar_one()
+            )
+            await session.execute(_ADJUST_RESERVED_SQL, {"delta": peak})
+            await session.commit()
+            return LoneBoardReservation(
+                decision=decision, reservation_id=reservation_id,
+                epoch=snapshot.epoch, charged_bytes=peak,
+            )
+    except DBAPIError as exc:
+        if not _is_timeout(exc):
+            raise
+        return LoneBoardReservation(
+            decision=LoneBoardDecision(
+                admitted=False,
+                lone_exception=peak > config.staging_envelope_charge_bytes,
+                reason=LoneDeferralReason.ACCOUNTING_STALE,
+                candidate_peak_bytes=peak, cap_bytes=0,
+                usable_headroom_bytes=0, hard_headroom_bytes=0,
+                supported_max_postings=0, snapshot_age_s=None,
+            )
+        )
+
+
+async def revalidate_lone_board(
+    context: AdmissionContext,
+    *,
+    reservation_id: int,
+    new_peak_bytes: int,
+    ttl_s: int | None = None,
+    now: datetime | None = None,
+) -> LoneBoardReservation:
+    """Re-charge a lone reservation after unknown-size growth.
+
+    Budget lock (1) then reservation lock (8): the snapshot is
+    re-read fresh (120 s lone bound) and growth is admitted only
+    while the new peak fits usable headroom including this
+    reservation's own existing charge. On deferral the existing
+    charge is retained untouched -- the caller pauses further
+    staging allocation and retries; nothing is double-charged.
+    A lost/expired reservation defers as accounting_stale.
+    """
+    config = context.config
+    now_ref = now if now is not None else datetime.now(UTC)
+    try:
+        async with context.session_factory() as session:
+            await _set_admission_timeouts(session)
+            budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+            if budget is None:
+                await session.rollback()
+                return LoneBoardReservation(
+                    decision=evaluate_lone_board(
+                        None, candidate_peak_bytes=new_peak_bytes,
+                        config=config, now=now_ref,
+                    ),
+                    reservation_id=reservation_id,
+                )
+            swept = await _sweep_expired_locked(session, budget, now_ref=now_ref)
+            row = (
+                await session.execute(
+                    _LOCK_RESERVATION_SQL, {"rid": reservation_id}
+                )
+            ).first()
+            snapshot = await _footprint_from_budget(
+                session, budget, config=config, now_ref=now_ref,
+                reserved_override=int(budget.reserved_bytes) - swept,
+            )
+            if (
+                row is None
+                or str(row.state) != "active"
+                or str(row.claim_token) != str(context.claim_token)
+            ):
+                await session.commit()
+                decision = evaluate_lone_board(
+                    None, candidate_peak_bytes=new_peak_bytes,
+                    config=config, now=now_ref,
+                )
+                return LoneBoardReservation(
+                    decision=decision, reservation_id=reservation_id,
+                    epoch=snapshot.epoch,
+                )
+            own_charge = int(row.est_bytes)
+            # Growth headroom: usable headroom plus this
+            # reservation's own charge (already in outstanding).
+            decision = evaluate_lone_board(
+                snapshot, candidate_peak_bytes=new_peak_bytes,
+                config=config, now=now_ref,
+            )
+            fits = new_peak_bytes <= own_charge + max(
+                snapshot.usable_headroom_bytes(config), 0
+            )
+            if decision.reason is LoneDeferralReason.ACCOUNTING_STALE or not fits:
+                await session.commit()
+                if decision.reason is not LoneDeferralReason.ACCOUNTING_STALE:
+                    fits_if_cleared = new_peak_bytes <= (
+                        config.usable_bytes - snapshot.resident_bytes
+                    )
+                    decision = LoneBoardDecision(
+                        admitted=False,
+                        lone_exception=decision.lone_exception,
+                        reason=(
+                            LoneDeferralReason.STORAGE_HEADROOM
+                            if fits_if_cleared
+                            else LoneDeferralReason.OVERSIZED_BLOCKED
+                        ),
+                        candidate_peak_bytes=new_peak_bytes,
+                        cap_bytes=own_charge
+                        + max(snapshot.usable_headroom_bytes(config), 0),
+                        usable_headroom_bytes=decision.usable_headroom_bytes,
+                        hard_headroom_bytes=decision.hard_headroom_bytes,
+                        supported_max_postings=decision.supported_max_postings,
+                        snapshot_age_s=decision.snapshot_age_s,
+                    )
+                return LoneBoardReservation(
+                    decision=decision, reservation_id=reservation_id,
+                    epoch=snapshot.epoch, charged_bytes=own_charge,
+                )
+            delta = new_peak_bytes - own_charge
+            await session.execute(
+                text(
+                    "UPDATE storage_admission_reservation "
+                    "SET est_bytes = :peak, "
+                    "expires_at = CAST(:now_ref AS timestamptz) "
+                    "+ make_interval(secs => CAST(:ttl_s AS double precision)) "
+                    "WHERE id = :rid AND state = 'active'"
+                ),
+                {
+                    "peak": new_peak_bytes,
+                    "now_ref": now_ref,
+                    "ttl_s": ttl_s or config.reservation_ttl_s,
+                    "rid": reservation_id,
+                },
+            )
+            if delta:
+                await session.execute(_ADJUST_RESERVED_SQL, {"delta": delta})
+            await session.commit()
+            admitted = LoneBoardDecision(
+                admitted=True, lone_exception=decision.lone_exception,
+                reason=None, candidate_peak_bytes=new_peak_bytes,
+                cap_bytes=own_charge
+                + max(snapshot.usable_headroom_bytes(config), 0),
+                usable_headroom_bytes=decision.usable_headroom_bytes,
+                hard_headroom_bytes=decision.hard_headroom_bytes,
+                supported_max_postings=decision.supported_max_postings,
+                snapshot_age_s=decision.snapshot_age_s,
+            )
+            return LoneBoardReservation(
+                decision=admitted, reservation_id=reservation_id,
+                epoch=snapshot.epoch, charged_bytes=new_peak_bytes,
+            )
+    except DBAPIError as exc:
+        if not _is_timeout(exc):
+            raise
+        return LoneBoardReservation(
+            decision=LoneBoardDecision(
+                admitted=False,
+                lone_exception=new_peak_bytes
+                > config.staging_envelope_charge_bytes,
+                reason=LoneDeferralReason.ACCOUNTING_STALE,
+                candidate_peak_bytes=new_peak_bytes, cap_bytes=0,
+                usable_headroom_bytes=0, hard_headroom_bytes=0,
+                supported_max_postings=0, snapshot_age_s=None,
+            ),
+            reservation_id=reservation_id,
+        )
+
+
+async def release_lone_board(
+    context: AdmissionContext,
+    *,
+    reservation_id: int,
+    now: datetime | None = None,
+) -> bool:
+    """Release a lone-board reservation (fenced, exactly-once).
+
+    Budget lock (1) then reservation lock (8); the reserved
+    counter is decremented only when the fenced release
+    transition matched. Returns True when released or already
+    inactive (expired/released/reconciled); False on claim-token
+    mismatch.
+    """
+    now_ref = now if now is not None else datetime.now(UTC)
+    async with context.session_factory() as session:
+        await _set_admission_timeouts(session)
+        budget = (await session.execute(_BUDGET_LOCK_SQL)).first()
+        if budget is None:
+            await session.rollback()
+            return False
+        row = (
+            await session.execute(
+                _LOCK_RESERVATION_SQL, {"rid": reservation_id}
+            )
+        ).first()
+        if row is None or str(row.state) != "active":
+            await session.commit()
+            return True
+        released = (
+            await session.execute(
+                _RELEASE_RESERVATION_SQL,
+                {
+                    "rid": reservation_id,
+                    "claim_token": context.claim_token,
+                    "now_ref": now_ref,
+                },
+            )
+        ).first()
+        if released is None:
+            await session.rollback()
+            return False
+        await session.execute(
+            _ADJUST_RESERVED_SQL, {"delta": -int(row.est_bytes)}
+        )
+        await session.commit()
+        return True
 
 
 async def _set_admission_timeouts(session: AsyncSession) -> None:
@@ -5246,22 +5908,22 @@ async def trigger_calibration_inputs(
             ),
             "trigger_freeze_blocked": True,
             "label": (
-                "S11 measured set consumed (C S11 2026-12-09): fixed "
-                "0.625/0.633 MiB passes D-2 8 MiB; marginal 196.28 "
-                "B/job at 5.911 skills/job (pass thin), 232.98 at W1 "
-                "8.494 (fail; VA 188.25 measured, not adopted); "
-                "planning re-based (233 B/job, S11 fixed); trigger "
-                "finalization blocked until Gate 5 realized density "
-                "+ VA decision (assert_trigger_constants_freezable)"
+                "S11+VA final measured set consumed (C VA final "
+                "2026-12-09): fixed 0.625/0.6328 MiB passes D-2 "
+                "8 MiB; VA marginal 159.42 B/job at 5.911 "
+                "skills/job, 188.42 at W1 8.494 (pass both vs "
+                "200); planning re-based (189 B/job W1 VA); "
+                "trigger finalization blocked until Gate 5 "
+                "realized density + E-R08/E-R10 "
+                "(assert_trigger_constants_freezable)"
             ),
         },
         "required_from_track_c_m18": [
             "Gate 5 realized fixed overhead on the integrated "
             "schema (S11 disposable measurement: 0.625/0.633 MiB)",
             "Gate 5 realized skill bytes per job at admitted-corpus "
-            "density (replaces 233 B/job W1 planning rate; S11 "
-            "measured 196.28 @5.911 / 232.98 @8.494; VA encoding "
-            "decision pending)",
+            "density (replaces 189 B/job W1 VA planning rate; VA "
+            "final measured 159.42 @5.911 / 188.42 @8.494)",
             "skill storage growth per admission at 8,000-10,000 tenant cardinalities",
             "promotion-triggered skill recompute write amplification (bytes per promotion)",
         ],

@@ -5,13 +5,15 @@ and dynamic job retention), preserved so the complete Track E work is
 recoverable from GitHub alone. Code lives in `src/jobindex/db/retention.py`
 and related modules; migrations `0025_storage_retention` and
 `0026_fetch_run_deferred_overflow` in `migrations/versions/`; the running
-checkpoint is `IMPLEMENTATION_CHECKPOINT.md` (§§40–48) and the permanent
+checkpoint is `IMPLEMENTATION_CHECKPOINT.md` (§§40–54) and the permanent
 problem register is `plans/S4-D-PERFORMANCE-REPAIR-MASTER-PLAN.md`.
 
 Status words (pass / fail / partial / estimated / not measured / blocked)
 in these documents are evidence labels, not marketing. G5 trigger
-finalization remains **partial** (pending Track C Gate 5 realized
-measurements, Track B B37 staging verification, and the E-R01 re-proof);
+finalization remains **partial** (VA criteria 2+4 pass and E-R01
+re-proof pass with correction #2, both disposable/Gate-5-conditioned;
+pending: Uzair change_event policy decision at planning capacity
+55,655, E-R08 integrated verification, E-R10, Gate 5 realized density);
 no document here claims integration or production readiness.
 
 ## Index — document → gate / decision
@@ -27,7 +29,7 @@ no document here claims integration or production readiness.
 | `03-crosstrack-dependencies.md` | Cross-track dependency summary |
 | `04-evidence-requirements-trace.md` | Evidence trace (D2 investigation, 22/22 files) |
 | `05-superseded-chat-handoff.md` | Superseded-chat handoff record |
-| `06-decision-register.md` | **Decision register D-E-01…D-E-25** (U-6, DEP-E-S5, G7, E-R02, S11) |
+| `06-decision-register.md` | **Decision register D-E-01…D-E-32** (U-6, DEP-E-S5, G7, E-R02, S11/VA, E-R08, capacity correction) |
 | `07-harness-restoration.md` | PG16 disposable harness (port 55436) |
 | `08-pg17-harness.md` | PG17 disposable harness (port 55437) |
 | `09-gate0-pin-record.md` | Gate 0 PASS pin record |
@@ -52,17 +54,21 @@ no document here claims integration or production readiness.
 | `27-g5-m18-consumption.md` | M18 measured set + B30 staging physicals; S11 recommendation |
 | `28-decisions-2-5-execution.md` | S11+2-epoch approval record; E-R07 PG17 pass |
 | `29-documentation-preservation.md` | This preservation package: inventory + recoverability test |
-| `30-g5-s11-consumption.md` | S11 measured set consumed; G5 criteria; E-R01 re-proof procedure |
-| `31-va-approval-record.md` | VA delta-varint approved (D-E-27); freeze sequence |
-| `32-g5-b37-consumption.md` | B37 staging bound consumed; freeze term 28.297 MiB (D-E-28) |
+| `30-g5-s11-consumption.md` | G5 S11 measured consumption; criteria 1/3/5/6 pass, 2/4 partial pre-VA |
+| `31-va-approval-record.md` | VA delta-varint approval record (D-E-27) |
+| `32-g5-b37-consumption.md` | B37 bounded staging term 28.297 MiB consumed into G5 |
+| `33-er08-er09-er10.md` | E-R08/09/10 registration; E-R09 capacity reconciliation (105,219) |
+| `34-va-final-consumption-er01.md` | VA final consumption (G5 criteria 2+4 pass, Gate 5 condition); E-R01 re-proof pass with correction #2; capacity planning posture 55,655 (§54 m_event) |
+| `35-er08-storage-aware-lone-cap.md` | E-R08 Option (a): storage-aware lone-board admission, E side verified (D-E-30) |
+| `36-change-event-maintenance.md` | Retained change_event measured (m_event central 2,143 B/job; capacity 55,655 planning) + maintenance feasibility (D-E-32) |
+| `37-push10-preparation.md` | Push #10 consolidated batch: inventory, classification, manifest, approval-ready summary (prepared, not pushed) |
 | `MANIFEST.txt` | Package manifest (path → git blob SHA); verify with `verify_tree.py` |
 
 ## Preservation history
 
-Pushes #1–#7 on branch `ji-2026-12-08-02-storage-retention-e1` preserved
+Pushes #1–#9 on branch `ji-2026-12-08-02-storage-retention-e1` preserved
 code, migrations, tests, checkpoint and register (push #6 @ `d585f250…`,
-19/19 blobs verified). Push #8 (@ `366dcee4…`, 39/39 blobs verified)
-added the narrative/evidence documents above, which previously existed
-only in the Muse workspace. Push #9 syncs reports 30–32, the updated
-decision register (D-E-26/27/28) and Phase 5 preparation, checkpoint
-§§49–50, and the S11 admission re-base (233 B/job, marginal 5,598).
+19/19 blobs; push #8 @ `366dcee4…`, 39/39 docs; push #9 @ `c3da2222…`,
+12/12 — all verified). This package adds the narrative/evidence documents
+above, which previously existed only in the Muse workspace. Push #10
+(§§51–54 milestones) is prepared in file 37, approval pending.

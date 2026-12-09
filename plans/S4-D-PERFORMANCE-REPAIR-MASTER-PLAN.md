@@ -1352,6 +1352,85 @@ and an empty publication allowlist.
   17.12 @ explicit 0026; controller units 15/15. E-R07 closed
   on both engines; hosted not measured. Ownership:
   Track E. Checkpoint §46/§48.
+- **E-R08 (oversized-board staging exception, OPEN;
+  ID assigned 2026-12-09, checkpoint §51):** B37's
+  envelope (≤3 boards AND ≤30 MiB charges) does not
+  bound a lone board larger than the envelope admitted
+  on an empty staging system (file 32 §3 residual,
+  estimated ≈50.7 MiB drain-priced @50k); unknown-size
+  boards reserve a 10,000-posting default until
+  pagination completes (underestimate risk). Acceptance:
+  largest supported board class benchmarked incl.
+  overlapping drain (PG16+PG17); underestimate path
+  verified (top-up/deferral before physical bytes exceed
+  charged budget); global storage-aware admission proven
+  on empty staging near T-S2 (400 MiB contract not
+  bypassed); reservations bounded under retries/crashes/
+  reclamation; safe deferral with eventual progress;
+  unprocessable class → stop-and-report with supported-
+  size boundary, no silent ceiling increase. Ownership:
+  Track B (verification), Track E (freeze-term
+  consumption). Label: partial (25k measured inside
+  envelope; >25k lone peak estimated). Checkpoint §51,
+  file 33 §1.
+  **Option (a) E-side implemented + verified (2026-12-09,
+  checkpoint §53, file 35):** B43 verdict (400 MiB
+  bypassable at E-cap corpus; staging admission never
+  consulted resident corpus) → Uzair approved (a)
+  storage-aware lone cap via E footprint. E provider
+  `storage_footprint_snapshot` (resident + outstanding +
+  measured_at; B48 interface), atomic
+  `reserve_lone_board`/`revalidate_lone_board`/
+  `release_lone_board` under budget lock position 1;
+  lone cap = usable headroom to 340 MiB (400 hard never
+  bypassed); fail-closed >120 s lone staleness (general
+  S-1 900 s / drift >1 MiB unchanged); deferrals
+  storage_headroom vs oversized_blocked (supported_max
+  boundary) vs accounting_stale. Verified disposable:
+  units 21/21; DB 4/4 PG16 + 4/4 PG17 (25k/40k/60k/100k
+  × resident 100/250/320/362.4 MiB; concurrent
+  no-double-reserve; stale/drift fail-closed; growth
+  re-charge; crash-expiry reclaim). E-R08 stays OPEN
+  pending B staging-side integration + integrated
+  (E-R10) re-measurement; hosted not measured.
+- **E-R09 (capacity-formula reconciliation, EXECUTED
+  2026-12-09, checkpoint §51):** files 30/32 capacity
+  arithmetic omitted the Phase 0 fixed job-related
+  overhead F_base (byte-exact intercepts: REINDEX
+  9,846,755 B, as-generated 31,297,431 B; file 27
+  included F — pass). The 340 MiB usable budget is a
+  total-DB-size planning budget; F is not inside its
+  definition and must be subtracted. Corrected VA
+  REINDEX peak-sustainable capacity **105,219**
+  (supersedes 108,601; Δ −3,382); as-gen VA 79,468
+  (supersedes 88,193). Complete equation with every
+  component identified (file 33 §2.4): ΔF_schema,
+  m_event (retained change_event B/job — largest
+  unmeasured term; sensitivity −13,145 jobs @416
+  B/job), F_ops, T_tomb scenarios, maintenance
+  workspace (VACUUM FULL `job` ≈167 MiB @105k —
+  infeasible near budget; per-index REINDEX path
+  unproven) all named with labels. D-2 displacement
+  verdicts unchanged (cross-checked 8,444 vs C 8,430).
+  Ownership: Track E. Label: pass (reconciliation
+  executed; physical terms close under E-R10).
+- **E-R10 (physical headroom verification, OPEN;
+  ID assigned 2026-12-09, checkpoint §51):** arithmetic
+  headroom "by construction" is not physical
+  verification. Integrated re-measurement must run the
+  combined system (extraction + staging + drain,
+  tombstone pressure, staging index high-water, skill
+  GIN churn + epoch publish, reservation expiry +
+  worker reclamation, delayed maintenance/bloat) with
+  per-relation decomposition on both engines, re-measure
+  the final-head two-point slope (absorbs ΔF_schema,
+  m_event), prove maintenance workspace feasibility,
+  and re-justify the staging reserve from the measured
+  combined peak. Spec: file 25 §6.5 / file 33 §4.
+  B37's local bench is not duplicated. Ownership:
+  Track E (integrated), B/C inputs. Label: not
+  measured. Blocks: G5 freeze (with E-R08, C VA set,
+  E-R01 re-proof).
 - **RM-19 (resume-matching investigation defect) CLOSED
   2026-12-07:** verification under -06 Track E established RM-19 was
   the same `_event(session, …)` defect as CI-2026-12-07-09, fixed

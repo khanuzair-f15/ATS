@@ -2267,3 +2267,244 @@ collection) → §6.2 freeze only if every binding criterion
 passes. Hosted quota, W1–W17 latency, final chain,
 integrated S1: not measured. Resume: C VA set → E-R01
 re-proof → freeze.
+
+## §51. E-R08/E-R09/E-R10 registration + E-R09 reconciliation (2026-12-09, file 33)
+
+Uzair Decision 3 (19:36 IST) registered three final-
+verification concerns (plan register, permanent IDs):
+**E-R08** oversized-board staging exception (B-owned
+verification; lone >envelope board peak estimated,
+not measured; empty-staging bypass of the 400 MiB
+contract must be disproven by measurement; unknown-
+size underestimate path; supported-size boundary
+stop-and-report if unprocessable). **E-R09** capacity-
+formula reconciliation (executed below). **E-R10**
+physical headroom verification (integrated combined-
+peak measurement spec frozen in file 25 §6.5; B37
+bench not duplicated; arithmetic headroom rejected
+as sufficient). B37 disposable-scope evidence accepted
+per Decision 2 (≤3 boards, 30 MiB charge envelope on
+the tested non-oversized path, 28.297 MiB measured
+peak — not a universal bound; criteria 7/8 partial
+until integrated verification).
+
+**E-R09 executed — correction required.** The 340 MiB
+usable budget is a total-`pg_database_size` planning
+budget; the Phase 0 fixed job-related overhead is a
+component of DB size, not inside the 340 definition.
+Byte-exact intercepts (file 10, measured): REINDEX
+F=9,846,755 B (9.391 MiB), as-generated F=31,297,431 B
+(29.848 MiB) — files 27/30/32 wrote the decimal-MB
+figures as MiB (conservative +0.45/+1.45 MiB bias).
+Audit: file 27 §3.1/§7.3 included F (**pass**,
+reproduced to the job); files 30 §3 / 32 §3 omitted F
+from formula and arithmetic (**fail**, reproduced
+exactly without F). §50's capacity figures are
+therefore superseded: VA REINDEX peak-sustainable
+capacity **105,219** (was 108,601; Δ −3,382 = F 3,379
++ coexistence 3); VA as-generated **79,468** (was
+88,193). Complete equation (file 33 §2.4) identifies
+every term: F_base, ΔF_schema (not measured),
+m (generator ratios), **m_event retained change_event
+B/job (not measured — largest open term; −13,145
+jobs @416 B/job, −23,370 @832)**, s(p) per encoding,
+F_skill 0.633 coexistence, limiter 9.28, T_tomb
+scenarios (24 soft → 96,583; 40 hard → 90,825),
+staging peak/floor, F_ops (not measured), bloat
+trajectory (REINDEX capacity is post-maintenance;
+as-gen size at N=105,219 estimates 428.1 MiB —
+maintenance cadence is load-bearing), maintenance
+workspace W (**VACUUM FULL `job` ≈167 MiB @105k
+estimated — infeasible near budget**; per-index
+REINDEX workspace = largest index, not measured;
+off-peak headroom 87.0 MiB estimated). Trigger
+equivalents recomputed (VA REINDEX 98,022 @320 /
+112,416 @360; size thresholds unchanged). D-2
+displacement verdicts unchanged (corrected-equation
+cross-check 8,444 vs C measured 8,430; Gate 5 final
+authority). Freeze planning recommendation: Gate A
+ceilings derived with T_tomb at 24 MiB soft cap and
+m_event at its E-R10-measured value; headline
+capacities must not freeze before E-R10 measures
+m_event/ΔF_schema/F_ops.
+
+Register: D-E-29 (supersedes D-E-28 capacity figures).
+G5 blockers now: C VA set → capacity reconcile (done,
+this section) → E-R01 re-proof both engines → E-R08
++ E-R10 integrated verification → §6.2 freeze only if
+every binding criterion passes. E-R06 armed; hosted
+untouched. Resume: C VA set → E-R01 re-proof →
+E-R08/E-R10 → freeze.
+
+## §52. VA final consumption + E-R01 re-proof (2026-12-09, file 34)
+
+G5 criteria 2 + 4 → pass on C's VA final measured set
+(disposable; Gate 5 realized density remains final
+authority, D-2): fixed 0.625/0.6328 MiB, s(1) 159.42
+@5.911 + 188.42 @W1 (≤200 both), displacement pass all
+four ceilings. Planning re-base 233 → 189 B/job
+(`4fa63f9`); admission marginal 5,598 → 5,530
+retained-basis. Criteria 7/8 partial; G5 partial;
+E-R06 armed.
+
+Capacity under E-R09 §2.4 equation + §54 m_event
+(363.2 B/event measured; central 2,143 B/job): VA
+REINDEX peak 60,631 central, **55,655 planning posture**
+(+24 MiB tombstone soft reserve); low 82,576/75,798,
+high 32,946/30,242. 105,219 superseded as planning
+figure. Maintenance: REINDEX CONCURRENTLY ≈15 MiB
+workspace, trigger 348 MiB; VACUUM FULL job fails near
+budget (§54).
+
+E-R01 re-proof executed (file 30 §5; disposable
+PG16.16 + PG17.12 @0026 + S11/VA schema): PG17 r2
+exposed transient under-reservation (raw coverage
+0.873, drift +2,816,640 B) → correction #2 (`9b0150d`):
+measured skill-population transient 2,404 B/job
+post-multiplier (raw population 2,593 PG17 / 2,384
+PG16, n=2,000 W1); marginal 5,530 → 7,934. Final runs:
+PG17 raw coverage 1.533 / retained 3.813, drift
+−7,721,312; PG16 r2 raw 1.343 / retained 3.813, drift
+−5,614,588; ledger==counter both (disagreement 0);
+Phase C timeout/cap pass both engines (cap exactly
+3 charges incl. seeded row; overflow exactly-once);
+churn coverage 1.29–1.41. PG16 r1 contention failure
+recorded (raw 0.920, drift +2,683,946; S-1 fail-closed
+deferred 100 charged tombstones, ledger exact — no
+uncharged rows). Drift post-correction is negative
+(conservative); |drift| >1 MiB both engines — §5
+drift criterion read as positive-drift ≤1 MiB (§44
+accepted −5.58 MB; raw-growth variance ±2.8 MB alone
+exceeds the band); confirmation owed at freeze. On
+the §54 363.2 B/event basis (marginal 7,852) coverage
+1.518/1.329 — verdicts unchanged; code retains 416
+(conservative, inside band). Suites: admission+D4
+17/17 both engines; Gate C 23/23 PG16, PG17 22/23 +
+X1 solo pass; collection 397. **E-R01: pass with
+correction #2.**
+
+Integration seam (C): stale/closed transitions violate
+`ck_job_skill_eligible_implies_canonical_open` unless
+eligibility clears in the persist transaction
+(DEP-E-I7 hook must run in-txn at integration).
+
+Freeze blockers: Uzair change_event policy decision
+(or accept 55,655), E-R08 B integration, E-R10
+integrated re-measurement, Gate 5 realized density,
+integrated chain + S1, drift-interpretation
+confirmation. No constants frozen. Register D-E-31
+(§54's capacity correction originally cited D-E-30,
+which the register assigns to E-R08; renumbered to
+D-E-32 in the push #10 preparation — see register
+06 D-E-32 and file 37). Evidence: file 34 +
+`er01-reproof-va/`.
+
+## §53. E-R08 Option (a): storage-aware lone-board admission, E side (2026-12-09, file 35)
+
+B43 verdict consumed: B37's envelope is exceeded by design
+above 30,570 postings (100k charge 98.234 MiB, physical
+73.328 MiB); staging admission never consulted the resident
+corpus, so at a 362.4 MiB corpus a 100k lone board peaks
+near 445 MiB — the 400 MiB contract was bypassable. Uzair
+approved Option (a) 2026-12-09 22:07 IST: storage-aware
+lone-board admission using E's resident footprint; 400 MiB
+ceiling, 30 MiB normal envelope and 3-board limit preserved;
+partitioned staging stays a future candidate, not authorized.
+
+E-side implementation (`retention.py`, B48-aligned):
+`storage_footprint_snapshot` exposes resident_bytes
+(measured DB size at epoch start) + outstanding_reservation_
+bytes (ledger charges not yet absorbed; reconciliation
+absorbs committed bytes into resident — no double-counting)
++ measured_at. B48 headroom = 400 MiB − (resident +
+outstanding + candidate peak); E's binding cap is remaining
+headroom to 340 MiB usable; both exposed
+(hard_headroom_bytes / usable_headroom_bytes). Normal cap =
+min(30 MiB envelope, usable headroom); lone-exception cap =
+usable headroom (always inside 400 hard).
+`reserve_lone_board` is atomic (budget lock position 1 →
+expiry sweep → snapshot → reservation insert position 8 →
+counter increment); `revalidate_lone_board` re-charges
+unknown-size growth (existing charge retained on deferral);
+`release_lone_board` fenced exactly-once. Fail-closed
+accounting_stale on missing snapshot, drift >1 MiB, or age
+>120 s (lone bound, provisional B48; general S-1 bound
+stays 900 s / drift >1 MiB — both stated in code).
+Deferrals distinct: storage_headroom (fits once outstanding
+clears), oversized_blocked (cannot fit even cleared;
+supported_max_postings boundary reported),
+accounting_stale; concurrency_deferred stays B's domain.
+Lock order: storage_budget_state (1) before B's
+staging-bound lock (rate_reservation family, 4) and before
+staging relations; B never holds its staging lock while
+requesting the budget lock; the committed E reservation is
+the atomic token. Candidate peaks mirror B's measured
+charge (max(postings×700 B, logical×1.40)×1.47; B owns the
+formula). Contract documented in `src/jobindex/db/README.md`.
+
+Verification (disposable, fresh DBs @ explicit 0026,
+NO_PROXY sanitized): units 21/21 (5 new lone-board tests);
+DB `test_lone_board_admission_db.py` 4/4 PG16 + 4/4 PG17 —
+25k/40k/60k/100k × resident 100/250/320/362.4 MiB matrix
+(all admit @100; 100k oversized_blocked @250 with boundary
+91,712; nothing admits @320/362.4 incl. where 400-hard
+headroom alone would fit), concurrent workers cannot
+double-reserve (exactly one of two 60k reserves; loser
+storage_headroom, admits after winner releases),
+stale-121 s + drift-2 MiB fail-closed, growth 25k→60k
+re-charge pass / →100k oversized_blocked with charge
+retained, crash-expiry reclaim pass. Affected suites
+(admission DB + units) 31/31 PG16; Ruff clean; Mypy clean;
+collection 397 (393+4, milestone reference).
+
+E-R08 status: E side **pass** (disposable scope); remains
+OPEN pending B staging-side integration (call
+reserve/revalidate/release around staging admission) and
+E-R10 integrated re-measurement (lone peak at final head,
+PG17/hosted sizes). Supported-size boundary at current
+resident sizes is reported per decision
+(supported_max_postings); no ceiling changed. G5 partial;
+E-R06 armed; hosted untouched. Resume: B integration →
+E-R10 combined run → freeze only if every criterion passes.
+
+## §54. Decisions 3+4: m_event measured, maintenance feasibility (2026-12-09, file 36)
+
+Retained change_event measured (disposable PG16 @0026,
+real code paths, 8,000 jobs × 15 churn waves): 363.2
+B/event maintained slope (185.4 heap + 177.7 index);
+emission birth 1, closure +2, per-update 1 per changed
+field (generic salary-only 0 vs Greenhouse 2 — audit
+asymmetry flagged, no change made); retained events/job
+stable 1.0 → long-lived 17.24. m_event: low 799 /
+**central 2,143** (5.9 events/job; U=3, e_upd=1.5,
+c=0.20 assumed) / high 6,392 B/job. P2 unlinks, deletes
+0; G7 P1 deletes 5.0/job at eviction and bounds growth.
+**Capacity correction (stop-and-report): VA REINDEX peak
+60,631 central, 55,655 with T_tomb 24 MiB reserve** —
+105,219 (m_event=0) superseded as planning capacity
+(D-E-32; cited as D-E-30 in commit `2b0d535` —
+renumbered in push #10 preparation because register
+D-E-30 is E-R08, §53). Change_event retention policy decision is
+Uzair's; none adopted here.
+
+Maintenance feasibility measured (105,219-job churned
+corpus, bloated 496.06 MiB): REINDEX CONCURRENTLY
+workspace = maintained index size exactly (largest
+11.85 MiB, ≈14.1 @1.6 occ/job; W≈15 MiB), 1.8–7.5 s,
+probe 0 errors; VACUUM reclaims reusable only; VACUUM
+FULL job +108.87 MiB workspace / 30.6 s block — fail
+near budget, per-index REINDEX is the path. Regrowth
++8.40 MiB/sim-day @5% touch (partial, simulated). Safe
+trigger 348 MiB unconditional (360 off-peak-only);
+cadence ≈4 sim-days @5% touch. Supabase: operator
+direct/session-mode as postgres only (assessment;
+hosted not measured, execution unauthorized).
+
+E-R01 re-proof must charge retained change_event growth
+on the 363.2 B/event maintained basis (supersedes 416
+unit-cost charging for retained growth). G5 partial;
+E-R06 armed. Blockers: Uzair change_event policy
+decision (or accept 55,655 planning capacity), E-R01
+re-proof, E-R08 B integration, E-R10, Gate 5 realized
+density. Evidence: file 36 + evidence dirs
+change-event-measurement/, maintenance-feasibility/.

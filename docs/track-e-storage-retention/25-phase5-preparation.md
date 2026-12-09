@@ -24,19 +24,30 @@ staging envelope ≤3 concurrent boards global + byte-aware (Decision 3,
 B-owned); G5 completion criteria fixed as eight verifications incl. the
 W1 251 B/job independent-ceiling warning + E-R01 re-proof (Decision 4).
 E-R07 PG17 verified 57/57 (§48). §0/§2/§6 refreshed accordingly.
+**Updated 2026-12-09 late (checkpoint §§49–54; push #10 preparation,
+file 37):** §0 ground truth refreshed below. S11 measured + VA final
+consumed (criteria 2+4 pass, Gate 5 condition; planning 189 B/job);
+E-R01 re-proof pass with correction #2 (marginal 7,934); E-R09
+reconciliation executed (105,219 pre-reserve scenario); E-R08 Option
+(a) implemented both sides locally (E §53 pass; B49 reported complete
+— integration + E-R10 close it); m_event measured (central 2,143
+B/job) → **planning capacity 55,655** (60,631 central; D-E-32);
+maintenance trigger 348 MiB (per-index REINDEX, W≈15 MiB). Pushes #8
+(`366dcee4…`) and #9 (`c3da2222…`) landed; push #10 prepared onto
+`c3da2222…`, approval pending. G5 partial; E-R06 armed.
 
 ## 0. Ground truth at preparation time (read back 2026-12-09)
 
 | Fact | Value | Label |
 |---|---|---|
 | Gate 0 pin | `final-backend-integration` @ `e17b5633…`; `main` @ `58ba693e…` untouched | measured (file 09/12) |
-| E worktree | `~/workspace/jobindex-q22/repo-ji02-storage`, branch `ji-2026-12-08-02-storage-retention`, HEAD `3f26c19` + §48 commit (Decisions 2–4 recorded, E-R07 PG17 pass) over `875b482` (§45) | measured (`git log`) |
-| E preservation | push #5 landed `0d278116` on `-e1`; push #6 (19 files, `875b482`) first card **expired unanswered** (nothing landed; register EXPIRED); **re-issue approved 2026-12-09 18:07 IST** (Decision 1), executing in parallel; push #7 candidate manifest prepared (file 28 §4; base = push #6 landed SHA once known) | measured / executing — **re-verify remote HEAD before assembly** |
-| E DB collection | **391** tests in `tests/db` at `875b482` (Decision-4 post-integration proof); **393** after E-R07 regression tests (`85f588f`, re-collected 2026-12-09) | measured |
+| E worktree | `~/workspace/jobindex-q22/repo-ji02-storage`, branch `ji-2026-12-08-02-storage-retention`, HEAD `92d48ed` (§52) over `2b0d535` (§54) over `0a0a743`/`270729c` (§53) over `9b0150d`/`4fa63f9` over `b1fc261` (§51) over `0f30d51` (§50), plus push #10 preparation commits (file 37) | measured (`git log`) |
+| E preservation | pushes #6 `d585f250…`, #7 `187e911e…`, #8 `366dcee4…`, #9 `c3da2222…` landed on `-e1` (all blob-verified); remote `-e1` HEAD re-verified `c3da2222…` via `call-read-tool list_commits` (file 37); **push #10 prepared, approval pending** (base `c3da2222…`) | measured — **re-verify remote HEAD before assembly** |
+| E DB collection | **397** tests in `tests/db` at §52/§53 (393 + 4 lone-board DB tests; milestone reference — Phase 5 re-measures, never sums; scope `PYTHONPATH=$PWD:$PWD/src`) | measured |
 | Decision-4 verdicts | PG16 full `tests/db` **368/368 twice consecutively**; PG17 affected **112/112**; Gate C **23/23 PG16 + 23/23 PG17** vs B14 `4bf5cd04`; E-R01 residual fixed (charge 1,451 B, capacity 28,906); pollution failures root-caused + fixed | measured (file 24, §45) |
 | S1 guard today | `EXPECTED_DB_TEST_COUNT: "247"` in `.github/workflows/s1-postgresql-verification.yml` (line 18) | measured |
 | E migration | `0025_storage_retention`, `down_revision="0024_s7_coverage"` — final, does not renumber | measured |
-| Phase 4 verdicts | G1/G2/G3/G4/G6/G8/G9 pass; **G7 PASS** (Uzair Option 1, 2026-12-09); **E-R02 ratified complete** (8/8 safeguards); G5 partial (M18 consumed; **S11+2-epoch approved D-E-23**; Gate 5 eight-criteria set pending D-E-25; B staging physicals consumed B30); G10 prepared; **E-R07 fixed + PG17 verified** (§46/§48) | measured (files 21/24/26) |
+| Phase 4 verdicts | G1/G2/G3/G4/G6/G8/G9 pass; **G7 PASS** (Uzair Option 1, 2026-12-09); **E-R02 ratified complete** (8/8 safeguards); G5 partial (S11+VA consumed, criteria 2+4 pass Gate-5-conditioned; E-R01 re-proof pass w/ correction #2; E-R08 both sides local, integration+E-R10 pending; m_event central 2,143 → planning capacity **55,655**, D-E-32; Gate 5 realized density pending); G10 prepared; **E-R07 fixed + PG17 verified** (§46/§48) | measured (files 21/24/26/33–36) |
 | Hosted | revision 0021, 152 jobs, extraction off; hosted quota + W1–W17 latency **not measured** | measured state / not measured metrics |
 | Harnesses | PG16 `pg16-fresh` :55436, PG17 `pg17-fresh` :55437, disposable, left stopped | measured (files 07/08) |
 
@@ -725,6 +736,108 @@ criterion passes. Register: D-E-27. **B37 consumption
 complete 2026-12-09 (file 32, D-E-28)** — staging freeze
 term 28.297 MiB; sequence now: C VA set → E-R01 re-proof →
 integrated re-measurement → freeze.
+
+### 6.5 E-R08 / E-R09 / E-R10 — final-verification concerns (2026-12-09, file 33, checkpoint §51)
+
+Registered per Uzair Decision 3 (19:36 IST). B37
+disposable-scope evidence is accepted (≤3 boards,
+30 MiB charge envelope on the tested non-oversized
+path, 28.297 MiB measured peak — **not** a universal
+physical upper bound; criteria 7/8 partial until
+integrated verification).
+
+**E-R09 (executed, file 33 §2–§3):** files 30/32
+capacity arithmetic omitted the Phase 0 fixed
+job-related overhead F_base (byte-exact: REINDEX
+9,846,755 B; as-generated 31,297,431 B). The 340 MiB
+usable budget is a total-DB-size planning budget —
+F is subtracted, not inside the definition. Corrected
+capacities (REINDEX p=1, bounded staging peak,
+T_tomb=0/m_event=0 headline): **105,219 VA scenario**
+(supersedes 108,601), 104,930 @196.28, 103,628
+@232.98; as-generated VA 79,468. The §6.3/§6.4
+capacity figures above are superseded by file 33
+§3.1; trigger equivalents: VA REINDEX 98,022 @320 /
+112,416 @360 (size thresholds unchanged). The
+complete equation (file 33 §2.4) names the unmeasured
+terms the freeze must close: ΔF_schema, **m_event**
+(retained change_event B/job — largest open term),
+F_ops, T_tomb equilibrium, maintenance workspace W
+(VACUUM FULL `job` estimated infeasible near budget;
+per-index REINDEX workspace not measured). D-2
+displacement verdicts unchanged.
+
+**E-R08 (open, B-owned verification):** lone
+oversized-board admission path. Acceptance: largest
+supported board class benchmarked incl. overlapping
+drain (both engines); unknown-size underestimate
+path verified; global storage-aware admission proven
+on empty staging near T-S2; bounded reservations
+under retries/crashes/reclamation; safe deferral +
+eventual progress; unprocessable class →
+stop-and-report with supported-size boundary (no
+silent ceiling increase). Executes inside the E-R10
+combined run (step 4 below) + B bench of the largest
+class.
+
+**E-R10 integrated physical-headroom measurement
+(spec — executes at Phase 5 integrated
+re-measurement, both engines, disposable; B37 bench
+not duplicated):**
+
+1. **Final-head slope re-measurement.** Fresh DBs at
+   final explicit-revision head; two corpus sizes via
+   production-path ingestion (change_event populated,
+   churn wave: updates + closures + evictions).
+   Measure: empty-DB size at final head (F_final,
+   absorbs ΔF_schema), slope m_final, retained
+   change_event B/job (m_event), per-relation
+   decomposition (heap/index/toast per table+index,
+   incl. staging index split for ops-trigger
+   recalibration). Acceptance: file 33 §2.4 equation
+   re-derived from final-head terms; modelled vs
+   measured DB size residual ≤1 MiB at both points.
+2. **Combined-peak run.** Concurrent: multi-source
+   extraction incl. largest board class (E-R08),
+   staging + drain overlap, tombstone pressure seeded
+   toward the 24 MiB soft cap, skill epoch publish +
+   GIN churn wave, reservation expiry + worker-crash
+   reclamation, delayed maintenance (bloat window ≥
+   one full churn cycle without REINDEX/VACUUM FULL).
+   Sample `pg_database_size` + per-relation sizes at
+   ≤5 s cadence. Acceptance: peak total ≤400 MiB with
+   S-1 fail-closed deferral behaviour (no breach, no
+   uncharged growth beyond bounded residuals);
+   staging reserve re-justified from the measured
+   combined peak + stated margin (replaces 28.297
+   MiB if the combined peak differs); bloat growth
+   rate measured (MiB/churn-cycle).
+3. **Maintenance feasibility.** At freeze-candidate
+   occupancy: REINDEX CONCURRENTLY the largest
+   job/occurrence/skill-GIN/staging indexes; measure
+   workspace transient (relation-size delta), duration,
+   lock waits. VACUUM FULL measured only to confirm
+   the infeasibility boundary. Acceptance: maintenance
+   completes inside the 400 MiB hard budget with
+   staging at floor; cadence derived from step-2 bloat
+   rate such that pre-maintenance size stays ≤340 MiB
+   usable planning bound at freeze capacity.
+4. **E-R08 path.** Lone largest-class board admitted
+   against retained corpus at T-S2-equivalent size;
+   unknown-size board (pagination-underestimate)
+   case. Acceptance per E-R08 criteria above.
+5. **Freeze inputs out.** F_final, m_final, m_event,
+   T_tomb planning basis, combined staging peak,
+   maintenance cadence + workspace → §6.2 freeze
+   steps 2–7 only if every binding criterion passes
+   (incl. E-R01 re-proof on both engines, file 30 §5).
+   Any failure = stop-and-report; no threshold edits.
+
+Freeze sequence (updated): C VA set → capacity
+reconcile (**done**, E-R09) → VA limits verify →
+E-R01 re-proof (PG16+PG17) → E-R08 + E-R10 integrated
+verification → §6.2 freeze only if every binding
+criterion passes. E-R06 armed throughout.
 
 ## 7. Outstanding verification limits register
 

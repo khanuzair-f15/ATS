@@ -10,7 +10,7 @@ combined T-S1-10/T-S3-07 deadlock-freedom gate is Phase 4 Decision 4).
 from __future__ import annotations
 
 import inspect
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -20,16 +20,20 @@ from jobindex.db.retention import (
     AdmissionPlan,
     DeferredReason,
     GateABand,
+    LoneDeferralReason,
     PressureBand,
+    StorageFootprintSnapshot,
     deferred_record_cap,
     drift_level,
     estimate_admission_bytes,
+    evaluate_lone_board,
     evaluate_pressure_transition,
     gate_a_band,
     gate_a_ceiling,
     pressure_band,
     pressure_tightening_factor,
     scheduler_enqueue_policy,
+    staging_projected_peak_bytes,
     tombstone_estimated_bytes,
     vanish_threshold_s,
 )
@@ -40,14 +44,17 @@ NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
 
 def test_estimate_formula_matches_design() -> None:
     cfg = AdmissionConfig()
-    # Phase 4 E-R01/E-R06, S11 re-based 2026-12-09: (2026 job + 233
-    # skill planning (C S11 measured W1 s(1) 232.98 B/job at 8.494
-    # skills/job; 196.28 at 5.911) + 771 occurrence + 416
-    # change event) * 1.55 ceil + 256 churn = 5,598.
-    # Current-schema marginal (skill planning excluded) is 5,237.
+    # Phase 4 E-R01/E-R06, VA re-based 2026-12-09: (2026 job + 189
+    # skill planning (C VA final measured W1 s(1) 188.42 B/job at
+    # 8.494 skills/job; 159.42 at 5.911) + 771 occurrence + 416
+    # change event) * 1.55 ceil + 256 churn = 5,530 retained-basis;
+    # E-R01 correction #2 adds the measured VA skill-population
+    # transient 2,404 B/job post-multiplier (raw population cost
+    # 2,593 B/job measured PG17 W1 n=2,000 minus retained 189):
+    # admission marginal = 7,934.
     assert estimate_admission_bytes(
         new_jobs=1, new_occurrences=1, deferred=0, accepted_count=1, config=cfg
-    ) == 5598
+    ) == 7934
     # Deferred-only charge: ceil(936*1.55) + 256 (no change event:
     # a deferred posting writes a tombstone, not an event).
     assert estimate_admission_bytes(
@@ -62,7 +69,7 @@ def test_estimate_formula_matches_design() -> None:
     # posting; events = 2 new x1 + 2 updates x2 = 6.
     assert estimate_admission_bytes(
         new_jobs=2, new_occurrences=2, deferred=1, accepted_count=5, config=cfg
-    ) == -(-((2 * 3446 + 936 + 4 * 416) * 155) // 100) + 5 * 256
+    ) == -(-((2 * 3402 + 936 + 4 * 416) * 155) // 100) + 5 * 256 + 2 * 2404
 
 
 def test_estimate_covers_measured_slopes() -> None:
@@ -90,7 +97,7 @@ def test_estimate_covers_measured_slopes() -> None:
     assert current_schema_marginal >= 4927.488  # batch-1 bulk slope, measured
     assert current_schema_marginal >= 4857.856  # 2k-4k bulk slope, measured
     assert current_schema_marginal >= 3911.7  # E-R01 real-path slope, measured
-    assert marginal >= 4857.856 + 233  # covers slope + skill planning
+    assert marginal >= 4857.856 + 189  # covers slope + skill planning
     # Batch coverage: 1,000-posting reservation covers slope x N.
     batch = estimate_admission_bytes(
         new_jobs=1000, new_occurrences=1000, deferred=0,
@@ -120,10 +127,10 @@ def test_skill_planning_guard_e_r06() -> None:
     assert cfg.skill_bytes_per_job == 0
     assert cfg.skill_measured is False
     # Capacity paths charge the planning allowance, never zero.
-    # S11 re-based 2026-12-09: 233 B/job = ceil of C S11 measured
-    # W1 s(1) 232.98 B/job (196.28 at 5.911 skills/job).
-    assert cfg.effective_skill_bytes_per_job == 233
-    assert retention.SKILL_PLANNING_BYTES_PER_JOB == 233
+    # VA re-based 2026-12-09: 189 B/job = ceil of C VA final
+    # measured W1 s(1) 188.42 B/job (159.42 at 5.911 skills/job).
+    assert cfg.effective_skill_bytes_per_job == 189
+    assert retention.SKILL_PLANNING_BYTES_PER_JOB == 189
     # D-2 ceilings unchanged and binding. The planning allowance is
     # a conservative reserve charge, not a measured claim, so it
     # may exceed the per-job ceiling; the freeze guard below is
@@ -133,7 +140,7 @@ def test_skill_planning_guard_e_r06() -> None:
     # Planning reserve: variable + S11 measured fixed
     # (0.625 MiB @2 epochs, C S11; PASS vs D-2 8 MiB).
     reserve = retention.skill_planning_reserve_bytes(1000)
-    assert reserve == 1000 * 233 + retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL
+    assert reserve == 1000 * 189 + retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL
     assert retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL == int(0.625 * MIB)
     assert retention.SKILL_PLANNING_FIXED_BYTES_COEXISTENCE == int(0.633 * MIB)
     reserve_coex = retention.skill_planning_reserve_bytes(1000, coexistence=True)
@@ -429,3 +436,103 @@ def test_g4_pressure_state_carries_history_and_shed_pruned() -> None:
     # shed-pruned total.
     assert evaluation.next_state["artifact_history"] == previous["artifact_history"]
     assert evaluation.next_state["shed_unreclaimed_pruned_bytes"] == 12345
+
+
+# --- E-R08 storage-aware lone-board admission (Option (a)) ----------------
+
+def _snapshot(resident_mib: float, outstanding: int = 0, *, age_s: float = 0,
+              drift: int = 0) -> StorageFootprintSnapshot:
+    return StorageFootprintSnapshot(
+        resident_bytes=int(resident_mib * MIB),
+        outstanding_reservation_bytes=outstanding,
+        measured_at=NOW - timedelta(seconds=age_s),
+        epoch=1,
+        counter_drift_bytes=drift,
+        reliable=drift <= MIB,
+    )
+
+
+def test_staging_peak_formula_matches_b37_charge() -> None:
+    # B37 charge = max(postings x 700 B, logical x 1.40) x 1.47.
+    assert staging_projected_peak_bytes(25_000) == 25_725_000
+    assert staging_projected_peak_bytes(100_000) == 102_900_000
+    # Logical term dominates when payloads are wide.
+    assert staging_projected_peak_bytes(1_000, logical_bytes=10 * MIB) == int(
+        10 * MIB * 1.40 * 1.47
+    ) or staging_projected_peak_bytes(1_000, logical_bytes=10 * MIB) > 10 * MIB
+
+
+def test_lone_board_matrix_small_medium_near_capacity() -> None:
+    cfg = AdmissionConfig()
+    peaks = {n: staging_projected_peak_bytes(n) for n in (25_000, 40_000, 60_000, 100_000)}
+    # Small resident (100 MiB): usable headroom 240 MiB, all admit;
+    # 40k+ are lone exceptions (peak above the 30 MiB envelope).
+    for n, peak in peaks.items():
+        d = evaluate_lone_board(_snapshot(100), candidate_peak_bytes=peak, config=cfg, now=NOW)
+        assert d.admitted, (n, d)
+        assert d.lone_exception is (peak > 30 * MIB)
+    # Medium (250 MiB): headroom 90 MiB; 100k cannot fit even
+    # cleared -> oversized_blocked with a supported boundary.
+    d = evaluate_lone_board(
+        _snapshot(250), candidate_peak_bytes=peaks[100_000], config=cfg, now=NOW
+    )
+    assert not d.admitted and d.reason is LoneDeferralReason.OVERSIZED_BLOCKED
+    assert d.supported_max_postings == (90 * MIB) // 1029
+    d = evaluate_lone_board(
+        _snapshot(250), candidate_peak_bytes=peaks[60_000], config=cfg, now=NOW
+    )
+    assert d.admitted and d.lone_exception
+    # Near capacity (320 MiB): headroom 20 MiB; even 25k blocked.
+    d = evaluate_lone_board(
+        _snapshot(320), candidate_peak_bytes=peaks[25_000], config=cfg, now=NOW
+    )
+    assert not d.admitted and d.reason is LoneDeferralReason.OVERSIZED_BLOCKED
+    # E-cap corpus (362.4 MiB): hard headroom exists (37.6 MiB)
+    # but the binding usable cap admits nothing -- the 400 MiB
+    # contract cannot be bypassed through the lone path.
+    d = evaluate_lone_board(
+        _snapshot(362.4), candidate_peak_bytes=peaks[25_000], config=cfg, now=NOW
+    )
+    assert not d.admitted and d.hard_headroom_bytes > peaks[25_000]
+
+
+def test_lone_board_storage_headroom_vs_oversized() -> None:
+    cfg = AdmissionConfig()
+    peak60 = staging_projected_peak_bytes(60_000)
+    # Resident 250 + outstanding 40 MiB: headroom 50 MiB < peak,
+    # but the board fits once outstanding clears.
+    d = evaluate_lone_board(
+        _snapshot(250, outstanding=40 * MIB), candidate_peak_bytes=peak60,
+        config=cfg, now=NOW,
+    )
+    assert not d.admitted and d.reason is LoneDeferralReason.STORAGE_HEADROOM
+
+
+def test_lone_board_fail_closed_stale_and_drift() -> None:
+    cfg = AdmissionConfig()
+    peak = staging_projected_peak_bytes(25_000)
+    # Lone bound 120 s: 119 s admits, 121 s fails closed even
+    # though general S-1 admission (900 s) would still be fresh.
+    snap = _snapshot(100, age_s=119)
+    assert evaluate_lone_board(snap, candidate_peak_bytes=peak, config=cfg, now=NOW).admitted
+    snap = _snapshot(100, age_s=121)
+    d = evaluate_lone_board(snap, candidate_peak_bytes=peak, config=cfg, now=NOW)
+    assert not d.admitted and d.reason is LoneDeferralReason.ACCOUNTING_STALE
+    assert not snap.stale_general(NOW, cfg) and snap.stale_for_lone(NOW, cfg)
+    # Drift beyond 1 MiB and missing snapshot both fail closed.
+    d = evaluate_lone_board(
+        _snapshot(100, drift=2 * MIB), candidate_peak_bytes=peak, config=cfg, now=NOW
+    )
+    assert not d.admitted and d.reason is LoneDeferralReason.ACCOUNTING_STALE
+    d = evaluate_lone_board(None, candidate_peak_bytes=peak, config=cfg, now=NOW)
+    assert not d.admitted and d.reason is LoneDeferralReason.ACCOUNTING_STALE
+
+
+def test_lone_board_normal_path_cap_is_envelope_min_headroom() -> None:
+    cfg = AdmissionConfig()
+    snap = _snapshot(335)  # usable headroom 5 MiB
+    d = evaluate_lone_board(
+        snap, candidate_peak_bytes=10 * MIB, config=cfg, now=NOW
+    )
+    assert not d.admitted and not d.lone_exception
+    assert d.cap_bytes == 5 * MIB
