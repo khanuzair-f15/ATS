@@ -2672,3 +2672,120 @@ coefficient 0.001 pending approval.
   verify_tree.py verification. Open timing finding from §39.45
   (adversarial reserve ratios under contention, reproduced on
   pre-merge baseline) carries into preservation unchanged.
+
+### 39.47 B36–B45 preservation LANDED + verified (2026-12-09)
+
+- track-b/gate2-limiter-2026-12-08 @ 227dd2be229b3b91bee51875491597caa7e79eb6;
+  verify_tree: 24/24 file entries matched, 0 mismatch (5 header-token artefacts in this manifest's header format, not files); manifest blob 6256e0cd… matched. Remote verified:
+  B1–B45 (B46 checkpoint-only rides next batch).
+- Open: E-R08 storage-aware decision (Uzair); partitioned reserve
+  re-derivation (Uzair option pending); B35 dedup timing finding
+  (ratios 1.52–1.63 contended, pre-merge reproduced — integration
+  re-verification); Gate 5 + integrated Step 6; hosted set.
+
+### 39.48 DEP-C-32 ceiling addendum disposition (Track C VA finding, 2026-12-09)
+
+- C's VA segment-500 recompute: R exceeds the 12 s ceiling
+  formula-side at N≥5,000 (13.5–36.2 s) for fixed S=500
+  whole-pool-shaped invocations; encoding-independent.
+- B disposition: the approved reserve is applied through
+  ADAPTIVE segment sizing (choose_segment_size) — S shrinks as N
+  grows (measured S≈230–250 at N=10,000 normal pools, B20/B25;
+  every segment within reserve). Fixed S=500 at N≥5,000 is
+  outside the approved operating point, not a reserve failure.
+  C's recompute worker must size segments with the same
+  choose_segment_size logic (or B's published sizing function)
+  rather than fixed 500. Segment-level re-proof at Step 6/Gate 5
+  retained. DEP-C-32 stays locally supported under adaptive
+  sizing; whole-pool fixed-500 invocation is not an approved
+  operating mode.
+
+### 39.49 B48 storage-aware lone-board admission (E-R08 Option (a), 2026-12-09)
+
+- Uzair-approved. Migration 0033_storage_footprint (provisional,
+  down 0032): singleton storage_footprint_snapshot (E populates,
+  B reads only) + ingest_generation storage-deferral columns.
+  Down/up PASS PG16+PG17.
+- S-1 contract: total = resident_bytes (staging relations
+  excluded) + outstanding_reservation_bytes + other B37 charges
+  (active+drains) + candidate charge (projected peak, charge
+  itself conservatively — 0.75 physical ratio not double-applied
+  over the 1.47 drain factor). Candidate's own reservation
+  excluded from "other" charges (counted once).
+- Enforcement under existing staging-bound lock (atomic
+  check+reserve): lone admission + oldest-admitted growth past
+  the 30 MiB envelope require headroom >= charge_new vs 400 MiB.
+  Fail-closed scope: missing/stale (>120 s provisional) snapshot
+  defers only the lone/growth path (storage_footprint_stale);
+  in-envelope admission continues (B37 + E persist seam).
+  Insufficient headroom -> storage_headroom + supported_max
+  ((headroom-1)//1029). Growth revalidation at every charge
+  refinement. Persistent non-fit after 5 attempts: boundary
+  report in generation_status (supported max, coverage
+  limitation, alternatives), backoff cadence, parked generation
+  does not FIFO-block fitting boards. Lock order unchanged.
+- Verification: storage-aware 20/20 PG16+PG17 (25k–100k @
+  50/200/350 MiB resident; 350 boundary: 40k in, 60k/100k out,
+  supported_max 50,951; race single-reserve; stale fail-closed;
+  growth revalidation; drain progress; non-fit report; retry
+  storm idempotent). Combined staging-bound+staged+storage-aware
+  36/36 PG16; PG17 spot 28/28. Evidence gate3-phased/
+  ADDENDUM_STORAGE_AWARE.md. Hosted NOT measured. DB collection
+  +20 (S1 guard re-measure at integration).
+- E-R08 disposition: bypass closed on the staging side; 400 MiB
+  contract still depends on E S-1 resident accounting authority
+  for in-envelope resident growth.
+
+### 39.50 B49 E-R08 alignment with E's landed S-1 contract (2026-12-09)
+
+- B48 superseded where it duplicated E: own footprint table +
+  400 MiB gate under staging lock replaced by E's
+  reserve/revalidate/release (vendored verbatim,
+  storage_admission.py) with usable-headroom (340) lone cap,
+  aligned deferral names (storage_headroom / oversized_blocked
+  / accounting_stale), drift >1 MiB + missing-snapshot
+  fail-closed, lock order budget(1) -> staging(4) enforced
+  (Phase A unlocked reads -> Phase B E token commit -> Phase C
+  staging lock + token verify; releases post-commit only).
+  Migration 0034 (E 0025 DDL verbatim, provisional; drops B48
+  footprint table; gen lone token columns). Token lifecycle:
+  growth revalidates same token; claim rotation reserves fresh
+  (TTL-bounded orphan); release fenced exactly-once.
+- Cadence integration requirement: E reconcile 300 s vs lone
+  staleness 120 s -- lone admission fails closed between
+  reconciliations unless integration aligns cadence; bound NOT
+  widened. Hosted re-measurement outstanding.
+- Verification: storage-aware 25/25 PG16, combined
+  staging-bound+staged+storage-aware 41/41 PG16, PG17 spot
+  33/33, ingestion+greenhouse+enrichment 42/42 PG16; 0034
+  down/up PASS. Evidence ADDENDUM_STORAGE_AWARE.md (B49
+  section). Hosted NOT measured.
+
+### 39.51 Preservation package B46–B49 (B50, 2026-12-09)
+
+- Package for ONE consolidated push-files call to
+  track-b/gate2-limiter-2026-12-08; remote base re-verified fresh
+  via call-read-tool list_commits @
+  227dd2be229b3b91bee51875491597caa7e79eb6 (no drift).
+- Manifest: docs/track-b-evidence-2026-12-08/PRESERVATION_MANIFEST_B46_B49.txt
+  — 9 entries (checkpoint + 8 milestone-range files; manifest
+  itself is the 10th push file, blob verified post-push).
+  Entries SHA-256 (8 non-checkpoint lines, sorted):
+  755bb210c149193fddd7b1702f6ccbfa2714a422eec0594bbf3d0cd56ba07b0f.
+  Full-file SHA-256 in the B50 commit message. Header is
+  parser-safe (single-token lines, B27 style; B36_B43 multi-word
+  header artefacts not repeated).
+- Carried milestones: B46 2e0e48e + a99236d (B36–B45 landed
+  record + verify_tree correction), B47 6ca818e (DEP-C-32 ceiling
+  disposition), B48 f29e8b3 (storage-aware lone-board admission,
+  0033), B49 6cb9e30 (E S-1 contract alignment, 0034), B50 (this
+  package). Cumulative supersession: checkpoint blob = final
+  cumulative state through 39.51.
+- Method: milestone-range diff (736c1dd..6cb9e30) cross-verified
+  against remote tree 227dd2be: 5 absent remotely, 4 changed,
+  0 already matching, 0 deletions. quota_research.csv excluded
+  (pre-existing CRLF, not in range).
+- Secret scan: CLEAN (9 files, 8 pattern classes, 0 hits).
+- Checkpoint reconciliation: 39.47–39.50 each exactly once, no
+  conflict markers. Push NOT issued by B50; lead issues the
+  single card after pending-card checks.

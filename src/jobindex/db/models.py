@@ -23,10 +23,12 @@ from sqlalchemy import (
     Computed,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     LargeBinary,
     Numeric,
+    SmallInteger,
     Text,
     UniqueConstraint,
     func,
@@ -723,6 +725,22 @@ class IngestGeneration(Base):
     last_progress_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.clock_timestamp()
     )
+    # B48 storage-aware lone-board admission (migration 0033):
+    # storage_headroom deferral bookkeeping. storage_supported_max
+    # is the largest board (postings) that fit verified headroom at
+    # the last deferral; storage_blocked_reason is set after the
+    # bounded attempt count (persistent non-fit boundary report).
+    storage_deferrals: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    storage_supported_max: Mapped[int | None] = mapped_column(Integer)
+    storage_blocked_reason: Mapped[str | None] = mapped_column(Text)
+    # B49 E-R08 alignment: E lone-board reservation token held by
+    # this generation (storage_admission_reservation id + epoch).
+    # Written under the staging-bound lock after E's reservation
+    # commits under the budget lock (lock order 1 -> 4).
+    lone_reservation_id: Mapped[int | None] = mapped_column(BigInteger)
+    lone_reservation_epoch: Mapped[int | None] = mapped_column(BigInteger)
 
     __table_args__ = (
         CheckConstraint(
@@ -732,6 +750,73 @@ class IngestGeneration(Base):
         UniqueConstraint("source_id", "generation_no", name="ingest_generation_source_no_key"),
         Index("ingest_generation_source_state_idx", "source_id", "state"),
     )
+
+
+class StorageBudgetState(Base):
+    """S-1 admission-accounting singleton (E contract, B49/0034).
+
+    E-owned accounting state; Track B consumes E's
+    reserve/revalidate/release functions (storage_admission.py)
+    and never writes this row directly. The row lock is
+    merged-order position 1 (budget lock).
+    """
+
+    __tablename__ = "storage_budget_state"
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    epoch: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("1"))
+    measured_db_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    relation_bytes: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    reserved_bytes: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default=text("0")
+    )
+    drift_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    drift_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (CheckConstraint("id = 1", name="ck_storage_budget_state_singleton"),)
+
+
+class StorageAdmissionReservation(Base):
+    """S-1 reservation ledger row (E contract, B49/0034).
+
+    Lone-board reservations are created/revalidated/released only
+    through E's storage_admission functions; the committed row is
+    the atomic token B checks under its staging-bound lock.
+    """
+
+    __tablename__ = "storage_admission_reservation"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("source.id", ondelete="RESTRICT"), nullable=False
+    )
+    fetch_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("fetch_run.id", ondelete="SET NULL")
+    )
+    worker_id: Mapped[str] = mapped_column(Text, nullable=False)
+    claim_token: Mapped[str | None] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(Text, nullable=False)
+    epoch: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    est_new_jobs: Mapped[int] = mapped_column(Integer, nullable=False)
+    est_new_occurrences: Mapped[int] = mapped_column(Integer, nullable=False)
+    est_deferred: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    est_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    actual_new_jobs: Mapped[int | None] = mapped_column(Integer)
+    actual_new_occurrences: Mapped[int | None] = mapped_column(Integer)
+    actual_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    committed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delta_applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class IngestStagedPosting(Base):

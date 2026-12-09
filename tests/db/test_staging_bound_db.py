@@ -60,7 +60,16 @@ async def _cleanup(db_session_commit):
     await db_session_commit.execute(
         text(
             "TRUNCATE ingest_staged_posting, ingest_generation, job_enrichment, "
-            "job_occurrence, change_event, job, job_cluster, fetch_run, source CASCADE"
+            "storage_admission_reservation, job_occurrence, change_event, job, "
+            "job_cluster, fetch_run, source, storage_budget_state CASCADE"
+        )
+    )
+    await db_session_commit.execute(
+        text(
+            "INSERT INTO storage_budget_state "
+            "(id, epoch, measured_db_bytes, measured_at) "
+            "VALUES (1, 1, pg_database_size(current_database()), "
+            "clock_timestamp())"
         )
     )
     await db_session_commit.commit()
@@ -329,6 +338,18 @@ async def test_drain_phase_charged_against_budget(db_session_commit) -> None:
 @pytest.mark.asyncio
 async def test_lone_oversized_board_progresses(db_session_commit) -> None:
     session = db_session_commit
+    # E-R08 (B49): lone admission requires E's S-1 budget state
+    # with verified usable headroom (see test_storage_aware_db.py).
+    await session.execute(
+        text(
+            "INSERT INTO storage_budget_state "
+            "(id, epoch, measured_db_bytes, measured_at, reserved_bytes) "
+            "VALUES (1, 1, 0, clock_timestamp(), 0) "
+            "ON CONFLICT (id) DO UPDATE SET measured_db_bytes = 0, "
+            "measured_at = clock_timestamp(), reserved_bytes = 0"
+        )
+    )
+    await session.commit()
     # 500-posting charge (~514k) exceeds the ~310k budget alone.
     source_id, gen_id = await _board(session, "huge", 500)
     assert await _try_stage(session, source_id, gen_id, "huge", 500)

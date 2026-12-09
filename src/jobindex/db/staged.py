@@ -119,6 +119,40 @@ STAGING_DORMANT_MAX = 8  # global cap on idle active generations
 STAGING_DEFAULT_BOARD_ESTIMATE = 10_000  # when total_expected unknown
 STAGING_RETRY_AFTER_S = 60.0  # bounded deferral cadence
 
+# --- Storage-aware lone-board admission (E-R08; B48, aligned B49) ---
+# B43 finding: lone boards above the envelope (~30,570 postings)
+# exceed the B37 byte budget by design, and staging admission
+# never consulted resident corpus -- at an E-cap corpus a lone
+# 60k/100k board could push total DB size past the 400 MiB
+# contract. B49 aligns B48 with Track E's landed S-1 contract
+# (E-R08, file 35 §53): B consumes E's reserve/revalidate/release
+# functions (storage_admission.py) instead of its own headroom
+# gate. E's footprint = resident_bytes + outstanding reservations
+# (reconciliation-absorbed, never double-counted); the binding
+# lone cap is remaining headroom to the 340 MiB usable budget
+# (400 MiB hard budget is the outer contract, never bypassed).
+# Lock order (binding): E's budget lock (position 1) is taken and
+# COMMITTED before B's staging-bound lock (position 4); B never
+# holds the staging lock while requesting the budget lock. The
+# committed E reservation row is the atomic token B verifies
+# under its staging lock. Candidate peak = B's B37 charge (B owns
+# the formula; passed explicitly to E so pricing cannot drift).
+# Fail-closed scope: missing/stale (>120 s lone bound)/drifted
+# (>1 MiB) accounting defers only the lone/growth path
+# (accounting_stale); ordinary in-envelope admission continues
+# under B37 + E's persist seam. Cadence integration requirement:
+# E reconciles every 300 s (RECONCILE_CADENCE_S) but the lone
+# staleness bound is 120 s, so lone admission fails closed
+# between reconciliations unless integration aligns the cadence
+# (reconcile at <=120 s or refresh measured_at on reserve). The
+# bound is NOT widened here.
+STORAGE_NONFIT_ATTEMPTS = 5  # bounded attempts before boundary report
+STORAGE_ALTERNATIVES = (
+    "wait for retention/drain to free resident space",
+    "reduce board scope (per-source listing split)",
+    "operator review of corpus caps with Track E",
+)
+
 
 class StagingDeferred(Exception):
     """Staging admission deferred by the global bound.
@@ -126,12 +160,33 @@ class StagingDeferred(Exception):
     reason distinguishes concurrency deferral from oversized-pool
     blocking (B36 semantics): 'concurrency-deferred' here;
     'oversized-blocked' is reserved for reserve-infeasible pools.
+    E-R08 storage reasons (B49 aligned names): 'storage_headroom'
+    (fits once outstanding reservations clear; retryable),
+    'oversized_blocked' (cannot fit even cleared at the current
+    resident size; carries supported_max_postings) and
+    'accounting_stale' (S-1 accounting missing/stale/drifted on
+    the lone/growth path; fail-closed).
     """
 
-    def __init__(self, reason: str, retry_after_s: float = STAGING_RETRY_AFTER_S):
+    def __init__(
+        self,
+        reason: str,
+        retry_after_s: float = STAGING_RETRY_AFTER_S,
+        *,
+        supported_max_postings: int | None = None,
+        headroom_bytes: int | None = None,
+        lone_reservation_id: int | None = None,
+    ):
         super().__init__(reason)
         self.reason = reason
         self.retry_after_s = retry_after_s
+        self.supported_max_postings = supported_max_postings
+        self.headroom_bytes = headroom_bytes
+        # E reservation retained across this deferral (revalidate
+        # deferral keeps the existing charge); the deferral stamp
+        # persists it on the generation so retries revalidate the
+        # same token instead of reserving twice.
+        self.lone_reservation_id = lone_reservation_id
 
 
 def _estimate_charge(count_est: int, logical_bytes: int) -> int:
@@ -209,6 +264,8 @@ async def _sweep_staging(
             seen_ids.add(gen.id)
     drain_until = now + timedelta(seconds=STAGING_DRAIN_WINDOW_S)
     for gen in dormant:
+        if gen.lone_reservation_id is not None:
+            _queue_lone_release(session, gen.id)
         gen.state = "superseded"
         gen.admission_requested_at = None
         if gen.reserved_bytes > 0:
@@ -232,7 +289,280 @@ async def expire_dormant_generations(
         async with session.begin():
             await _staging_lock(session)
             now = await _db_now(session)
-            return await _sweep_staging(session, now)
+            result = await _sweep_staging(session, now)
+    await _drain_lone_releases(factory, session)
+    return result
+
+
+def _supported_max_postings(headroom_bytes: int) -> int:
+    """Largest board whose B37 charge fits headroom (count-priced)."""
+    if headroom_bytes <= 1:
+        return 0
+    per = int(STAGING_BYTES_PER_POSTING * STAGING_DRAIN_FACTOR)  # 1029
+    return max(0, (headroom_bytes - 1) // per)
+
+
+
+def _clear_storage_block(gen: IngestGeneration) -> None:
+    """Clear B48 storage non-fit state on successful admission."""
+    if gen.storage_blocked_reason is not None and gen.blocked_reason is None:
+        gen.next_retry_at = None
+    gen.storage_blocked_reason = None
+    gen.storage_deferrals = 0
+
+
+def _lone_context(
+    session: AsyncSession, *, worker_id: str, claim_token: str
+) -> Any:
+    """E AdmissionContext bound like ``session`` (B49).
+
+    E's reserve/revalidate/release run in their own short
+    transactions (budget lock position 1) and commit before B
+    takes the staging-bound lock (position 4).
+    """
+    from jobindex.db.storage_admission import (
+        AdmissionContext,
+        admission_session_factory,
+    )
+
+    return AdmissionContext(
+        session_factory=admission_session_factory(session),
+        worker_id=worker_id,
+        claim_token=claim_token,
+        fetch_run_committed=False,
+    )
+
+
+async def _reserve_lone_token(
+    session: AsyncSession,
+    *,
+    gen_id: UUID,
+    source_id: UUID,
+    claim_token: str,
+    existing_reservation_id: int | None,
+    charge_new: int,
+    count_est: int,
+) -> tuple[int, int, int]:
+    """Reserve or revalidate the E lone-board token (B49).
+
+    Runs BEFORE the staging-bound lock is taken (lock order
+    1 -> 4); E's transaction commits the reservation, which is
+    the atomic token verified later under the staging lock.
+    Returns (reservation_id, epoch, charged_peak). Raises
+    StagingDeferred with E's aligned reason names on deferral.
+    """
+    from jobindex.db.storage_admission import (
+        reserve_lone_board,
+        revalidate_lone_board,
+    )
+
+    context = _lone_context(
+        session, worker_id=f"staged:{gen_id}", claim_token=claim_token
+    )
+    outcome = None
+    if existing_reservation_id is not None:
+        stored_token = await session.scalar(
+            text(
+                "SELECT claim_token FROM storage_admission_reservation "
+                "WHERE id = :rid"
+            ),
+            {"rid": existing_reservation_id},
+        )
+        if stored_token is not None and str(stored_token) == claim_token:
+            outcome = await revalidate_lone_board(
+                context,
+                reservation_id=existing_reservation_id,
+                new_peak_bytes=charge_new,
+            )
+        # Claim-token rotation (reclaim) or a vanished row: the
+        # old reservation is unusable for revalidation; reserve
+        # fresh under the current claim. The orphaned row expires
+        # via E's TTL sweep (bounded double-charge window).
+    if outcome is None:
+        outcome = await reserve_lone_board(
+            context,
+            source_id=source_id,
+            candidate_postings=count_est,
+            candidate_peak_bytes=charge_new,
+        )
+    decision = outcome.decision
+    if not decision.admitted:
+        assert decision.reason is not None
+        raise StagingDeferred(
+            decision.reason.value,
+            supported_max_postings=decision.supported_max_postings,
+            headroom_bytes=decision.usable_headroom_bytes,
+            lone_reservation_id=(
+                existing_reservation_id
+                if outcome.reservation_id == existing_reservation_id
+                else None
+            ),
+        )
+    assert outcome.reservation_id is not None and outcome.epoch is not None
+    return outcome.reservation_id, outcome.epoch, outcome.charged_bytes
+
+
+async def _verify_lone_token(session: AsyncSession, reservation_id: int) -> bool:
+    """Token check under the staging lock (plain read, no lock).
+
+    The E reservation committed under the budget lock before the
+    staging lock was taken; admission proceeds only while that
+    reservation is still active.
+    """
+    state = await session.scalar(
+        text(
+            "SELECT state FROM storage_admission_reservation WHERE id = :rid"
+        ),
+        {"rid": reservation_id},
+    )
+    return bool(state == "active")
+
+
+async def _release_lone_reservation(
+    factory: async_sessionmaker[AsyncSession], reservation_id: int
+) -> None:
+    """Release one E lone reservation in its own transaction.
+
+    Called only after the staging transaction that retired the
+    generation has committed (never while holding the staging
+    lock). Fenced exactly-once by E; the reservation's stored
+    claim token is used so claim rotation cannot strand it.
+    """
+    from jobindex.db.storage_admission import (
+        AdmissionContext,
+        release_lone_board,
+    )
+
+    async with factory() as session:
+        row = (
+            await session.execute(
+                text(
+                    "SELECT claim_token, state FROM "
+                    "storage_admission_reservation WHERE id = :rid"
+                ),
+                {"rid": reservation_id},
+            )
+        ).first()
+    if row is None or row.state != "active":
+        return
+    context = AdmissionContext(
+        session_factory=factory,
+        worker_id="staged-release",
+        claim_token=str(row.claim_token),
+    )
+    await release_lone_board(context, reservation_id=reservation_id)
+
+
+async def _release_lone_for_generation(
+    factory: async_sessionmaker[AsyncSession], generation_id: UUID
+) -> None:
+    """Release + clear a retired generation's lone token (B49)."""
+    async with factory() as session:
+        async with session.begin():
+            gen = await session.scalar(
+                select(IngestGeneration)
+                .where(IngestGeneration.id == generation_id)
+                .with_for_update()
+            )
+            if gen is None or gen.lone_reservation_id is None:
+                return
+            reservation_id = gen.lone_reservation_id
+            gen.lone_reservation_id = None
+            gen.lone_reservation_epoch = None
+    await _release_lone_reservation(factory, reservation_id)
+
+
+def _queue_lone_release(session: AsyncSession, generation_id: UUID) -> None:
+    """Queue a retired generation's token release for post-commit.
+
+    Releases run only after the staging transaction commits
+    (lock order: never request the budget lock while holding
+    the staging lock). E's TTL sweep is the backstop for any
+    missed drain.
+    """
+    pending = session.info.setdefault("lone_release_gen_ids", [])
+    if generation_id not in pending:
+        pending.append(generation_id)
+
+
+async def _drain_lone_releases(
+    factory: async_sessionmaker[AsyncSession], session: AsyncSession
+) -> None:
+    for gen_id in session.info.pop("lone_release_gen_ids", []):
+        await _release_lone_for_generation(factory, gen_id)
+
+
+async def record_storage_deferral(
+    factory: async_sessionmaker[AsyncSession],
+    generation_id: UUID,
+    deferred: StagingDeferred,
+) -> None:
+    """Stamp a storage deferral in a fresh transaction (B48/B49).
+
+    The staging transaction rolled back on raise, so bookkeeping
+    lands here (mirrors the B37 queue stamp). E-R08 reasons:
+    'oversized_blocked' is persistent non-fit -- the boundary
+    report (supported max + coverage limitation + alternatives
+    via generation_status) is stamped immediately with backoff
+    cadence; 'storage_headroom' is retryable and becomes
+    persistent after STORAGE_NONFIT_ATTEMPTS attempts;
+    'accounting_stale' is fail-closed on accounting state and
+    does not count toward non-fit. A retained E reservation id
+    carried by the deferral is persisted so retries revalidate
+    the same token. Fencing preserved: only live generations
+    are stamped.
+    """
+    if deferred.reason not in (
+        "storage_headroom",
+        "oversized_blocked",
+        "accounting_stale",
+    ) and deferred.lone_reservation_id is None:
+        return
+    async with factory() as session:
+        async with session.begin():
+            gen = await session.scalar(
+                select(IngestGeneration)
+                .where(IngestGeneration.id == generation_id)
+                .with_for_update()
+            )
+            if gen is None or gen.state not in ("staging", "persisting"):
+                return
+            if deferred.lone_reservation_id is not None:
+                gen.lone_reservation_id = deferred.lone_reservation_id
+            if deferred.reason not in (
+                "storage_headroom",
+                "oversized_blocked",
+                "accounting_stale",
+            ):
+                return
+            gen.admission_requested_at = gen.admission_requested_at or await _db_now(session)
+            gen.admission_deferrals += 1
+            if (
+                deferred.reason in ("storage_headroom", "oversized_blocked")
+                and gen.storage_blocked_reason is not None
+                and gen.next_retry_at is not None
+                and datetime.now(UTC) < gen.next_retry_at
+            ):
+                return  # backoff echo, not a new admission attempt
+            if deferred.reason == "oversized_blocked":
+                if deferred.supported_max_postings is not None:
+                    gen.storage_supported_max = deferred.supported_max_postings
+                gen.storage_deferrals += 1
+                gen.storage_blocked_reason = "oversized_blocked"
+                gen.next_retry_at = datetime.now(UTC) + timedelta(
+                    seconds=_blocked_backoff_s(gen.storage_deferrals)
+                )
+            elif deferred.reason == "storage_headroom":
+                gen.storage_deferrals += 1
+                if deferred.supported_max_postings is not None:
+                    gen.storage_supported_max = deferred.supported_max_postings
+                if gen.storage_deferrals >= STORAGE_NONFIT_ATTEMPTS:
+                    gen.storage_blocked_reason = "storage_headroom_persistent"
+                    gen.next_retry_at = datetime.now(UTC) + timedelta(
+                        seconds=_blocked_backoff_s(
+                            gen.storage_deferrals - STORAGE_NONFIT_ATTEMPTS + 1
+                        )
+                    )
 
 
 async def _admit_staging(
@@ -242,6 +572,7 @@ async def _admit_staging(
     count_est: int,
     logical_bytes: int,
     now: datetime,
+    lone_token: tuple[int, int, int] | None = None,
 ) -> None:
     """Enforce the global bound for gen's (grown) reservation.
 
@@ -251,6 +582,10 @@ async def _admit_staging(
     StagingDeferred (caller stamps the queue position in a fresh
     transaction, since this transaction rolls back).
     Caller must hold the staging lock and the generation row lock.
+    ``lone_token`` is the committed E reservation (id, epoch,
+    charged peak) obtained BEFORE the staging lock (B49 lock
+    order 1 -> 4); lone/growth admission verifies it here and
+    never requests the budget lock under the staging lock.
     """
     await _sweep_staging(session, now, exclude_id=gen.id)
     charge_new = _estimate_charge(count_est, logical_bytes)
@@ -279,6 +614,7 @@ async def _admit_staging(
         if total_after <= STAGING_BYTE_BUDGET:
             gen.reserved_bytes = charge_new
             gen.admission_requested_at = None
+            _clear_storage_block(gen)
             return
         # Progress backstop: the oldest admitted board may grow
         # past the envelope (bounded by its own board transient);
@@ -293,8 +629,23 @@ async def _admit_staging(
             .limit(1)
         )
         if oldest == gen.id:
+            # Growth beyond the envelope requires the E token
+            # revalidated before the staging lock (B49). No
+            # growth -> no new allocation -> no token needed.
+            if charge_new > gen.reserved_bytes:
+                if lone_token is None or charge_new > lone_token[2]:
+                    raise StagingDeferred(
+                        "concurrency_deferred",
+                        retry_after_s=1.0,
+                        lone_reservation_id=gen.lone_reservation_id,
+                    )
+                if not await _verify_lone_token(session, lone_token[0]):
+                    raise StagingDeferred("accounting_stale")
+                gen.lone_reservation_id = lone_token[0]
+                gen.lone_reservation_epoch = lone_token[1]
             gen.reserved_bytes = charge_new
             gen.admission_requested_at = None
+            _clear_storage_block(gen)
             return
         raise StagingDeferred("concurrency-deferred")
     # Initial admission: FIFO among unadmitted generations.
@@ -308,18 +659,44 @@ async def _admit_staging(
             IngestGeneration.reserved_bytes == 0,
             IngestGeneration.admission_requested_at.is_not(None),
             IngestGeneration.admission_requested_at < effective_request,
+            # B48: a persistently storage-non-fitting generation is
+            # parked with its boundary report; it must not FIFO-
+            # block fitting boards behind it indefinitely. Its
+            # original request stamp is retained, so FIFO priority
+            # reasserts among fitting boards once headroom returns.
+            IngestGeneration.storage_blocked_reason.is_(None),
         )
     )
     if int(older_waiting or 0) > 0:
         raise StagingDeferred("concurrency-deferred")
     if boards >= STAGING_MAX_BOARDS:
         raise StagingDeferred("concurrency-deferred")
-    if total_after <= STAGING_BYTE_BUDGET or (active_charge + drain_charge) == 0:
-        # Lone-board admission: a single board larger than the
-        # envelope still progresses on an empty system; the peak
-        # is then that board's own transient (reported for E G5).
+    if total_after <= STAGING_BYTE_BUDGET:
         gen.reserved_bytes = charge_new
         gen.admission_requested_at = None
+        _clear_storage_block(gen)
+        return
+    if (active_charge + drain_charge) == 0:
+        # Lone-board admission: a single board larger than the
+        # envelope still progresses on an empty system; the peak
+        # is then that board's own transient. E-R08 (B49): the
+        # exception requires E's committed reservation token
+        # (usable-headroom cap, budget lock committed before the
+        # staging lock); verified active here, never re-requested
+        # under the staging lock.
+        if lone_token is None or charge_new > lone_token[2]:
+            raise StagingDeferred(
+                "concurrency_deferred",
+                retry_after_s=1.0,
+                lone_reservation_id=gen.lone_reservation_id,
+            )
+        if not await _verify_lone_token(session, lone_token[0]):
+            raise StagingDeferred("accounting_stale")
+        gen.lone_reservation_id = lone_token[0]
+        gen.lone_reservation_epoch = lone_token[1]
+        gen.reserved_bytes = charge_new
+        gen.admission_requested_at = None
+        _clear_storage_block(gen)
         return
     raise StagingDeferred("concurrency-deferred")
 
@@ -517,6 +894,16 @@ async def create_generation(
             )
         )
     ).all()
+    token_gen_ids = (
+        await session.scalars(
+            select(IngestGeneration.id).where(
+                IngestGeneration.id.in_(superseded_ids),
+                IngestGeneration.lone_reservation_id.is_not(None),
+            )
+        )
+    ).all()
+    for token_gen_id in token_gen_ids:
+        _queue_lone_release(session, token_gen_id)
     from datetime import timedelta
 
     await session.execute(
@@ -586,6 +973,103 @@ async def stage_postings(
     """
     import json as _json
 
+    # Phase A (B49 lock order 1 -> 4): unlocked reads only -- no
+    # staging-relation lock is held yet, so the E budget lock
+    # (position 1) can be taken and committed in Phase B before
+    # the staging-bound lock (position 4) in Phase C.
+    gen_row = (
+        await session.execute(
+            text(
+                "SELECT state, seen_count, total_expected, reserved_bytes, "
+                "claim_token, lone_reservation_id, storage_blocked_reason, "
+                "storage_supported_max, next_retry_at "
+                "FROM ingest_generation WHERE id = :g"
+            ),
+            {"g": generation.id},
+        )
+    ).first()
+    assert gen_row is not None
+    if gen_row.state not in ("staging", "persisting"):
+        raise GenerationFenced(f"generation state {gen_row.state}")
+    now = await _db_now(session)
+    # Bounded retry cadence for persistent storage non-fit --
+    # return the deferral without re-running admission (and
+    # without consuming another attempt) until next_retry_at.
+    if (
+        gen_row.storage_blocked_reason is not None
+        and gen_row.next_retry_at is not None
+        and now < gen_row.next_retry_at
+    ):
+        raise StagingDeferred(
+            "oversized_blocked"
+            if gen_row.storage_blocked_reason == "oversized_blocked"
+            else "storage_headroom",
+            retry_after_s=max(1.0, (gen_row.next_retry_at - now).total_seconds()),
+            supported_max_postings=gen_row.storage_supported_max,
+            lone_reservation_id=gen_row.lone_reservation_id,
+        )
+
+    async def _charge_inputs(
+        seen_count: int, gen_total_expected: int | None
+    ) -> tuple[int, int, list[RawPosting]]:
+        existing_ids = set(
+            (
+                await session.scalars(
+                    select(IngestStagedPosting.external_id).where(
+                        IngestStagedPosting.generation_id == generation.id
+                    )
+                )
+            ).all()
+        )
+        new_postings = [p for p in postings if p.external_id not in existing_ids]
+        existing_logical = int(
+            await session.scalar(
+                text(
+                    "SELECT COALESCE(SUM(pg_column_size(payload)), 0) "
+                    "FROM ingest_staged_posting WHERE generation_id = :g"
+                ),
+                {"g": generation.id},
+            )
+            or 0
+        )
+        new_logical = sum(
+            len(_json.dumps(_posting_payload(p), default=str)) for p in new_postings
+        )
+        seen_after = seen_count + len(new_postings)
+        effective_total = (
+            total_expected if total_expected is not None else gen_total_expected
+        )
+        if effective_total is not None:
+            count_est = max(int(effective_total), seen_after)
+        elif pagination_complete:
+            count_est = seen_after
+        else:
+            count_est = max(seen_after, STAGING_DEFAULT_BOARD_ESTIMATE)
+        return count_est, existing_logical + new_logical, new_postings
+
+    count_est, logical_bytes, _ = await _charge_inputs(
+        int(gen_row.seen_count), gen_row.total_expected
+    )
+    charge_new = _estimate_charge(count_est, logical_bytes)
+
+    # Phase B: E lone-board token (budget lock, own transaction,
+    # committed) whenever the charge exceeds the B37 envelope.
+    # In-envelope admission needs no token (B37 + E persist seam).
+    lone_token: tuple[int, int, int] | None = None
+    if charge_new > STAGING_BYTE_BUDGET:
+        lone_token = await _reserve_lone_token(
+            session,
+            gen_id=generation.id,
+            source_id=source.id,
+            claim_token=str(gen_row.claim_token),
+            existing_reservation_id=gen_row.lone_reservation_id,
+            charge_new=charge_new,
+            count_est=count_est,
+        )
+
+    # Phase C: staging-bound lock (position 4) + generation row
+    # lock; admission verifies the committed E token, never
+    # requesting the budget lock while holding the staging lock.
     await _staging_lock(session)
     gen = await session.scalar(
         select(IngestGeneration)
@@ -596,43 +1080,18 @@ async def stage_postings(
     if gen.state not in ("staging", "persisting"):
         raise GenerationFenced(f"generation state {gen.state}")
     now = await _db_now(session)
-    existing_ids = set(
-        (
-            await session.scalars(
-                select(IngestStagedPosting.external_id).where(
-                    IngestStagedPosting.generation_id == gen.id
-                )
-            )
-        ).all()
+    # Recompute against locked state (gen.seen_count is current
+    # under the row lock; Phase A read it unlocked).
+    count_est, logical_bytes, new_postings = await _charge_inputs(
+        gen.seen_count, gen.total_expected
     )
-    new_postings = [p for p in postings if p.external_id not in existing_ids]
-    existing_logical = int(
-        await session.scalar(
-            text(
-                "SELECT COALESCE(SUM(pg_column_size(payload)), 0) "
-                "FROM ingest_staged_posting WHERE generation_id = :g"
-            ),
-            {"g": gen.id},
-        )
-        or 0
-    )
-    new_logical = sum(
-        len(_json.dumps(_posting_payload(p), default=str)) for p in new_postings
-    )
-    seen_after = gen.seen_count + len(new_postings)
-    effective_total = total_expected if total_expected is not None else gen.total_expected
-    if effective_total is not None:
-        count_est = max(int(effective_total), seen_after)
-    elif pagination_complete:
-        count_est = seen_after
-    else:
-        count_est = max(seen_after, STAGING_DEFAULT_BOARD_ESTIMATE)
     await _admit_staging(
         session,
         gen,
         count_est=count_est,
-        logical_bytes=existing_logical + new_logical,
+        logical_bytes=logical_bytes,
         now=now,
+        lone_token=lone_token,
     )
     seq = gen.seen_count
     added = 0
@@ -778,6 +1237,17 @@ async def generation_status(
         "postings_persisted": gen.postings_persisted,
         "segments_done": gen.segments_done,
         "pagination_complete": gen.pagination_complete,
+        # B48 storage-aware admission surface: persistent non-fit
+        # is reported explicitly (supported-size boundary +
+        # coverage limitation + alternatives), never silent.
+        "storage_deferrals": gen.storage_deferrals,
+        "storage_supported_max_postings": gen.storage_supported_max,
+        "storage_blocked_reason": gen.storage_blocked_reason,
+        "storage_coverage_limited": gen.storage_blocked_reason is not None,
+        "storage_alternatives": (
+            list(STORAGE_ALTERNATIVES) if gen.storage_blocked_reason else []
+        ),
+        "reserved_bytes": gen.reserved_bytes,
     }
 
 
@@ -1187,6 +1657,7 @@ async def persist_next_segment(
                 )
     result.duration_s = time.monotonic() - started
     result.peak_rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+    await _drain_lone_releases(factory, session)
     return result
 
 
@@ -1310,6 +1781,8 @@ async def _finalize_locked(
     run.finished_at = None if defer_finalize else datetime.now(UTC)
     gen.state = "finalized"
     gen.finalized_at = datetime.now(UTC)
+    if gen.lone_reservation_id is not None:
+        _queue_lone_release(session, gen.id)
     # B37 drain accounting: deleted rows hold physical space until
     # vacuum, so the reservation converts to a drain charge sized
     # from the actual staged payloads (not the upfront estimate).
@@ -1409,6 +1882,7 @@ async def staged_ingest(
                 gen_id = generation.id
                 cursor = None
                 discovered = set()
+    await _drain_lone_releases(factory, session)
     counters = _Counters()
     error_class = ErrorClass.NONE
     error_detail: str | None = None
@@ -1449,7 +1923,11 @@ async def staged_ingest(
                         total_expected=page.total_expected,
                         rejected_delta=rejected,
                     )
+            await _drain_lone_releases(factory, session)
         except StagingDeferred as deferred:
+            # B48: storage deferrals stamp their boundary record
+            # (bounded attempts -> persistent non-fit report).
+            await record_storage_deferral(factory, gen_id, deferred)
             # Stamp the FIFO queue position in a fresh transaction
             # (the staging transaction rolled back). Bounded
             # cadence: retry_after_s, distinct from oversized-pool
