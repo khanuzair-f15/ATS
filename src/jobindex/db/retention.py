@@ -214,30 +214,27 @@ MERGED_LOCK_ORDER = (
 )
 # Skill storage reserve (E-R06). SKILL_BYTES_PER_JOB is the measured
 # slot: 0 means unmeasured and must never feed a capacity or trigger
-# claim directly. Track C Gate 3a S1 (2026-12-09, disposable
-# PG16+PG17) delivered the M18 measured set: s(1)=196.12/196.77
-# B/job at 6.03 skills/job (corpus-conditional; W1-density
-# projection ~251 B/job), fixed 16.727 MiB one dictionary /
-# 26.422 MiB two-dictionary coexistence (simulated re-issue).
-# Measured fixed breaches the D-2 8 MiB ceiling, so stop-and-decide
-# applies: SKILL_MEASURED stays False and the E-R06 guard stays
-# armed until Uzair's storage decision selects the post-decision
-# fixed figure (S11 / S8-stack / S4). Planning allowances below are
-# re-based on the measured set (superseding the estimated
-# 182 B/job + 10.91/13.06 MiB): per-job planning charges the
-# conservative W1-density projection 251 B/job so jobs admitted
-# today reserve the skill rows they will gain at production
-# density; fixed planning uses the measured as-built figures.
+# claim directly. Track C S11 measurement (2026-12-09, disposable
+# PG16.16+PG17.12; supersedes the Gate 3a S1 as-built set for S11
+# planning): fixed 0.625 MiB @2 epochs / 0.633 MiB coexistence
+# (PASS vs D-2 8 MiB, 12.8x margin); s(1)=196.12/196.28 B/job at
+# 5.911 skills/job (PASS thin) and 232.98 B/job at W1 density
+# 8.494 (FAIL vs 200; crossing ~6.18 skills/job). Planning
+# allowances below charge the conservative measured W1 figure
+# (233 B/job) so jobs admitted today reserve skill rows at the
+# densest measured corpus; fixed planning uses the S11 measured
+# figures. SKILL_MEASURED stays False and the E-R06 guard stays
+# armed: Gate 5 realized-density measurement is the final
+# authority for the marginal ceiling, and the VA delta-varint
+# encoding decision (188.25 B/job at W1, measured by C, not
+# adopted) is a separate Uzair decision before any freeze.
 # D-2 Option A ceilings (accepted by Uzair 2026-12-08 02:15 IST)
 # remain binding and unchanged: <=200 B/job and <=8 MiB fixed.
-# Gate 5 realized measurement on the admitted corpus replaces the
-# planning values; SKILL_MEASURED flips only on the post-decision
-# measured set.
 SKILL_BYTES_PER_JOB = 0
 SKILL_MEASURED = False
-SKILL_PLANNING_BYTES_PER_JOB = 251
-SKILL_PLANNING_FIXED_BYTES_CENTRAL = int(16.727 * _MIB)
-SKILL_PLANNING_FIXED_BYTES_COEXISTENCE = int(26.422 * _MIB)
+SKILL_PLANNING_BYTES_PER_JOB = 233
+SKILL_PLANNING_FIXED_BYTES_CENTRAL = int(0.625 * _MIB)
+SKILL_PLANNING_FIXED_BYTES_COEXISTENCE = int(0.633 * _MIB)
 SKILL_D2_PER_JOB_CEILING_BYTES = 200
 SKILL_D2_FIXED_CEILING_BYTES = 8 * _MIB
 
@@ -2419,14 +2416,14 @@ def estimate_admission_bytes(
 
 
 def skill_planning_reserve_bytes(jobs: int, *, coexistence: bool = False) -> int:
-    """Conservative skill planning reserve (E-R06, M18 re-based).
+    """Conservative skill planning reserve (E-R06, S11 re-based).
 
-    Variable part at the W1-density projection rate (251 B/job;
-    measured s(1) 196.77 B/job max at 6.03 skills/job) plus the
-    measured as-built fixed overhead (16.727 MiB central /
-    26.422 MiB coexistence, C Gate 3a S1). Planning reserve only:
-    D-2 ceilings stay binding and the post-decision fixed figure
-    replaces these values when Uzair's storage decision lands.
+    Variable part at the measured W1 rate (233 B/job; C S11
+    s(1) 232.98 B/job at 8.494 skills/job, 196.28 at 5.911) plus
+    the S11 measured fixed overhead (0.625 MiB central /
+    0.633 MiB coexistence). Planning reserve only: D-2 ceilings
+    stay binding; Gate 5 realized-density measurement replaces
+    the variable rate before any trigger freeze.
     """
     fixed = (
         SKILL_PLANNING_FIXED_BYTES_COEXISTENCE
@@ -5249,21 +5246,22 @@ async def trigger_calibration_inputs(
             ),
             "trigger_freeze_blocked": True,
             "label": (
-                "M18 measured set consumed (C Gate 3a S1 2026-12-09): "
-                "fixed 16.727/26.422 MiB breaches D-2 8 MiB ceiling, "
-                "stop-and-decide; planning re-based (251 B/job "
-                "projection, measured fixed); D-2 ceilings binding; "
-                "trigger finalization blocked until Uzair's storage "
-                "decision (assert_trigger_constants_freezable)"
+                "S11 measured set consumed (C S11 2026-12-09): fixed "
+                "0.625/0.633 MiB passes D-2 8 MiB; marginal 196.28 "
+                "B/job at 5.911 skills/job (pass thin), 232.98 at W1 "
+                "8.494 (fail; VA 188.25 measured, not adopted); "
+                "planning re-based (233 B/job, S11 fixed); trigger "
+                "finalization blocked until Gate 5 realized density "
+                "+ VA decision (assert_trigger_constants_freezable)"
             ),
         },
         "required_from_track_c_m18": [
-            "post-decision fixed overhead bytes for the option Uzair "
-            "selects (S11 / S8-stack / S4; replaces measured as-built "
-            "16.727 MiB planning figure)",
-            "Gate 5 realized skill bytes per job on the admitted "
-            "corpus (replaces 251 B/job W1-density projection; "
-            "measured s(1) 196.77 B/job at 6.03 skills/job)",
+            "Gate 5 realized fixed overhead on the integrated "
+            "schema (S11 disposable measurement: 0.625/0.633 MiB)",
+            "Gate 5 realized skill bytes per job at admitted-corpus "
+            "density (replaces 233 B/job W1 planning rate; S11 "
+            "measured 196.28 @5.911 / 232.98 @8.494; VA encoding "
+            "decision pending)",
             "skill storage growth per admission at 8,000-10,000 tenant cardinalities",
             "promotion-triggered skill recompute write amplification (bytes per promotion)",
         ],

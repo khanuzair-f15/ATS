@@ -418,3 +418,19 @@ bound concurrent staged boards ≤3, 5-board bursts consume
 nearly all T-S2 headroom and new-posting deferrals become
 routine near the ceiling — a product-visible posture Uzair
 should accept explicitly or bound by scheduler design.
+
+## 8. Addendum — S11 measured set consumed (2026-12-09)
+
+Supersession: the §1–§5 as-built figures (fixed 16.727/26.422
+MiB, planning 251 B/job projection) are superseded for S11
+planning by C's S11 measurement (file 30): fixed 0.625/0.633
+MiB **pass**, s(1) 196.28 @5.911 **pass thin** / 232.98 @W1
+**fail**, displacement **pass** all measured points.
+Planning re-based to 233 B/job + S11 fixed; admission
+marginal 5,598. Capacity recomputed in file 30 §3
+(REINDEX transient: 114,800 @196.28 / 113,376 @232.98 /
+115,117 VA). G5 remains partial: realized density + VA
+decision + B37 + integrated measurement outstanding; E-R06
+guard armed. The §3 option table's S11 rows are superseded
+by file 30 §3; its status-quo/S8/S4 analysis stands as the
+decision record.

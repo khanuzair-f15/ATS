@@ -4,7 +4,7 @@ e7c7a2fc1f6c3da8fe8c3d12a620439c3762ccb8  docs/track-e-storage-retention/01-appr
 24fce05fe8ad2fa4063cf547ffb3d7b0ac87bfca  docs/track-e-storage-retention/03-crosstrack-dependencies.md
 48c29315bfcce304ed804a7ce3a5100772aec292  docs/track-e-storage-retention/04-evidence-requirements-trace.md
 fb468ed500885394e90ef6369aae9d0cebaf56c5  docs/track-e-storage-retention/05-superseded-chat-handoff.md
-392b5cc43019fced5112e61f3ba3ad48ba381a71  docs/track-e-storage-retention/06-decision-register.md
+a845be5d65b843bdf0cbe3ca2e3cbca676d271d7  docs/track-e-storage-retention/06-decision-register.md
 40762345fa2418c7d4aa7cd86c102fef6db6b349  docs/track-e-storage-retention/07-harness-restoration.md
 01811f9b5c76c4079d96ddf040fd76afca433c7d  docs/track-e-storage-retention/08-pg17-harness.md
 197145b900b0f4166168c2f47d0d4a8619d7655a  docs/track-e-storage-retention/09-gate0-pin-record.md
@@ -27,12 +27,15 @@ a44b6023226394b3203dfa842c2d7d64b2e096d6  docs/track-e-storage-retention/21-phas
 d7a634789d8cd8a68ea8d8a7a7fb6d8c90bd6e1a  docs/track-e-storage-retention/22-g7-change-event-authorization-packet.md
 1b56f4df009e0cec40be1bd58dc778b3ddd6eb54  docs/track-e-storage-retention/23-b14-deadlock-rerun.md
 43a65df34236994d52326cbf375bd6f627fc2d27  docs/track-e-storage-retention/24-decision4-verification.md
-97378d9969e8c750f9b705dec0dfe4c14cb1edd9  docs/track-e-storage-retention/25-phase5-preparation.md
+17e205c9d5027d6a99dd6e39cb5a3fd2e6e93953  docs/track-e-storage-retention/25-phase5-preparation.md
 a4426e1d1849eeb9817c3ab14c713143c3d9a438  docs/track-e-storage-retention/26-remaining-findings.md
-eb23cea5887906211f5c6965aa23b0079f54bb18  docs/track-e-storage-retention/27-g5-m18-consumption.md
+a101297c1e0782a4982423a1f05ae64061e9ddcf  docs/track-e-storage-retention/27-g5-m18-consumption.md
 fc0d62c325497bbfe33adec96b4feb7a3a890b3a  docs/track-e-storage-retention/28-decisions-2-5-execution.md
 2b4f9e1085eb20e43473ff5f8a46b42ebacd8e40  docs/track-e-storage-retention/29-documentation-preservation.md
-05ef008e254c7a5a14e559e7b1b148fd4379daa1  docs/track-e-storage-retention/README.md
+506c4867dacd01ac953cd8018dbec758cb2aa861  docs/track-e-storage-retention/30-g5-s11-consumption.md
+80cdd823f22a373bffce33363f07f134bb4ecc94  docs/track-e-storage-retention/31-va-approval-record.md
+26abfc7c0b873fcfeec446534a6fe5c45b159455  docs/track-e-storage-retention/32-g5-b37-consumption.md
+46d15251326f81ad08068e2a630cecc4ea3a0af4  docs/track-e-storage-retention/README.md
 296b0a7f2d747f3a6ddf42a11aeaa28f93f87e5d  docs/track-e-storage-retention/cross-track-dependency-register.md
 c690b2962b71ae44dba581f31dc5b887e01b49b2  docs/track-e-storage-retention/safeguards-design.md
 e56ede9f71ea330d593d13cf13c58b2d771dcd6c  docs/track-e-storage-retention/storage-retention-review-ji-prompt-2026-12-08-02.md

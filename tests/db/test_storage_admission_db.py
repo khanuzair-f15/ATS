@@ -621,9 +621,9 @@ async def test_e_r01_retained_uses_conservative_basis(db_engine) -> None:
             _context(factory, config=cfg),
             source_id=source_id, fetch_run_id=None, external_ids=["new-1"],
         )
-        # ceil((100*(2026+251+416) + 100*771) * 1.55) = 536,920
-        # (251 = M18 re-based skill planning, 2026-12-09).
-        assert plan.source_retained_est_bytes == 536_920
+        # ceil((100*(2026+233+416) + 100*771) * 1.55) = 534,130
+        # (233 = S11 re-based skill planning, 2026-12-09).
+        assert plan.source_retained_est_bytes == 534_130
         assert plan.source_retained_est_bytes >= 100 * 4857.856
         assert plan.est_new_jobs == 0
         assert plan.decisions["new-1"].reason is DeferredReason.SOURCE_QUOTA

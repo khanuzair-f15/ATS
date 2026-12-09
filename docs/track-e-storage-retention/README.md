@@ -52,11 +52,17 @@ no document here claims integration or production readiness.
 | `27-g5-m18-consumption.md` | M18 measured set + B30 staging physicals; S11 recommendation |
 | `28-decisions-2-5-execution.md` | S11+2-epoch approval record; E-R07 PG17 pass |
 | `29-documentation-preservation.md` | This preservation package: inventory + recoverability test |
+| `30-g5-s11-consumption.md` | S11 measured set consumed; G5 criteria; E-R01 re-proof procedure |
+| `31-va-approval-record.md` | VA delta-varint approved (D-E-27); freeze sequence |
+| `32-g5-b37-consumption.md` | B37 staging bound consumed; freeze term 28.297 MiB (D-E-28) |
 | `MANIFEST.txt` | Package manifest (path → git blob SHA); verify with `verify_tree.py` |
 
 ## Preservation history
 
 Pushes #1–#7 on branch `ji-2026-12-08-02-storage-retention-e1` preserved
 code, migrations, tests, checkpoint and register (push #6 @ `d585f250…`,
-19/19 blobs verified). This package adds the narrative/evidence documents
-above, which previously existed only in the Muse workspace.
+19/19 blobs verified). Push #8 (@ `366dcee4…`, 39/39 blobs verified)
+added the narrative/evidence documents above, which previously existed
+only in the Muse workspace. Push #9 syncs reports 30–32, the updated
+decision register (D-E-26/27/28) and Phase 5 preparation, checkpoint
+§§49–50, and the S11 admission re-base (233 B/job, marginal 5,598).

@@ -2146,3 +2146,124 @@ D-E-23); B global byte-aware ≤3-board envelope verification
 (B-owned, D-E-24); Gate 5 realized set → E-R01 re-proof →
 §6.2 freeze (D-E-25). G5 partial; hosted quota, W1–W17
 latency, final chain, integrated S1: not measured.
+
+## §49. G5 S11 consumption (2026-12-09, file 30)
+
+C S11 measured set consumed (disposable PG16.16+PG17.12;
+hosted not measured): fixed **0.625 MiB @2 epochs / 0.633
+coexistence — pass** vs D-2 8 MiB; marginal s(1)=196.28
+B/job @5.911 skills/job (**pass thin**) / 232.98 @W1 8.494
+(**fail**, crossing ≈6.18); displacement **pass** all
+measured regimes×p×densities (tightest W1 p=1
+7,062/7,472/6,286/10,223); M24 15/15+22/22; two-epoch
+compatibility verified by C; artefact costs measured local
+(bundle 1.544 MiB gz9, cold load 2.7–2.9 s, RSS +64–86 MiB).
+G5 criteria (D-E-25): 1 pass, 2 partial, 3 pass, 4 partial,
+5 pass (disposable), 6 pass local / hosted not measured,
+7 partial (B37 + integrated pending), 8 partial (B37
+pending). **G5 partial; E-R06 guard armed.**
+
+Planning re-base: `SKILL_PLANNING_BYTES_PER_JOB` 251→**233**
+(measured W1), fixed 16.727/26.422→**0.625/0.633 MiB**;
+admission marginal 5,626→**5,598**; units 16/16, Ruff
+clean; DB-suite expectation updated (534,130, estimated
+until run). Capacity (REINDEX p=1, transient staging):
+114,800 @196.28 / 113,376 @232.98 / 115,117 VA-188.25
+(estimated arithmetic on measured inputs, file 30 §3).
+
+**VA decision recommended before freeze** (delta-varint
+188.25 @W1 pass; adoption is Uzair's, C owns change + M24
+re-verification). E-R01 re-proof procedure frozen in file
+30 §5 (executes on VA decision + integrated final schema +
+B37; acceptance coverage ≥1.0× both engines; **not done**).
+Register: D-E-26. Resume: VA decision → C Gate 5 realized
+set + B37 → E-R01 re-proof → §6.2 freeze. Hosted quota,
+W1–W17 latency, final chain, integrated S1: not measured.
+
+**§49 addendum (2026-12-09 19:20 IST, file 31): VA
+delta-varint APPROVED by Uzair** under S11 + two-epoch
+(D-E-27; supersedes D-E-26's "VA decision pending; nothing
+adopted" and the "VA decision recommended" wording above —
+the recommendation is accepted, the decision is made).
+Binding: full matching coverage (no automatic coverage
+reduction); lossless decoding; scoring correctness, ranking,
+security and historical-epoch guarantees preserved; all
+ceilings unchanged (400 MiB; fixed ≤8 MiB; marginal ≤200
+B/job; D-2 7,900/8,400/7,300/11,200; 320/360; 24/40).
+Owed by C: VA implementation + physical-cost verification at
+both densities (5.911 and W1 8.494 skills/job) including
+index overhead, update amplification and runtime
+performance; M24 re-verification on the VA encoding.
+**G5 marginal criterion (D-E-25 #2/#4) stays partial until
+the final VA measured set is accepted** — VA's 188.25 @W1
+is C's measured encoding delta, not yet a Gate 5 realized
+result. Planning stays at 233 B/job (conservative) until
+the VA set lands. Freeze sequence: C VA measured set →
+capacity recompute → E-R01 re-proof (file 30 §5 procedure,
+unchanged) → B37 consumption → §6.2 freeze only if every
+binding criterion passes; any failure stops and reports.
+E-R06 guard stays armed. Resume: C VA set + B37 → E-R01
+re-proof → freeze. Hosted quota, W1–W17 latency, final
+chain, integrated S1: not measured.
+
+## §50. G5 B37 consumption (2026-12-09, file 32)
+
+B37 global byte-aware staging bound consumed (B addendum
+read back directly; disposable PG16 @55478; hosted + PG17
+not measured): DB-enforced envelope ≤3 boards AND ≤30 MiB
+effective charges (charge = max(count×700 B, logical×1.40)
+×1.47 drain factor); bench 3×10k+25k+5k overlapping drains,
+612 samples: peak charge 29.44 MiB, **0 over budget**, peak
+boards 3, peak staged **physical 28.297 MiB** (≈12,100 jobs
+displaced at 2,451 B/job); 25k board charge 24.533 MiB
+(proportional); FIFO held (b5k did not jump b25k); crash
+reclaim pass (drain charge 9.813 MiB); concurrency-deferred
+distinct from B36 oversized-blocked. Provisional drain
+window 300 s + dormant TTL 3600 s (hosted re-measurement
+registered, ops item).
+
+G5 criteria (D-E-25): **#7 partial** — staging component
+pass (disposable, bounded); integrated per-relation
+decomposition not measured. **#8 partial** — pass at
+disposable PG16 scope (global DB-enforced bound, dormant
+cap 8 + TTL + drain conversion); PG17/hosted not measured.
+Criteria 1/3/5/6 and 2/4 unchanged from §49. **G5 partial;
+E-R06 guard armed.**
+
+Staging freeze term = **28.297 MiB measured bounded
+physical peak** (supersedes B30 20.77/27.21 unbounded
+observations for freeze math; both stay visible in file
+27 §7; the 30 MiB charge ceiling is not the freeze term).
+Capacity recomputed (REINDEX p=1 @340 usable, estimated
+arithmetic on measured inputs): 108,303 @196.28 / 106,959
+@232.98 / 108,601 VA-188.25 scenario (−2,701/−2,668/−2,709
+vs the 20.77 row — the bounded peak is the conservative
+term). Headroom vs T-S2 pass by construction (peak charged
+inside 340 usable; 20 MiB to T-S2, 60 MiB to hard budget);
+5-board sensitivity superseded (offered concurrency defers
+under FIFO). Residual (estimated, not measured): a lone
+board larger than the envelope peaks at its own transient
+(50k ≈34.5 MiB staged / ≈50.7 drain-priced, scaled from
+measured ratios) — integrated re-measurement must bench the
+largest in-scope board class or record the B36 boundary.
+
+Ops items: drain/TTL hosted re-measurement registered
+(activation-gated); index high-water trigger retained
+(>2× floor ≈2.4 MiB @10k, approved maintenance only) —
+B37 reports no index split for the bench peak, so numeric
+recalibration is **not measured**; record the split at
+integrated re-measurement. Migration: B37 provisional
+`0031_staging_bound` collides with B36
+`0031_partitioned_dedup_proto` (both read back); B37
+renumbers **0032 at B merge**; central finals: B36 0032,
+B37 0033, D/F/C shift +2 (file 25 §2.2 updated; rule
+binding, numbers regenerate at assembly).
+
+Register: D-E-28. Remaining G5 blockers: C VA measured set
+(D-E-27) → E-R01 re-proof (file 30 §5, not executed) →
+integrated re-measurement (decomposition, Gate C rewiring,
+final chain V1 incl. PG17, lone-board peak, index split,
+collection) → §6.2 freeze only if every binding criterion
+passes. Hosted quota, W1–W17 latency, final chain,
+integrated S1: not measured. Resume: C VA set → E-R01
+re-proof → freeze.

@@ -223,7 +223,8 @@ explicit 0024→0025→0026 chain on both engines). Rationale: it is a
 single-counter E-R02 safeguard migration in E's own landing block, already
 chained and verified; placing it first keeps E's schema contiguous and
 leaves the B block contiguous behind it. The B block therefore shifts +1
-(provisional 0026–0030 → final 0027–0031) keeping internal order; B edits
+(provisional 0026–0032 after the B36/B37 merge renumber → final
+0027–0033) keeping internal order; B edits
 are the renumbering mechanics below plus `down_revision` of the block head
 → `0026_fetch_run_deferred_overflow` (supersedes file 15 required change
 1's target, which named 0025 before E 0026 existed). Every later block
@@ -248,11 +249,13 @@ Default allocation (coordinator confirms at assembly):
 | 0029 | B 0028_cluster_canonical_fix | `0028_enrichment` | renumber only |
 | 0030 | B 0029_limiter_wal_opt | `0029_cluster_canonical_fix` | renumber only (remote B14 blob carries provisional lineage — measured, file 23; content unchanged) |
 | 0031 | B 0030_staged_ingestion | `0030_limiter_wal_opt` | Phase D; lands only with its Phase D approval scope |
-| 0032 | D 0026_wave1a_coverage | `0031_staged_ingestion` (or B tail if 0031 deferred) | data migration; content unchanged |
-| 0033 | D Wave 1b coverage | `0032…` | **only if** Wave 1b rows are not already inside the 0032 file — verify by reading the D file at assembly; if rows are inside, 0033 is skipped and later numbers shift down |
-| 0034 | F M-F1 publication policy | predecessor final | F first linearizes mf1/mf2/mf4 + scheduler-secret into one internal order and presents it; coordinator numbers the linearized sequence |
-| 0035 | F M-F2 privilege hardening | `0034…` | + mf4 as 0036 if F presents it as a separate migration |
-| 0036/0037 | C skill schema (S11) | predecessor final | **S11 sequencing (D-E-23):** dictionary/alias/mapping/weights residency moves to versioned artefacts (approved infrastructure only; manifest hashes; fail-closed load); the DB-resident C schema shrinks to per-job skill evidence + indexes + epoch/provenance state — exact table set is C's Gate 3b design output, **not measured yet**. Migration count (1 vs 2) finalizes at C landing after: (a) S11 implementation, (b) 2-epoch compatibility verification (cursor validity, historical-epoch guarantees, rollback, reproducibility, security — stop-and-report on incompatibility), (c) Gate 5 realized measurement (D-E-25). C migration(s) must not be authored against the as-built 16.727 MiB schema. Until C lands, the chain tail is F's |
+| 0032 | B 0031_partitioned_dedup_proto (B36) | `0031_staged_ingestion` | provisional 0031 in B limiter tree (read back 2026-12-09); renumber only |
+| 0033 | B 0031_staging_bound (B37) | `0032_partitioned_dedup_proto` | **collision at provisional 0031** (B36 vs B37, both read back); B37 renumbers to **0032 at B merge** (down B36 0031), central final **0033** after the E-0026 shift; up/down/re-up verified PG16 by B, PG17 rides V1 |
+| 0034 | D 0026_wave1a_coverage | `0033_staging_bound` (or B tail if later B migrations deferred) | data migration; content unchanged |
+| 0035 | D Wave 1b coverage | `0034…` | **only if** Wave 1b rows are not already inside the 0034 file — verify by reading the D file at assembly; if rows are inside, 0035 is skipped and later numbers shift down |
+| 0036 | F M-F1 publication policy | predecessor final | F first linearizes mf1/mf2/mf4 + scheduler-secret into one internal order and presents it; coordinator numbers the linearized sequence |
+| 0037 | F M-F2 privilege hardening | `0036…` | + mf4 as 0038 if F presents it as a separate migration |
+| 0038/0039 | C skill schema (S11) | predecessor final | **S11 sequencing (D-E-23):** dictionary/alias/mapping/weights residency moves to versioned artefacts (approved infrastructure only; manifest hashes; fail-closed load); the DB-resident C schema shrinks to per-job skill evidence + indexes + epoch/provenance state — exact table set is C's Gate 3b design output, **not measured yet**. Migration count (1 vs 2) finalizes at C landing after: (a) S11 implementation, (b) 2-epoch compatibility verification (cursor validity, historical-epoch guarantees, rollback, reproducibility, security — stop-and-report on incompatibility), (c) Gate 5 realized measurement (D-E-25). C migration(s) must not be authored against the as-built 16.727 MiB schema. Until C lands, the chain tail is F's |
 
 Dependent references to reconcile at allocation (complete-set grep, not
 eyeballed): Gate C fixture chain (Decision-4 chained B 0026 on E 0026 in
@@ -262,7 +265,8 @@ workflow migration step (operator patch, §4.2), F scheduler-secret
 provisional `0026_scheduler_secret` (renumbers inside F linearization),
 D coverage file name/revision. If B's staged-ingestion migration
 (provisional 0030) is not in the Phase 5 candidate scope, the B block ends
-at final 0030 and D/F/C numbers shift down by one. The table is
+at final 0030 (B36/B37 ride the staged scope) and D/F/C numbers shift
+down by three. The table is
 regenerated from the actual landing set at assembly — the rule, not these
 exact numbers, is the binding part. Label: recommendation recorded
 (finding 3); final numbers **not measured** until allocation executes.
@@ -666,7 +670,61 @@ supersession/E pass. Reserve coefficient 0.001 (B, approved
 2026-12-09, 12 s ceiling) is B's pairs-reserve input to the same
 reconciliation.
 
+**B37 addendum (2026-12-09 19:29 IST, file 32, D-E-28):**
+the concurrency-bound proof is delivered at disposable PG16
+scope — DB-enforced global envelope ≤3 boards AND ≤30 MiB
+effective charges; bench peak charge 29.44 MiB (0/612 over
+budget), peak staged physical **28.297 MiB**; FIFO held;
+crash reclaim pass (drain 9.813 MiB). **Staging freeze term
+= 28.297 MiB** (supersedes the 20.77 MiB unbounded row above
+for freeze math; B30 observations stay visible as
+measurements). Capacity REINDEX p=1 @340: 108,303 / 106,959
+/ 108,601 (196.28 / 232.98 / VA-188.25 scenario, estimated
+arithmetic); T-S2 headroom pass by construction; the
+5-board sensitivity above is superseded (excess concurrency
+defers FIFO). G5 #7 partial (integrated decomposition not
+measured), #8 partial (PG17/hosted not measured). Ops:
+drain 300 s / dormant TTL 3600 s provisional → hosted
+re-measurement registered (adoption-gated); index
+high-water trigger retained, recalibration **not measured**
+(B37 reports no index split — record it at integrated
+re-measurement). Residual (estimated): lone oversized board
+peaks at its own transient; integrated re-measurement must
+bench the largest in-scope board class or record the B36
+boundary. Freeze input status: staging term closed at
+disposable scope; freeze still waits C VA set + E-R01
+re-proof + integrated re-measurement.
+
 ---
+
+### 6.4 S11 measured consumption (2026-12-09, file 30)
+
+C S11 measurement supersedes §6.1's as-built figures for
+planning: fixed 0.625/0.633 MiB (pass), s(1) 196.28 @5.911
+(pass thin) / 232.98 @W1 (fail), displacement pass all
+measured points. Planning re-based (233 B/job, S11 fixed,
+admission marginal 5,598). Freeze sequence §6.2 gains a
+pre-step: **VA encoding decision** (delta-varint 188.25 @W1
+measured, not adopted; E recommends adopt) before step 2's
+constant derivation, then Gate 5 realized density, B37
+envelope verification, and the E-R01 re-proof (procedure
+frozen in file 30 §5). G5 criteria statuses: file 30 §1.
+Register: D-E-26.
+
+**VA approved (2026-12-09 19:20 IST, D-E-27, file 31):**
+the pre-step decision is made — VA delta-varint under
+S11 + two-epoch, full coverage, lossless/correctness/
+security/historical guarantees binding, ceilings unchanged.
+C owes VA implementation + physical-cost verification at
+both densities (index overhead, update amplification,
+runtime) + M24 re-verification. G5 marginal criterion
+stays partial until the final VA measured set is accepted.
+Freeze sequence: C VA set → capacity recompute → E-R01
+re-proof → B37 consumption → freeze only if every binding
+criterion passes. Register: D-E-27. **B37 consumption
+complete 2026-12-09 (file 32, D-E-28)** — staging freeze
+term 28.297 MiB; sequence now: C VA set → E-R01 re-proof →
+integrated re-measurement → freeze.
 
 ## 7. Outstanding verification limits register
 
@@ -691,7 +749,7 @@ its named measurement.
 | L14 | Push #5 remote landing `0d278116` | coordinator-asserted | re-verify remote HEAD at assembly | E consumption step |
 | L15 | λ/L real inflow, hosted traffic shape | not measured (λ≈115/day is a measured-cost scenario) | hosted measurement (adoption prompt) | horizon recalibration beyond U-6 A monitoring |
 | L16 | Cross-suite pollution class | **resolved on E tree** (3 root causes fixed test-side; 368/368 twice consecutively, file 24); candidate re-verification at V3 | V3 on candidate; S1 as timing authority | V3 pass wording |
-| L17 | B staging physical storage (allocation/reusable/abandoned/concurrent/displaced) | **measured + consumed (B30, file 27 §7)**: peak 6.898 / transient 10.19 / 3-board 20.77 MiB; PG16 only, hosted not measured | concurrency-bound proof at integration (§6.3) | G5 trigger freeze (with storage decision + Gate 5) |
+| L17 | B staging physical storage (allocation/reusable/abandoned/concurrent/displaced) | **measured + consumed (B30 file 27 §7; B37 bound file 32)**: bounded peak **28.297 MiB** physical (charge peak 29.44/30 MiB, 0 over budget, FIFO + crash reclaim pass); PG16 only, hosted + PG17 not measured; drain 300 s / TTL 3600 s provisional | integrated re-measurement (§6.3 addendum): per-relation decomposition, lone-oversized-board peak, index split, PG17 chain; hosted drain/TTL re-measurement at adoption | G5 trigger freeze (with C VA set + E-R01 re-proof) |
 | L18 | E-R07 persistent-lock retry loop | **pass — fixed** (`85f588f`; repro + 2 regression tests PG16; affected suites 44+32 green) | candidate V3 re-run | — |
 
 ---
