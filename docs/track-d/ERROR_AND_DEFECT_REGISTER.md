@@ -1,0 +1,5283 @@
+# Track D — Permanent Error and Defect Register
+
+Binding register per JI-PROMPT-2026-12-09-03 §7. Machine-readable twin: `error_register.json` (same directory). The two files are generated from one data source and must never diverge — see the sync-check procedure in `README.md`. Resolved errors are never removed; reopened errors keep their permanent ID and resolution history.
+
+## Lifecycle and labels
+
+Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → CLOSED`. Alternate states: `BLOCKED`, `DEFERRED`, `EXTERNAL_RESTRICTION`, `NOT_REPRODUCIBLE`, `NOT_MEASURED`. An error is `CLOSED` only after evidence-supported verification. Evidence labels: confirmed / suspected / external restriction / environmental / injected-test / unmeasured risk. Verification words follow the evidence-labelled reporting skill: pass / fail / partial / estimated / not measured / blocked.
+
+## Statistics (2026-12-09 coordinator merge B)
+
+- Total unique errors: **175**
+- Critical/high severity: **38** (high 38, critical 0)
+- Open (DISCOVERED/TRIAGED/INVESTIGATING/FIXED): **43**
+- Fixed but unverified: **4**
+- Verified or closed: **51**
+- Reopened: **0**
+- Deferred: **6**
+- External blockers (EXTERNAL_RESTRICTION + BLOCKED): **27**
+- Not measured: **45**
+- By status: BLOCKED 12, DEFERRED 6, DISCOVERED 1, EXTERNAL_RESTRICTION 15, FIXED 4, INVESTIGATING 11, NOT_MEASURED 45, NOT_REPRODUCIBLE 3, TRIAGED 27, VERIFIED 51
+- By severity: high 38, low 60, medium 77
+
+## Index
+
+| ID | Title | Platform | Severity | Status | Label |
+|---|---|---|---|---|---|
+| ERR-D-2026-001 | DEP-D-2026-12-08-01: tenant-host URL policy missing — board platforms fail closed at ingestion | wpjobmanager, jobkit, ejobsitesoftwarecom + all tenant-host platforms | high | FIXED | confirmed |
+| ERR-D-2026-002 | Trakstar URL-policy suffix defect (.recruiterbox.com) | trakstar | medium | FIXED | confirmed |
+| ERR-D-2026-003 | A22 parser-depth bounds partial — node/XML/HTML limits enforced post-parse only | all connectors (shared parsing.py) | high | FIXED | confirmed |
+| ERR-D-2026-004 | D8-E2: _send_bounded gzip double-decode — DecodingError on any gzip upstream | all connectors via ConnectorContext | high | VERIFIED | confirmed |
+| ERR-D-2026-005 | D8-E1: eJobSite terminating window without <start>/<end> rejected as parse error | ejobsitesoftwarecom | medium | VERIFIED | confirmed |
+| ERR-D-2026-006 | D8-E3: eJobSite empty-window fixtures synthetic (carried start/end the live shape omits) | ejobsitesoftwarecom | low | VERIFIED | confirmed |
+| ERR-D-2026-007 | HiBob workspaceType drift — display strings where connector expected enum (312/312 parse failure) | hibob | high | VERIFIED | confirmed |
+| ERR-D-2026-008 | Gem GraphQL drift — pinned $boardId: ID! documents rejected live (HTTP 400) | gemcom | high | VERIFIED | confirmed |
+| ERR-D-2026-009 | JOIN GraphQL + slug-validation drift — PublicJobsInput renamed; slug key absent from live pages | joincom | high | VERIFIED | confirmed |
+| ERR-D-2026-010 | Oracle facet FULL proof at >10,000 scale not measured live (drift consumed request ceiling) | oraclerecruiting | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-011 | Oracle detail endpoint connection resets on CX site (pass on CX_1) | oraclerecruiting | medium | INVESTIGATING | suspected |
+| ERR-D-2026-012 | CSOD crawl-delay 10 vs 15 s production worker budget — large-tenant fit risk | csod | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-013 | Taleo description-stability hash churn — decoded HTML varies across sessions at equal length | taleo | medium | INVESTIGATING | confirmed |
+| ERR-D-2026-014 | Coverage-document tests fail at HEAD — platforms.md rows implemented without coverage.md regeneration (G14b) | all (docs) | medium | VERIFIED | confirmed |
+| ERR-D-2026-015 | Wave 1a offline count underreported: 2,240 vs reproducible 2,269+1 (reporting defect) | n/a (test reporting) | low | VERIFIED | confirmed |
+| ERR-D-2026-016 | NO_PROXY bracketed-IPv6 entries break httpx trust_env in local runs (environment fragility) | n/a (environment) | low | TRIAGED | environmental |
+| ERR-D-2026-017 | PERF-2026-12-08-02: canonical trigger aborts ingest commit (B-owned; D reproduction duty) | ingestion (all sources) | high | INVESTIGATING | confirmed |
+| ERR-D-2026-018 | PERF-2026-12-08-03: cross-cluster steal in dedup/persistence (B-owned; D reproduction duty) | dedup/persistence (all sources) | high | INVESTIGATING | confirmed |
+| ERR-D-2026-019 | PERF-2026-12-08-04: Greenhouse-path dedup invocation gap (B15 flag; D reproduction duty) | greenhouse + generic ingestion paths | high | INVESTIGATING | confirmed |
+| ERR-D-2026-020 | Comeet connector live-blocked: publisher token required | comeet | medium | EXTERNAL_RESTRICTION | external restriction |
+| ERR-D-2026-021 | Recruitee API sunset 2027-02-10 — token/route change outstanding | recruitee | medium | DEFERRED | external restriction |
+| ERR-D-2026-022 | SmartRecruiters wrong-identifier trap — T1–T3 test obligation | smartrecruiters | medium | TRIAGED | confirmed |
+| ERR-D-2026-023 | eJobSite: no real board located within the authorized research scope (D08-02 label constraint) | ejobsitesoftwarecom | medium | EXTERNAL_RESTRICTION | external restriction |
+| ERR-D-2026-024 | A24 DNS-rebinding IP pinning not measured in sandbox (all live verifications) | all connectors (shared context) | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-025 | D coverage-migration PG17 cycle not measured | n/a (migrations) | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-026 | SEC-08 hosted-activation blocker (Track F-owned dependency) | hosted platform | high | BLOCKED | external restriction |
+| ERR-D-2026-027 | Live disabled-feed tenant not measured | Teamtailor | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-028 | Upstream gzip presence not measured live | Teamtailor | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-029 | Custom-domain tenant live check not measured | Teamtailor | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-030 | Natural multi-page board at default page size not measured | Teamtailor | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-031 | Salary/remote corpus rates not re-measured at corpus scale | Teamtailor | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-032 | Future cross-host next_url chain would fail closed | Teamtailor | low | TRIAGED | suspected |
+| ERR-D-2026-033 | Cursor id+hash bound 20,000 items fails closed incomplete beyond bound | Teamtailor | low | TRIAGED | confirmed |
+| ERR-D-2026-034 | Transient suite failures from parallel sibling WIP in shared worktree (incl. Phenom 6 failures during A22 migration) | shared worktree (all connectors); Phenom (phenompeople) | low | NOT_REPRODUCIBLE | environmental |
+| ERR-D-2026-035 | P-1: shared public_read Accept: application/json defect — text/detail routes return 406/404 (Jobvite robots 406, CareerPlug 406, Job Boardly 22/22 details 404) | Jobvite (app.jobvite.com); pattern also CSOD; CareerPlug (all three D-C connectors adopted fix); Job Boardly (also JBoard, Jobiqo exposure) | high | INVESTIGATING | confirmed |
+| ERR-D-2026-036 | Discovery sample understated feed: child postings and extra fields (live drift corrected) | Jobvite | medium | VERIFIED | confirmed |
+| ERR-D-2026-037 | parsing.py mypy --strict 8 union-attr errors during concurrent Step 6 A22 edit (shared-worktree WIP) | shared (parsing.py); Dayforce+Paycom; Paylocity+iCIMS; SAP SuccessFactors; shared parsing.py (all connectors); shared parsing.py (all connectors; also affects jobkit per source); shared (all connectors using parsing.py); Talenetic; JobMount; Artha; shared parsing.py; shared parsing.py | medium | VERIFIED | confirmed |
+| ERR-D-2026-038 | Production fit partial: list_page 16.9 s / 15.4 s sandbox; ~8 MB boards at risk; hosted not measured | Jobvite | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-039 | Empty-board live case and second tenant not measured; NoJobs shape third-party partial | Jobvite | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-040 | feeds.py template did not exist; Jobvite self-contained, template extraction pending | Jobvite / feed family | low | TRIAGED | confirmed |
+| ERR-D-2026-041 | Jobs sitemap is structural subset of feed: FULL equality fails at scale (572 vs 566; 47 vs 30) | Dover | high | INVESTIGATING | external restriction |
+| ERR-D-2026-042 | Display slug ≠ feed slug drift in absolute_url | Dover | medium | VERIFIED | confirmed |
+| ERR-D-2026-043 | Remote enum semantics estimated (only/yes/no) | Dover | low | TRIAGED | suspected |
+| ERR-D-2026-044 | Production fit partial: list_page up to 17.2 s vs 15 s budget; platform sitemaps ~1.46 MB dominate | Dover | medium | INVESTIGATING | confirmed |
+| ERR-D-2026-045 | A22 partial, A24 socket pinning not exercised, offices[] populated shape not measured, feed-disablement prevalence unknown | Dover | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-046 | HireBridge occurrence identity: jid repeats per location (locvalue); initial conflicting-duplicate failure live | HireBridge | high | VERIFIED | confirmed |
+| ERR-D-2026-047 | HiringThing invalid tenant answers 302→403, not direct 403; eligibility missed redirects | HiringThing | medium | VERIFIED | confirmed |
+| ERR-D-2026-048 | JazzHR bogus-company board 302s off-host; eligibility indeterminate | JazzHR | medium | VERIFIED | confirmed |
+| ERR-D-2026-049 | HireBridge wrong-cid feed returns HTTP 500; invalid-tenant classification indeterminate (fail-closed) | HireBridge | medium | DISCOVERED | confirmed |
+| ERR-D-2026-050 | HiringThing /sitemap.xml 404 on measured tenant; sitemap upgrade route unavailable at that path | HiringThing | medium | DEFERRED | confirmed |
+| ERR-D-2026-051 | HireBridge populated-salary shape not measured (0 populated both tenants); fixture constructed | HireBridge | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-052 | JazzHR feed-disabled real tenant not measured; disabled path fixture-verified only | JazzHR | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-053 | HiringThing second live tenant not measured | HiringThing | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-054 | context.get raises HTTPStatusError on 403/404/3xx instead of returning response (template seam) | shared feeds template consumers | low | TRIAGED | confirmed |
+| ERR-D-2026-055 | HireBridge closure lag ≤24 h estimated from documented daily rebuild; PARTIAL closures labelling | HireBridge | low | TRIAGED | suspected |
+| ERR-D-2026-056 | JazzHR feed host app.jazz.co heavily rate-limited per vendor docs; poll ≤1/day constraint | JazzHR | medium | TRIAGED | suspected |
+| ERR-D-2026-057 | SmartJobBoard sampled board serves access challenges on detail pages (AccessRestricted ×3); live detail BLOCKED | SmartJobBoard | high | BLOCKED | external restriction |
+| ERR-D-2026-058 | WeRecruit single-page-board first-page latency 16.37 s > 15 s listing budget | WeRecruit | medium | INVESTIGATING | confirmed |
+| ERR-D-2026-059 | Niceboard variant A (range walk) fixture-verified only; no variant-A board in live budget | Niceboard | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-060 | WeRecruit multi-board convergence across runs not live-run over multiple days (single board live) | WeRecruit | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-061 | SmartJobBoard RSS cap 50 bounds lag detection; RSS failure downgrades to WINDOWED | SmartJobBoard | low | TRIAGED | confirmed |
+| ERR-D-2026-062 | Sitemap rebuild lag risk: FULL proven over stale set possible (Wave 3 inheritance) | WeRecruit / Niceboard / SmartJobBoard + Wave 3 boards | medium | TRIAGED | suspected |
+| ERR-D-2026-063 | Phantom sitemap entries (dead jobs) bounded not eliminated | sitemap family | low | TRIAGED | suspected |
+| ERR-D-2026-064 | Sitemap engine bounds MAX_SITEMAPS=64 / MAX_ENTRIES=100,000 fail closed beyond bounds | sitemap family | low | TRIAGED | confirmed |
+| ERR-D-2026-065 | Discovery detail samples truncated before JSON-LD bodies (4096 B captures) — shapes unpinnable from samples | Niceboard / SmartJobBoard; Dayforce+Paycom; Job Boardly; JBoard; Jobiqo | low | VERIFIED | confirmed |
+| ERR-D-2026-066 | Niceboard crawl-delay 1 s observed; admission-side handling pending B Gate 1B | Niceboard | low | TRIAGED | confirmed |
+| ERR-D-2026-067 | Niceboard /jobs.rss 404 live on ava — RSS-absent path exercised (cross-check unavailable on that board) | Niceboard | low | TRIAGED | confirmed |
+| ERR-D-2026-068 | Dayforce discovery premise Cloudflare-403 for bare clients not reproduced | Dayforce | high | VERIFIED | confirmed |
+| ERR-D-2026-069 | Paycom enumeration routes all fail on sample tenant; platform DOCUMENTED | Paycom | high | BLOCKED | external restriction |
+| ERR-D-2026-070 | Dayforce coordinates string in search vs dict in detail | Dayforce | low | VERIFIED | confirmed |
+| ERR-D-2026-071 | Dayforce POST initially forwarded client Authorization header | Dayforce | medium | VERIFIED | confirmed |
+| ERR-D-2026-072 | lxml pull-parser elements lack text_content() — bounded-parse trees are etree._Element, not HtmlElement | Dayforce+Paycom; html_engine (shared); Deel, Freshteam consumers; Hireology, PageUp, Recooty, TriNet (shared parsing pattern) | medium | VERIFIED | confirmed |
+| ERR-D-2026-073 | Paycom nonexistent job returns HTTP 200 soft-404 with no JobPosting | Paycom | low | VERIFIED | external restriction |
+| ERR-D-2026-074 | Transient transport timeouts/resets recorded during probes (Dayforce/Paycom warm-up; JobMount/Flashlights RemoteProtocolError) | Dayforce; Paycom; JobMount; Talenetic tenant hunt | low | NOT_REPRODUCIBLE | confirmed |
+| ERR-D-2026-075 | Dayforce live evidence single tenant; >=2-tenant oracle gate remains | Dayforce | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-076 | Dayforce search POST single-attempt until WS-F flip review | Dayforce | low | DEFERRED | confirmed |
+| ERR-D-2026-077 | Paycom detail-required production convergence gap 500-job tenant needs 3 runs | Paycom | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-078 | Dayforce salary employment company not published in measured payloads mapped None | Dayforce | low | NOT_MEASURED | confirmed |
+| ERR-D-2026-079 | Paylocity task brief POST GetJobListings route not evidenced; GET pageData implemented | Paylocity | low | TRIAGED | unmeasured risk |
+| ERR-D-2026-080 | Discovery samples are JS shells (Paylocity detail_sample.html without ld+json; iCIMS listing shell) | Paylocity; iCIMS | medium | VERIFIED | confirmed |
+| ERR-D-2026-081 | iCIMS page walk duplicate ids across pages due live churn 41-page portal | iCIMS | medium | VERIFIED | confirmed |
+| ERR-D-2026-082 | Paylocity facet counts may be absent on some tenants weakening cross-check | Paylocity | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-083 | iCIMS large-portal walk exceeds 15s worker budget; resumable streaming pending | iCIMS | high | BLOCKED | unmeasured risk |
+| ERR-D-2026-084 | iCIMS detail CDN gating possible on some tenants yielding partial records | iCIMS | medium | NOT_MEASURED | confirmed |
+| ERR-D-2026-085 | Paylocity second live tenant and live empty-board not measured | Paylocity | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-086 | iCIMS second tenant live empty vanity/JibeApply surfaces not measured/rejected | iCIMS | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-087 | PG16 ingestion replay not measured for Paylocity+iCIMS Step 6 owns | Paylocity+iCIMS | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-088 | Avature raw-anchor offset stepping skips half board 24 anchors/12 ids | Avature | medium | VERIFIED | confirmed |
+| ERR-D-2026-089 | Avature detail h1 is portal brand Bloomberg mis-titles postings | Avature | medium | VERIFIED | confirmed |
+| ERR-D-2026-090 | Avature label-class wrapper produces concatenated pseudo-label | Avature | low | VERIFIED | confirmed |
+| ERR-D-2026-091 | Avature live harness transport wrapper bypassed proxy mounts and pin path | Avature | low | VERIFIED | confirmed |
+| ERR-D-2026-092 | Sandbox direct (proxy-less) egress fails TLS (WRONG_VERSION_NUMBER / SSL) — live verification requires proxy egress | Avature; sandbox live-verification environment | low | NOT_MEASURED | environmental |
+| ERR-D-2026-093 | SAP RMK beyond-end wrap returns first-10 tiles forcing wasteful re-walk | SAP SuccessFactors | medium | VERIFIED | confirmed |
+| ERR-D-2026-094 | SAP CSB-shell doctype-only 16-byte tile body masked CSB fallback as malformed HTML | SAP SuccessFactors | medium | VERIFIED | confirmed |
+| ERR-D-2026-095 | SAP transient tiles transport failures RemoteProtocolError and ReadTimeout | SAP SuccessFactors | low | INVESTIGATING | external restriction |
+| ERR-D-2026-096 | SAP discovery accepted uppercase host urlsplit lowercases hostname | SAP SuccessFactors | low | VERIFIED | confirmed |
+| ERR-D-2026-097 | jobs.sap.com Cloudflare 403 challenge on /search/ blocked not circumvented | SAP SuccessFactors | high | BLOCKED | external restriction |
+| ERR-D-2026-098 | talenteam CSB-shell + CSB robots-disallowed indeterminate tenant class blocked | SAP SuccessFactors | high | BLOCKED | confirmed |
+| ERR-D-2026-099 | SAP CSB JSON live shape not measured DOCUMENTED fixture-only | SAP SuccessFactors | high | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-100 | Avature JSON-LD detail leg fixture-only live tenant emits no JSON-LD | Avature | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-101 | Avature confirm-phase two-enumeration leg b not measured live | Avature | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-102 | Avature 406 deep-offset path not measured live risk >2000 offsets | Avature | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-103 | Avature second tenant vanity multi-locale theme variance not live-measured | Avature | medium | NOT_MEASURED | confirmed |
+| ERR-D-2026-104 | Avature employment salary posted remote usually unprinted not measured live | Avature | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-105 | Avature large-board behaviour and hosted production fit not measured | Avature | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-106 | SAP large-board behaviour >10k postings MAX_PAGES MAX_JOBS not measured | SAP SuccessFactors | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-107 | SAP RMK stated-total pattern variance yields indeterminate fail-closed | SAP SuccessFactors | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-108 | SAP 429 behaviour not measured beyond fixture propagation | SAP SuccessFactors | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-109 | Freshteam listing container marker misread: data-portal-id vs id | Freshteam | medium | VERIFIED | confirmed |
+| ERR-D-2026-110 | RSC rsc_json_array fed trailing row content to bounded JSON parser (Extra data) | html_engine RSC adapter; Deel consumer | medium | VERIFIED | confirmed |
+| ERR-D-2026-111 | Deel compensation period key present (periodSlug) contrary to discovery sample | Deel | low | VERIFIED | confirmed |
+| ERR-D-2026-112 | Freshteam JSON-LD PostalAddress swaps city/state (external data defect) | Freshteam | medium | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-113 | Deel FULL proof verified on one tenant class only (klarna); second tenant class not measured | Deel | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-114 | Deel workArrangementEnum REMOTE value not observed; unmapped values fail closed | Deel | low | NOT_MEASURED | confirmed |
+| ERR-D-2026-115 | Deel detail JSON-LD datePosted differs from payload createdAt (authoritative date unresolved) | Deel | low | INVESTIGATING | confirmed |
+| ERR-D-2026-116 | Freshteam has no completeness oracle: WINDOWED/PARTIAL by design, absence never closes jobs | Freshteam | low | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-117 | Freshteam listing-time title sourced from slug attribute until detail enrichment | Freshteam | low | TRIAGED | confirmed |
+| ERR-D-2026-118 | CareerPlug unknown-tenant 302 mimicked empty board (T1 false-empty trap) | CareerPlug | high | VERIFIED | confirmed |
+| ERR-D-2026-119 | CareerPlug detail pages frequently lack JobPosting JSON-LD (2/3 fastsigns sample) | CareerPlug | medium | VERIFIED | confirmed |
+| ERR-D-2026-120 | FirstStage chip scan exact-text match missed live markup (employment/remote chips not found) | FirstStage | medium | VERIFIED | confirmed |
+| ERR-D-2026-121 | FirstStage itertext chip scan crashed on HtmlComment nodes | FirstStage | medium | VERIFIED | confirmed |
+| ERR-D-2026-122 | GoHire second-tenant host pattern unverified (INFERRED); FULL claim partial | GoHire | low | NOT_MEASURED | confirmed |
+| ERR-D-2026-123 | html_engine absent at implementation time: JSON-LD/salary/location helpers duplicated per module | CareerPlug, FirstStage, GoHire; Hireology, PageUp, Recooty, TriNet | low | TRIAGED | confirmed |
+| ERR-D-2026-124 | Step 6 integration and PG16/PG17 linkage runs not checked for the three connectors | CareerPlug, FirstStage, GoHire | medium | NOT_MEASURED | confirmed |
+| ERR-D-2026-125 | CareerPlug large-board hosted fit not measured under 30 s ceiling | CareerPlug | medium | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-126 | FirstStage large-board behaviour not measured (observed boards <=4 postings) | FirstStage | low | NOT_MEASURED | unmeasured risk |
+| ERR-D-2026-127 | GoHire POST-form fallback walk not implemented (by design) | GoHire | low | DEFERRED | confirmed |
+| ERR-D-2026-128 | GoHire POST api.gohire.io/getJobId supplement fixture-verified only (live took JSON-LD path) | GoHire | low | NOT_MEASURED | confirmed |
+| ERR-D-2026-129 | CareerPlug WINDOWED by design: no count oracle, never closure-eligible | CareerPlug | low | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-130 | Hireology out-of-range page returns 404 not empty 200: walk termination defect | Hireology | medium | VERIFIED | confirmed |
+| ERR-D-2026-131 | PageUp detail markup drift: title in h2/title, description in #job-content (H1 assumption wrong) | PageUp | medium | VERIFIED | confirmed |
+| ERR-D-2026-132 | Recooty platform rebrand: jobs.recooty.com redirects to careerspage.io; sitemap moved with ?src= suffixes | Recooty | medium | VERIFIED | confirmed |
+| ERR-D-2026-133 | Recooty duplicate generic Job Details button anchors per job (title integrity risk) | Recooty | medium | VERIFIED | confirmed |
+| ERR-D-2026-134 | Recooty detail title in h3 and body in .job-details-content (H1 assumption wrong) | Recooty | medium | VERIFIED | confirmed |
+| ERR-D-2026-135 | TriNet initial selectors missed live detail/listing shape (.job-name/.job-descr required) | TriNet | medium | VERIFIED | confirmed |
+| ERR-D-2026-136 | TriNet sampled board emptied between discovery and verification (external board-state change) | TriNet | low | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-137 | One live tenant per platform: multi-tenant shape variance fixture-verified only | Hireology, PageUp, Recooty, TriNet | low | NOT_MEASURED | confirmed |
+| ERR-D-2026-138 | TriNet listing-to-detail flow on non-empty board fixture-verified only (live detail is delisted-posting shape probe) | TriNet | medium | NOT_MEASURED | confirmed |
+| ERR-D-2026-139 | Recooty discovery detail fetches timed out, forcing INFERRED detail fixture at first write | Recooty | low | VERIFIED | confirmed |
+| ERR-D-2026-140 | Hireology 500-posting parent board needs ~102 s listing alone, exceeding 30 s hosted run | Hireology | medium | TRIAGED | confirmed |
+| ERR-D-2026-141 | PageUp quota unpublished: conservative 0.5 rps declaration (external gap) | PageUp | low | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-142 | expired jobs remain in board sitemaps (external drift) | Job Boardly; Jobiqo | medium | VERIFIED | confirmed |
+| ERR-D-2026-143 | JBoard empty listed shard vs valid-empty | JBoard (jboardio) | medium | VERIFIED | confirmed |
+| ERR-D-2026-144 | Jobiqo per-page re-enumeration cost | Jobiqo | medium | TRIAGED | unmeasured risk |
+| ERR-D-2026-145 | Test-only defects found and fixed during development | Job Boardly; JBoard; Jobiqo (test code) | low | VERIFIED | confirmed |
+| ERR-D-2026-146 | JBoard/Jobiqo FULL-at-scale, Jobiqo oracle-agreement magnitude, A24 pinning, production fit not measured | JBoard; Jobiqo; (Boardly production fit estimated) | medium | TRIAGED | unmeasured risk |
+| ERR-D-2026-147 | Talenetic discovery tenant nurses.co.uk is Jobiqo-powered (discovery-spec incorrect assumption) | Talenetic (nurses.co.uk actually Jobiqo) | high | VERIFIED | confirmed |
+| ERR-D-2026-148 | Artha detail route 403 to honest UA (demo) + transport-level block (medskil) | Artha | high | BLOCKED | confirmed |
+| ERR-D-2026-149 | JobMount discovery spec total text drift (spec drift, corrected) | JobMount | medium | VERIFIED | confirmed |
+| ERR-D-2026-150 | JobMount first finalize treated sitemap lag as mismatch (connector defect, fixed) | JobMount (same fix applied to Talenetic) | high | VERIFIED | confirmed |
+| ERR-D-2026-151 | Artha numeric slug suffix is shared template id, not per-job id (data-shape finding) | Artha | high | VERIFIED | confirmed |
+| ERR-D-2026-152 | JobMount single-tenant variance partial; cursor id sets bounded 5,000; production-fit estimated (JobMount walk 162s at 0.5rps exceeds 15s worker budget, cursor-resumable; Talenetic Crawl-delay 10 ~953 jobs ~96 pages ~16min spacing multi-run; Artha enumeration 3 req/board fits); A24 socket pinning not exercised (DoH adaptation, synthetic 198.18/15) partial | JobMount; Talenetic; Artha | medium | TRIAGED | unmeasured risk |
+| ERR-D-2026-153 | Live-harness robots parser missed Nodex pre-group Disallows | Nodex (harness; coordinator gate owns robots in production) | medium | FIXED | confirmed |
+| ERR-D-2026-154 | JobBoardHQ employer-list walking inert live (0 employer links) | JobBoardHQ | medium | DEFERRED | confirmed |
+| ERR-D-2026-155 | JobBoardHQ detail fetch ReadTimeout 20s (ad-hoc re-fetch) | JobBoardHQ | low | NOT_REPRODUCIBLE | confirmed |
+| ERR-D-2026-156 | Exenzo D5 oracle wording tension (spec ambiguity) | Exenzo (jobboardsoftwarecom) | medium | TRIAGED | confirmed |
+| ERR-D-2026-157 | Exenzo production 15s fit partial estimated fail single-run (9 listing sends ~18s spacing at 0.5rps; walk 22.99s probe; detail convergence ceil(224/20)=12 runs; resumable page-per-call required); JobBoardHQ external apply anchor not observed on 3 live details (fixture-verified only), jobLocation/employmentType JSON-LD keys not observed live (location null); Nodex large-board sitemap scale not measured (35-job board); second live board per platform not measured (template variance); locale variance beyond en + Indeed feed unverified (Exenzo); A24 pinning not measured (DoH adaptation) partial; A22 partial; PG16/PG17 ingestion linkage not measured (DEP-D-01 blocked) | Exenzo; JobBoardHQ; Nodex | medium | TRIAGED | unmeasured risk |
+| ERR-D-2026-158 | BrassRing listing enumeration unverified (session XHR timeout; official API credential-gated) | BrassRing (brassring, row 6) | high | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-159 | Kula.ai all jobs endpoints require per-employer token (401 ERR_TOKEN_MISSING) | Kula.ai (kulaai, row 30) | high | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-160 | Paradox no public jobs endpoint; API 403 unauthenticated; feed per-account secret | Paradox (paradox, row 35) | high | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-161 | Paycor robots.txt Disallow: / on recruitingbypaycor.com | Paycor (paycor, row 37) | high | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-162 | Rival robots.txt Disallow: / on tenant host; no API exists | Rival / SilkRoad OpenHire (rival, row 46) | high | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-163 | TalentReef production search host unreachable from research egress (timeout, 0 bytes) | TalentReef (talentreef, row 49) | high | BLOCKED | unmeasured risk |
+| ERR-D-2026-164 | Job Board Fire Cloudflare 403 from JobIndex egress | Job Board Fire (jobboardfire) | high | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-165 | JobBoard.io auth-only API + CF-challenged public route (incl Niceboard-migration misattribution trap) | JobBoard.io (jobboardio) | high | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-166 | Wiley Madgex detail WAF 403; sitemap-only access (discovery-only ceiling) | Wiley Madgex (wileymadgex) | high | EXTERNAL_RESTRICTION | confirmed |
+| ERR-D-2026-167 | CareerSiteCloud no tenant surface identified (no-method) | CareerSiteCloud (careersitecloud) | high | BLOCKED | unmeasured risk |
+| ERR-D-2026-168 | JobBoard.com no live tenant verified (no-method) | JobBoard.com (jobboardcom) | high | BLOCKED | unmeasured risk |
+| ERR-D-2026-169 | eJobBoard host unreachable; O2 probe gated (no-method) | eJobBoard (ejobboard) | high | BLOCKED | confirmed |
+| ERR-D-2026-170 | Eightfold vanity domains left fail-closed (.eightfold.ai suffix only) | Eightfold (eightfoldai) | medium | DEFERRED | confirmed |
+| ERR-D-2026-171 | search_reader lacks SELECT (tenant_status) grant required by build_source_url_policies | search routes (all board sources) | high | BLOCKED | confirmed |
+| ERR-D-2026-172 | Phenom JSON-LD extraction broke under pull-parsed plain _Element trees | Phenom (phenompeople) | medium | VERIFIED | confirmed |
+| ERR-D-2026-173 | test_deployment_entrypoint_rejects_local_opt_in fails in VM (pre-existing since Wave1a) | deployment entrypoint test | medium | TRIAGED | confirmed |
+| ERR-D-2026-174 | test_company_fallback_shares_deadline wall-clock flake 0.858s vs 0.85s bound under load (E5-recorded class) | search/company fallback | low | TRIAGED | confirmed |
+| ERR-D-2026-175 | Operator guard stale: workflow guard 247 vs DB collection 277; S1 workflow hardcodes 0024_s7_coverage x4 | S1 CI workflow / operator patch | medium | TRIAGED | confirmed |
+
+## Entries
+
+### ERR-D-2026-001 — DEP-D-2026-12-08-01: tenant-host URL policy missing — board platforms fail closed at ingestion
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D coordinator (D7) / 1a/1b (Step 6) / wpjobmanager, jobkit, ejobsitesoftwarecom + all tenant-host platforms
+- **Component:** db ingestion template: validate_posting URL policy resolution
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 200bd4c6 (Wave 1a preserved)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 — Step 6 gate
+- **Classification:** defect (missing policy resolution)
+- **Evidence label:** confirmed
+- **Occurrences:** 16
+- **Aliases (proposed IDs / cross-references):** DEP-D-2026-12-08-01; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:DEP-D-2026-12-08-01 (referenced blocker, Step6-owned); comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:DEP-D-2026-12-08-01 (referenced) + parsing.py mypy note; comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:DEP-D-2026-12-08-01 (referenced)
+- **Status:** FIXED
+- **Expected behaviour:** Validated tenant-host postings persist under an exact-host URL policy derived from the source entry_url.
+- **Actual behaviour:** validate_posting has no board/tenant-host policy; ingestion rejects with no_url_policy (fail-closed, 0 persisted).
+- **Sanitized message:** no_url_policy (ingestion rejection reason)
+- **Reproduction:** Ingest any WP Job Manager / JobKit / eJobSite posting through the production ingestion path; observe rejection no_url_policy. Reproduced in eJobSite re-probe PG16 replay (18/18 rejected in default state).
+- **Evidence location:** integration/evidence/remaining67-wave1b-prep-2026-12-08/ (D7 root cause + fix design); reprobe-ejobsite/PROBE_EVIDENCE.md (PG16 reproduction); integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Verdicts table Persistable row; §Coverage; integration/evidence/wave2-2026-12-09/slice1-jobvite/EVIDENCE.md §Live verification PG16 bullet; §Coverage; integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Coverage; §Skipped; integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §Six-state coverage; §Separate verdicts Persistence; integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Verdicts; §Not checked Persistence/integration; integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Verdicts; Shared needs; integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Verdicts; Coordinator needs; paylocity/PACK.md Verdicts; integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Verdicts; Coordinator needs; icims/PACK.md Verdicts; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature verdicts Coordinator needs; avature/EVIDENCE.md §8 §12; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP verdicts Coordinator needs; sapsuccessfactors/EVIDENCE.md Verdicts/Security; integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Verdicts tables; Open items for coordinator; integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Verdicts + Six-state coverage; careerplug.md/firststage.md/gohire.md verdicts; integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Files delivered (coordinator action needed) + Verdicts + Limitations; integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md Verdicts + Shared needs 5; integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md Results + Shared needs 2,5; integration/evidence/comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex/EVIDENCE.md Coverage + Shared needs; integration/evidence/step6-2026-12-09/dep-d-01/EVIDENCE.md (design traceability D7 §5.2 table all pass except Eightfold partial-by-design)
+- **Root cause:** Confirmed: URL policy resolution is platform-keyed only; multi-instance board engines have no platform policy and no tenant-host derivation from validated entry_url.
+- **Affected platforms/components:** All tenant-host/board platforms: persistable state blocked for 33 implemented connectors on tenant hosts; Wave 2 self-hosted feeds inherit the block.
+- **Proposed resolution:** Resolve exact-host policy once per ingest from validated entry_url outside any transaction; thread into both call sites; mirror in search wiring; alias-by-canonicalization (D7 design).
+- **Implemented resolution:** Implemented + verified locally 2026-12-09 (Step 6 D-4 item, uncommitted; coordinator commits, landing at Step 6 sequence step 6): exact-host policy resolved once per ingest from validated entry_url outside any transaction (registered policies win byte-identical), sentinel threading to both validate_posting sites (ingestion.py:435, :521), search mirror via build_source_url_policies; files url_policies.py/ingestion.py/search.py/search_routes.py (+273/−38). PG16.16 persistable flips pass: wpjobmanager, jobkit, ejobsitesoftwarecom blocked→pass; trakstar legacy validates (ERR-D-2026-002); 23 fixed-policy platforms unchanged; eightfoldai vanity fail-closed by design (separate deferred entry).
+- **Fixing commit:** — (uncommitted; coordinator commits)
+- **Regression test:** tests/db/test_connector_ingestion.py tenant-policy persistence proofs (30/30 at Wave 1a); new board-persistence tests in flight
+- **Verification results:** pass (PG16) — resolver+ingestion-units+url-security 48 passed; test_connector_ingestion 34 passed/12 skipped PG16.16; test_search 37 passed; test_api_routes 11 passed; DEP-adjacent connectors 301 passed; Ruff+Mypy-strict (4 files) pass. Precise state: FIXED — VERIFIED only after the Step 6 merged-context matrix + integrated regression; PG17 and hosted not measured.
+- **Remaining limitations:** VERIFIED pending Step 6 matrix/integrated run; search_reader tenant_status grant must ride the operator patch (separate entry); eJobSite real-board D08-02 constraint unchanged (ERR-D-2026-023).
+- **Cross-track dependencies:** Step 6 gate (packet §2); B limiter domains for tenant hosts; E admission gates downstream.
+- **Closure justification:** Not closed: FIXED + PG16-verified locally; closure after Step 6 verification gates.
+
+### ERR-D-2026-002 — Trakstar URL-policy suffix defect (.recruiterbox.com)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D coordinator (D7) / 1a (Step 6) / trakstar
+- **Component:** URL policy suffix matching for Trakstar tenant hosts
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 200bd4c6
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2 — rides ERR-D-2026-001 fix
+- **Classification:** defect (policy suffix)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** step6-2026-12-09/dep-d-01:DEP-D-2026-12-08-01 adjacent (D7 §5.3)
+- **Status:** FIXED
+- **Expected behaviour:** Trakstar tenant URLs on *.recruiterbox.com validate under the platform policy.
+- **Actual behaviour:** Policy suffix defect rejects/misvalidates recruiterbox-hosted Trakstar URLs (adjacent to ERR-D-2026-001).
+- **Sanitized message:** URL policy rejection on recruiterbox-hosted Trakstar posting URLs (sanitized)
+- **Reproduction:** Validate a Trakstar posting URL on a .recruiterbox.com host against the platform URL policy.
+- **Evidence location:** integration/evidence/remaining67-wave1b-prep-2026-12-08/ (D7 adjacent defect note); integration/evidence/step6-2026-12-09/dep-d-01/EVIDENCE.md design table + Persistable-state table
+- **Root cause:** Confirmed by D7 code inspection: policy suffix does not cover the recruiterbox host form; one-line coordinator correction designed.
+- **Affected platforms/components:** trakstar persistence on recruiterbox hosts.
+- **Proposed resolution:** One-line policy-suffix correction, landed with ERR-D-2026-001.
+- **Implemented resolution:** Fixed with ERR-D-2026-001 (2026-12-09): .recruiterbox.com suffix corrected; legacy-domain Trakstar tenants validate (unit-measured; DB fixtures use hire.trakstar.com).
+- **Fixing commit:** —
+- **Regression test:** URL-policy unit tests (in flight)
+- **Verification results:** pass (unit) — legacy .recruiterbox.com URLs validate post-fix; VERIFIED with ERR-D-2026-001 at Step 6 matrix
+- **Remaining limitations:** None beyond the fix itself.
+- **Cross-track dependencies:** None beyond Step 6 sequencing.
+- **Closure justification:** Not closed: FIXED; closes with ERR-D-2026-001 Step 6 verification.
+
+### ERR-D-2026-003 — A22 parser-depth bounds partial — node/XML/HTML limits enforced post-parse only
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D-F (shared infrastructure/security) / all / all connectors (shared parsing.py)
+- **Component:** src/jobindex/connectors/parsing.py (XML/HTML tree caps post-parse; JSON depth pre-scan pass)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 8039f3d (current)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 — Step 6 gate G11
+- **Classification:** security defect (resource exhaustion window)
+- **Evidence label:** confirmed
+- **Occurrences:** 15
+- **Aliases (proposed IDs / cross-references):** A22; D08-04; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:none (gap: A22 partial D08-04); comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:none (gaps: production fit, unobserved fields, single-tenant, A24/A22); step6-2026-12-09/a22-streaming:A22 (D08-04 partial -> D-2) / cf. ERR parsing.py reports
+- **Status:** FIXED
+- **Expected behaviour:** Parser resource consumption bounded during parsing for JSON, XML and HTML (pre-parse or streaming controls).
+- **Actual behaviour:** JSON depth pre-scan passes; XML/HTML node and tree caps apply after full parse — transient memory/CPU amplification bounded only by the 64 MiB body cap.
+- **Sanitized message:** No runtime error; measured design gap (D7 localization, F accepted as review baseline)
+- **Reproduction:** Feed a deeply nested / element-flood XML or HTML document within the 64 MiB cap; observe full-tree materialization before caps reject.
+- **Evidence location:** integration/evidence/remaining67-wave1b-prep-2026-12-08/ (D7 A22 localization); STEP6_PACKET.md §3; integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Verdicts A22 row; §Coordinator needs item 6; integration/evidence/wave2-2026-12-09/slice1-jobvite/EVIDENCE.md §Design; §Live verification environment; §Coverage; integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Design A22 line; §Skipped / not measured; integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §Template integration notes; integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Live verification; §Not checked A24/A22 bullets; integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Dayforce Security; integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Verdicts; Coordinator needs; paylocity/PACK.md Verdicts; integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Verdicts; Coordinator needs; icims/PACK.md Verdicts; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature verdicts Coordinator needs; avature/EVIDENCE.md §8 §12; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP verdicts Coordinator needs; sapsuccessfactors/EVIDENCE.md Verdicts/Security; integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md html_engine verdict + Open items; ENGINE_DESIGN.md Contract rules + Reuse checklist; integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Design summary (A22 partial labelled); integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Files delivered note + Verdicts (A22 partial); platform packs Production fit/limits; integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md Verdicts; *_pack.md Detail duties; integration/evidence/comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex/EVIDENCE.md Verdicts + Skipped/not measured; exenzo.md; jobboardhq.md; nodex.md; integration/evidence/step6-2026-12-09/a22-streaming/EVIDENCE.md Verdicts + Adversarial measurements + Bypass audit
+- **Root cause:** Confirmed: caps implemented as post-parse tree checks rather than streaming/incremental enforcement.
+- **Affected platforms/components:** All connectors parsing XML/HTML (Wave 2 feeds and Wave 3 HTML most exposed).
+- **Proposed resolution:** Bounded pre-parse/streaming controls: XML streaming iterparse caps, HTML tokenizer-level caps, JSON incremental accounting (D3 parse_xml_bounded proposal).
+- **Implemented resolution:** Bounded pre-parse/streaming controls implemented 2026-12-09 (Step 6 D-2 item, uncommitted): JSON depth pre-scan ≤100 + node tokenizer pre-scan aborts >500k before json.loads; XML XMLPullParser 1 KiB chunks + <!ENTITY pre-scan; HTML HTMLPullParser 64 KiB + HtmlElementClassLookup; fragment wrapper; MAX_TREE_TEXT_BYTES=32 MiB; 11 connectors migrated; bypass audit zero direct parser constructions outside parsing.py.
+- **Fixing commit:** — (uncommitted; coordinator commits)
+- **Regression test:** Adversarial parser tests (in flight): nesting/element floods must abort within caps
+- **Verification results:** pass per format (adversarial, subprocess RSSΔ): XML flood 5M/19.1 MiB rejected 1.19 s/47.0 MiB (old code 21.68 s/1,262 MiB); XML deep 100k 0.00 s; 60 MiB text rejected in-parse 0.26 s; billion-laughs pre-scan; HTML flood 3M/40.1 MiB 5.94 s; JSON bomb 5M pre-scan 0.47 s; legit payloads parsed. Tests: test_shared_security 45 passed; full connectors+boundary 2,869 passed/0 failed; Ruff + Mypy strict clean. Precise state: FIXED pending Track F final disposition (D-2: post-parse never final acceptance; F disposition is the acceptance).
+- **Remaining limitations:** Track F disposition pending; F residuals recorded: XML ≤5-byte-tag depth ordering (libxml2 256 before 200 cap in-chunk, fail-closed either way), single-text-node libxml2 preempts 32 MiB accounting, HTML flood CPU ~6–11 s at cap, stray-<tr> fragment equivalence not measured, caps (500k/200/32 MiB) need F confirmation.
+- **Cross-track dependencies:** Track F disposition (G11); Wave 2 W2-M6 holds A22 partial until F reviews parse_xml_bounded.
+- **Closure justification:** Not closed: FIXED with per-format pass; CLOSED only after Track F disposition (G11).
+
+### ERR-D-2026-004 — D8-E2: _send_bounded gzip double-decode — DecodingError on any gzip upstream
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D coordinator (D8 probes) / 1a/1b shared seam / all connectors via ConnectorContext
+- **Component:** src/jobindex/connectors/context.py _send_bounded (httpx.Response reconstruction)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ pre-8039f3d
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 (fixed)
+- **Classification:** defect (response reconstruction)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** D8-E2
+- **Status:** VERIFIED
+- **Expected behaviour:** Gzip-encoded upstream responses round-trip: decompressed body readable, headers consistent.
+- **Actual behaviour:** Rebuilt response retained Content-Encoding: gzip over already-decompressed chunks → httpx DecodingError double-decode. MockTransport suites never set the header, so offline tests missed it; measured live by HiBob, Gem and eJobSite probes.
+- **Sanitized message:** httpx.DecodingError (double-decode of gzip body)
+- **Reproduction:** Fetch any gzip-encoding upstream through ConnectorContext pre-fix; or run the regression test against pre-fix code.
+- **Evidence location:** probe-hibob/, probe-gem/, probe-ejobsite/ PROBE_EVIDENCE.md; d8-corrections/EVIDENCE.md; gzip-fix-verification/EVIDENCE.md
+- **Root cause:** Confirmed: _send_bounded rebuilt httpx.Response from decompressed chunks without stripping Content-Encoding/Content-Length.
+- **Affected platforms/components:** Every connector (single shared seam — verified: exactly one Response reconstruction site in src/).
+- **Proposed resolution:** Strip Content-Encoding + Content-Length on reconstruction.
+- **Implemented resolution:** Fix landed 8039f3d; regression test test_gzip_response_round_trips_without_double_decode (body restored, encoding header absent, length recomputed); A21 bomb cap still raises.
+- **Fixing commit:** 8039f3d
+- **Regression test:** tests/connectors/test_shared_security.py::test_gzip_response_round_trips_without_double_decode
+- **Verification results:** pass — targeted suites 66 passed; live re-probes measured wire-gzip round-trips (HiBob 2.8 MB payload, eJobSite 4/4 gzip POSTs); all-connector seam audit pass (2026-12-09)
+- **Remaining limitations:** Closure after B merged-context matrix live-gzip case (Step 6 G4); optional deflate-parametrized twin specified, not implemented (low risk).
+- **Cross-track dependencies:** Track B merged-context conformance matrix includes live-gzip case (G4).
+- **Closure justification:** Verified fixed; CLOSED pending G4 matrix confirmation per Step 6 packet §3.
+
+### ERR-D-2026-005 — D8-E1: eJobSite terminating window without <start>/<end> rejected as parse error
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D (D8 probe Packet 4) / 1a connector, D8 probe / ejobsitesoftwarecom
+- **Component:** src/jobindex/connectors/ejobsite.py _search_page
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ pre-8039f3d
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2 (fixed)
+- **Classification:** defect (live-shape mismatch)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** D8-E1
+- **Status:** VERIFIED
+- **Expected behaviour:** Live empty terminating window (status=success, valid total, no <job>, absent start/end) accepted as terminating-probe-satisfied when total == collected.
+- **Actual behaviour:** ConnectorParseError: Invalid eJobSite start — FULL loop could never complete live.
+- **Sanitized message:** ConnectorParseError: Invalid eJobSite start
+- **Reproduction:** POST start_index=18 on vendor demo board (total 18); live 173-byte success/total-only window omits start/end.
+- **Evidence location:** probe-ejobsite/PROBE_EVIDENCE.md; captured shape parse-failure-demo-si18.xml SHA c9931f5a…
+- **Root cause:** Confirmed: parser required start/end digits; live empty window omits both elements.
+- **Affected platforms/components:** ejobsitesoftwarecom FULL completeness path.
+- **Proposed resolution:** Accept absent start/end as empty window when status=success + valid total + no job children; break terminating-satisfied when total == len(collected); keep premature-empty error otherwise.
+- **Implemented resolution:** Fix landed 8039f3d; 5 new tests (windowed variant, live-shape premature, 3 shape violations).
+- **Fixing commit:** 8039f3d
+- **Regression test:** tests/connectors/test_ejobsitesoftwarecom.py (43 passed at re-probe)
+- **Verification results:** pass — re-probe: demo FULL loop completes, identity reconciliation 18==18, PG16 linkage pass (demo data)
+- **Remaining limitations:** Label stays DOCUMENTED per D08-02 until a real board is verified (see ERR-D-2026-023).
+- **Cross-track dependencies:** None.
+- **Closure justification:** Verified fixed live; closure stands with DOCUMENTED label constraint.
+
+### ERR-D-2026-006 — D8-E3: eJobSite empty-window fixtures synthetic (carried start/end the live shape omits)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D (D8 probe Packet 4) / 1a / ejobsitesoftwarecom
+- **Component:** tests/fixtures/ejobsitesoftwarecom/search_probe_empty.xml, search_empty.xml
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ pre-8039f3d
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** low / P3 (fixed)
+- **Classification:** defect (fixture fidelity)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** D8-E3
+- **Status:** VERIFIED
+- **Expected behaviour:** Fixtures carry captured live shapes so contract tests pin real wire behaviour.
+- **Actual behaviour:** Synthetic fixtures included start/end digits, masking ERR-D-2026-005 offline.
+- **Sanitized message:** No runtime error; fixture/live divergence measured by probe
+- **Reproduction:** Compare fixture bytes with captured live terminating window (173 B, SHA c9931f5a…).
+- **Evidence location:** probe-ejobsite/PROBE_EVIDENCE.md; d8-corrections/EVIDENCE.md
+- **Root cause:** Confirmed: fixtures authored from spec assumptions, not captured live responses.
+- **Affected platforms/components:** ejobsitesoftwarecom test fidelity; general lesson encoded as W2-M1 (live-shape fixtures).
+- **Proposed resolution:** Replace with captured 173-byte live shape; keep windowed variant as second case.
+- **Implemented resolution:** Landed 8039f3d (search_probe_empty_windowed.xml added as second case).
+- **Fixing commit:** 8039f3d
+- **Regression test:** tests/connectors/test_ejobsitesoftwarecom.py fixture-shape assertions
+- **Verification results:** pass — re-probe grep: 0 start/end elements in live-shape fixtures; suite green
+- **Remaining limitations:** None.
+- **Cross-track dependencies:** W2-M1 generalizes the lesson to Wave 2+.
+- **Closure justification:** Verified: fixtures now carry the live shape.
+
+### ERR-D-2026-007 — HiBob workspaceType drift — display strings where connector expected enum (312/312 parse failure)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D (D8 probe Packet 1) / 1a connector, D8 probe / hibob
+- **Component:** src/jobindex/connectors/hibob.py remote/workspace mapping
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ pre-8039f3d
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 (fixed)
+- **Classification:** schema drift (discovery spec wrong)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** workspaceType carries the remote-work enum.
+- **Actual behaviour:** workspaceType carries display strings; enum lives in workspaceTypeId. Connector as shipped failed 312/312 postings (fail-closed: 0 closed).
+- **Sanitized message:** Parse/mapping failure on 312/312 ads (sanitized; enum value absent in workspaceType)
+- **Reproduction:** Fetch tenant iren listing (Referer required) and parse with pre-fix connector.
+- **Evidence location:** probe-hibob/PROBE_EVIDENCE.md + sanitized_first_ad.json; reprobe-hibob/PROBE_EVIDENCE.md
+- **Root cause:** Confirmed: field pinning measured — enum in workspaceTypeId (onsite 156 / hybrid 96 / remote 60); publishedAt also newly evidenced; applyUrl absent (constructed URL applies).
+- **Affected platforms/components:** hibob (all postings).
+- **Proposed resolution:** Read workspaceTypeId; adopt publishedAt; rebuild fixture from sanitized live ad; declaration → listing-inline (measured 312/312 bodies inline).
+- **Implemented resolution:** Landed 8039f3d with drift tests (absent id → None; display value in id field → parse error).
+- **Fixing commit:** 8039f3d
+- **Regression test:** tests/connectors/test_hibob.py drift tests
+- **Verification results:** pass — re-probe: 312/312 parse, PG16 ingest success listing_complete=False (WINDOWED), incomplete run closes 0; label live-verified WINDOWED
+- **Remaining limitations:** Single-tenant live evidence; endpoint drift risk stands (contract tests pin shape).
+- **Cross-track dependencies:** DEP-C-16 declaration: listing-inline supersedes interim detail-required treatment (C notified).
+- **Closure justification:** Verified fixed live + PG16.
+
+### ERR-D-2026-008 — Gem GraphQL drift — pinned $boardId: ID! documents rejected live (HTTP 400)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D (D8 probe Packet 2) / 1a connector, D8 probe / gemcom
+- **Component:** src/jobindex/connectors/gem.py _LIST_QUERY/_DETAIL_QUERY, _graphql_count/fetch_detail
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ pre-8039f3d
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 (fixed)
+- **Classification:** schema drift (undocumented API behaviour)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Pinned GraphQL documents with $boardId: ID! + board id value return count/detail data.
+- **Actual behaviour:** HTTP 400 masked errors for ID!; String! + board id → empty miss; measured correction: $boardId: String! with vanity slug as value returns correct data.
+- **Sanitized message:** HTTP 400 (masked GraphQL errors) on pinned documents
+- **Reproduction:** POST pinned JobBoardList document with ID! variable; observe 400. Repeat with String! + slug; observe data.
+- **Evidence location:** probe-gem/PROBE_EVIDENCE.md; reprobe-gem/PROBE_EVIDENCE.md (id-set SHA 3a165ecc…)
+- **Root cause:** Confirmed by measurement: server expects String! slug in the boardId variable (undocumented); board lookup remains valid for company + null-board T1 gate.
+- **Affected platforms/components:** gemcom count oracle + detail path.
+- **Proposed resolution:** Correct documents to String! + slug in count/detail; contract tests pin corrected documents + wire variables carry slug never board id.
+- **Implemented resolution:** Landed 8039f3d; WS-F flip recorded 2026-12-08 after B review (post_read_only=True, commit 46908a4).
+- **Fixing commit:** 8039f3d (documents); 46908a4 (flip)
+- **Regression test:** tests/connectors/test_gemcom.py contract tests
+- **Verification results:** pass — re-probe 8 sends: REST 1 == GraphQL 1, idempotence pair identical, detail 5 fields, PG16 pass; label live-verified WINDOWED; production fit 2.693 s pass
+- **Remaining limitations:** Slug-keyed boardId is undocumented behaviour (contract tests pin it); compensationHtml populated shape not measured; api.gem.com robots 403 recorded as no-robots-document (partial).
+- **Cross-track dependencies:** B WS-F limiter review complete; two-host domains api.gem.com/jobs.gem.com.
+- **Closure justification:** Verified fixed live (two independent idempotence pairs).
+
+### ERR-D-2026-009 — JOIN GraphQL + slug-validation drift — PublicJobsInput renamed; slug key absent from live pages
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D (D8 probe Packet 3) / 1a connector, D8 probe / joincom
+- **Component:** src/jobindex/connectors/join.py QUERY type, _company() slug validation, fixtures
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ pre-8039f3d
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 (fixed)
+- **Classification:** schema drift (API + page structure)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Pinned PublicJobsInput type accepted; company page carries slug key for tenant validation.
+- **Actual behaviour:** 400 Unknown type PublicJobsInput (current: PublicJobsQueryInput!); live page has zero slug keys — structure is island-page-data pageData.company{domain}.
+- **Sanitized message:** HTTP 400 Unknown type "PublicJobsInput"; slug validation failure on live page
+- **Reproduction:** POST pinned document → 400. Fetch saxenhammer-co1 company page → no slug key; island-page-data carries domain==slug.
+- **Evidence location:** probe-join/PROBE_EVIDENCE.md; reprobe-join/PROBE_EVIDENCE.md
+- **Root cause:** Confirmed: upstream renamed input type and moved company identity to island-page-data domain field.
+- **Affected platforms/components:** joincom listing + tenant validation + detail salary mapping.
+- **Proposed resolution:** Type → PublicJobsQueryInput! + contract assertion; _company() domain rule + canonical/JSON-LD corroboration; island-page-data fixtures; salary from salaryAmountFrom/To + salaryFrequency.
+- **Implemented resolution:** Landed 8039f3d; WS-F flip recorded 2026-12-08 (46908a4). Probe recommendations 5–6 (redirect tolerance, challenge-heuristic refinement) recorded, not applied.
+- **Fixing commit:** 8039f3d; 46908a4 (flip)
+- **Regression test:** tests/connectors/test_joincom.py contract + corroboration-rejection tests
+- **Verification results:** pass — re-probe: FULL reconciliation 3==3==3 exact identity set, byte-identical repeat, PG16 listing_complete; label live-verified FULL
+- **Remaining limitations:** Populated salary shape not measured; >100-row pageSize cap behaviour not measured; undocumented GraphQL drift risk (type renamed once).
+- **Cross-track dependencies:** B WS-F review complete (shared host domain).
+- **Closure justification:** Verified fixed live.
+
+### ERR-D-2026-010 — Oracle facet FULL proof at >10,000 scale not measured live (drift consumed request ceiling)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D Slice 2 / 1b / oraclerecruiting
+- **Component:** src/jobindex/connectors/oracle.py facet-partition walk (facets.py)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 1dac27e
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2 — accepted partial (D-3)
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Facet-partition FULL proof demonstrated live on a >10k board (D08-07 arithmetic at scale).
+- **Actual behaviour:** Marriott CX walk drifted on the live board, failed closed into its one re-walk, cumulative 150-request ceiling stopped it mid-re-walk. Flat FULL pass (CX_1 5/5) and facet-route pass (filters reproduce facet counts; categories correctly rejected as non-partition 12,391≠12,392) measured; FULL at scale partial/not measured.
+- **Sanitized message:** No defect error; walk terminated INCOMPLETE by design under drift + ceiling
+- **Reproduction:** Facet walk on Marriott CX (>10k) within 150-request ceiling; observe drift → re-walk → ceiling stop.
+- **Evidence location:** slice2-oracle/EVIDENCE.md (exercise-1 ledger not persisted — recorded defect in evidence handling)
+- **Root cause:** Unknown whether drift rate or walk cost dominates; inference labelled estimated in evidence. Fail-closed behaviour confirmed correct.
+- **Affected platforms/components:** oraclerecruiting completeness verdict at >10k scale only.
+- **Proposed resolution:** One fresh bounded exercise at PAGE_SIZE 200 (~70 requests, new ceiling) OR accept fixture-verified until Step 6.
+- **Implemented resolution:** Uzair D-3 (2026-12-09): accept fixture-verified facet proof, retain partial live-at-scale verdict, defer additional live requests.
+- **Fixing commit:** —
+- **Regression test:** tests/connectors/test_oracle.py facet proof suite (37/37 pass: cap recursion, overlap/drift/end-re-read rejection)
+- **Verification results:** partial — fixture-verified FULL; live facet route pass; live FULL at scale not measured
+- **Remaining limitations:** FULL closures on >10k Oracle boards rest on fixture proof + fail-closed drift handling until a future authorized exercise measures scale.
+- **Cross-track dependencies:** Step 6 packet D-3 disposition recorded.
+- **Closure justification:** Not closed: measurement deferred by decision, verdict stays partial.
+
+### ERR-D-2026-011 — Oracle detail endpoint connection resets on CX site (pass on CX_1)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D Slice 2 / 1b / oraclerecruiting
+- **Component:** src/jobindex/connectors/oracle.py fetch_detail
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 1dac27e
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** external behaviour (site/egress-dependent)
+- **Evidence label:** suspected
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** INVESTIGATING
+- **Expected behaviour:** Detail endpoint returns 200 with description for valid requisition Id on both sampled sites.
+- **Actual behaviour:** CX_1: pass (200, 5,474-char description, Id identity check). CX: connection reset ×3 across discovery + probe runs. Separate listing/detail verdicts maintained per Uzair decision.
+- **Sanitized message:** Connection reset (transport-level, sanitized)
+- **Reproduction:** GET detail for a valid CX requisition from implementation egress; observe reset. Same on CX_1 returns 200.
+- **Evidence location:** slice2-oracle/EVIDENCE.md (both runs kept labelled)
+- **Root cause:** Unknown — site/egress-dependent; not reproduced as a connector defect (identical code path passes on CX_1).
+- **Affected platforms/components:** oraclerecruiting detail verdict on CX-class sites; enrichment convergence for affected tenants.
+- **Proposed resolution:** Detail reset treated as transient (retry under limiter admission); re-verify from production-shaped egress at Step 6/hosted activation.
+- **Implemented resolution:** Transient classification + Id identity check in connector; verdicts kept separate.
+- **Fixing commit:** 1dac27e
+- **Regression test:** tests/connectors/test_oracle.py detail-reset transient case
+- **Verification results:** partial — CX_1 pass measured; CX fail measured; production egress not measured
+- **Remaining limitations:** Resets may recur from production egress; detail-required tenants on affected sites converge slower (fail-closed, closes nothing).
+- **Cross-track dependencies:** B enrichment retry semantics (max-4 retries, per-fetch accounting).
+- **Closure justification:** Not closed: root cause unknown, production-egress re-verification pending.
+
+### ERR-D-2026-012 — CSOD crawl-delay 10 vs 15 s production worker budget — large-tenant fit risk
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D Slice 1 / 1b / csod
+- **Component:** src/jobindex/connectors/csod.py listing walk pacing
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ e079309
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2 — Step 6/hosted measurement
+- **Classification:** production-fit risk
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Listing walk completes within the 15 s production worker budget (D08-08: probe duration ≠ production acceptance).
+- **Actual behaviour:** Robots Crawl-delay: 10 confirmed live on both hosts. Estimated: tenants ≳50 postings fail a single 15 s run under either B domain model; deadline-safe (incomplete closes nothing). Small-tenant fit depends on B domain-model choice.
+- **Sanitized message:** No error; pacing arithmetic vs budget (estimated from measured crawl-delay)
+- **Reproduction:** Walk a >50-posting CSOD tenant at crawl-delay pacing under a hard 15 s deadline; observe incomplete (estimated — not yet measured at that scale).
+- **Evidence location:** slice1-csod/EVIDENCE.md (nintendoeurope 12/12 inline; cornerstone empty-validated)
+- **Root cause:** Confirmed constraint: vendor crawl-delay 10 s spacing × page count exceeds budget at scale; resumable page-per-call streaming is the production shape.
+- **Affected platforms/components:** csod tenants ≳50 postings (estimated threshold).
+- **Proposed resolution:** Cursor-resumable streaming walks (already the connector shape); B domain-model choice decides small-tenant fit; measure at Step 6/hosted.
+- **Implemented resolution:** Connector is deadline-safe by construction (incomplete closes nothing); no pacing override (robots-bound, never overridden).
+- **Fixing commit:** —
+- **Regression test:** tests/connectors/test_csod.py deadline/incomplete cases
+- **Verification results:** partial — live verification pass at sampled scale; production fit at scale estimated, not measured
+- **Remaining limitations:** Large-tenant convergence rate unmeasured until Step 6/hosted runs.
+- **Cross-track dependencies:** B Gate 1B domain model + crawl_delay_s admission enforcement (B8: csod 10 encoded).
+- **Closure justification:** Not closed: fit at scale unmeasured.
+
+### ERR-D-2026-013 — Taleo description-stability hash churn — decoded HTML varies across sessions at equal length
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D Slice 3 / 1b / taleo
+- **Component:** src/jobindex/connectors/taleo.py description handling; DEP-C-16 description_stability
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 1dac27e
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2 — C/D ruling at Step 6 (G12)
+- **Classification:** contract ambiguity (hash inputs)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** INVESTIGATING
+- **Expected behaviour:** Same posting yields a stable description hash across runs (change detection depends on it).
+- **Actual behaviour:** Same posting, equal decoded length across runs 1–2, different sha256 — initialHistory carries session-varying content.
+- **Sanitized message:** Hash mismatch at equal length (measured, sanitized)
+- **Reproduction:** Fetch the same Taleo detail in two sessions; compare decoded HTML hashes.
+- **Evidence location:** slice3-taleo/EVIDENCE.md (Description stability hash: partial)
+- **Root cause:** Suspected: session-varying tokens embedded in initialHistory payload; exact varying spans not yet isolated.
+- **Affected platforms/components:** taleo change detection; DEP-C-16 description_stability semantics (Families C/F hash inputs).
+- **Proposed resolution:** Normalization ruling (C/D): strip session-varying spans before hashing, or hash normalized text; pin with regression fixtures.
+- **Implemented resolution:** None yet — ruling pending Step 6 G12.
+- **Fixing commit:** —
+- **Regression test:** Pending ruling (hash-stability fixture pair)
+- **Verification results:** partial — churn measured; normalization not implemented/verified
+- **Remaining limitations:** Unnormalized hashing would over-trigger detail re-fetches (budget waste, not incorrect closures).
+- **Cross-track dependencies:** Track C contract-v1 description_stability refresh (G12).
+- **Closure justification:** Not closed: ruling + fix pending.
+
+### ERR-D-2026-014 — Coverage-document tests fail at HEAD — platforms.md rows implemented without coverage.md regeneration (G14b)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-G (reconciliation) / 1b close-out / all (docs)
+- **Component:** docs/coverage.md vs docs/platforms.md; tests: test_coverage.py, test_platform_inventory.py
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ b63b922
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P1 — Step 6 gate G14b
+- **Classification:** defect (documentation consistency)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** G14b; step6-2026-12-09/coverage-perf-operator:G14b (coverage regeneration defect, twofold)
+- **Status:** VERIFIED
+- **Expected behaviour:** Coverage column generated from evidence agrees row-for-row with platforms.md; broad suite green.
+- **Actual behaviour:** test_coverage.py::test_writes_markdown_and_json and test_platform_inventory.py::test_coverage_matches_recorded_evidence fail: Wave 1b rows set implemented without coverage.md regeneration. Invisible to D8 connectors-only scope.
+- **Sanitized message:** Assertion failures in the two named coverage tests (sanitized)
+- **Reproduction:** Run broad offline suite at b63b922 (proxy-clean); observe the two failures.
+- **Evidence location:** test-count-reconciliation/EVIDENCE.md (defect 2); integration/evidence/step6-2026-12-09/coverage-perf-operator/EVIDENCE.md §1 G14b
+- **Root cause:** Superseded (2026-12-09): twofold — (1) stale Wave 1a expectations (26/52) in coverage tests, and (2) Oracle/Phenom short-name evidence gap (test files test_oracle.py/test_phenom.py vs platform keys oraclerecruiting/phenompeople) computing outstanding; the seed attribution (platforms.md rows without regeneration) was incomplete.
+- **Affected platforms/components:** Broad-suite acceptance claim; Step 6 gate G14b.
+- **Proposed resolution:** Regenerate coverage.md (+JSON) via python -m jobindex.cli coverage from recorded evidence; re-run full broad suite.
+- **Implemented resolution:** Fixed 2026-12-09 (G14b): test/fixture renames to test_oraclerecruiting.py/test_phenompeople.py (renamed suites 95 passed), expectations corrected to 33 implemented/45 outstanding, docs/coverage.md regenerated (Implemented 33/78, Outstanding 45/78, Tested 0, Verified 0 — no inflation).
+- **Fixing commit:** — (uncommitted; coordinator commits)
+- **Regression test:** The two failing tests themselves
+- **Verification results:** pass — both coverage tests green; candidate clean-worktree broad run 2,572 passed/1 failed (sole failure pre-existing env test_deployment_entrypoint_rejects_local_opt_in, separate entry; S1 at pin green)
+- **Remaining limitations:** None for G14b; broad-suite acceptance at integration re-runs on the integrated candidate.
+- **Cross-track dependencies:** Step 6 G14b; S1 collection guard depends on final counts.
+- **Closure justification:** Verified: G14b pass measured; CLOSED at Step 6 consolidation when preserved.
+
+### ERR-D-2026-015 — Wave 1a offline count underreported: 2,240 vs reproducible 2,269+1 (reporting defect)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-G (reconciliation) / 1a reporting / n/a (test reporting)
+- **Component:** Wave 1a verification reporting (IMPLEMENTATION_CHECKPOINT.md Milestones 2–3)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 200bd4c6 era
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** low / P3 — record correction at Step 6 (G14c)
+- **Classification:** reporting defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Reported offline pass count reproducible from the recorded command/environment.
+- **Actual behaviour:** Reported 2,240; reproducible figure is 2,269 passed + 1 pre-existing env failure under both environments tested (NO_PROXY-broken env gives 2,232+38 — matches neither). Original run's filter/env unrecorded.
+- **Sanitized message:** Count mismatch 29 (sanitized; collection proves no tests missing)
+- **Reproduction:** Collect + run broad scope at Wave 1a tree 5d1ddae, PYTHONPATH pinned, proxy-clean: 2,269+1.
+- **Evidence location:** test-count-reconciliation/EVIDENCE.md (defect 1; decomposition 2240+29−457+303−7=2108)
+- **Root cause:** Unknown — original filter/environment unrecorded; collection diff proves the test population was complete (0 genuine removals across waves).
+- **Affected platforms/components:** Historical record only; no coverage impact (verified).
+- **Proposed resolution:** Correct the record to 2,269+1 at Step 6 consolidation (G14c).
+- **Implemented resolution:** Reconciliation complete 2026-12-09; record correction rides Step 6.
+- **Fixing commit:** —
+- **Regression test:** Reconciliation node-ID diffs (work/ artifacts)
+- **Verification results:** pass — delta fully decomposed; coverage intact (shared security 33→34 gzip test only; boundary 8=8)
+- **Remaining limitations:** Original run conditions unrecoverable; labelled partial in evidence.
+- **Cross-track dependencies:** Step 6 G14c.
+- **Closure justification:** Verified explained; closes when record correction lands at Step 6.
+
+### ERR-D-2026-016 — NO_PROXY bracketed-IPv6 entries break httpx trust_env in local runs (environment fragility)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D/E (E5 baseline investigation) / all (local env) / n/a (environment)
+- **Component:** VM environment NO_PROXY=[::1] entries vs httpx client init (context.py)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ n/a
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** environmental failure
+- **Evidence label:** environmental
+- **Occurrences:** 9
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:ERR-D-2026-030; d-b-sap-avature:ERR-D-2026-031; d-b-sap-avature:ERR-D-2026-040; d-c-engine-deel-freshteam:ERR-D-2026-033; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:none (environment defect, no P-ID in this team; cf. Talenetic team ERR-D-2026-031); comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:ERR-D-2026-031
+- **Status:** TRIAGED
+- **Expected behaviour:** Local offline suites run clean under ambient environment.
+- **Actual behaviour:** With proxy vars unset but NO_PROXY [::1] retained: 14 test_context failures (InvalidURL Invalid port ':1]'); broad scope 38 failures. Sanitizing NO_PROXY → clean. CI lacks the artifact (S1 green).
+- **Sanitized message:** httpx.InvalidURL: Invalid port: ':1]' (sanitized)
+- **Reproduction:** Run tests/connectors/test_context.py with ambient NO_PROXY containing [::1] and proxy vars unset.
+- **Evidence location:** test-count-reconciliation/EVIDENCE.md (defect 3); E5 baseline investigation record (memory 2026-12-08); integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Tests Environment line; integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Errors ERR-D-2026-030; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature 031; avature/EVIDENCE.md §11; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP 040; sapsuccessfactors/EVIDENCE.md Errors original 034; integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Errors encountered #7; integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md header Environment note; integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md header Environment note; integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md Offline verification; comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-031; integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-031 + Offline env
+- **Root cause:** Confirmed: bracketed IPv6 NO_PROXY entries break httpx URL parsing at client init in this VM image.
+- **Affected platforms/components:** Local verification runs only; hosted/CI unaffected (measured).
+- **Proposed resolution:** Sanitize NO_PROXY in all local run commands (standing practice); optional conftest hardening at integration (outside D scope).
+- **Implemented resolution:** Standing run discipline adopted (proxy-clean env incl. NO_PROXY) across Wave 1b/2 verification.
+- **Fixing commit:** —
+- **Regression test:** n/a (environment)
+- **Verification results:** pass (mitigation) — clean runs reproduced under sanitized env by every reporting team; failure reproduced under ambient env (InvalidURL Invalid port ':1]'); status remains TRIAGED: environment artifact persists, discipline-dependent
+- **Remaining limitations:** VM image unchanged; discipline-dependent.
+- **Cross-track dependencies:** E5 closure rider; Step 6 S1 environments must sanitize or test_context fails at init.
+- **Closure justification:** Not closed: environment artifact persists; mitigated by run discipline.
+
+### ERR-D-2026-017 — PERF-2026-12-08-02: canonical trigger aborts ingest commit (B-owned; D reproduction duty)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** B (owner) / D-G (reproduction) / Step 6 / ingestion (all sources)
+- **Component:** Canonical-job trigger on ingest commit path (B §39.15)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ B-side
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 — Step 6 gate; affected production paths not accepted until resolved (Uzair 2026-12-09)
+- **Classification:** ingestion-integrity defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** PERF-2026-12-08-02; step6-2026-12-09/coverage-perf-operator:PERF-2026-12-08-02 (G6)
+- **Status:** INVESTIGATING
+- **Expected behaviour:** Ingest commit completes; canonical trigger does not abort the transaction.
+- **Actual behaviour:** Canonical trigger aborts ingest commit (B-measured).
+- **Sanitized message:** Ingest commit abort via canonical trigger (sanitized; B evidence)
+- **Reproduction:** B reproduction in §39.15 record; D Step 6 reproduction harness in flight (2026-12-09).
+- **Evidence location:** ASSIGNMENT_REGISTRY.md (OP-A entry); STEP6_PACKET.md §2; integration/evidence/step6-2026-12-09/coverage-perf-operator/EVIDENCE.md §2 PERF-02; perf_results.json PERF-2026-12-08-02 (committed:false)
+- **Root cause:** B-side (see B §39.15); D records reproduction verdicts only.
+- **Affected platforms/components:** All ingestion paths touching the canonical trigger.
+- **Proposed resolution:** B OP-A repair executes first (approved); D verifies via Step 6 reproduction.
+- **Implemented resolution:** B-side fix exists on B branch (not integrated); D reproduction complete. Status INVESTIGATING until integrated candidate passes the same harness.
+- **Fixing commit:** —
+- **Regression test:** Step 6 PERF reproduction (in flight)
+- **Verification results:** fail (defect reproduced) — D harness perf_repro.py on D candidate @25aed6d PG16.16: committed=false; DBAPIError cluster has no canonical job (deferred trigger reads stale queued NEW.canonical_job_id after flip); whole ingest rolls back, A/B/C unclustered. B fix (migration 0028 provisional + _union_clusters, B-reported 11/11 PG16+PG17) not on D candidate; gate closes on integrated re-verification with retained harness.
+- **Remaining limitations:** Production-path acceptance blocked until resolved + verified.
+- **Cross-track dependencies:** Track B owner; Step 6 gate.
+- **Closure justification:** Not closed: B fix + D reproduction pending.
+
+### ERR-D-2026-018 — PERF-2026-12-08-03: cross-cluster steal in dedup/persistence (B-owned; D reproduction duty)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** B (owner) / D-G (reproduction) / Step 6 / dedup/persistence (all sources)
+- **Component:** Cross-cluster claim/dedup path (B §39.15)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ B-side
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 — Step 6 gate
+- **Classification:** ingestion-integrity defect
+- **Evidence label:** confirmed
+- **Occurrences:** 2
+- **Aliases (proposed IDs / cross-references):** PERF-2026-12-08-03; PERF-2026-12-08-03b; step6-2026-12-09/coverage-perf-operator:PERF-2026-12-08-03 (G7) organic; step6-2026-12-09/coverage-perf-operator:PERF-2026-12-08-03b (G7) two pre-existing clusters
+- **Status:** INVESTIGATING
+- **Expected behaviour:** Cluster ownership cannot be stolen across clusters during concurrent ingestion.
+- **Actual behaviour:** Cross-cluster steal reproduced B-side (OP-A scope).
+- **Sanitized message:** Cross-cluster steal (sanitized; B evidence)
+- **Reproduction:** B reproduction; D Step 6 reproduction harness in flight.
+- **Evidence location:** ASSIGNMENT_REGISTRY.md (OP-A entry); STEP6_PACKET.md §2; integration/evidence/step6-2026-12-09/coverage-perf-operator/EVIDENCE.md §2 PERF-03; perf_results.json PERF-2026-12-08-03; integration/evidence/step6-2026-12-09/coverage-perf-operator/EVIDENCE.md §2 PERF-03b; perf_results.json PERF-2026-12-08-03b
+- **Root cause:** B-side; D records reproduction verdicts only.
+- **Affected platforms/components:** Dedup correctness under concurrency (all sources).
+- **Proposed resolution:** B OP-A repair first; D verifies at Step 6.
+- **Implemented resolution:** B-side repair exists on B branch (not integrated); D reproductions complete (PERF-03 + 03b scenarios under this ID). Status INVESTIGATING until integrated pass.
+- **Fixing commit:** —
+- **Regression test:** Step 6 PERF reproduction (in flight)
+- **Verification results:** fail (defect reproduced, two scenarios) — organic: committed=true silently, only {A2,B} clustered, A/B2 cluster_id=null; two-cluster: bridge A2 stolen C1→C2, C1 survives with A alone (2 clusters, duplicate outside). B _union_clusters repair not on D candidate; integrated re-verification required.
+- **Remaining limitations:** Production-path acceptance blocked until resolved + verified.
+- **Cross-track dependencies:** Track B owner; Step 6 gate.
+- **Closure justification:** Not closed: pending B fix + D reproduction.
+
+### ERR-D-2026-019 — PERF-2026-12-08-04: Greenhouse-path dedup invocation gap (B15 flag; D reproduction duty)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** B (owner) / D-G (reproduction) / Step 6 / greenhouse + generic ingestion paths
+- **Component:** greenhouse_ingestion dedup invocation vs generic path
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ B-side
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 — Step 6 gate
+- **Classification:** ingestion-integrity defect (suspected equivalence gap)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** PERF-2026-12-08-04; step6-2026-12-09/coverage-perf-operator:PERF-2026-12-08-04 (G8)
+- **Status:** INVESTIGATING
+- **Expected behaviour:** Greenhouse ingestion invokes dedup equivalently to the generic path; cross-source duplicates cluster identically.
+- **Actual behaviour:** B15 flagged greenhouse_ingestion may not invoke dedup equivalently; equivalence unverified — connector ingestion paths must not be declared equivalent until verified.
+- **Sanitized message:** Dedup invocation divergence suspected (sanitized; B15 flag)
+- **Reproduction:** Cross-source duplicate via Greenhouse + generic source; compare clustering outcome (D harness in flight).
+- **Evidence location:** ASSIGNMENT_REGISTRY.md PERF-04 entry (2026-12-09); Track B Phase D notice; integration/evidence/step6-2026-12-09/coverage-perf-operator/EVIDENCE.md §2 PERF-04; perf_results.json PERF-2026-12-08-04
+- **Root cause:** Confirmed by reproduction + code inspection: greenhouse_ingestion.py does not invoke dedup (_assign_dedup absent) for its own jobs.
+- **Affected platforms/components:** Greenhouse-sourced jobs' dedup/occurrence behaviour; S3 verified path claims.
+- **Proposed resolution:** Reproduce equivalence; B fixes invocation gap if confirmed; D re-verifies.
+- **Implemented resolution:** Reproduction complete 2026-12-09; B fix pending integration. Status INVESTIGATING.
+- **Fixing commit:** —
+- **Regression test:** Step 6 Greenhouse dedup-equivalence reproduction (in flight)
+- **Verification results:** fail (defect reproduced) — greenhouse_job_clustered_by_greenhouse_path=false: Greenhouse 9001 stays cluster_id=null after Greenhouse persist (no _assign_dedup in greenhouse_ingestion.py, code-confirmed) and after generic G2 clusters with G1; paths not equivalent. B-owned fix; D re-verifies integrated candidate.
+- **Remaining limitations:** Equivalence unclaimed until reproduction verdict.
+- **Cross-track dependencies:** Track B owner; Step 6 gate.
+- **Closure justification:** Not closed: reproduction pending.
+
+### ERR-D-2026-020 — Comeet connector live-blocked: publisher token required
+
+- **Discovered:** 2026-12-07
+- **Team / wave / platform:** D (S7/Wave 1a scoping) / pre-1a (out of -03 scope) / comeet
+- **Component:** Comeet public API access
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ n/a
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P3 — credential policy (U-D4)
+- **Classification:** external restriction (authentication)
+- **Evidence label:** external restriction
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Public read route for job listings.
+- **Actual behaviour:** Connector implemented but live-BLOCKED without a publisher token; operator domain provisioned (B8), token pending. No circumvention attempted.
+- **Sanitized message:** Authentication required (sanitized)
+- **Reproduction:** Attempt public listing fetch without token; observe auth barrier.
+- **Evidence location:** Discovery spec (platform-api-discovery-2026-12-07); MEMORY Comeet entry
+- **Root cause:** Confirmed: platform requires publisher token for the API route.
+- **Affected platforms/components:** comeet live verification + activation.
+- **Proposed resolution:** U-D4 credential policy decision (recommendation: no credentialed integrations in -03 scope); token provisioned only under an approved credential route.
+- **Implemented resolution:** None — blocked by design until credential decision.
+- **Fixing commit:** —
+- **Regression test:** Fixture suite passes offline
+- **Verification results:** partial — implemented + fixture-verified; live not measured (blocked)
+- **Remaining limitations:** Live verification impossible without authorized token.
+- **Cross-track dependencies:** U-D4 credential policy (Uzair decision); B8 operator domain provisioned.
+- **Closure justification:** Not closed: external restriction stands.
+
+### ERR-D-2026-021 — Recruitee API sunset 2027-02-10 — token/route change outstanding
+
+- **Discovered:** 2026-12-07
+- **Team / wave / platform:** D (S7) / maintenance (U-D4) / recruitee
+- **Component:** Recruitee connector token route
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ S7 preserved
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P3 — dated maintenance
+- **Classification:** external change (scheduled deprecation)
+- **Evidence label:** external restriction
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** DEFERRED
+- **Expected behaviour:** Connector route remains valid.
+- **Actual behaviour:** 2027 token change outstanding; sunset 2027-02-10 recorded. Connector live-verified 2026-12-07 on current route.
+- **Sanitized message:** n/a (scheduled upstream change)
+- **Reproduction:** n/a — calendar-bound; re-verify route before sunset.
+- **Evidence location:** Discovery spec; MEMORY Recruitee entry (2027 token change outstanding)
+- **Root cause:** Confirmed upstream deprecation schedule (vendor-announced).
+- **Affected platforms/components:** recruitee after 2027-02-10 if unmaintained.
+- **Proposed resolution:** Separate maintenance prompt before sunset (may reuse D3 feed template); token maintenance is U-D4 scope.
+- **Implemented resolution:** None yet — deferred by U-D4 separation.
+- **Fixing commit:** —
+- **Regression test:** Existing fixture suite
+- **Verification results:** pass (current route, 2026-12-07); post-sunset not measured
+- **Remaining limitations:** Hard date 2027-02-10.
+- **Cross-track dependencies:** U-D4 token maintenance separate prompt.
+- **Closure justification:** Not closed: deferred maintenance with fixed deadline.
+
+### ERR-D-2026-022 — SmartRecruiters wrong-identifier trap — T1–T3 test obligation
+
+- **Discovered:** 2026-12-07
+- **Team / wave / platform:** D (S7) / 1a-adjacent (out of -03 scope) / smartrecruiters
+- **Component:** SmartRecruiters tenant-identifier validation
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ S7 preserved
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P3
+- **Classification:** verification obligation (wrong-identifier trap)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** TRIAGED
+- **Expected behaviour:** Wrong tenant identifier rejected as invalid tenant — never read as empty board or another tenant's data.
+- **Actual behaviour:** Trap class identified in discovery (wrong-identifier returns plausible-but-wrong data risk); T1–T3 tests are the standing obligation for this connector family.
+- **Sanitized message:** n/a (trap class, not an observed failure)
+- **Reproduction:** Query with a wrong-but-wellformed identifier; assert invalid-tenant verdict, zero postings attributed.
+- **Evidence location:** Discovery spec; -03 scope note (SmartRecruiters trap = T1–T3 obligation); robots/limiter decisions pending per MEMORY
+- **Root cause:** Confirmed trap class from discovery measurement (platform behaviour).
+- **Affected platforms/components:** smartrecruiters tenant validation; pattern applies wave-wide (T1–T3 standard).
+- **Proposed resolution:** T1–T3 tests pinned in connector suite; robots + limiter decisions at Step 6.
+- **Implemented resolution:** Connector implemented + live-verified 2026-12-07 (S7); trap tests part of suite discipline.
+- **Fixing commit:** —
+- **Regression test:** tests/connectors smartrecruiters T1–T3 cases
+- **Verification results:** partial — live-verified S7; robots/limiter dispositions pending Step 6
+- **Remaining limitations:** Robots + limiter decisions outstanding.
+- **Cross-track dependencies:** B limiter encoding; Step 6 DEP-C-16 refresh.
+- **Closure justification:** Not closed: dispositions pending.
+
+### ERR-D-2026-023 — eJobSite: no real board located within the authorized research scope (D08-02 label constraint)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D (D8 probe Packet 4 + re-probe) / 1a/D8 / ejobsitesoftwarecom
+- **Component:** Real-board sourcing (vendor clients list)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ n/a
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P3 — onboarding-time sourcing
+- **Classification:** external restriction (sourcing)
+- **Evidence label:** external restriction
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** A real production board available for FULL live verification (D08-02: FULL-capable only on a verified real board).
+- **Actual behaviour:** No real board located within the authorized research scope: 5+ vendor-listed clients dead/migrated (NXDOMAIN, TLS mismatch, timeouts, migrated); one further candidate timed out (60 s). This is not proof that no real board exists. Demo-board FULL loop + PG16 linkage verified.
+- **Sanitized message:** Candidate hosts unreachable/migrated (sanitized; no slugs guessed)
+- **Reproduction:** Bounded sourcing from ejobsitesoftware.com/clients/ verbatim list only; observe dead/migrated outcomes.
+- **Evidence location:** probe-ejobsite/PROBE_EVIDENCE.md; reprobe-ejobsite/PROBE_EVIDENCE.md (41/150 cumulative sends)
+- **Root cause:** Confirmed within scope: vendor-listed client boards are dead or migrated; self-hosted variance unmeasured.
+- **Affected platforms/components:** ejobsitesoftwarecom label ceiling: DOCUMENTED until real-board verification at onboarding.
+- **Proposed resolution:** Source a real board at tenant onboarding; run FULL loop + identity + PG linkage; flip label on measured pass.
+- **Implemented resolution:** Demo-loop defects closed (ERR-D-2026-005/006); sourcing remains blocked.
+- **Fixing commit:** —
+- **Regression test:** Demo-loop tests pass; real-board tests pending sourcing
+- **Verification results:** partial — demo FULL pass measured; real-board verification not measured (blocked)
+- **Remaining limitations:** Self-hosted board variance (latency 45 s-class slow periods observed in discovery era) unmeasured.
+- **Cross-track dependencies:** Onboarding process; DEP-D-01 fix (ERR-D-2026-001) is the persistence prerequisite.
+- **Closure justification:** Not closed: sourcing blocked within authorized scope.
+
+### ERR-D-2026-024 — A24 DNS-rebinding IP pinning not measured in sandbox (all live verifications)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D (all live verifications) / 1a/1b / all connectors (shared context)
+- **Component:** src/jobindex/connectors/context.py destination validation + pinning
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 8039f3d era
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2 — activation prerequisite
+- **Classification:** verification gap (environment)
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 14
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:ERR-D-2026-033; d-b-paylocity-icims:ERR-D-2026-12-09-DB5; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:none (not-measured gaps); comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:none (gaps: template variance, cursor bound, production fit, A24); comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:none (gaps: production fit, unobserved fields, single-tenant, A24/A22)
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Connection pinned to validated IP with Host/SNI preserved, verified against rebinding.
+- **Actual behaviour:** Sandbox synthetic DNS (198.18/15) prevents socket pinning measurement; DoH validation + delegating transport used in every live verification. Destination validation pass; pinning not measured.
+- **Sanitized message:** n/a (environment limitation, disclosed in every probe evidence)
+- **Reproduction:** Requires pinning-capable environment (real DNS + socket control); not reproducible in sandbox.
+- **Evidence location:** STEP6_PACKET.md §3 (A24 row); every probe/reprobe evidence A24 note; integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Verdicts A24 pinning row; integration/evidence/wave2-2026-12-09/slice1-jobvite/EVIDENCE.md §Design; §Live verification environment; §Coverage; integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Design A22 line; §Skipped / not measured; integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Live verification; §Not checked A24/A22 bullets; integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Dayforce Live verification; Errors #7; integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Live verification; Errors DB5; Skipped; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Skipped; avature/EVIDENCE.md §10; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/sapsuccessfactors/EVIDENCE.md Security; integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md header; ENGINE_DESIGN.md Contract rules (A24); integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md header + Not checked/skipped; integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md header + Limitations; integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md Limitations; jboard_pack.md; jobiqo_pack.md; jobboardly_pack.md Limitations; integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md Limitations + Live verification; jobmount.md; talenetic.md; integration/evidence/comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex/EVIDENCE.md Verdicts + Skipped/not measured; exenzo.md; jobboardhq.md; nodex.md
+- **Root cause:** Confirmed environment limitation, not a code defect (pinning code present per Milestone 1 verification).
+- **Affected platforms/components:** Activation claims for all connectors (A24 acceptance).
+- **Proposed resolution:** Verify pinning in a pinning-capable environment before activation claims (Step 6/hosted).
+- **Implemented resolution:** Destination validation (all A/AAAA globally routable) verified; pinning code implemented Milestone 1.
+- **Fixing commit:** —
+- **Regression test:** Shared-security destination-validation tests pass offline
+- **Verification results:** partial — DoH public-answer destination validation exercised live by all reporting teams; socket IP pinning not measured in sandbox (synthetic DNS 198.18/15 + egress proxy); offline security suite covers pinning logic
+- **Remaining limitations:** No activation claim may rest on A24 until measured.
+- **Cross-track dependencies:** F security disposition; hosted activation gate.
+- **Closure justification:** Not closed: measurement pending suitable environment.
+
+### ERR-D-2026-025 — D coverage-migration PG17 cycle not measured
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** D (D7) / 1a/1b (Step 6 G14) / n/a (migrations)
+- **Component:** 0026_wave1a_coverage (provisional) upgrade/downgrade/re-upgrade on PG17
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 200bd4c6 era
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2 — Step 6 gate G14
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Migration cycle verified on PG16 and PG17 with explicit revisions.
+- **Actual behaviour:** PG16 cycle pass (15/15 rows each direction); PG17 local check not measured (binaries unavailable in VM during the run; S1 CI matrix covers PG17 at integration).
+- **Sanitized message:** n/a
+- **Reproduction:** Run explicit-revision upgrade/downgrade/re-upgrade against disposable PG17.
+- **Evidence location:** IMPLEMENTATION_CHECKPOINT.md Milestones 2–3; STEP6_PACKET.md G14
+- **Root cause:** Confirmed environment limitation at measurement time.
+- **Affected platforms/components:** Step 6 migration acceptance (renumbered coverage migrations).
+- **Proposed resolution:** PG17 cycle at Step 6 (B/E harnesses exist: pg17-fresh cluster pattern).
+- **Implemented resolution:** PG16 verified; PG17 pending Step 6.
+- **Fixing commit:** —
+- **Regression test:** Migration cycle tests (explicit revisions; never bare upgrade head)
+- **Verification results:** partial — PG16 pass; PG17 not measured
+- **Remaining limitations:** Central renumbering at landing re-runs both engines.
+- **Cross-track dependencies:** E 0025 first; central allocation; S1 PG16+PG17 legs (Uzair dispatch).
+- **Closure justification:** Not closed: PG17 cycle pending.
+
+### ERR-D-2026-026 — SEC-08 hosted-activation blocker (Track F-owned dependency)
+
+- **Discovered:** 2026-12-08
+- **Team / wave / platform:** F (owner) / D (dependency) / hosted activation / hosted platform
+- **Component:** Hosted activation security gate (F register)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ n/a
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 for activation; not a local-integration blocker
+- **Classification:** external dependency (cross-track)
+- **Evidence label:** external restriction
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** SEC-08
+- **Status:** BLOCKED
+- **Expected behaviour:** Hosted activation security disposition complete before any production activation claim.
+- **Actual behaviour:** SEC-08 remains a hosted-activation blocker; D activation claims wait on F disposition. Local Step 6 integration is unaffected.
+- **Sanitized message:** n/a (F register item)
+- **Reproduction:** n/a D-side; F owns reproduction/disposition.
+- **Evidence location:** STEP6_PACKET.md §3 (SEC-08 row); F coordination records
+- **Root cause:** F-owned; D records dependency only.
+- **Affected platforms/components:** Production activation of every connector; no effect on local implementation/integration.
+- **Proposed resolution:** F disposition under its own prompt; D re-checks at activation gate.
+- **Implemented resolution:** None D-side (by ownership).
+- **Fixing commit:** —
+- **Regression test:** n/a D-side
+- **Verification results:** blocked — F disposition pending
+- **Remaining limitations:** Hosted stays revision 0021, extraction off, zero publication approvals.
+- **Cross-track dependencies:** Track F owner; M23 0 classes permitted stands.
+- **Closure justification:** Not closed: F-owned blocker.
+
+### ERR-D-2026-027 — Live disabled-feed tenant not measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Teamtailor
+- **Component:** eligibility T1/T2/T3
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-teamtailor:none
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Live disabled tenant sampled
+- **Actual behaviour:** Eligibility pass offline; live disabled-tenant case not measured (no disabled tenant sampled)
+- **Sanitized message:** disabled (404/403 + board alive) → FeedDisabledError proven offline only
+- **Reproduction:** Offline tests only
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Verdicts Eligibility row; §Skipped / not measured
+- **Root cause:** Unknown — no disabled tenant sampled
+- **Affected platforms/components:** Eligibility live verdict; feed disablement prevalence (D3 risk 3)
+- **Proposed resolution:** Onboarding probes measure via eligibility machine
+- **Implemented resolution:** Offline eligibility machine
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 49 Teamtailor tests; eligibility offline cases
+- **Verification results:** offline pass; live not measured
+- **Remaining limitations:** Feed disablement prevalence across real tenants unknown
+- **Cross-track dependencies:** Onboarding / coordinator
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-028 — Upstream gzip presence not measured live
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Teamtailor
+- **Component:** feeds gzip seam W2-M2
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-teamtailor:none
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Live gzip-encoded feed observed
+- **Actual behaviour:** Gzip round-trips through ConnectorContext offline; live responses arrived unencoded (content-encoding null in ledger — upstream gzip presence not measured live)
+- **Sanitized message:** content-encoding null in ledger
+- **Reproduction:** Live ledger 23 sends across three harness runs
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Verdicts Gzip seam row
+- **Root cause:** Unknown — upstream did not send gzip in this run
+- **Affected platforms/components:** W2-M2 live verdict
+- **Proposed resolution:** none stated
+- **Implemented resolution:** Offline gzip seam verified single page + full chain
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** gzip round-trip tests in 49-test suite
+- **Verification results:** offline pass; live not measured
+- **Remaining limitations:** Upstream gzip behaviour unproven live
+- **Cross-track dependencies:** none stated
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-029 — Custom-domain tenant live check not measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Teamtailor
+- **Component:** tenant identity host-keyed
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-teamtailor:none
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Custom-domain tenant verified live
+- **Actual behaviour:** Host-keyed identity proven offline; both live tenants are *.teamtailor.com (career.teamtailor.com, huaweisweden.teamtailor.com)
+- **Sanitized message:** Custom-domain tenant live check skipped
+- **Reproduction:** Live tenants only career (19 postings) and huaweisweden (26 postings)
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Skipped / not measured
+- **Root cause:** Unknown — no custom-domain tenant sampled
+- **Affected platforms/components:** Tenant identity live coverage
+- **Proposed resolution:** none stated
+- **Implemented resolution:** Offline host-keyed identity proof
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** offline tests
+- **Verification results:** offline pass; live not measured
+- **Remaining limitations:** Custom domain behaviour unproven live
+- **Cross-track dependencies:** DEP-D-01 URL policy host-keyed tenants
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-030 — Natural multi-page board at default page size not measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Teamtailor
+- **Component:** chain pagination next_url
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-teamtailor:none
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Natural multi-page board >~26 jobs at default page size
+- **Actual behaviour:** Chain measured via per_page=2 seed: 10 pages, 19 postings, 19 distinct == total_expected 19, 21.79 s at 0.5 rps; default page size ≥26 measured, both tenants single-page at default
+- **Sanitized message:** Natural multi-page board not sampled
+- **Reproduction:** career per_page=2 walk
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Live verification detail; §Skipped
+- **Root cause:** Unknown — sampled boards below natural multi-page threshold
+- **Affected platforms/components:** Chain-exhaustion natural-shape confidence
+- **Proposed resolution:** none stated
+- **Implemented resolution:** per_page=2 measured chain mechanics
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** chain tests offline
+- **Verification results:** measured via seeded pagination; natural not measured
+- **Remaining limitations:** Boards >~26 jobs at default size unproven live
+- **Cross-track dependencies:** none stated
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-031 — Salary/remote corpus rates not re-measured at corpus scale
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Teamtailor
+- **Component:** field mapping salary/remote
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-teamtailor:none
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Corpus-scale salary/remote rates vs spec ~5% estimate
+- **Actual behaviour:** career salary 1/19, remote 0/19; spec's ~5% estimate not re-measured at corpus scale
+- **Sanitized message:** salary 1/19 on career
+- **Reproduction:** Live career 19 postings
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Live verification detail; §Skipped
+- **Root cause:** Unknown — corpus not sampled
+- **Affected platforms/components:** Field coverage estimates
+- **Proposed resolution:** none stated
+- **Implemented resolution:** Absent stays null mapping
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** mapping tests
+- **Verification results:** not measured at corpus scale
+- **Remaining limitations:** Corpus rates unknown
+- **Cross-track dependencies:** Track C field coverage if applicable — not stated
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-032 — Future cross-host next_url chain would fail closed
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Teamtailor
+- **Component:** next_url host-pinning
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** suspected
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-teamtailor:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Chain continues if Teamtailor moves to CDN-hosted next_url
+- **Actual behaviour:** next_url host-pinning rejects cross-host chains by design; a future CDN-hosted chain would fail closed (safe direction, labelled)
+- **Sanitized message:** off-host feed/item/next_url rejected
+- **Reproduction:** Offline off-host rejection tests
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Risks; §Verdicts Eligibility row
+- **Root cause:** Unknown — hypothetical future upstream change
+- **Affected platforms/components:** Multi-page chain availability if upstream changes host
+- **Proposed resolution:** none stated; fail-closed accepted as safe direction
+- **Implemented resolution:** Host-pinning rejection
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** off-host rejection tests
+- **Verification results:** offline pass
+- **Remaining limitations:** Would require policy change if CDN chain appears
+- **Cross-track dependencies:** none stated
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-033 — Cursor id+hash bound 20,000 items fails closed incomplete beyond bound
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Teamtailor
+- **Component:** cursor pagination
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-teamtailor:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Boards beyond bound complete
+- **Actual behaviour:** Cursor carries id+hash set (bounded 20,000 items); boards beyond bound fail closed incomplete rather than truncating
+- **Sanitized message:** bounded 20,000 items
+- **Reproduction:** Design bound stated; no >20,000 board sampled (max 26 live)
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Risks
+- **Root cause:** Unknown — bound is design limit per evidence
+- **Affected platforms/components:** Very large Teamtailor boards >20,000
+- **Proposed resolution:** none stated
+- **Implemented resolution:** Fail-closed incomplete, no truncation
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none stated for bound
+- **Verification results:** not measured live beyond bound
+- **Remaining limitations:** Large-board completion blocked by bound
+- **Cross-track dependencies:** none stated
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-034 — Transient suite failures from parallel sibling WIP in shared worktree (incl. Phenom 6 failures during A22 migration)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1); D coordinator (Step 6) / 2 (feeds) / shared worktree (all connectors); Phenom (phenompeople)
+- **Component:** tests/connectors suite
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** environmental failure
+- **Evidence label:** environmental
+- **Occurrences:** 2
+- **Aliases (proposed IDs / cross-references):** slice1-teamtailor:none; step6-2026-12-09/dep-d-01:none (sibling WIP, not this change)
+- **Status:** NOT_REPRODUCIBLE
+- **Expected behaviour:** Full suite green | Full connectors green
+- **Actual behaviour:** 2,403 passed / 57 failed during parallel sibling work; failures were transient sibling-WIP states (140 files changing concurrently; e.g. test_trinet failed mid-run, passes 11/11 standalone after); no Teamtailor/feeds failure observed | 2,346 passed 6 failed, all test_phenompeople.py, root-caused to sibling in-flight A22 parse_html_bounded migration in phenom.py/parsing.py under concurrent sibling edits in shared worktree
+- **Sanitized message:** 2,403 passed / 57 failed | 6 test failures (Phenom A22 migration WIP)
+- **Reproduction:** Full tests/connectors run during concurrent sibling edits | Full tests/connectors in shared worktree during sibling edits; isolated repro
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-teamtailor/EVIDENCE.md §Verdicts Fixture-verified row; integration/evidence/step6-2026-12-09/dep-d-01/EVIDENCE.md Verification table + Skipped
+- **Root cause:** Unknown — attributed in evidence to transient sibling-WIP states, not established per-failure | Sibling WIP, not DEP-D-01 change (diff inspected)
+- **Affected platforms/components:** Full-suite green claim deferred to Step 6 | Phenom suite at that milestone moment
+- **Proposed resolution:** Full-suite green at integration remains Step 6's measurement | Coordinator reconcile at sibling milestone; A22 seam fix (HtmlElementClassLookup) - see a22 entry
+- **Implemented resolution:** none; standalone re-run passes cited; none by DEP-D-01 team; A22 team fixed at seam
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 102 passed incl. boundary + shared-security; A22 re-run: 103 passed incl shared security; final full 2,869 passed 0 failed
+- **Verification results:** partial; Step 6 to re-measure; A22 evidence supersedes: resolved
+- **Remaining limitations:** Integration full-suite result pending; Shared-worktree concurrency contamination class also seen in coverage-perf shared run
+- **Cross-track dependencies:** Step 6 integration; sibling slices; Track F / A22 (D-F); coordinator
+- **Closure justification:** Not closed: not reproduced under stated conditions; monitor/reopen on recurrence.
+
+### ERR-D-2026-035 — P-1: shared public_read Accept: application/json defect — text/detail routes return 406/404 (Jobvite robots 406, CareerPlug 406, Job Boardly 22/22 details 404)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1); D-C; D-D / 2/3 (shared seam) / Jobvite (app.jobvite.com); pattern also CSOD; CareerPlug (all three D-C connectors adopted fix); Job Boardly (also JBoard, Jobiqo exposure)
+- **Component:** ConnectorContext public_read Accept header
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 3
+- **Aliases (proposed IDs / cross-references):** slice1-jobvite:none; d-c-careerplug-firststage-gohire:no-ID; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:ERR-D-2026-027 (P-1)
+- **Status:** INVESTIGATING
+- **Expected behaviour:** robots.txt re-fetch returns 200 as in discovery capture (plain UA) | public_read default Accept: application/json works for HTML routes | HTML detail routes return 200 via public_read
+- **Actual behaviour:** app.jobvite.com/robots.txt re-fetch returned 406 under public_read's Accept: application/json; discovery capture (200, plain UA) shows /CompanyJobs/Xml.aspx not disallowed — robots verdict pass on capture, live re-fetch partial | CareerPlug content-negotiates and answers 406 Not Acceptable to JSON Accept (CSOD precedent) | Boardly Rails stack content-negotiates detail routes to 404 under Accept: application/json; 22/22 details 404 via public_read, 200 via default path and via curl with either UA
+- **Sanitized message:** 406 under public_read's Accept: application/json (the CSOD 406 pattern) | HTTP 406 on JSON Accept | HTTP 404 on detail routes under Accept: application/json
+- **Reproduction:** Fetch app.jobvite.com/robots.txt via public_read; compare plain-UA capture 200 | GET CareerPlug listing via public_read with Accept: application/json | Fetch Boardly detail via public_read vs default path/curl on www.jobsindevon.uk
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-jobvite/EVIDENCE.md §Live-shape drift, Robots bullet; integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Errors found #1; careerplug.md Traps (Content negotiation); integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md P-1; jobboardly_pack.md Detail duties
+- **Root cause:** Confirmed by three independent measurements: shared ConnectorContext public_read pins Accept: application/json; hosts that content-negotiate strictly answer 406 (Jobvite robots, CareerPlug) or 404 (Job Boardly details 22/22 via public_read vs 200 with default Accept). Same class as the earlier CSOD 406 pattern.
+- **Affected platforms/components:** All connectors fetching HTML/text via public_read: Jobvite robots re-verification, CareerPlug detail/robots routes, Job Boardly details (22/22 404); CSOD 406 pattern precedent
+- **Proposed resolution:** none stated in slice; robots verdict taken from discovery capture | CSOD posture: strip client credentials/cookies, Accept: text/html,application/xhtml+xml (text/plain for GoHire sitemap), follow_redirects=False | per-transport Accept (text/html for HTML) or connector-level accept override on public-read path (coordinator/context owner)
+- **Implemented resolution:** Workarounds measured per slice (discovery-capture robots verdict for Jobvite); shared-seam fix not yet landed — coordinator-owned.
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none stated; Transport fixture asserts credential headers absent; none stated for context fix; connector suites pass on default path (54 passed)
+- **Verification results:** fail (defect reproduced) — Job Boardly 22/22 detail 404s via public_read vs 200 default; Jobvite robots 406 vs plain-UA 200; CareerPlug 406 on JSON Accept
+- **Remaining limitations:** HTML board connectors using public_read for detail/robots routes remain exposed until the shared fix lands.
+- **Cross-track dependencies:** Shared ConnectorContext public_read (cross-platform, CSOD precedent); P-1: public_read Accept default is cross-track (CSOD precedent, Track B/context owner). FirstStage tolerated JSON Accept so defect is platform-dependent; Coordinator/context owner; shared needs item 4: fix before other HTML board connectors adopt public_read; ID collision: 027 also proposed by 4 sibling teams - coordinator renumber
+- **Closure justification:** Not closed: investigation/reproduction in progress as stated.
+
+### ERR-D-2026-036 — Discovery sample understated feed: child postings and extra fields (live drift corrected)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Jobvite
+- **Component:** jobvite.py mapping / identity guard
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** schema / spec drift
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-jobvite:none
+- **Status:** VERIFIED
+- **Expected behaviour:** Discovery-shape feed: flat jobs, j == job id
+- **Actual behaviour:** Tyler Technologies 270 jobs, 2,069,147 B: 147 child postings id={parentId}-{suffix}, feed URLs carry j={parentId} (147/147); extra fields briefdescription, company_x0020_name (270/270), agency_x0020_access; salary on 220/270; jobtype empty 270/270; hiring_x0020_manager/created_x0020_by personal names present
+- **Sanitized message:** 147 child postings; jobtype empty 270/270
+- **Reproduction:** Live feed c=q6NaVfwI, 270 postings
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-jobvite/EVIDENCE.md §Live-shape drift found and corrected at build (W2-M1)
+- **Root cause:** Unknown — discovery sample understated live feed per evidence
+- **Affected platforms/components:** Identity guard, company_raw, salary_raw, employment type (stays null), personal-name handling
+- **Proposed resolution:** Accept exactly parentId pairing; board source_url uses parent id; salary_raw only with ISO code evidence; drop personal names never retained
+- **Implemented resolution:** Corrected in-connector as described
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 36 tests incl. child postings, salary composition, personal-name dropping; 89 passed with boundary+shared_security
+- **Verification results:** live-verified 270/270 distinct, descriptions/locations/dates 270/270
+- **Remaining limitations:** Board-page resolution of child ids not separately measured; employment type null while jobtype empty
+- **Cross-track dependencies:** none stated
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-037 — parsing.py mypy --strict 8 union-attr errors during concurrent Step 6 A22 edit (shared-worktree WIP)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1); D-A (Wave 2 Slice 2); D-A (Wave 2 Slice 3); D-B; D-C; D-D / 2 (feeds) / shared (parsing.py); Dayforce+Paycom; Paylocity+iCIMS; SAP SuccessFactors; shared parsing.py (all connectors); shared parsing.py (all connectors; also affects jobkit per source); shared (all connectors using parsing.py); Talenetic; JobMount; Artha; shared parsing.py; shared parsing.py
+- **Component:** parsing.py parse_html_bounded / parse_html_fragment_bounded / parse_xml_bounded
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** tooling / test-infrastructure defect
+- **Evidence label:** confirmed
+- **Occurrences:** 13
+- **Aliases (proposed IDs / cross-references):** slice1-jobvite:none; slice1-dover:none; slice2-lag-eligibility:ERR-D-2026-032; slice3-sitemap:ERR-D-2026-029; d-b-dayforce-paycom:no-ID; d-b-paylocity-icims:ERR-D-2026-12-09-DB4; d-b-sap-avature:ERR-D-2026-037; d-c-engine-deel-freshteam:ERR-D-2026-032; d-c-careerplug-firststage-gohire:no-ID; d-c-hireology-pageup-recooty-trinet:no-ID; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:ERR-D-2026-030 (P-4); comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:DEP-D-2026-12-08-01 (referenced) + parsing.py mypy note; comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:ERR-D-2026-031 (proposed)
+- **Status:** VERIFIED
+- **Expected behaviour:** mypy --strict clean tree | mypy strict clean tree | mypy --strict clean | mypy strict clean at landing gate | Mypy --strict command clean overall | Mypy strict clean overall | Mypy strict command clean | mypy strict clean before Step 6 type gate | mypy strict clean | Mypy strict clean for Step 6 regression gate | Persistable pass; mypy clean
+- **Actual behaviour:** Mypy strict on jobvite.py: 0 errors (8 pre-existing errors inside in-flight parsing.py are A22 workstream's, not this slice's) | Mypy strict: no errors in dover.py (8 pre-existing errors in sibling-modified parsing.py — not this slice's file; coordinator to re-verify at integration) | Mypy --strict clean on 3 slice modules; pre-existing parsing.py strict errors in shared worktree are another team's in-flight state | Mypy strict: slice files clean; 8 errors inside parsing.py (Step 6 A22 in-flight); proposal specifies 8 union-attr errors at parsing.py:274; not slice-owned; may already be known to D-F | 8 errors in parsing.py from A22 in-flight work; dayforce.py 1f8389cd2a732dd5 and paycom.py cf182c84ccfae822 clean | 8 errors inside parsing.py lines 221/274; file modified in worktree by Step 6 A22; not introduced by D-B | 8 pre-existing errors in parsing.py modified by Track F A22 in shared worktree; sapsuccessfactors.py 1056 lines 0 errors; combined coordinator 103 passed Ruff clean mypy partial | 8 errors reported inside parsing.py; D-C three owned files clean | 8 errors in shared parsing.py:274; 0 errors in the 3 new D-C modules; parsing.py not edited by this team | 8 errors, all in parsing.py; four D-C connector files clean; D-C did not edit parsing.py | Earlier run: 8 union-attr errors in shared parsing.py:274 from parallel A22 work | Persistable 0/3, integrated 0/3, activated 0/3; mypy strict clean on 3 modules, 8 pre-existing errors in shared parsing.py | 8 union-attr errors on lxml element types reproduce on Phenom baseline; not introduced here; mypy clean on 3 connectors
+- **Sanitized message:** 8 pre-existing errors inside the in-flight parsing.py | 8 pre-existing errors in sibling-modified parsing.py | pre-existing parsing.py strict errors | 8 union-attr errors at parsing.py:274 | 8 mypy errors in parsing.py | 8 mypy errors parsing.py lines 221/274 | 8 mypy errors parsing.py | union-attr errors on _Element | tuple | None (8 errors, line 274 area) | 8 mypy strict errors at parsing.py:274 (details not quoted in this pack) | 8 mypy strict errors in parsing.py (texts not quoted) | 8 union-attr mypy errors at parsing.py:274 | no_url_policy; 8 mypy errors | 8 union-attr mypy errors
+- **Reproduction:** mypy --strict on worktree during slice | mypy strict in shared worktree | mypy --strict in repo-ji03-connectors worktree | mypy strict on worktree | Run mypy --strict on dayforce+paycom modules in shared worktree | Run mypy strict on paylocity.py+icims.py in shared worktree | Run mypy --strict on sapsuccessfactors.py in shared worktree | Run mypy strict on html_engine/deel/freshteam; errors surface in parsing.py dependency | Run mypy strict on careerplug/firststage/gohire modules | Run mypy --strict on hireology/pageup/recooty/trinet modules | Run mypy --strict during parallel A22 work (first run in this task) | Ingest pre-fix; mypy --strict parsing.py | mypy --strict on Phenom baseline / parsing.py
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-jobvite/EVIDENCE.md header note (parsing.py paragraph); integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Tests; integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §Offline verification; §Proposed ERR-D-2026-032 (Status: open, external to slice); integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Offline results; §Errors ERR-D-2026-029; integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Tests; integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Tests; Errors DB4; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Coordinator verification SAP 037; sapsuccessfactors/EVIDENCE.md Test results original 031; integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Errors encountered #6; Offline verification; integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Errors found #5; Offline verification; integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Offline results + Error list cross-team note; integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md P-4 + Offline verification; integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md Results + Shared needs 2,5; integration/evidence/comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex/EVIDENCE.md ERR 5 + Offline verification
+- **Root cause:** Unknown — attributed to concurrent Step 6 A22 work, specifics not in this slice | Unknown — sibling in-flight edit per evidence | Unknown — external in-flight state per evidence; count given as 8 in slice1/slice3 files, not counted here | Unknown — in-flight A22 working-tree edit per evidence | Concurrent Step 6 A22 edits to parsing.py | Concurrent Step 6 A22 edits | Sibling Track F A22 WIP parsing.py | Concurrent A22 streaming upgrade to parsing.py introduced union-attr type errors; not D-C owned | D-F-owned A22 work in flight in parsing.py | D-F A22 streaming work in progress in parsing.py | Parallel A22 work in shared parsing.py (sibling-owned) | DEP-D-01 tenant-host policy missing; sibling A22 parsing work | Pre-existing shared defect, D-F A22 work in flight
+- **Affected platforms/components:** Tree-wide mypy gate at integration | Integration mypy gate | Landing mypy gate for all Wave 2 slices | Command-level mypy verdict only | Command-level mypy verdict | Command-level verdict partial | Step 6 type gate; all connectors importing parsing.py | Step 6 type gate; jobkit and all parsing.py consumers | Step 6 regression/type gate for all D-C connectors | Shared parsing consumers; type-check gate | All 3 platforms persistable state | Type-check gate for shared parsing consumers
+- **Proposed resolution:** A22 workstream to resolve; coordinator re-verify at integration | Coordinator re-verify at integration | Owning team resolves; coordinator re-verify | A22 owner resolves before landing; flagged so gate not surprised | A22 agent/coordinator resolves parsing.py errors | Step 6 A22 owner fixes parsing.py | Coordinator/Track F owns parsing.py fix | Coordinator routes to A22 owner to fix before Step 6 type gate | D-F owner fixes; coordinator merge as ERR-D | Coordinator/D-F resolves before Step 6 regression gate | File owner fixes union-attr errors | Step6 DEP-D-01 fix; parsing hygiene at Step6 | D-F/coordinator fix in A22 work
+- **Implemented resolution:** Resolved by Step 6 A22 workstream: mypy --strict clean on parsing.py at A22 completion; full connectors+boundary suite 2,869 passed / 0 failed (a22-streaming EVIDENCE.md).
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Ruff clean; 89 passed; 41 passed; combined 94 passed; Ruff clean; 87 passed; Ruff clean on 6 files; 39 passed; Ruff clean on 8 slice files; 46 passed; Ruff clean; 43 passed initially; 35 passed after final edits; Ruff clean all four files; 55 passed SF+boundary; module mypy pass; final mypy --strict: Success, no issues in 3 source files; 60 passed; Ruff clean; mypy clean on 3 modules; 66 passed (3 test files + boundary); Ruff clean
+- **Verification results:** pass — A22 final run: Mypy strict clean parsing.py; 2,869 passed/0 failed; reporting teams each verified their own modules clean (0 errors) during WIP
+- **Remaining limitations:** None for parsing.py typing; A22 security disposition itself is ERR-D-2026-003 (FIXED pending Track F).
+- **Cross-track dependencies:** Step 6 A22 / Track F; also slice2 ERR-D-2026-032 and slice3 ERR-D-2026-029 describe same file; Step 6 A22; slice2 ERR-D-2026-032; slice3 ERR-D-2026-029; Same defect as slice3 ERR-D-2026-029 and slice1-jobvite/dover parsing.py entries — merge to one register entry; Same defect as slice2 ERR-D-2026-032 — merge; ID collides with slice2 ERR-D-2026-029 — coordinator renumber; D-F; Step 6 A22; merge candidate with DB4 and SAP ERR-D-2026-037; Step 6 A22; merge with Dayforce parsing note and SAP ERR-D-2026-037; Track F A22 Step 6; merge DB4/Dayforce parsing note; Same defect reported in all three source dirs (careerplug pack error #5; hireology pack cross-team note). Owner: D-F/A22. Merge to single entry; Duplicate sighting of ERR-D-2026-032 (engine pack) and hireology cross-team note; single register entry, owner D-F/A22; Duplicate of ERR-D-2026-032 (engine pack) and careerplug error #5; owner D-F/A22; Track F / A22 owner (D-F); Step6 a22-streaming later reports mypy strict clean on parsing.py; ID collision 030 x5; MERGE mypy note with Boardly P-4 / Exenzo 031; DEP-D-01 single lifecycle entry at Step6; Track F / D-F; ID collision 031 x5
+- **Closure justification:** Verified resolved by owner (A22 final run); CLOSED at Step 6 consolidation when preserved.
+
+### ERR-D-2026-038 — Production fit partial: list_page 16.9 s / 15.4 s sandbox; ~8 MB boards at risk; hosted not measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Jobvite
+- **Component:** list_page fetch+parse D08-08
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-jobvite:none
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Fit within hosted budget at large board sizes
+- **Actual behaviour:** list_page 16.9 s first run / 15.4 s fit repeat on sandbox egress; offline parse of 2.07 MB feed 2.88 s, balance proxy download; hosted-egress fit not measured; verdict partial; ~8 MB boards estimated at risk
+- **Sanitized message:** 16.9 s / 15.4 s; parse 2.88 s
+- **Reproduction:** Live Tyler feed 2,069,147 B, 7 requests total
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-jobvite/EVIDENCE.md §Live verification Production fit bullet
+- **Root cause:** Unknown — balance attributed to proxy download time in evidence, hosted split unmeasured
+- **Affected platforms/components:** Large Jobvite boards ~8 MB estimated
+- **Proposed resolution:** none stated
+- **Implemented resolution:** none
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none stated
+- **Verification results:** parse cost measured pass at this board size; hosted not measured
+- **Remaining limitations:** Hosted fit and ~8 MB risk are estimates
+- **Cross-track dependencies:** D08-08 hosted verification
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-039 — Empty-board live case and second tenant not measured; NoJobs shape third-party partial
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Jobvite
+- **Component:** eligibility empty/NoJobs cross-check
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-jobvite:none
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Live empty tenant and second tenant verified
+- **Actual behaviour:** Empty-board live case not measured (no empty tenant available; fixture + cross-check verified offline; NoJobs redirect shape from third-party report, partial); second live tenant not measured (Tyler only discovery tenant with EId on file)
+- **Sanitized message:** NoJobs redirect shape from third-party report, partial
+- **Reproduction:** Offline empty/NoJobs board cross-checks both ways
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-jobvite/EVIDENCE.md §Coverage; §Skipped / risks
+- **Root cause:** Unknown — no empty/second tenant available in scope
+- **Affected platforms/components:** Empty validity and multi-tenant generality
+- **Proposed resolution:** none stated; onboarding company_eid resolution + eligibility recording
+- **Implemented resolution:** Offline cross-check logic
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** empty/NoJobs tests in 36-test suite
+- **Verification results:** offline pass; live not measured
+- **Remaining limitations:** NoJobs live shape unconfirmed; feed-disablement prevalence unknown; rate-limit aggressiveness partial (no 429 encountered)
+- **Cross-track dependencies:** Onboarding
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-040 — feeds.py template did not exist; Jobvite self-contained, template extraction pending
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Jobvite / feed family
+- **Component:** feeds.py shared template
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** tooling / test-infrastructure defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-jobvite:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Shared feeds.py template reused
+- **Actual behaviour:** feeds.py did not exist at start and still does not at Jobvite report; Jobvite self-contained; eligibility cross-check + single-response proof are template candidates for JazzHR/HireBridge (coordinator-owned extraction; not forked)
+- **Sanitized message:** feeds.py did not exist
+- **Reproduction:** Worktree inspection at slice start
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-jobvite/EVIDENCE.md header; §Shared-helper needs item 4
+- **Root cause:** Unknown — parallel Slice 1 Teamtailor feeds.py landing timing not established in this file
+- **Affected platforms/components:** Template reuse / duplication risk
+- **Proposed resolution:** Coordinator-owned extraction at integration
+- **Implemented resolution:** Self-contained connector
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 89 passed
+- **Verification results:** implemented pass without template
+- **Remaining limitations:** Template consolidation pending coordinator
+- **Cross-track dependencies:** Slice 1 Teamtailor feeds.py; Slice 2 JazzHR/HireBridge
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-041 — Jobs sitemap is structural subset of feed: FULL equality fails at scale (572 vs 566; 47 vs 30)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Dover
+- **Component:** completeness proof feed vs jobs_sitemap set equality
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** external restriction
+- **Evidence label:** external restriction
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-dover:none
+- **Status:** INVESTIGATING
+- **Expected behaviour:** Feed id set == jobs_sitemap id set (approved packet proof)
+- **Actual behaviour:** xperteez feed 572 vs sitemap 566 (6 feed-only, 0 sitemap-only) partial; smart-gen-staffing 47 vs 30 (17 feed-only, 0 sitemap-only) partial; dover 5 vs 5 pass; feed-only ids span 2024–2026, identical mismatch second run, no feed field explains subset; runs correctly incomplete, close nothing
+- **Sanitized message:** 572/566 and 47/30; sitemap-only ids: 0 on both boards
+- **Reproduction:** Live ≈55 requests, 3 tenants + 1 T1, 0.5 rps; second run identical mismatch
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Live verification table + Measured drift item 3; §Shared needs item 4
+- **Root cause:** Unknown — evidence establishes structural subset, not lagging mirror; subset criterion unobservable, no field (data_compliance/metadata/department/offices all empty) explains it
+- **Affected platforms/components:** FULL completeness and closures on larger Dover boards; live-verified labelled partial for large-board equality
+- **Proposed resolution:** Coordinator decision: keep equality (FULL rare, closures blocked — safe, low utility; recommended until stability signal exists) or approve revised proof (sitemap ⊆ feed + feed-stability) with Track B/C review
+- **Implemented resolution:** Strict equality retained; total_expected = |feed union sitemap| + |feed minus sitemap| fails closed on any mismatch
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 41 tests incl. three mismatch directions and equal-count identity trap
+- **Verification results:** live-measured on 3 tenants; equality holds only on small board (5/5)
+- **Remaining limitations:** Closures blocked meanwhile; FULL intermittent at scale; subset criterion unobservable
+- **Cross-track dependencies:** Track B/C proof review; coordinator proof-shape decision
+- **Closure justification:** Not closed: investigation/reproduction in progress as stated.
+
+### ERR-D-2026-042 — Display slug ≠ feed slug drift in absolute_url
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Dover
+- **Component:** tenant identity / absolute_url validation
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** schema / spec drift
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-dover:none
+- **Status:** VERIFIED
+- **Expected behaviour:** absolute_url slug equals feed slug
+- **Actual behaviour:** xperteez serves xperteez-technology job URLs; about serves ediffy-consultancy-services URLs; both sitemaps key on feed slug
+- **Sanitized message:** Display slug ≠ feed slug
+- **Reproduction:** Live xperteez and about boards
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Measured drift item 1
+- **Root cause:** Unknown — upstream aliasing observed, mechanism not established
+- **Affected platforms/components:** Identity/proof keying; URL policy must include display-slug aliases
+- **Proposed resolution:** Key identity/proof on UUIDs under feed slug; stripped absolute_url canonical; reject mixed display slugs; URL policy include aliases
+- **Implemented resolution:** Corrected in-connector, contract-tested
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** display-slug rules tests in 41-test suite
+- **Verification results:** live-measured
+- **Remaining limitations:** Display-slug aliasing could change without notice (risk stated)
+- **Cross-track dependencies:** DEP-D-01 URL policy design
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-043 — Remote enum semantics estimated (only/yes/no)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Dover
+- **Component:** remote field mapping
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** suspected
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-dover:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Documented remote enum semantics
+- **Actual behaviour:** Remote enum is only/yes/no (discovery observed only only): mapped remote/hybrid/onsite, semantics estimated against documented API model, raw preserved
+- **Sanitized message:** only/yes/no
+- **Reproduction:** Live boards measured
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Measured drift item 2
+- **Root cause:** Unknown — semantics estimated, not vendor-confirmed in evidence
+- **Affected platforms/components:** Remote/hybrid/onsite classification accuracy
+- **Proposed resolution:** Preserve raw; mapping as implemented
+- **Implemented resolution:** Mapped with raw preserved; unknown values rejected
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** remote enum + unknown rejection tests
+- **Verification results:** live shapes measured; semantics estimated
+- **Remaining limitations:** yes→hybrid semantics unconfirmed
+- **Cross-track dependencies:** Track C if remote used in matching — not stated
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-044 — Production fit partial: list_page up to 17.2 s vs 15 s budget; platform sitemaps ~1.46 MB dominate
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Dover
+- **Component:** list_page + platform sitemap fetches D08-08
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** production-fit risk
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-dover:none
+- **Status:** INVESTIGATING
+- **Expected behaviour:** list_page within 15 s budget
+- **Actual behaviour:** list_page 13.2 s (dover), 17.2/10.4 s (xperteez), 7.1/6.5 s (smart-gen-staffing) sandbox at 0.5 rps — partial/estimated vs 15 s; two platform sitemap fetches (~1.46 MB) dominate and are shareable; hosted egress not measured
+- **Sanitized message:** 17.2/10.4 s (xperteez); ~1.46 MB
+- **Reproduction:** Live tenants at 0.5 rps pacing
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Live verification Production fit; §Shared needs item 3
+- **Root cause:** Unknown — sitemap fetch cost identified as dominant in evidence; hosted split unmeasured
+- **Affected platforms/components:** Per-tenant per-run cost ~1.46 MB × tenants plus pacing budget
+- **Proposed resolution:** feeds.py template: platform-level sitemap fetch sharing (careers+jobs sitemaps identical for every Dover tenant)
+- **Implemented resolution:** none; per-run fetching in slice
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none stated for fit
+- **Verification results:** sandbox measured; hosted not measured
+- **Remaining limitations:** Hosted fit unproven
+- **Cross-track dependencies:** feeds.py template coordinator; Track B pacing
+- **Closure justification:** Not closed: investigation/reproduction in progress as stated.
+
+### ERR-D-2026-045 — A22 partial, A24 socket pinning not exercised, offices[] populated shape not measured, feed-disablement prevalence unknown
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 1) / 2 (feeds) / Dover
+- **Component:** parsing bounds; transport; offices mapping; eligibility
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice1-dover:none
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** A22 full, pinning exercised, offices populated shape and disablement observed
+- **Actual behaviour:** A22 partial (post-parse tree bounds pending Track F streaming); A24 validation pass only (sandbox proxy); offices[] empty on all measured jobs (parser accepts string or {name} dict, rejects others); no disabled Dover tenant observed (eligibility = careers_sitemap presence)
+- **Sanitized message:** offices[] empty on all measured jobs
+- **Reproduction:** Live 3 tenants; offices empty across 572+47+5 feed jobs as measured
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Design A22 line; §Skipped / not measured
+- **Root cause:** Unknown — not sampled / sandbox limits stated
+- **Affected platforms/components:** Security completeness; location mapping for offices-populated boards; disablement handling
+- **Proposed resolution:** Track F streaming disposition; none stated for offices/disablement
+- **Implemented resolution:** Parser accepts string/{name}, rejects others; feed error for listed slug fails closed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 41 tests incl. contract violations
+- **Verification results:** partial / not measured
+- **Remaining limitations:** Populated offices shape and disablement behaviour unproven live
+- **Cross-track dependencies:** Track F
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-046 — HireBridge occurrence identity: jid repeats per location (locvalue); initial conflicting-duplicate failure live
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / HireBridge
+- **Component:** hirebridge.py identity reconciliation
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:ERR-D-2026-027
+- **Status:** VERIFIED
+- **Expected behaviour:** jid unique per posting
+- **Actual behaviour:** One jid repeats per location (19 duplicated jids on Sovos cid=6875, 116 postings); locvalue distinguishes; initial conflicting-duplicate failure live
+- **Sanitized message:** 19 duplicated jids on Sovos
+- **Reproduction:** Live Sovos cid=6875 feed; Quikrete cid=8492 125 postings also reconciles after fix
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §HireBridge occurrence identity; §Proposed ERR-D-2026-027
+- **Root cause:** Unknown — established only that jid repeats per location and locvalue distinguishes occurrences
+- **Affected platforms/components:** External identity, duplicate reconciliation, closures
+- **Proposed resolution:** external_id = jid:locvalue
+- **Implemented resolution:** Fixed (jid:locvalue)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Regression-tested per evidence; 87 passed slice+boundary
+- **Verification results:** Live re-verified: Sovos 116/116, Quikrete 125 reconcile; HTML jids ⊆ feed jids both tenants
+- **Remaining limitations:** none stated
+- **Cross-track dependencies:** none stated; ID collides with slice3 ERR-D-2026-027 (different defect) — coordinator renumber on merge
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-047 — HiringThing invalid tenant answers 302→403, not direct 403; eligibility missed redirects
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / HiringThing
+- **Component:** hiringthing.py eligibility
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:ERR-D-2026-028
+- **Status:** VERIFIED
+- **Expected behaviour:** Direct 403 for invalid tenant (earlier inference)
+- **Actual behaviour:** Bogus subdomain feed 302s to a 403 page → classified InvalidTenantError after fix; earlier inferred 403 holds only after redirect resolution
+- **Sanitized message:** 302 to a 403 page
+- **Reproduction:** Live bogus subdomain probe 2026-12-09; epd tenant 8 postings valid
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §HiringThing invalid-tenant; §Proposed ERR-D-2026-028
+- **Root cause:** Unknown — redirect behaviour measured; eligibility missed redirects per proposal
+- **Affected platforms/components:** Invalid-tenant classification
+- **Proposed resolution:** Resolve redirects then classify
+- **Implemented resolution:** Fixed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Tested per evidence
+- **Verification results:** Live re-verified
+- **Remaining limitations:** none stated
+- **Cross-track dependencies:** ID collides with slice3 ERR-D-2026-028 (WeRecruit performance) — coordinator renumber
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-048 — JazzHR bogus-company board 302s off-host; eligibility indeterminate
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / JazzHR
+- **Component:** jazzhr.py eligibility
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:ERR-D-2026-029
+- **Status:** VERIFIED
+- **Expected behaviour:** Determinate invalid-tenant classification
+- **Actual behaviour:** Bogus company: feed 404 + board 302 off-host (info.jazzhr.com) → InvalidTenantError after fix
+- **Sanitized message:** feed 404 + board 302 off-host (info.jazzhr.com)
+- **Reproduction:** Live bogus-company probe; ilsos valid tenant 24 postings
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §JazzHR bogus company; §Proposed ERR-D-2026-029
+- **Root cause:** Unknown — off-host redirect measured; prior eligibility indeterminate per proposal
+- **Affected platforms/components:** Invalid vs disabled eligibility distinction
+- **Proposed resolution:** Off-host redirect + connect failure → invalid tenant
+- **Implemented resolution:** Fixed as proposed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Tested per evidence
+- **Verification results:** Live re-verified
+- **Remaining limitations:** Feed-disabled real tenant still not measured (ERR-D-2026-034)
+- **Cross-track dependencies:** ID collides with slice3 ERR-D-2026-029 (parsing.py mypy) — coordinator renumber
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-049 — HireBridge wrong-cid feed returns HTTP 500; invalid-tenant classification indeterminate (fail-closed)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / HireBridge
+- **Component:** hirebridge.py eligibility T1
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:ERR-D-2026-030
+- **Status:** DISCOVERED
+- **Expected behaviour:** 403/404 for wrong cid enabling invalid-tenant classification
+- **Actual behaviour:** Wrong cid (999999) feed answers HTTP 500, not 403/404: propagates as incomplete run (fail-closed, closes nothing); invalid-tenant classification stays indeterminate by design
+- **Sanitized message:** HTTP 500
+- **Reproduction:** Live wrong-cid 999999 probe
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §HireBridge wrong cid; §Proposed ERR-D-2026-030 (Status: open limitation)
+- **Root cause:** Unknown — upstream 500 for wrong cid measured, mechanism not established
+- **Affected platforms/components:** Tenant onboarding validation; invalid tenants indistinguishable from upstream errors
+- **Proposed resolution:** Retain fail-closed indeterminate by design (open limitation)
+- **Implemented resolution:** Fail-closed incomplete run
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Eligibility T1–T3 paths covered offline
+- **Verification results:** Live-measured 500 behaviour
+- **Remaining limitations:** Open limitation: no determinate invalid-tenant signal
+- **Cross-track dependencies:** ID collides with slice3 ERR-D-2026-030 (NO_PROXY env) — coordinator renumber
+- **Closure justification:** Not closed: newly recorded; triage pending.
+
+### ERR-D-2026-050 — HiringThing /sitemap.xml 404 on measured tenant; sitemap upgrade route unavailable at that path
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / HiringThing
+- **Component:** sitemap upgrade path / completeness oracle
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:ERR-D-2026-031
+- **Status:** DEFERRED
+- **Expected behaviour:** /sitemap.xml available as completeness oracle upgrade
+- **Actual behaviour:** /sitemap.xml measured 404 on epd; sitemap route not available at that path; PARTIAL/WINDOWED stands (total_expected null, never closure-eligible); upgrade needs different measured route
+- **Sanitized message:** 404 on epd
+- **Reproduction:** Live epd sitemap probe; epd feed 8 postings
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §HiringThing sitemap upgrade; §Proposed ERR-D-2026-031
+- **Root cause:** Unknown — 404 at that path measured; alternative route unknown
+- **Affected platforms/components:** HiringThing completeness stays PARTIAL, never closes
+- **Proposed resolution:** Find different measured route (deferred)
+- **Implemented resolution:** none; PARTIAL retained
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none stated for sitemap route
+- **Verification results:** 404 live-measured on epd only
+- **Remaining limitations:** Not measured elsewhere; closures never eligible
+- **Cross-track dependencies:** Slice 3 sitemap engine reuse candidate — not stated as adopted
+- **Closure justification:** Not closed: deferred by recorded decision; revisit trigger stated.
+
+### ERR-D-2026-051 — HireBridge populated-salary shape not measured (0 populated both tenants); fixture constructed
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / HireBridge
+- **Component:** salary mapping
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:ERR-D-2026-033
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Populated salary shape live-measured
+- **Actual behaviour:** 0/116 and 0/125 populated; populated-salary fixture variant constructed in identical field shape and labelled as such
+- **Sanitized message:** 0/116 and 0/125 populated
+- **Reproduction:** Live Sovos 116 and Quikrete 125 feeds
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §HireBridge salary; §Proposed ERR-D-2026-033
+- **Root cause:** Unknown — no populated salary in sampled tenants
+- **Affected platforms/components:** Salary parsing confidence
+- **Proposed resolution:** Measure on a salary-populated tenant when available
+- **Implemented resolution:** Constructed fixture variant, labelled
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture-variant tests
+- **Verification results:** not measured live
+- **Remaining limitations:** Real populated shape unconfirmed
+- **Cross-track dependencies:** none stated
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-052 — JazzHR feed-disabled real tenant not measured; disabled path fixture-verified only
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / JazzHR
+- **Component:** eligibility disabled path
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:ERR-D-2026-034
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Live disabled tenant verified
+- **Actual behaviour:** No disabled tenant located within scope; disabled path fixture-verified
+- **Sanitized message:** Feed-disabled real tenant not measured
+- **Reproduction:** Offline fixtures; live ilsos is enabled (24 postings, {Open: 24})
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §JazzHR feed-disabled; §Proposed ERR-D-2026-034
+- **Root cause:** Unknown — no disabled tenant located in scope
+- **Affected platforms/components:** Disabled eligibility live confidence; disablement prevalence
+- **Proposed resolution:** Measure at onboarding when disabled tenant found
+- **Implemented resolution:** Fixture-verified disabled path
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Eligibility tests offline
+- **Verification results:** fixture pass; live not measured
+- **Remaining limitations:** Live disabled behaviour unproven
+- **Cross-track dependencies:** U-D11 onboarding measurement
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-053 — HiringThing second live tenant not measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / HiringThing
+- **Component:** live verification coverage
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:ERR-D-2026-035
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Second tenant live-verified
+- **Actual behaviour:** Only epd in discovery scope (8 postings); second tenant not measured
+- **Sanitized message:** only epd in discovery scope
+- **Reproduction:** Live harness 5 sends/platform incl. robots
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §HiringThing second tenant; §Proposed ERR-D-2026-035
+- **Root cause:** Unknown — scope contained one tenant
+- **Affected platforms/components:** Multi-tenant generality, incl. sitemap 404 generality (ERR-D-2026-031)
+- **Proposed resolution:** Sample second tenant at integration/onboarding
+- **Implemented resolution:** none
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** fixture tests
+- **Verification results:** single-tenant live pass
+- **Remaining limitations:** Generality unproven
+- **Cross-track dependencies:** none stated
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-054 — context.get raises HTTPStatusError on 403/404/3xx instead of returning response (template seam)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / shared feeds template consumers
+- **Component:** ConnectorContext.get / feeds.py eligibility paths
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** tooling / test-infrastructure defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Template helper returns response for eligibility classification
+- **Actual behaviour:** context.get raises HTTPStatusError on 403/404/3xx rather than returning response, so eligibility paths catch it locally in each connector
+- **Sanitized message:** raises HTTPStatusError on 403/404/3xx
+- **Reproduction:** Eligibility paths in hirebridge/jazzhr/hiringthing catch locally
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §Template integration notes
+- **Root cause:** Unknown — shared-context behaviour stated, design intent not established
+- **Affected platforms/components:** Duplicated local catch logic in each connector
+- **Proposed resolution:** Template-level helper could absorb at integration (not changed — shared file)
+- **Implemented resolution:** Local catches per connector
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 87 passed incl. eligibility paths
+- **Verification results:** working as implemented
+- **Remaining limitations:** Template seam remains for coordinator
+- **Cross-track dependencies:** feeds.py coordinator-owned template
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-055 — HireBridge closure lag ≤24 h estimated from documented daily rebuild; PARTIAL closures labelling
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / HireBridge
+- **Component:** W2-M4 lag gate / closures
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** suspected
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Measured closure lag bound
+- **Actual behaviour:** Closures require reconciled complete run + ingestion stale-confirmation run; closure lag ≤24 h estimated from documented daily rebuild (observed generations Tue, 08 Dec 2026 10:51:06 GMT and 10:51:23 GMT refreshed within window); packet labelling PARTIAL closures
+- **Sanitized message:** closure lag ≤24 h estimated
+- **Reproduction:** Live generation stamps recorded per run
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §HireBridge Completeness paragraph
+- **Root cause:** Unknown — daily rebuild documented, lag bound estimated not measured end-to-end
+- **Affected platforms/components:** Closure timeliness
+- **Proposed resolution:** Lag gate as implemented (generation stamp + stale-confirmation)
+- **Implemented resolution:** W2-M4 lag gate encoded in total_expected proof
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** closure-proof arithmetic tests
+- **Verification results:** estimated
+- **Remaining limitations:** ≤24 h is estimate
+- **Cross-track dependencies:** Ingestion stale-confirmation (Track B/E ingestion)
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-056 — JazzHR feed host app.jazz.co heavily rate-limited per vendor docs; poll ≤1/day constraint
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 2) / 2 (feeds) / JazzHR
+- **Component:** limiter domains feed vs board host
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** suspected
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice2-lag-eligibility:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Polling headroom measured
+- **Actual behaviour:** Feed host app.jazz.co platform-shared, heavily rate-limited per vendor docs vs board host {company}.applytojob.com; poll ≤1/day (daily regeneration); no 429 encountered in 5 sends
+- **Sanitized message:** heavily rate-limited per vendor docs
+- **Reproduction:** Vendor docs cited; live harness 5 sends/platform, no 429
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice2-lag-eligibility/EVIDENCE.md §JazzHR route-aware limiter domains
+- **Root cause:** Unknown — vendor-doc claim, limit values not measured in evidence
+- **Affected platforms/components:** Poll cadence and multi-tenant shared-host budget
+- **Proposed resolution:** Route-aware limiter domains (B4 input); poll ≤1/day
+- **Implemented resolution:** Domains recorded in evidence
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none stated
+- **Verification results:** not measured (no 429 encountered)
+- **Remaining limitations:** Actual limits unmeasured
+- **Cross-track dependencies:** Track B B4 limiter
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-057 — SmartJobBoard sampled board serves access challenges on detail pages (AccessRestricted ×3); live detail BLOCKED
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3) / 2 (feeds) / SmartJobBoard
+- **Component:** detail fetch /job/ paths JSON-LD
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** external restriction
+- **Evidence label:** external restriction
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:ERR-D-2026-027
+- **Status:** BLOCKED
+- **Expected behaviour:** Detail pages fetchable for enrichment
+- **Actual behaviour:** jobs.rentalhousingjournal.com: listing 498 postings reconciled FULL; detail 3/3 AccessRestricted (access challenge on /job/ paths; sitemap/RSS unaffected); stopped per M10, no circumvention; detail fixture-verified only; enrichment fails closed per-fetch (permanent failure → never publishes)
+- **Sanitized message:** AccessRestricted ×3
+- **Reproduction:** Live detail probes 3/3 on sampled board, 2026-12-09
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §SmartJobBoard; §Errors ERR-D-2026-027; smartjobboard.md §Security/Verdicts
+- **Root cause:** Unknown — access challenge on detail paths measured; challenge mechanism/posture not established
+- **Affected platforms/components:** SmartJobBoard detail enrichment live verdict; listing unaffected
+- **Proposed resolution:** Sample another SJB board at integration, or accept fixture-verified detail with fail-closed enrichment; or review challenge posture
+- **Implemented resolution:** Fail-closed per-fetch; stopped, no circumvention
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Detail fixtures/tests offline (39 slice tests)
+- **Verification results:** live BLOCKED on sampled board; fixture pass
+- **Remaining limitations:** No live detail proof on any SJB board yet
+- **Cross-track dependencies:** ID collides with slice2 ERR-D-2026-027 (HireBridge identity) — coordinator renumber; M10 stop-condition policy
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-058 — WeRecruit single-page-board first-page latency 16.37 s > 15 s listing budget
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3) / 2 (feeds) / WeRecruit
+- **Component:** sitemap enumeration + stable-set re-fetch
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** production-fit risk
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:ERR-D-2026-028
+- **Status:** INVESTIGATING
+- **Expected behaviour:** First page ≤15 s listing budget
+- **Actual behaviour:** Fresh first-page 16.37 s vs 15 s; cost 2×(fetch+parse) ≈15.5 s; sitemap 3,457,159 bytes, 22,866 entries, ~2,512 boards, fetch 4.75 s parse 3.0 s; boards >200 jobs page 1 ≈7.8 s fits; fits 30 s hosted window either way
+- **Sanitized message:** 16.37 s vs 15 s
+- **Reproduction:** Live groupe-lavance 9 postings, single-page board terminal page
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §WeRecruit Production fit; §Errors ERR-D-2026-028; werecruit.md §Performance; ENGINE_DESIGN.md §Known limits Cost
+- **Root cause:** Unknown — cost driver established as enumeration + stable-set re-fetch doubling fetch+parse; hosted split unmeasured
+- **Affected platforms/components:** Single-page WeRecruit boards; larger platform sitemaps in Wave 3 reuse
+- **Proposed resolution:** Coordinator options: accept (30 s bound), conditional-GET reuse, or defer stable-set proof to second run (weakens FULL — not recommended without B review)
+- **Implemented resolution:** none; proof retained
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 39 slice tests; performance live-measured
+- **Verification results:** measured live 16.37 s
+- **Remaining limitations:** Decision pending at landing; hosted timing unmeasured
+- **Cross-track dependencies:** Track B review for proof weakening; ID collides with slice2 ERR-D-2026-028 — coordinator renumber
+- **Closure justification:** Not closed: investigation/reproduction in progress as stated.
+
+### ERR-D-2026-059 — Niceboard variant A (range walk) fixture-verified only; no variant-A board in live budget
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3) / 2 (feeds) / Niceboard
+- **Component:** variant A /sitemaps/jobs/job_sitemap_details.xml range walk
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:none
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Variant A live-verified
+- **Actual behaviour:** Variant A fixture-verified only; no variant-A board in ≤3-board live budget; variant B live-verified (ava 204 postings 2 pages; siliconflorist valid empty 0)
+- **Sanitized message:** variant A fixture-verified only
+- **Reproduction:** Offline fixtures both variants; live boards were variant B/empty
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Not checked; niceboard.md §Verdicts/Fixtures
+- **Root cause:** Unknown — budget/scope limit stated
+- **Affected platforms/components:** Variant A live confidence (1000/page, ≤200 pages, empty-page termination)
+- **Proposed resolution:** Sample variant-A board at integration/onboarding
+- **Implemented resolution:** Fixture coverage incl. 2 range calls per enumeration pass tested
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** test_niceboard.py variant A tests
+- **Verification results:** fixture pass; live not measured
+- **Remaining limitations:** Range-walk live behaviour unproven
+- **Cross-track dependencies:** none stated
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-060 — WeRecruit multi-board convergence across runs not live-run over multiple days (single board live)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3) / 2 (feeds) / WeRecruit
+- **Component:** U-D12 multi-run convergence / enrichment 20/run
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:none
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Multi-day multi-board convergence live-proven
+- **Actual behaviour:** Live scope one board (groupe-lavance, 9 postings) + platform sitemap cost; multi-board convergence fixture/test-proven, not live-run over multiple days
+- **Sanitized message:** 9 postings, distinct 9, total_expected 9
+- **Reproduction:** Live single-board subset; offline U-D12 incomplete-window tests
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Not checked WeRecruit live scope; werecruit.md §Pagination
+- **Root cause:** Unknown — scope/time limit stated
+- **Affected platforms/components:** Convergence and incomplete-window behaviour at platform scale (~2,512 boards)
+- **Proposed resolution:** none stated
+- **Implemented resolution:** Cursor set-hash pinning; non-terminal total_expected=None tested
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** U-D12 incomplete-window test; stable-set drift fails closed
+- **Verification results:** test-proven; multi-day live not measured
+- **Remaining limitations:** Long-run convergence unproven live
+- **Cross-track dependencies:** Enrichment budget 20/run (ingestion)
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-061 — SmartJobBoard RSS cap 50 bounds lag detection; RSS failure downgrades to WINDOWED
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3) / 2 (feeds) / SmartJobBoard
+- **Component:** RSS /rss/ cross-check
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Lag detection across full board
+- **Actual behaviour:** RSS cap 50: lag detection beyond RSS window not possible by design — bounded by stable-set proof; RSS-only ids included flagged sitemap_lag; RSS fetch/parse failure → WINDOWED (total_expected=None); RSS-only run never FULL; live 498==498, 0 lag ids
+- **Sanitized message:** RSS cap 50
+- **Reproduction:** Live 498-posting board; offline RSS-lag/failure tests
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Not checked RSS cap; smartjobboard.md §Oracle arithmetic
+- **Root cause:** Unknown — RSS window cap is upstream/design bound per evidence
+- **Affected platforms/components:** >50-job boards lag visibility
+- **Proposed resolution:** Retain sitemap as enumeration carrier; stable-set proof bounds risk
+- **Implemented resolution:** RSS cross-check only; WINDOWED downgrade on failure
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** RSS-lag inclusion+flag, RSS failure → WINDOWED, RSS-only never FULL tests
+- **Verification results:** live 0 lag ids measured
+- **Remaining limitations:** Lag beyond 50-item window undetectable via RSS
+- **Cross-track dependencies:** none stated
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-062 — Sitemap rebuild lag risk: FULL proven over stale set possible (Wave 3 inheritance)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3) / 2 (feeds) / WeRecruit / Niceboard / SmartJobBoard + Wave 3 boards
+- **Component:** sitemap_engine require_stable_set proof
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** suspected
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:none
+- **Status:** TRIAGED
+- **Expected behaviour:** FULL reflects real inventory
+- **Actual behaviour:** A board whose sitemap lags real inventory will prove FULL over stale set; mitigations RSS cross-checks (Niceboard subset, SJB lag inclusion); Wave 3 boards without second source inherit Taleo-style risk
+- **Sanitized message:** prove FULL over a stale set
+- **Reproduction:** Design analysis; no stale-set incident measured live (SJB 0 lag ids; Niceboard RSS 404 tolerated on ava)
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/ENGINE_DESIGN.md §Known limits Sitemap rebuild lag (W2-M4)
+- **Root cause:** Unknown — hypothetical lag scenario, not measured incident
+- **Affected platforms/components:** Closure correctness on lagging boards; Wave 3 reuse (Jobiqo, JBoard, JobBoardHQ named)
+- **Proposed resolution:** Coordinator require lag assessment per Wave 3 board; RSS cross-checks where available
+- **Implemented resolution:** RSS mitigations in Niceboard/SJB; stable-set proof
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Stable-set drift fails closed tests
+- **Verification results:** not measured as incident
+- **Remaining limitations:** Stale-FULL risk bounded, not eliminated
+- **Cross-track dependencies:** Wave 3 coordinator; Taleo precedent
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-063 — Phantom sitemap entries (dead jobs) bounded not eliminated
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3) / 2 (feeds) / sitemap family
+- **Component:** detail enrichment 404 handling
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** suspected
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Sitemap lists only live jobs
+- **Actual behaviour:** Phantom entries: detail 404 → permanent enrichment failure → never publishes (deny-by-default); bounded, not eliminated
+- **Sanitized message:** detail 404 → permanent enrichment failure
+- **Reproduction:** Design analysis; no phantom measured live in slice (details 3/3 ok WeRecruit/Niceboard)
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/ENGINE_DESIGN.md §Known limits Phantom entries
+- **Root cause:** Unknown — upstream sitemap staleness hypothetical
+- **Affected platforms/components:** Enrichment budget waste; unpublished phantom postings
+- **Proposed resolution:** Retain deny-by-default permanent-failure handling
+- **Implemented resolution:** Fail-closed enrichment
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none stated specific to phantom
+- **Verification results:** not measured live
+- **Remaining limitations:** Phantoms consume listing slots until enrichment fails
+- **Cross-track dependencies:** Ingestion enrichment
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-064 — Sitemap engine bounds MAX_SITEMAPS=64 / MAX_ENTRIES=100,000 fail closed beyond bounds
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3) / 2 (feeds) / sitemap family
+- **Component:** sitemap_engine bounds
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Boards beyond bounds enumerate
+- **Actual behaviour:** MAX_SITEMAPS=64 documents, MAX_ENTRIES=100,000; both raise fail-closed beyond bounds (board outgrowing bounds needs coordinator decision, not silent truncation); largest measured 22,866 entries
+- **Sanitized message:** MAX_SITEMAPS=64; MAX_ENTRIES=100,000
+- **Reproduction:** Design bounds; WeRecruit platform sitemap 22,866 entries within bound
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/ENGINE_DESIGN.md §Bounds
+- **Root cause:** Unknown — design bound per evidence
+- **Affected platforms/components:** Future boards >100,000 entries or >64 sitemaps
+- **Proposed resolution:** Coordinator decision if board outgrows bounds
+- **Implemented resolution:** Fail-closed raise
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none stated for bounds
+- **Verification results:** not measured beyond bounds
+- **Remaining limitations:** Large-board support blocked pending decision
+- **Cross-track dependencies:** Wave 3 reuse coordinator
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-065 — Discovery detail samples truncated before JSON-LD bodies (4096 B captures) — shapes unpinnable from samples
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3); D-B; D-D / 2 (feeds) / Niceboard / SmartJobBoard; Dayforce+Paycom; Job Boardly; JBoard; Jobiqo
+- **Component:** detail fixtures JSON-LD
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 3
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:none; d-b-dayforce-paycom:ERR-D-2026-034; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:ERR-D-2026-031 (P-5)
+- **Status:** VERIFIED
+- **Expected behaviour:** Verbatim discovery detail fixtures | Discovery samples sufficient to pin payload shapes | Discovery detail samples contain JSON-LD bodies to pin fixtures
+- **Actual behaviour:** Niceboard discovery detail sample truncated before JSON-LD block, fixture LD reconstructed from spec mapping — live detail 3/3 now covers real shape; SmartJobBoard discovery detail truncated mid-LD-block, fixture completed from spec mapping — live detail BLOCKED (ERR-D-2026-027 slice3) so real shape still unverified live for SJB | Discovery samples truncated at 4096 B; shapes unpinnable from samples; live probes required and done | Discovery detail samples (2026-12-07) truncated before JSON-LD bodies on all three platforms; fixtures are sanitized live-shape reconstructions
+- **Sanitized message:** truncated before the JSON-LD block / truncated mid-LD-block | Samples truncated at 4096 B | truncated samples (no JSON-LD body)
+- **Reproduction:** Fixture provenance notes | Inspect discovery samples vs live payload shapes | Inspect discovery samples vs live detail shapes 2026-12-09
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/niceboard.md §Fixtures/tests; smartjobboard.md §Fixtures/tests; integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Errors #8; integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md P-5 + Files; *_pack.md Fixtures sections
+- **Root cause:** Unknown — discovery capture truncation per evidence | Truncated discovery capture | Discovery-harness sampling truncation
+- **Affected platforms/components:** Fixture fidelity; SJB detail confidence | Spec/shape pinning for both platforms | Fixture fidelity for 3 platforms until live re-pin
+- **Proposed resolution:** Live verification covers Niceboard; SJB pending unchallenged board (slice3 ERR-D-2026-027) | Run live probes to recover shapes | Live runs re-pin shapes; coordinator note sampling truncation as discovery-harness limitation
+- **Implemented resolution:** Reconstructed fixtures; Niceboard live 3/3 verified; Live probes done; Dayforce body shape recovered from app JS chunks paginationStart 25/page; Fixtures labelled reconstructions; 2026-12-09 live runs re-pinned shapes, no fixture corrections needed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** test_niceboard.py / test_smartjobboard.py detail tests; Fixtures are live-capture derivatives: dayforce 6 fixtures, paycom 7 fixtures sitemap spec-shaped labelled; fixture suites pass (54); live shapes match fixtures
+- **Verification results:** Niceboard verified live; SJB fixture-only; VERIFIED; verified-closed for these three platforms
+- **Remaining limitations:** SJB LD shape live-unconfirmed; Paycom sitemap fixture remains spec-shaped labelled, not live urlset; Sampling truncation itself remains a discovery-harness limitation for coordinator to note (may affect other platforms' fixtures)
+- **Cross-track dependencies:** Slice3 ERR-D-2026-027; Discovery evidence consolidation; Discovery harness owner / coordinator; ID collision 031 x5
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-066 — Niceboard crawl-delay 1 s observed; admission-side handling pending B Gate 1B
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3) / 2 (feeds) / Niceboard
+- **Component:** limiter / robots crawl-delay admission
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:none
+- **Status:** TRIAGED
+- **Expected behaviour:** Crawl-delay honoured by admission limiter
+- **Actual behaviour:** Crawl-delay 1 s observed on ava robots (admission-side handling is B Gate 1B's); live run at 0.5 rps
+- **Sanitized message:** crawl-delay 1 s observed on ava robots
+- **Reproduction:** Live avajobboard.niceboard.co robots
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/niceboard.md §Rate domains
+- **Root cause:** Unknown — admission handling ownership stated, mechanism not in evidence
+- **Affected platforms/components:** Niceboard polling cadence compliance
+- **Proposed resolution:** Track B Gate 1B admission handling
+- **Implemented resolution:** 0.5 rps live pacing
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none stated
+- **Verification results:** observed live; admission handling not measured
+- **Remaining limitations:** Production admission behaviour pending B
+- **Cross-track dependencies:** Track B Gate 1B
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-067 — Niceboard /jobs.rss 404 live on ava — RSS-absent path exercised (cross-check unavailable on that board)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-A (Wave 2 Slice 3) / 2 (feeds) / Niceboard
+- **Component:** RSS subset cross-check
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** slice3-sitemap:none
+- **Status:** TRIAGED
+- **Expected behaviour:** RSS present for subset cross-check
+- **Actual behaviour:** ava /jobs.rss 404 live — RSS-absent path exercised and tolerated (enumeration stands on sitemap proof); siliconflorist index + empty RSS verified
+- **Sanitized message:** /jobs.rss 404 live
+- **Reproduction:** Live ava board 204 postings
+- **Evidence location:** integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Niceboard; niceboard.md §Performance
+- **Root cause:** Unknown — RSS absent on that board per measurement
+- **Affected platforms/components:** RSS lag mitigation unavailable where RSS absent (cf. sitemap-lag risk)
+- **Proposed resolution:** Tolerate absence; sitemap proof stands
+- **Implemented resolution:** RSS-absent tolerated; T2 requires RSS empty/absent handling
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** RSS-absent tests
+- **Verification results:** live-exercised pass
+- **Remaining limitations:** Boards without RSS lose lag cross-check
+- **Cross-track dependencies:** Sitemap-lag risk entry
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-068 — Dayforce discovery premise Cloudflare-403 for bare clients not reproduced
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Dayforce
+- **Component:** search API discovery/spec
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** schema / spec drift
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:ERR-D-2026-027
+- **Status:** VERIFIED
+- **Expected behaviour:** Search API Cloudflare-403 for bare clients per discovery spec
+- **Actual behaviour:** CSRF + search answered 400→200 from probe egress with honest UA; GET /api/auth/csrf then POST /api/geo/{ns}/jobposting/search with X-CSRF-TOKEN reachable anonymously
+- **Sanitized message:** Cloudflare-403 premise not reproduced
+- **Reproduction:** Anonymous CSRF bootstrap + search POST on tenant diversified/CANDIDATEPORTAL
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Dayforce Method; Errors #1
+- **Root cause:** Discovery premise/spec drift; measured route contradicts premise
+- **Affected platforms/components:** Dayforce listing method/spec
+- **Proposed resolution:** Build connector on measured CSRF+search route
+- **Implemented resolution:** Connector built on measured route; spec corrected by measurement
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 46 passed dayforce+paycom+boundary; live walk 5 pages 102/102
+- **Verification results:** Live M10: 102 postings, 102 distinct, total_expected 102 in 12.8s at 0.5 rps; detail job 20384 enriched 8334→17957 chars
+- **Remaining limitations:** Single-tenant evidence; A24 pinning not measured in sandbox
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-069 — Paycom enumeration routes all fail on sample tenant; platform DOCUMENTED
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Paycom
+- **Component:** listing/enumeration sitemap + /api/ats/job-postings/ + portal root
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** external restriction
+- **Evidence label:** external restriction
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:ERR-D-2026-028
+- **Status:** BLOCKED
+- **Expected behaviour:** Robots-allowed enumeration route yields tenant job IDs
+- **Actual behaviour:** Sitemap route 404-empty; all /api/ats/job-postings/ shapes 404 Paycom Disruption page; portal root + /jobs 404-empty; board listing path robots-disallowed and never fetched
+- **Sanitized message:** Enumeration unproven live; sitemap missing/empty/non-urlset → incomplete, closes nothing
+- **Reproduction:** Tenant Concerto Renal Services: fetch sitemap.php, api shapes, portal root//jobs within robots allow-list
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Paycom Method/Live verification; Errors #2
+- **Root cause:** External restriction/unproven enumeration on sample tenant
+- **Affected platforms/components:** Paycom listing completeness, persistable/integrated/activated all ✗
+- **Proposed resolution:** Verify a tenant whose sitemap.php serves real urlset at onboarding; no further live enumeration probing without new evidence
+- **Implemented resolution:** Fail-closed connector: sitemap missing/empty/non-urlset → ConnectorParseError incomplete; FULL-conditional proof shape fixture-verified only
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Sitemap 404/foreign-tenant fail-closed tests; 46 passed suite
+- **Verification results:** Live listing fail-closed ConnectorParseError sitemap 404 as designed; detail job 628056 pass 4651 chars posted 2026-08-19; bad job 99999999 fail-closed; probes ≈18+≈6
+- **Remaining limitations:** Listing blocked; detail pass only; DOCUMENTED ceiling until tenant sitemap verifies
+- **Cross-track dependencies:** Step 6 onboarding gate; DEP-D-01 URL policy
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-070 — Dayforce coordinates string in search vs dict in detail
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Dayforce
+- **Component:** payload schema coordinates
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:ERR-D-2026-029
+- **Status:** VERIFIED
+- **Expected behaviour:** Consistent coordinates type across search/detail
+- **Actual behaviour:** coordinates is string in search payload vs dict in detail payload
+- **Sanitized message:** Schema variance coordinates string vs dict
+- **Reproduction:** Compare search envelope jobPostings vs detail SSR jobs query payloads
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Errors #3
+- **Root cause:** Upstream schema variance
+- **Affected platforms/components:** Dayforce field mapping
+- **Proposed resolution:** Ignore coordinates
+- **Implemented resolution:** Connector ignores coordinates
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Covered in 46 passed dayforce+paycom+boundary suite
+- **Verification results:** Live walk/detail pass 102/102
+- **Remaining limitations:** Coordinates not mapped
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-071 — Dayforce POST initially forwarded client Authorization header
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Dayforce
+- **Component:** CSRF/search POST credential handling
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:ERR-D-2026-030
+- **Status:** VERIFIED
+- **Expected behaviour:** Client credentials stripped before public bootstrap/search POST
+- **Actual behaviour:** Initial POST forwarded client Authorization header on non-public path; test caught leak
+- **Sanitized message:** Authorization header leak to Dayforce POST
+- **Reproduction:** Test assertion on outbound POST headers before fix
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Security; Errors #4
+- **Root cause:** Missing credential stripping before bootstrap
+- **Affected platforms/components:** Dayforce CSRF+search POST; security
+- **Proposed resolution:** Apply CSOD credential-stripping pattern
+- **Implemented resolution:** Credentials stripped before bootstrap; session cleared at walk completion
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Regression test asserts header absence; credential stripping assertions in 46 passed
+- **Verification results:** FIXED+VERIFIED per evidence; Mypy strict clean both modules; Ruff clean
+- **Remaining limitations:** POST single-attempt post_read_only=False until WS-F flip
+- **Cross-track dependencies:** Track B limiter / WS-F POST review
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-072 — lxml pull-parser elements lack text_content() — bounded-parse trees are etree._Element, not HtmlElement
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B; D-C / 3 (HTML/JSON-LD) / Dayforce+Paycom; html_engine (shared); Deel, Freshteam consumers; Hireology, PageUp, Recooty, TriNet (shared parsing pattern)
+- **Component:** parsing.py bounded HTML / etree vs HtmlElement
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 3
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:ERR-D-2026-031; d-c-engine-deel-freshteam:ERR-D-2026-028; d-c-hireology-pageup-recooty-trinet:ERR-D-2026-027
+- **Status:** VERIFIED
+- **Expected behaviour:** text_content() available on parsed elements | HtmlElement API incl. text_content() available on bounded-parse trees
+- **Actual behaviour:** text_content unavailable on parse_html_bounded elements (etree vs HtmlElement) | Trees are etree._Element without text_content(); first engine version raised AttributeError in 11 tests | Pull-parser elements lack text_content; initial code raised errors in 15 tests
+- **Sanitized message:** lxml text_content unavailable | AttributeError (text_content missing on _Element) | AttributeError-class failure: text_content missing (exact message not quoted)
+- **Reproduction:** Call text_content on parse_html_bounded element in either connector | Call text_content() on tree returned by parse_html_bounded; run engine test suite (11 failures) | Run initial D-C suites against bounded-parse trees calling text_content()
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Errors #5; integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Errors encountered #2; integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Error list ERR-D-2026-027
+- **Root cause:** parse_html_bounded returns etree elements without HtmlElement text_content | Bounded parser uses pull parser producing _Element, not HtmlElement; engine assumed HtmlElement API | Bounded parser produces lxml pull-parser _Element without HtmlElement text_content API
+- **Affected platforms/components:** Both Dayforce and Paycom text extraction | html_engine first version; latent same class in any connector assuming HtmlElement API on bounded-parse trees | All four D-C connectors initial implementation; latent in any connector assuming HtmlElement API
+- **Proposed resolution:** Switch to itertext() | Replace text_content() with itertext() helper | Use itertext() everywhere
+- **Implemented resolution:** itertext() helper adopted in html_engine and affected connectors (Dayforce/Paycom, Deel/Freshteam engine, Hireology group); regression tests pin bounded-tree text extraction.
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 46 passed dayforce+paycom+boundary; Regression pinned in engine tests (17 engine unit tests passing); 51 D-C tests passed (29 functions parametrized); 66 passed with boundary selection
+- **Verification results:** pass — engine tests 17 passed; Hireology group 15 initial failures resolved; Dayforce/Paycom suite 46 passed
+- **Remaining limitations:** none stated; Latent instances in other connectors not audited in this pack; None stated for these four modules
+- **Cross-track dependencies:** Shared parsing.py / A22; Same defect class as ERR-D-2026-027 in d-c-hireology-pageup-recooty-trinet (15 failures there); merge as one register entry with two source sightings. ID 028 collides with Hireology 404 entry in other dir; Same defect as ERR-D-2026-028 in engine pack (11 failures there). ID 027 collides with Freshteam marker entry in engine pack; merge sightings, renumber
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-073 — Paycom nonexistent job returns HTTP 200 soft-404 with no JobPosting
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Paycom
+- **Component:** detail route
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** external restriction
+- **Evidence label:** external restriction
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:ERR-D-2026-032
+- **Status:** VERIFIED
+- **Expected behaviour:** Nonexistent job returns 404 or explicit not-found
+- **Actual behaviour:** Nonexistent job → 200 without JobPosting/marker; wrong clientkey → Job board does not exist marker T1
+- **Sanitized message:** Soft-404: 200 with no JSON-LD/marker
+- **Reproduction:** Fetch detail for bad job 99999999; wrong clientkey T1
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Paycom Method; Errors #6
+- **Root cause:** Upstream soft-404 external shape
+- **Affected platforms/components:** Paycom detail not-found handling
+- **Proposed resolution:** Handle as parse-level not-found fail-closed
+- **Implemented resolution:** 200 without JobPosting treated fail-closed parse-level not-found
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Bad job fail-closed in tests/live; JSON-envelope + HTML-JSON-LD routes tested
+- **Verification results:** Live bad job 99999999 fail-closed; detail 628056 pass
+- **Remaining limitations:** none stated
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-074 — Transient transport timeouts/resets recorded during probes (Dayforce/Paycom warm-up; JobMount/Flashlights RemoteProtocolError)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B; D-D / 3 (HTML/JSON-LD) / Dayforce; Paycom; JobMount; Talenetic tenant hunt
+- **Component:** board SSR fetch transport
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** transient transport failure
+- **Evidence label:** confirmed
+- **Occurrences:** 2
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:no-ID; d-b-dayforce-paycom:no-ID; comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:none (transient observations, explicitly not defects)
+- **Status:** NOT_REPRODUCIBLE
+- **Expected behaviour:** Board fetch completes within 30s | Detail fetch without warm-up timeouts | n/a
+- **Actual behaviour:** First fetch ReadTimeout at 30s; succeeded at 90s | Paycom detail timeouts warm-up occurred | As titled; vendor clients page unreachable (403) so JobMount second-tenant sourcing is onboarding work
+- **Sanitized message:** ReadTimeout 30s | Detail timeouts warm-up | RemoteProtocolError; robots 403; casino-spam redirect
+- **Reproduction:** First board fetch with 30s timeout | Initial Paycom detail probes | Live probes as in packs
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Errors #9; integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md Transient observations; jobmount.md Identity; talenetic.md
+- **Root cause:** Unknown | Transient/external
+- **Affected platforms/components:** Dayforce probe latency | Paycom detail probe latency | JobMount second-tenant sourcing; Talenetic tenant hunt
+- **Proposed resolution:** Record only; no register entry proposed by source | Record only | Onboarding tenant sourcing (JobMount); vendor-confirmed tenant (Talenetic ERR 027)
+- **Implemented resolution:** Hosts stopped per stop conditions; no circumvention
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** n/a
+- **Verification results:** Succeeded at 90s; live walk 12.8s thereafter; Detail 628056 ultimately pass 4651 chars; measured
+- **Remaining limitations:** Transient; JobMount template variance partial pending second tenant
+- **Cross-track dependencies:** Onboarding; ID: none
+- **Closure justification:** Not closed: not reproduced under stated conditions; monitor/reopen on recurrence.
+
+### ERR-D-2026-075 — Dayforce live evidence single tenant; >=2-tenant oracle gate remains
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Dayforce
+- **Component:** live verification coverage
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** >=2-tenant oracle gate from spec satisfied
+- **Actual behaviour:** Only tenant diversified/CANDIDATEPORTAL live-verified: 102/102, 5 pages; single-tenant evidence labelled
+- **Sanitized message:** Single-tenant evidence only
+- **Reproduction:** Onboard second Dayforce tenant and run oracle comparison
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Dayforce Live verification; Verdicts
+- **Root cause:** Unknown
+- **Affected platforms/components:** Dayforce live-verified strength
+- **Proposed resolution:** Run >=2-tenant oracle at onboarding verification
+- **Implemented resolution:** None yet
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture T1/T2/T3 and FULL walk tests pass
+- **Verification results:** 1 tenant pass; second tenant not measured
+- **Remaining limitations:** Oracle gate remains
+- **Cross-track dependencies:** Onboarding verification
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-076 — Dayforce search POST single-attempt until WS-F flip review
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Dayforce
+- **Component:** POST limiter post_read_only=False D08-03
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:no-ID
+- **Status:** DEFERRED
+- **Expected behaviour:** Read-only-in-effect search POST eligible for normal retry/limiter treatment
+- **Actual behaviour:** POST single-attempt post_read_only=False until WS-F flip; one CSRF re-bootstrap on 401/403 then blocked
+- **Sanitized message:** POST single-attempt
+- **Reproduction:** Force 401/403 on search POST and observe single re-bootstrap then blocked
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Dayforce Security; Shared needs
+- **Root cause:** D08-03 POST-path caution pending WS-F/B review
+- **Affected platforms/components:** Dayforce resilience/limiter behaviour
+- **Proposed resolution:** WS-F flip review after B limiter review
+- **Implemented resolution:** Single-attempt + one CSRF re-bootstrap implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** CSRF re-bootstrap + POST single-attempt tests pass
+- **Verification results:** Implemented behaviour verified offline/live
+- **Remaining limitations:** Flip not approved
+- **Cross-track dependencies:** Track B limiter; WS-F
+- **Closure justification:** Not closed: deferred by recorded decision; revisit trigger stated.
+
+### ERR-D-2026-077 — Paycom detail-required production convergence gap 500-job tenant needs 3 runs
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Paycom
+- **Component:** production fit detail enrichment 10/page 20/run
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Few-second/full convergence in one run
+- **Actual behaviour:** 500-job tenant needs 50 detail fetches per full sync; 20/run claim budget → 3 runs to converge; incremental fetches only new/changed via enrichment contract
+- **Sanitized message:** 50 detail fetches; 3 runs estimated
+- **Reproduction:** Model 500-job tenant at 10 details/page against 20/run budget
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Tests production fit
+- **Root cause:** Detail-required design with per-fetch accounting
+- **Affected platforms/components:** Paycom hosted visibility/convergence
+- **Proposed resolution:** Rely on incremental enrichment contract; hosted acceptance to measure
+- **Implemented resolution:** Detail-required listing pages 10/page implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Estimated only; hosted not measured
+- **Remaining limitations:** Large-tenant convergence not live-measured
+- **Cross-track dependencies:** Track B limiter 0.5 rps
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-078 — Dayforce salary employment company not published in measured payloads mapped None
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Dayforce
+- **Component:** field mapping
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-dayforce-paycom:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Salary/employment/company populated if published
+- **Actual behaviour:** Salary/employment/company not published in measured payloads → None; attributes incl PayType retained raw only; PayType is pay basis not employment type mapping deliberately rejected
+- **Sanitized message:** Fields not published → None
+- **Reproduction:** Inspect search/detail payloads for salary/employment/company fields
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-dayforce-paycom/EVIDENCE.md Dayforce Field mapping
+- **Root cause:** Upstream payloads do not publish fields in measured tenants
+- **Affected platforms/components:** Canonical field completeness
+- **Proposed resolution:** Keep None; retain raw attributes
+- **Implemented resolution:** None mapping implemented; PayType raw only
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Field mapping covered in 46 passed
+- **Verification results:** Live detail enriched description/updated_at; salary etc remain None
+- **Remaining limitations:** Other tenants may publish fields not measured
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-079 — Paylocity task brief POST GetJobListings route not evidenced; GET pageData implemented
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Paylocity
+- **Component:** listing route selection
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-paylocity-icims:ERR-D-2026-12-09-DB1
+- **Status:** TRIAGED
+- **Expected behaviour:** POST GetJobListings route verified by discovery
+- **Actual behaviour:** Discovery evidence verifies only GET pageData route; implemented evidenced GET route; POST route not measured
+- **Sanitized message:** Brief named POST route; evidence verifies GET only
+- **Reproduction:** Compare brief route vs discovery evidence/live GET board HTML window.pageData
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Errors DB1; paylocity/PACK.md Method
+- **Root cause:** Brief/discovery mismatch
+- **Affected platforms/components:** Paylocity listing method confidence
+- **Proposed resolution:** Close when coordinator confirms route choice
+- **Implemented resolution:** GET pageData board route + JSON-LD detail implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** test_paylocity pass; live listing 119/119 in 1.23s
+- **Verification results:** GET live-verified; POST not measured
+- **Remaining limitations:** POST route unknown
+- **Cross-track dependencies:** Coordinator route confirmation
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-080 — Discovery samples are JS shells (Paylocity detail_sample.html without ld+json; iCIMS listing shell)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Paylocity; iCIMS
+- **Component:** discovery evidence sample detail JSON-LD
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-paylocity-icims:ERR-D-2026-12-09-DB2; d-b-paylocity-icims:no-ID
+- **Status:** VERIFIED
+- **Expected behaviour:** Saved detail_sample.html contains JSON-LD proving detail route | Discovery listing sample contains server-rendered cards
+- **Actual behaviour:** Saved detail_sample.html has no ld+json 9 KB shell class; live re-measurement 2026-12-09 confirms JSON-LD exists 4812-char description salary USD 68800.0-86000.0/YEAR | Discovery listing sample was a shell; fixtures use live-shape cards instead
+- **Sanitized message:** detail_sample.html no ld+json 9 KB shell | Listing sample shell
+- **Reproduction:** Inspect saved detail_sample.html for ld+json; fetch live detail | Inspect discovery listing sample vs live in_iframe=1 cards
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Errors DB2; Paylocity live; integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/icims/PACK.md Fixtures
+- **Root cause:** Defective discovery sample artifact | Defective/shell discovery capture
+- **Affected platforms/components:** Discovery evidence reliability | Fixture provenance
+- **Proposed resolution:** Replace sample at coordinator consolidation | Use live-shape derivatives with README provenance
+- **Implemented resolution:** Live re-measurement confirms spec conclusion stands; Fixtures under tests/fixtures/icims live-shape cards
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Detail JSON-LD tests pass; 35 passed final paylocity+icims; test_icims pass shell fail-closed etc
+- **Verification results:** Live detail pass 4812 chars; Live listing 2043 reconciled
+- **Remaining limitations:** Sample to be replaced; Original sample defective
+- **Cross-track dependencies:** Discovery consolidation; DB2 class also iCIMS shell sample; Discovery consolidation DB2 class
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-081 — iCIMS page walk duplicate ids across pages due live churn 41-page portal
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / iCIMS
+- **Component:** pagination pr=0..N-1 churn reconciliation
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-paylocity-icims:ERR-D-2026-12-09-DB3
+- **Status:** VERIFIED
+- **Expected behaviour:** Stable distinct ids across sequential pages
+- **Actual behaviour:** First walk failed closed on duplicate ids across pages; rows shifting across page boundaries mid-walk on 41-page portal
+- **Sanitized message:** Duplicate job ids across pages
+- **Reproduction:** Walk careers-brightspring 41 pages at 0.5 rps without dedup
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md iCIMS live; Errors DB3; icims/PACK.md Pagination
+- **Root cause:** Live churn shifting rows across page boundaries
+- **Affected platforms/components:** iCIMS completeness proof
+- **Proposed resolution:** Identity dedup + overlap counting + one re-walk; sitemap reconciliation as proof
+- **Implemented resolution:** Churn-overlap dedup + one re-walk implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Live re-walk pass 2043; offline overlap covered by dedup logic/sitemap-gap test
+- **Verification results:** Second walk 2043 postings total_expected 2043 in 85.7s; detail 7251 chars FULL_TIME
+- **Remaining limitations:** Large-portal resumable production shape pending
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-082 — Paylocity facet counts may be absent on some tenants weakening cross-check
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Paylocity
+- **Component:** completeness Departments/Locations facet-sum cross-check
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-paylocity-icims:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Departments/Locations facet sums always available for FULL cross-check
+- **Actual behaviour:** Facet counts may be absent on some tenants; cross-check then rests on identity reconciliation alone still fail-closed
+- **Sanitized message:** Facet counts may be absent
+- **Reproduction:** Onboard tenant without facet counts and run listing
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Risk; paylocity/PACK.md Limitations
+- **Root cause:** Unknown tenant variance
+- **Affected platforms/components:** FULL proof redundancy
+- **Proposed resolution:** Retain identity reconciliation fail-closed; measure absent-facet tenants at onboarding
+- **Implemented resolution:** Facet mismatch test + identity reconciliation implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Facet mismatch test pass
+- **Verification results:** Live tenant 119/119 FULL pass; absent-facet tenant not measured
+- **Remaining limitations:** Tenant variance unmeasured
+- **Cross-track dependencies:** Onboarding
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-083 — iCIMS large-portal walk exceeds 15s worker budget; resumable streaming pending
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / iCIMS
+- **Component:** production fit pagination/detail convergence
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** production-fit risk
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-paylocity-icims:no-ID
+- **Status:** BLOCKED
+- **Expected behaviour:** Listing fits single 15s worker budget
+- **Actual behaviour:** 41-page walk 85.7s probe at 0.5 rps for 2043 jobs exceeds 15s; deadline-safe incomplete closes nothing; detail convergence ceil(2043/20)=103 runs estimated
+- **Sanitized message:** 85.7s > 15s budget; 103 detail runs estimated
+- **Reproduction:** Run 41-page walk at 0.5 rps under 15s budget
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md iCIMS Production fit; icims/PACK.md Performance
+- **Root cause:** Page-per-walk design at 0.5 rps over 41 pages plus detail-required 20/run
+- **Affected platforms/components:** iCIMS activation for large portals
+- **Proposed resolution:** Cursor-resumable page-per-call streaming production shape before activation
+- **Implemented resolution:** None yet
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Live walk pass after DB3 fix
+- **Verification results:** Measured probe; hosted production shape not measured
+- **Remaining limitations:** Resumable shape pending; 10000/day conditional cap declared
+- **Cross-track dependencies:** Track B limiter 10000/day; production runtime
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-084 — iCIMS detail CDN gating possible on some tenants yielding partial records
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / iCIMS
+- **Component:** detail JSON-LD fetch
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-paylocity-icims:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Detail JSON-LD reachable all tenants
+- **Actual behaviour:** Detail CDN gating possible on some tenants partial records; live brightspring detail pass 7251 chars company Gateway Pediatric Therapy salary null
+- **Sanitized message:** CDN gating possible
+- **Reproduction:** Onboard CDN-gated tenant and fetch detail
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/icims/PACK.md Limitations
+- **Root cause:** Unknown tenant CDN variance
+- **Affected platforms/components:** Detail enrichment completeness
+- **Proposed resolution:** Fail-closed/partial handling per contract; measure at onboarding
+- **Implemented resolution:** Detail-required with 20/run budget; sitemap lastmod change detection
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Detail + foreign-posting tests pass
+- **Verification results:** 1 tenant pass; gated tenant not measured
+- **Remaining limitations:** Tenant variance
+- **Cross-track dependencies:** Onboarding
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-085 — Paylocity second live tenant and live empty-board not measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Paylocity
+- **Component:** live coverage
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-paylocity-icims:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** >=2 tenants and live empty board measured
+- **Actual behaviour:** Only GUID 270fd127… tenant live: 119/119; second tenant not measured; live empty-board not measured offline T2 tests cover
+- **Sanitized message:** Second tenant/empty not measured
+- **Reproduction:** Run live verify on second GUID and empty board
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Skipped; Paylocity live
+- **Root cause:** Unknown
+- **Affected platforms/components:** Live-verified breadth
+- **Proposed resolution:** Measure at onboarding
+- **Implemented resolution:** None yet
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Empty/facet/T1 offline tests pass
+- **Verification results:** Partial coverage
+- **Remaining limitations:** GUID discovery manual at onboarding
+- **Cross-track dependencies:** Onboarding
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-086 — iCIMS second tenant live empty vanity/JibeApply surfaces not measured/rejected
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / iCIMS
+- **Component:** live coverage tenant validation
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-paylocity-icims:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Second tenant, live empty, vanity domains measured
+- **Actual behaviour:** Only careers-brightspring live 2043; second tenant/live empty not measured; vanity-domain and JibeApply rejected by tenant validation out of scope; wrong slug 404 T1 pass
+- **Sanitized message:** Coverage gaps; vanity rejected
+- **Reproduction:** Probe second slug, empty portal, vanity domain
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Skipped; icims/PACK.md Endpoint validation/Limitations
+- **Root cause:** Scope/tenant validation design
+- **Affected platforms/components:** iCIMS coverage breadth
+- **Proposed resolution:** Onboarding measurement; slug discovery manual process
+- **Implemented resolution:** Host regex rejects JibeApply/vanity
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Discovery/T1/shell tests pass
+- **Verification results:** Partial
+- **Remaining limitations:** Slug discovery manual
+- **Cross-track dependencies:** Onboarding
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-087 — PG16 ingestion replay not measured for Paylocity+iCIMS Step 6 owns
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Paylocity+iCIMS
+- **Component:** PostgreSQL ingestion replay
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-paylocity-icims:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** PG16 ingestion replay proves persistable
+- **Actual behaviour:** PG16 ingestion replay not run; Step 6 integration verification owns it
+- **Sanitized message:** PG16 replay not measured
+- **Reproduction:** Run Step 6 PG16 ingestion replay with both connectors
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-paylocity-icims/EVIDENCE.md Skipped
+- **Root cause:** Integration phase not yet executed
+- **Affected platforms/components:** Persistable verdict
+- **Proposed resolution:** Step 6 integration verification
+- **Implemented resolution:** None yet
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Not measured
+- **Remaining limitations:** Persistable unproven
+- **Cross-track dependencies:** Step 6 integration; Supabase/Postgres
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-088 — Avature raw-anchor offset stepping skips half board 24 anchors/12 ids
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Avature
+- **Component:** pagination jobOffset stepping
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-027
+- **Status:** VERIFIED
+- **Expected behaviour:** Offset advances by jobs per page tenant pagination 0/12/24
+- **Actual behaviour:** Task design raw-anchor stepping: verified tenant renders 2 anchors/job 24 anchors/12 ids page1; raw stepping would skip half board
+- **Sanitized message:** 24 anchors / 12 ids
+- **Reproduction:** Walk bloomberg.avature.net/careers stepping by raw anchor count
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature 027; avature/EVIDENCE.md §4 §11
+- **Root cause:** Title+Apply anchor pairs per job
+- **Affected platforms/components:** Avature completeness enumeration
+- **Proposed resolution:** Distinct-id stepping
+- **Implemented resolution:** Offset advances by distinct-id count; caps offset>200000 pages>2000 distinct>100000
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture contract walk + live walk 26 pages offsets 0…288 step12 terminal 300
+- **Verification results:** Live 299/299 distinct==total 299 hash 2d9b0067433e96a982d2225951b546439d3e86efc3a7bcacee893f1a06409441 identical 2 runs
+- **Remaining limitations:** Page size variance 6-20 across tenants fixture-covered
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-089 — Avature detail h1 is portal brand Bloomberg mis-titles postings
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Avature
+- **Component:** detail title extraction
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-028
+- **Status:** VERIFIED
+- **Expected behaviour:** h1 is job title
+- **Actual behaviour:** Verified tenant h1 is portal brand Bloomberg; h1-first order would mis-title every detail; og:title is job title live
+- **Sanitized message:** h1 = Bloomberg brand
+- **Reproduction:** Extract detail title h1-first on bloomberg tenant 3 details
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature 028; avature/EVIDENCE.md §6 §11
+- **Root cause:** Tenant theme uses h1 for brand
+- **Affected platforms/components:** Avature detail title mapping
+- **Proposed resolution:** og:title first; h1 only when != og:site_name
+- **Implemented resolution:** Title order corrected og:title → h1≠site → title prefix
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Detail label/value + JSON-LD mapping tests; 56 passed avature+boundary
+- **Verification results:** Live 3/3 detail titles match listing; 299/299 anchor titles
+- **Remaining limitations:** Theme variance across tenants
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-090 — Avature label-class wrapper produces concatenated pseudo-label
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Avature
+- **Component:** detail label/value extraction
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-029
+- **Status:** VERIFIED
+- **Expected behaviour:** Leaf labels only e.g. location/business area/ref #
+- **Actual behaviour:** Wrapper class containing label produced pseudo-label location sydney business area … in raw
+- **Sanitized message:** Pseudo-label concatenated
+- **Reproduction:** Parse verified-tenant detail label wrapper
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature 029; avature/EVIDENCE.md §11
+- **Root cause:** Wrapper element class contains label substring
+- **Affected platforms/components:** Avature raw labels/field mapping
+- **Proposed resolution:** Leaf-label rule + regression fixture
+- **Implemented resolution:** Leaf-label rule implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Container-label regression fixture in test_avature
+- **Verification results:** Live labels exactly {business area, location, ref #} after fix 3/3
+- **Remaining limitations:** none stated
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-091 — Avature live harness transport wrapper bypassed proxy mounts and pin path
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Avature
+- **Component:** live harness ledger/DoH pin
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** tooling / test-infrastructure defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-030
+- **Status:** VERIFIED
+- **Expected behaviour:** Harness ledger records requests and DoH validation runs
+- **Actual behaviour:** First harness wrapped client transport bypassing proxy mounts empty ledger and disabled real-transport pin path DoH skipped
+- **Sanitized message:** Empty ledger; DoH skipped run1
+- **Reproduction:** Run first live harness version
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature 030; avature/EVIDENCE.md §11
+- **Root cause:** Transport wrapper bypassed mounts
+- **Affected platforms/components:** Run1 evidence validity
+- **Proposed resolution:** Event-hook ledger; rerun
+- **Implemented resolution:** Event-hook ledger fixed; run2 exercised DoH validation; run1 superseded identical result
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Two identical runs id-set hash equal
+- **Verification results:** Cumulative 64/150 requests: 3 probe+1 failed connect+30 run1+30 run2; run2 pass 299/299
+- **Remaining limitations:** Socket pinning still not measured
+- **Cross-track dependencies:** Harness environment
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-092 — Sandbox direct (proxy-less) egress fails TLS (WRONG_VERSION_NUMBER / SSL) — live verification requires proxy egress
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B; D-C / 3 (HTML/JSON-LD) / Avature; sandbox live-verification environment
+- **Component:** egress TLS proxy environment
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** environmental failure
+- **Evidence label:** environmental
+- **Occurrences:** 3
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-032; d-c-engine-deel-freshteam:ERR-D-2026-033; d-c-careerplug-firststage-gohire:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Direct egress TLS succeeds | Direct egress to live tenants succeeds | Ambient proxy env usable by httpx; direct egress available
+- **Actual behaviour:** Proxy-less direct egress fails TLS WRONG_VERSION_NUMBER; live verification requires proxy environment | Direct egress fails SSL; live work required proxy route with DNS-over-HTTPS destination validation | Bracketed [::1] NO_PROXY entries break httpx URL parsing; direct egress fails SSL; live runs used proxy egress with NO_PROXY sanitized to localhost,127.0.0.1
+- **Sanitized message:** WRONG_VERSION_NUMBER | SSL failure on direct egress (exact error not quoted) | httpx URL parsing failure under bracketed NO_PROXY; SSL failure on direct egress (exact texts not quoted)
+- **Reproduction:** Unset proxy vars and attempt live fetch | Attempt direct HTTPS fetch from sandbox without proxy | Run httpx with sandbox NO_PROXY containing [::1]; attempt direct egress
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature 032; avature/EVIDENCE.md §11; integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Errors encountered #7; header egress note; integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md header Environment note
+- **Root cause:** Sandbox egress requires proxy | Sandbox egress environment defect (not code); root cause not diagnosed in source | Sandbox env form incompatible with httpx parser; direct egress SSL defect (not code)
+- **Affected platforms/components:** Live harness setup | All live verification from sandbox; A24 socket pinning could not be exercised on this route | All live verification in this pack (26 requests total across platforms)
+- **Proposed resolution:** Do not unset proxy vars for live runs; offline tests correctly unset | Workaround: proxy route + DoH validation (probe precedent); production fit separate verdict per D08-08 | Sanitize NO_PROXY; proxy egress with DoH validation
+- **Implemented resolution:** Recorded guidance; live runs via egress proxy hostname + DoH; Proxy workaround used for Deel (~12 sends) and Freshteam (~11 sends); Workaround applied for all live runs
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Live via proxy pass 299/299; Live verification completed via proxy route; stop conditions never triggered; Live runs completed: CareerPlug 12, FirstStage 10, GoHire 4 requests
+- **Remaining limitations:** Direct egress not measured further; Socket IP pinning not exercised (A24 partial); direct-route behaviour unverified; Ambient env remains broken for future runs
+- **Cross-track dependencies:** Sandbox environment; Same environment limitation in careerplug and hireology packs; merge with NO_PROXY and A24 entries as one environment cluster or keep separate per coordinator preference; Same environment defect as ERR-D-2026-033 (engine pack) and hireology pack NO_PROXY note; merge as one
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-093 — SAP RMK beyond-end wrap returns first-10 tiles forcing wasteful re-walk
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / SAP SuccessFactors
+- **Component:** RMK startrow pagination terminal
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-033
+- **Status:** VERIFIED
+- **Expected behaviour:** Beyond-end startrow returns empty fragment terminal
+- **Actual behaviour:** uoguelph wraps startrow>=52 to first 10 tiles; startrow 52 and 100 both return first 10 ids; initial empty-only termination forced re-walk run1 8 pages 124 postings
+- **Sanitized message:** Wrap terminal repeats first 10
+- **Reproduction:** Fetch tiles startrow 52 and 100 on uoguelph total 52
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP 033; sapsuccessfactors/EVIDENCE.md Pagination/Errors original 027
+- **Root cause:** Server wrap behaviour instead of empty fragment
+- **Affected platforms/components:** RMK completeness/efficiency
+- **Proposed resolution:** Beyond-end repeat page is terminal confirmation; retain two-walk digest reconciliation
+- **Implemented resolution:** Wrap terminal implemented; new ids beyond total mark drift
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Beyond-end wrap terminal test; 55 passed SF+boundary final
+- **Verification results:** Live run2 4 pages 20+20+12+10wrap distinct 52==52 digest 7076a6f6c0269cd4 identical both runs
+- **Remaining limitations:** Other tenants wrap variance unmeasured
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-094 — SAP CSB-shell doctype-only 16-byte tile body masked CSB fallback as malformed HTML
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / SAP SuccessFactors
+- **Component:** parse_html_bounded tiles fragment
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-034
+- **Status:** VERIFIED
+- **Expected behaviour:** Zero tiles triggers CSB fallback evaluation
+- **Actual behaviour:** CSB-shell tile body doctype-only 16 bytes; parse_html_bounded raises Malformed HTML payload root None masking zero-tiles→CSB path
+- **Sanitized message:** Malformed HTML payload
+- **Reproduction:** Parse doctype-only tiles fragment from CSB-shell tenant
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP 034; sapsuccessfactors/EVIDENCE.md Errors original 028
+- **Root cause:** Bounded parser treats doctype-only as malformed
+- **Affected platforms/components:** CSB route selection/T1
+- **Proposed resolution:** Doctype-only/empty fragment → zero tiles
+- **Implemented resolution:** Shell detection implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Doctype-only shell → CSB fallback test pass
+- **Verification results:** talenteam correctly indeterminate blocked thereafter
+- **Remaining limitations:** CSB live still not measured
+- **Cross-track dependencies:** Shared parsing.py
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-095 — SAP transient tiles transport failures RemoteProtocolError and ReadTimeout
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / SAP SuccessFactors
+- **Component:** tiles endpoint transport
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** external restriction
+- **Evidence label:** external restriction
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-035
+- **Status:** INVESTIGATING
+- **Expected behaviour:** Tiles endpoint stable
+- **Actual behaviour:** RemoteProtocolError uoguelph shape probe; ReadTimeout talenteam probe
+- **Sanitized message:** RemoteProtocolError; ReadTimeout
+- **Reproduction:** Shape probes on uoguelph/talenteam tiles endpoints
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP 035; sapsuccessfactors/EVIDENCE.md Errors original 029
+- **Root cause:** Unknown external transient
+- **Affected platforms/components:** SAP listing probes
+- **Proposed resolution:** Context GET retry policy absorbs
+- **Implemented resolution:** Connector walk succeeded on retry paths
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture propagation tests; live run2 pass
+- **Verification results:** Live 42 requests total 3 tenants pass/blocked as expected
+- **Remaining limitations:** External transient may recur
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Not closed: investigation/reproduction in progress as stated.
+
+### ERR-D-2026-096 — SAP discovery accepted uppercase host urlsplit lowercases hostname
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / SAP SuccessFactors
+- **Component:** discover_tenant host canonicalization
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-036
+- **Status:** VERIFIED
+- **Expected behaviour:** Uppercase host rejected/canonical netloc enforced
+- **Actual behaviour:** Discovery accepted uppercase host because urlsplit lowercases hostname; en-route test failure
+- **Sanitized message:** Uppercase host accepted
+- **Reproduction:** discover_tenant with uppercase host URL
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP 036; sapsuccessfactors/EVIDENCE.md Errors original 030
+- **Root cause:** Reliance on urlsplit hostname lowercasing without netloc check
+- **Affected platforms/components:** Tenant identity canonicalization
+- **Proposed resolution:** Canonical netloc == host check
+- **Implemented resolution:** netloc==host check implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Discovery accept/reject tests pass 55
+- **Verification results:** verified
+- **Remaining limitations:** none stated
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-097 — jobs.sap.com Cloudflare 403 challenge on /search/ blocked not circumvented
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / SAP SuccessFactors
+- **Component:** jobs.sap.com tenant access Cloudflare
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** external restriction
+- **Evidence label:** external restriction
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-038
+- **Status:** BLOCKED
+- **Expected behaviour:** /search/ reachable after robots 200
+- **Actual behaviour:** Robots 200; single /search/ probe → Cloudflare 403 challenge; stopped blocked not circumvented
+- **Sanitized message:** Cloudflare 403
+- **Reproduction:** GET https://jobs.sap.com/search/ after robots check
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP 038; sapsuccessfactors/EVIDENCE.md Live verification original 032
+- **Root cause:** Tenant Cloudflare bot policy for this egress
+- **Affected platforms/components:** jobs.sap.com tenant verification; CSB live measurement
+- **Proposed resolution:** Vendor/allowlisted egress or tenant-side bot-policy change
+- **Implemented resolution:** Recorded blocked; no circumvention
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Blocked tenant correctly stopped within 42-request ledger
+- **Remaining limitations:** Tenant inaccessible from this egress
+- **Cross-track dependencies:** External restriction; CSB unblock dependency
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-098 — talenteam CSB-shell + CSB robots-disallowed indeterminate tenant class blocked
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / SAP SuccessFactors
+- **Component:** talenteam tenant route selection robots /services/
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-039
+- **Status:** BLOCKED
+- **Expected behaviour:** Either RMK tiles/total or CSB route yields enumeration
+- **Actual behaviour:** SF markers present locale en_GB; doctype-only tiles; no stated total; CSB robots-disallowed /services/ → indeterminate parse error closes nothing
+- **Sanitized message:** Indeterminate: CSB-shell + CSB disallowed
+- **Reproduction:** Probe talenteam.jobs.hr.cloud.sap robots/tiles/search/CSB allowance
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP 039; sapsuccessfactors/EVIDENCE.md Live original 033
+- **Root cause:** Tenant class CSB-shell with robots disallowing CSB route
+- **Affected platforms/components:** talenteam-class tenants completeness
+- **Proposed resolution:** Robots allows CSB or onboarding verifies emptiness with evidence empty_verified
+- **Implemented resolution:** Correct fail-closed indeterminate implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Robots variants tiles+CSB disallowed fail-closed; empty_verified tests pass
+- **Verification results:** Live blocked correctly handled
+- **Remaining limitations:** Tenant class blocked until robots/onboarding evidence
+- **Cross-track dependencies:** M23/robots policy
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-099 — SAP CSB JSON live shape not measured DOCUMENTED fixture-only
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / SAP SuccessFactors
+- **Component:** CSB POST /services/recruiting/v1/jobs per-locale
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:ERR-D-2026-041
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** CSB live FULL per-locale proof measured
+- **Actual behaviour:** Both reachable tenants robots-disallow /services/; jobs.sap.com Cloudflare-blocked; CSB field names page size 10 documented not enforced locale gating fixture-pinned only
+- **Sanitized message:** CSB live shape not measured
+- **Reproduction:** Probe robots-allowed CSB tenant POST jobs per locale
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP 041; sapsuccessfactors/EVIDENCE.md Verdicts/Limitations original 035
+- **Root cause:** No robots-allowed CSB tenant reached
+- **Affected platforms/components:** CSB listing/completeness live-verified partial
+- **Proposed resolution:** Future bounded probe of robots-allowed CSB tenant
+- **Implemented resolution:** CSB DOCUMENTED implementation: single-attempt POST credentials stripped, frozen totalJobs, drift re-walk once, cross-locale dup incomplete
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** CSB 2-locale FULL, cross-locale duplicate, totalJobs drift, POST single-attempt exactly 1 on 500 tests pass
+- **Verification results:** Fixture-verified pass; live not measured; RMK 52/52 pass separate verdict
+- **Remaining limitations:** CSB remains DOCUMENTED; completeness partial
+- **Cross-track dependencies:** Robots/M23; Track B 25/min cap PLATFORM_RATE_CAP_PER_MIN=25
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-100 — Avature JSON-LD detail leg fixture-only live tenant emits no JSON-LD
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Avature
+- **Component:** detail JSON-LD JobPosting
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** JSON-LD detail live-verified
+- **Actual behaviour:** Label/value live 3/3 pass descriptions 6222-16453 chars; JSON-LD leg fixture-only; verified tenant emits no JSON-LD
+- **Sanitized message:** JSON-LD not measured live
+- **Reproduction:** Fetch 3 bloomberg details inspect ld+json
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature verdicts; avature/EVIDENCE.md §11 §12
+- **Root cause:** Tenant does not emit JSON-LD
+- **Affected platforms/components:** Detail verdict partial
+- **Proposed resolution:** Measure JSON-LD-emitting tenant at onboarding
+- **Implemented resolution:** JSON-LD preferred when emitted; label/value fills gaps
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Detail JSON-LD mapping test pass
+- **Verification results:** Partial
+- **Remaining limitations:** JSON-LD live unproven
+- **Cross-track dependencies:** Onboarding
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-101 — Avature confirm-phase two-enumeration leg b not measured live
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Avature
+- **Component:** completeness oracle leg b digest confirm
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** No-total tenant proves FULL via two identical enumerations digest (n,xor,ssum)
+- **Actual behaviour:** Verified tenant prints total 299 so leg a live pass; leg b confirm enumeration live not measured
+- **Sanitized message:** Confirm leg not measured
+- **Reproduction:** Walk no-total Avature tenant twice compare digest
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature verdicts; avature/EVIDENCE.md §5 §11
+- **Root cause:** Live tenant prints total
+- **Affected platforms/components:** Completeness verdict partial for no-total tenants
+- **Proposed resolution:** Measure no-total tenant
+- **Implemented resolution:** Digest mismatch → distinct+1 sentinel incomplete; fixture FULL two-enumeration
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** No-total two-enumeration FULL + digest mismatch tests pass
+- **Verification results:** Partial
+- **Remaining limitations:** No-total live unproven
+- **Cross-track dependencies:** Onboarding
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-102 — Avature 406 deep-offset path not measured live risk >2000 offsets
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Avature
+- **Component:** SearchJobs deep offset 406 handling
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** 406 behaviour measured on large tenant
+- **Actual behaviour:** Verified tenant 299 jobs returns no 406 within board; 406 at any offset → incomplete by design; very large tenants >2000 offsets documented risk need separately approved strategy
+- **Sanitized message:** 406 deep-offset not measured
+- **Reproduction:** Walk tenant with >2000 offsets / >299 jobs to deep offset
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Skipped; avature/EVIDENCE.md §5 §11 §13
+- **Root cause:** Unknown large-tenant server limit
+- **Affected platforms/components:** Large Avature tenants FULL completeness
+- **Proposed resolution:** Separately approved strategy for deep-offset tenants; measure 406 tenant
+- **Implemented resolution:** 406 → incomplete final page never terminal proof
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 406 deep-offset incomplete test pass
+- **Verification results:** Fixture pass live not measured
+- **Remaining limitations:** Large tenants may yield incomplete runs by design
+- **Cross-track dependencies:** Large-board strategy approval
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-103 — Avature second tenant vanity multi-locale theme variance not live-measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Avature
+- **Component:** tenant variance coverage
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Multi-tenant live variance measured labels page size 6-20 total phrasing JSON-LD presence
+- **Actual behaviour:** Only bloomberg.avature.net/careers live; no second tenant URL in discovery samples none guessed; vanity/multi-locale discovery/fixture only; theme variance pattern-covered not live-measured
+- **Sanitized message:** Single tenant only
+- **Reproduction:** Onboard second/vanity/multi-locale Avature tenant
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Skipped; avature/EVIDENCE.md §10 §13
+- **Root cause:** No second tenant in discovery samples
+- **Affected platforms/components:** Live-verified breadth
+- **Proposed resolution:** Onboarding multi-tenant measurement
+- **Implemented resolution:** Pattern-based extraction + fixtures
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 48 avature tests pass
+- **Verification results:** Partial breadth
+- **Remaining limitations:** Variance unmeasured live
+- **Cross-track dependencies:** Onboarding
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-104 — Avature employment salary posted remote usually unprinted not measured live
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Avature
+- **Component:** field mapping employment_type_raw salary_raw posted_at_raw
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Fields populated when tenant prints them
+- **Actual behaviour:** Live tenant prints none: employment fixture pass not measured live; salary not printed live; posted none; connector carries only when labelled/JSON-LD else null
+- **Sanitized message:** Fields unprinted live
+- **Reproduction:** Inspect 3 live details labels {business area,location,ref #}
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/avature/EVIDENCE.md §6 §13
+- **Root cause:** Tenant does not print fields
+- **Affected platforms/components:** Canonical completeness
+- **Proposed resolution:** Measure field-printing tenant
+- **Implemented resolution:** Labelled/JSON-LD only mapping no invention
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Label/value + JSON-LD mapping tests pass
+- **Verification results:** Not measured live
+- **Remaining limitations:** Usually unprinted per discovery
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-105 — Avature large-board behaviour and hosted production fit not measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / Avature
+- **Component:** production fit walk/detail convergence
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Hosted acceptance at large scale measured
+- **Actual behaviour:** 299-job walk 68-77s probe at 0.5 rps; detail convergence 1+299 fetches ~15 runs estimated at 20/run; large-board behaviour not measured; hosted/runtime not measured
+- **Sanitized message:** 68-77s probe; ~15 runs estimated
+- **Reproduction:** Run hosted large-board sync >299 jobs
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature production fit Skipped; avature/EVIDENCE.md §10
+- **Root cause:** Probe duration not production evidence D08-08
+- **Affected platforms/components:** Production fit claim
+- **Proposed resolution:** Hosted acceptance measurement
+- **Implemented resolution:** None yet
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Estimated only
+- **Remaining limitations:** Large/hosted unmeasured
+- **Cross-track dependencies:** Track B limiter 0.5 rps
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-106 — SAP large-board behaviour >10k postings MAX_PAGES MAX_JOBS not measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / SAP SuccessFactors
+- **Component:** RMK/CSB scale bounds MAX_PAGES=400 MAX_JOBS=100000 MAX_LOCALES=20
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Large board >10k measured approaching bounds
+- **Actual behaviour:** Live RMK only 52 jobs; large-board >10k and bounds approach not measured
+- **Sanitized message:** >10k not measured
+- **Reproduction:** Walk >10000-posting SF tenant
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/sapsuccessfactors/EVIDENCE.md Limitations; EVIDENCE.md Skipped
+- **Root cause:** No large tenant probed
+- **Affected platforms/components:** Scale completeness
+- **Proposed resolution:** Large-tenant onboarding measurement
+- **Implemented resolution:** Bounds enforced in cursor design
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture walks pass
+- **Verification results:** Not measured
+- **Remaining limitations:** Scale unproven
+- **Cross-track dependencies:** Track B 25/min cap
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-107 — SAP RMK stated-total pattern variance yields indeterminate fail-closed
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / SAP SuccessFactors
+- **Component:** search page stated-total parsing Showing 1 to 20 of 52 Jobs
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** All tenant total phrasings parsed
+- **Actual behaviour:** Patterns ordered most-specific values>100000 rejected; tenants stating totals in other shapes read indeterminate ConnectorParseError closes nothing until shape measured/added
+- **Sanitized message:** Unknown total shape → indeterminate
+- **Reproduction:** Probe tenant with different total phrasing
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/sapsuccessfactors/EVIDENCE.md Method/Limitations
+- **Root cause:** Visible-text pattern variance
+- **Affected platforms/components:** RMK FULL proof for variant tenants
+- **Proposed resolution:** Measure and add shapes at onboarding
+- **Implemented resolution:** Fail-closed indeterminate implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** No-total indeterminate + stated-total tests pass
+- **Verification results:** uoguelph shape pass; variants not measured
+- **Remaining limitations:** Variant tenants blocked fail-closed
+- **Cross-track dependencies:** Onboarding
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-108 — SAP 429 behaviour not measured beyond fixture propagation
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-B / 3 (HTML/JSON-LD) / SAP SuccessFactors
+- **Component:** rate limiting PLATFORM_RATE_CAP_PER_MIN=25
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-b-sap-avature:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** 429 handling live-measured
+- **Actual behaviour:** No 429 observed live 42 requests 0.5 rps; 429 behaviour not measured beyond fixture propagation; cap 25/min ~0.42 rps binds below 0.5 source default
+- **Sanitized message:** No 429 observed
+- **Reproduction:** Exceed 25/min platform cap on tenant
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/sapsuccessfactors/EVIDENCE.md Rate limits
+- **Root cause:** Live runs stayed under cap
+- **Affected platforms/components:** Limiter behaviour confidence
+- **Proposed resolution:** B limiter encoding + fixture/live 429 measurement when encountered
+- **Implemented resolution:** DEP_C_16 declares 25/min; context bounded GET retry; CSB POST single-attempt
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** POST single-attempt on 500 exactly 1 POST test pass
+- **Verification results:** Fixture only for 429
+- **Remaining limitations:** 429 live unproven
+- **Cross-track dependencies:** Track B limiter encoding
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-109 — Freshteam listing container marker misread: data-portal-id vs id
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Freshteam
+- **Component:** freshteam.py listing enumeration (link-set)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-engine-deel-freshteam:ERR-D-2026-027
+- **Status:** VERIFIED
+- **Expected behaviour:** Listing container located via id="jobs_list" per discovery sample
+- **Actual behaviour:** Live container is data-portal-id="jobs_list"; first implementation failed closed with drift error, no false data
+- **Sanitized message:** Fail-closed drift error on live run (exact message not quoted in source)
+- **Reproduction:** Run Freshteam connector against live tenant cashkaro listing; container lookup by id fails
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Errors encountered #1; Measured live facts (Freshteam)
+- **Root cause:** Discovery sample grep matched attribute name inside a comment
+- **Affected platforms/components:** Freshteam listing enumeration; fixtures derived from discovery sample
+- **Proposed resolution:** Correct marker to data-portal-id="jobs_list" in connector and fixtures
+- **Implemented resolution:** Connector + fixtures corrected
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture tests pin corrected marker (test_freshteam.py)
+- **Verification results:** Live verification caught defect; corrected version live-verified: 46 postings, confirming enumeration ID-set identical
+- **Remaining limitations:** None stated for this defect
+- **Cross-track dependencies:** ID collision: ERR-D-2026-027 also proposed in d-c-hireology-pageup-recooty-trinet for lxml text_content defect; coordinator must renumber on merge
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-110 — RSC rsc_json_array fed trailing row content to bounded JSON parser (Extra data)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / html_engine RSC adapter; Deel consumer
+- **Component:** html_engine.py rsc_json_array / decode_rsc_flight
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-engine-deel-freshteam:ERR-D-2026-029
+- **Status:** VERIFIED
+- **Expected behaviour:** rsc_json_array extracts exact JSON array from RSC row and parses within bounds
+- **Actual behaviour:** Initial implementation passed trailing row content to bounded parser, raising Extra data error
+- **Sanitized message:** Extra data (JSON parse error)
+- **Reproduction:** Parse Deel RSC flight row 1d jobPostings array with initial rsc_json_array
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Errors encountered #3; ENGINE_DESIGN.md Embedded payloads
+- **Root cause:** No exact slice location before bounded parse; trailing row bytes included
+- **Affected platforms/components:** RSC embedded-payload enumeration (Deel; any future RSC platform)
+- **Proposed resolution:** Use raw_decode to locate exact array slice, then re-parse slice with parse_json_bounded so caps still enforced
+- **Implemented resolution:** raw_decode slice + bounded re-parse implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Regression pinned in engine tests
+- **Verification results:** Deel live: 85 postings parsed, 85==85 sitemap reconciliation twice, stable ID-set hash 992eaf65
+- **Remaining limitations:** None stated
+- **Cross-track dependencies:** ID collision: ERR-D-2026-029 also proposed in hireology pack for PageUp markup drift
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-111 — Deel compensation period key present (periodSlug) contrary to discovery sample
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Deel
+- **Component:** deel.py compensation handling; discovery spec
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** schema / spec drift
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-engine-deel-freshteam:ERR-D-2026-030
+- **Status:** VERIFIED
+- **Expected behaviour:** Discovery sample: compensation has no period key
+- **Actual behaviour:** Live currentCompensation carries periodSlug (annually/monthly); compensation null on 6/85 postings
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Inspect live Deel RSC jobPostings payload for tenant klarna; currentCompensation.periodSlug present
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Errors encountered #4; Measured live facts (Deel)
+- **Root cause:** Spec-assumption error from 4 KB truncated discovery samples
+- **Affected platforms/components:** Deel salary/compensation mapping assumptions
+- **Proposed resolution:** Verbatim salary passthrough (never parse into money without period handling)
+- **Implemented resolution:** Handled by verbatim salary passthrough; ld_salary_raw verbatim per ENGINE_DESIGN
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Live-verified Deel run 85==85 FULL proof twice
+- **Remaining limitations:** External drift vs discovery; period semantics preserved verbatim, not normalized
+- **Cross-track dependencies:** ID collision: ERR-D-2026-030 also proposed in hireology pack for Recooty rebrand
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-112 — Freshteam JSON-LD PostalAddress swaps city/state (external data defect)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Freshteam
+- **Component:** freshteam.py detail JSON-LD location mapping
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-engine-deel-freshteam:ERR-D-2026-031
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** addressLocality=city, addressRegion=state
+- **Actual behaviour:** addressRegion="Gurugram" (city), addressLocality="Haryana" (state): fields swapped upstream
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Fetch Freshteam detail for tenant cashkaro; inspect JSON-LD PostalAddress
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Errors encountered #5; Verdicts Freshteam Location mapping; Measured live facts
+- **Root cause:** Upstream Freshteam JSON-LD generation swaps city/state (external defect)
+- **Affected platforms/components:** Freshteam detail location fields; any consumer trusting LD address parts
+- **Proposed resolution:** Listing-card location wins; keep LD parts verbatim in raw for audit; platform connectors own swap policy (ENGINE_DESIGN ld_location_parts verbatim)
+- **Implemented resolution:** Mitigation implemented as proposed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture tests in test_freshteam.py (61-test suite passed)
+- **Verification results:** Live: 3/3 details identity-verified; location mapping verdict pass with mitigation
+- **Remaining limitations:** Upstream swap persists; mitigation depends on listing-card location availability
+- **Cross-track dependencies:** ID collision: ERR-D-2026-031 also proposed in hireology pack for TriNet board emptied
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-113 — Deel FULL proof verified on one tenant class only (klarna); second tenant class not measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Deel
+- **Component:** deel.py completeness (sitemap reconciliation, proof-gated per run)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-engine-deel-freshteam:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** FULL claim generalizes across tenant classes
+- **Actual behaviour:** FULL proof 85==85 on klarna only (capture + two runs); per-tenant-class proof beyond klarna not measured
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Run Deel connector against a second tenant class; not yet done
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Open items; Deel verdicts
+- **Root cause:** M10 scope used 2 tenants total (1 live board + 1 unknown-tenant case)
+- **Affected platforms/components:** Deel FULL completeness claim scope
+- **Proposed resolution:** Measure second tenant class; failing tenant fails closed rather than over-claiming (proof-gated per run)
+- **Implemented resolution:** Proof-gated design: FULL only on per-run set equality
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Proof-failure contract tests per ENGINE_DESIGN reuse checklist
+- **Verification results:** klarna FULL verified twice, stable hash
+- **Remaining limitations:** Tenant-class variance unverified
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-114 — Deel workArrangementEnum REMOTE value not observed; unmapped values fail closed
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Deel
+- **Component:** deel.py work-arrangement mapping
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-engine-deel-freshteam:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** All enum values incl. REMOTE mapped from live evidence
+- **Actual behaviour:** ON_SITE/HYBRID/absent observed; REMOTE not observed in 85 postings; unmapped values fail closed by design
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Inspect workArrangementEnum across klarna payload; REMOTE absent
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Measured live facts (Deel)
+- **Root cause:** Sample tenant had no REMOTE postings
+- **Affected platforms/components:** Deel remote/work-arrangement field for tenants with REMOTE postings (would fail closed, not mis-map)
+- **Proposed resolution:** Observe REMOTE on a tenant that has it before mapping; keep fail-closed for unmapped
+- **Implemented resolution:** Fail-closed on unmapped values
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Live payload inspection 85 postings
+- **Remaining limitations:** REMOTE mapping unverified; fail-closed may reject otherwise valid postings on REMOTE-heavy tenants
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-115 — Deel detail JSON-LD datePosted differs from payload createdAt (authoritative date unresolved)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Deel
+- **Component:** deel.py posted-date source selection
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-engine-deel-freshteam:no-ID
+- **Status:** INVESTIGATING
+- **Expected behaviour:** Single consistent posted date across listing payload and detail JSON-LD
+- **Actual behaviour:** Detail JSON-LD datePosted differs from RSC payload createdAt (measured pair)
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Compare datePosted on Deel detail page vs createdAt in listing RSC payload for same posting
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Measured live facts (Deel)
+- **Root cause:** Upstream emits two different timestamps; source does not state which is authoritative
+- **Affected platforms/components:** Deel posted-date field correctness
+- **Proposed resolution:** Determine authoritative source and document choice; not stated in source
+- **Implemented resolution:** None yet
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Difference measured on 2/2 verified details context; resolution not recorded
+- **Remaining limitations:** Posted-date provenance ambiguous until resolved
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Not closed: investigation/reproduction in progress as stated.
+
+### ERR-D-2026-116 — Freshteam has no completeness oracle: WINDOWED/PARTIAL by design, absence never closes jobs
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Freshteam
+- **Component:** freshteam.py completeness (link-set + confirming enumeration)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-engine-deel-freshteam:no-ID
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Oracle-backed FULL completeness if platform provided one
+- **Actual behaviour:** No upstream oracle exists; confirming second enumeration ID-set identical (46) but completeness capped WINDOWED/PARTIAL
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Enumerate Freshteam board twice; no count/sitemap oracle to reconcile against
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Freshteam verdicts; ENGINE_DESIGN.md Confirming enumeration
+- **Root cause:** Platform exposes no count/sitemap oracle on this route
+- **Affected platforms/components:** Freshteam closure safety: incomplete windows never authorize closures
+- **Proposed resolution:** Accept WINDOWED ceiling; confirming enumeration required before returning
+- **Implemented resolution:** Confirming-enumeration hook used; WINDOWED declared
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Engine tests for confirming enumeration/proof failure
+- **Verification results:** Live: 46 postings, second enumeration identical
+- **Remaining limitations:** Permanent ceiling unless upstream adds oracle
+- **Cross-track dependencies:** Same no-oracle WINDOWED pattern: CareerPlug, PageUp, TriNet in other packs
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-117 — Freshteam listing-time title sourced from slug attribute until detail enrichment
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Freshteam
+- **Component:** freshteam.py listing title field
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-engine-deel-freshteam:no-ID
+- **Status:** TRIAGED
+- **Expected behaviour:** Listing title equals detail title at listing time
+- **Actual behaviour:** Listing title comes from slug attribute until detail enrichment replaces it
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Compare Freshteam listing title vs detail JSON-LD title pre-enrichment
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Open items for coordinator
+- **Root cause:** Listing anchors carry slug-derived title only
+- **Affected platforms/components:** Freshteam listing-stage title fidelity before enrichment
+- **Proposed resolution:** Documented in connector; enrichment corrects title (per source)
+- **Implemented resolution:** Documented; detail enrichment path live-verified 3/3
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Detail titles verified live 3/3
+- **Remaining limitations:** Pre-enrichment titles slug-derived; consumers must not treat as authoritative
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-118 — CareerPlug unknown-tenant 302 mimicked empty board (T1 false-empty trap)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / CareerPlug
+- **Component:** careerplug.py listing fetch/status handling
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** VERIFIED
+- **Expected behaviour:** Unknown tenant rejected as invalid tenant, never read as empty board
+- **Actual behaviour:** Listing 3xx (302 live-measured) was parsed as an empty board
+- **Sanitized message:** 302 on listing for unknown tenant parsed as empty listing (no error raised, pre-fix)
+- **Reproduction:** Fetch listing for wrong CareerPlug tenant; observe 302 and empty-board parse pre-fix
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Errors found #2; careerplug.md Traps T1
+- **Root cause:** Non-200 listing status not treated as invalid tenant; redirect body parsed as board
+- **Affected platforms/components:** CareerPlug tenant validation; closure safety (false-empty could close all jobs)
+- **Proposed resolution:** Non-200 listing -> ConnectorParseError (invalid tenant)
+- **Implemented resolution:** Implemented as proposed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** test_listing_redirect_is_invalid_tenant_not_empty
+- **Verification results:** Live wrong-tenant correctly rejected (302 -> invalid tenant); 49 tests passed
+- **Remaining limitations:** None stated
+- **Cross-track dependencies:** T1 invalid-tenant-never-empty rule is cross-platform (Deel/Freshteam/FirstStage/Hireology/Recooty/TriNet all carry equivalents)
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-119 — CareerPlug detail pages frequently lack JobPosting JSON-LD (2/3 fastsigns sample)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / CareerPlug
+- **Component:** careerplug.py detail extraction
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** VERIFIED
+- **Expected behaviour:** Detail pages carry JobPosting JSON-LD as primary structured source
+- **Actual behaviour:** 2/3 sampled fastsigns details had no JobPosting JSON-LD; JSON-LD-only extraction would fail those postings
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Fetch fastsigns details 984528/990042; no JobPosting JSON-LD present
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Errors found #3; careerplug.md Traps + Live ledger
+- **Root cause:** Upstream detail template omits JSON-LD on some postings (tenant/posting-dependent)
+- **Affected platforms/components:** CareerPlug detail field extraction (title/description/location/employment/company)
+- **Proposed resolution:** DOM fallback: h1 title (strip Future Opening:), .job-description-container description, .job-location; employment/company INFERRED with provenance in raw; posted/salary null on fallback
+- **Implemented resolution:** DOM fallback implemented; JSON-LD primary with identity check when present
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture DOM-fallback detail tests (49-test suite)
+- **Verification results:** Live re-run 6/6 details pass (fastsigns 2 via DOM fallback 1961/2540 chars, 1 via JSON-LD; surface-experts 3/3 JSON-LD)
+- **Remaining limitations:** Fallback path yields INFERRED employment/company and null posted/salary; salary absent on all sampled details (honestly null)
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-120 — FirstStage chip scan exact-text match missed live markup (employment/remote chips not found)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / FirstStage
+- **Component:** firststage.py chip extraction (employment/remote)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** VERIFIED
+- **Expected behaviour:** Chips extracted from visible chip text on detail pages
+- **Actual behaviour:** Exact element.text match found no chips on live markup
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Run initial chip scan against live FirstStage detail; zero chips extracted
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Errors found #4 (first phase); firststage.md Traps
+- **Root cause:** Chip text not equal to single element.text node in live markup (split/nested text)
+- **Affected platforms/components:** FirstStage employment_type/remote fields (would be null despite visible chips)
+- **Proposed resolution:** Scan short itertext strings instead of exact element.text
+- **Implemented resolution:** itertext scan implemented (with non-element skip, see next entry)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture regression in test_firststage.py
+- **Verification results:** Live: chips extract Full-time/Contractor + onsite/hybrid (INFERRED provenance)
+- **Remaining limitations:** Chip-derived fields remain INFERRED provenance, null if absent
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-121 — FirstStage itertext chip scan crashed on HtmlComment nodes
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / FirstStage
+- **Component:** firststage.py chip scan over bounded-parse tree
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** VERIFIED
+- **Expected behaviour:** Chip scan traverses all tree nodes safely
+- **Actual behaviour:** itertext scan raised ValueError on HtmlComment nodes present in live pages
+- **Sanitized message:** ValueError: Input object is not an XML element: HtmlComment
+- **Reproduction:** Run itertext chip scan on live FirstStage detail containing HTML comments
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Errors found #4 (second phase); firststage.md Traps
+- **Root cause:** Scan assumed every node is an XML element; comment/PI nodes are not
+- **Affected platforms/components:** FirstStage detail extraction (crash, not just missing fields)
+- **Proposed resolution:** Skip non-element nodes (comment/PI) during itertext scan
+- **Implemented resolution:** Skip implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture now carries a comment node; regression pinned
+- **Verification results:** Live 4/4 details pass; 49 offline tests passed
+- **Remaining limitations:** None stated
+- **Cross-track dependencies:** Same bounded-parse tree API-assumption class as text_content entries (ERR-D-2026-028 engine pack / ERR-D-2026-027 hireology pack)
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-122 — GoHire second-tenant host pattern unverified (INFERRED); FULL claim partial
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / GoHire
+- **Component:** gohire.py tenant/host discovery and sitemap FULL proof
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Tenant-host pattern verified on at least two tenants before unqualified FULL claim
+- **Actual behaviour:** Only careers.gohire.io verified live (sitemap 2 == listing 2); host pattern beyond it INFERRED; no second tenant sourced
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Source and live-verify a second GoHire tenant host; not yet done
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Errors found #6 + Verdicts; gohire.md Traps + Completeness proof
+- **Root cause:** No second tenant available/sourced within M10 run
+- **Affected platforms/components:** GoHire FULL completeness claim scope; multi-tenant host behaviour
+- **Proposed resolution:** Verify second tenant before unqualified FULL claim (D2 amendment: FULL partial until then)
+- **Implemented resolution:** FULL labelled partial; sitemap set accounting implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture tests for sitemap/listing/detail/getJobId shapes
+- **Verification results:** Single-tenant live pass: listing 2==2, details 2/2 via JSON-LD
+- **Remaining limitations:** Multi-tenant host behaviour not measured
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-123 — html_engine absent at implementation time: JSON-LD/salary/location helpers duplicated per module
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / CareerPlug, FirstStage, GoHire; Hireology, PageUp, Recooty, TriNet
+- **Component:** careerplug.py/firststage.py/gohire.py shared-helper duplication (~40 lines each)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 2
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID; d-c-hireology-pageup-recooty-trinet:no-ID
+- **Status:** TRIAGED
+- **Expected behaviour:** Shared html_engine helpers reused; single implementation of JSON-LD/salary/location logic | Shared html_engine reuse per D4 design once available/reviewed
+- **Actual behaviour:** html_engine.py did not exist at implementation time; each module self-contained on parsing.py helpers with ~40 lines duplicated helpers; no second engine forked | html_engine.py does not exist in worktree at implementation; connectors self-contained on parsing.py bounded parsers
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Inspect three modules for duplicated helper implementations | Check worktree for html_engine.py; absent
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Design summary (last bullet); Not checked/skipped; integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Files delivered note
+- **Root cause:** Parallel D-C workstreams: engine landed concurrently in sibling pack, not available to this team at implementation time | Parallel workstreams: engine delivered in sibling pack concurrently, coordinator review pending
+- **Affected platforms/components:** Maintainability; drift risk across three copies; future engine integration | Future maintenance/duplication across four connectors; engine migration effort
+- **Proposed resolution:** Engine-integration need reported to coordinator; migrate to html_engine after coordinator review | Migrate to html_engine after coordinator review if directed
+- **Implemented resolution:** Self-contained implementation; duplication reported, not hidden; Self-contained connectors delivered (442/321/362/336 lines)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 49 tests passed on self-contained modules; 51 tests passed; boundary/contract selection 66 passed, 10 skipped (pre-existing PG skips)
+- **Verification results:** Checked engine absence 2026-12-09; offline suite green; Live passes per platform on self-contained code
+- **Remaining limitations:** Duplication persists until engine integration; Duplication/drift risk until integration decision
+- **Cross-track dependencies:** Engine pack delivers html_engine.py (coordinator review pending); hireology pack has same self-contained pattern. Cross-team integration item; Same pattern as careerplug pack html_engine-absent entry; engine pack owns html_engine.py
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-124 — Step 6 integration and PG16/PG17 linkage runs not checked for the three connectors
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / CareerPlug, FirstStage, GoHire
+- **Component:** Integration test linkage (PostgreSQL 16/17)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** PG16/PG17 linkage runs pass at integration
+- **Actual behaviour:** PG16/PG17 linkage runs skipped as Step 6 scope; integrated NO, activated NO
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** See Evidence location (measurement procedure recorded there)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Not checked/skipped; Verdicts Integration column
+- **Root cause:** Step 6 gate not yet reached
+- **Affected platforms/components:** Integration verdict for all three platforms
+- **Proposed resolution:** Run PG16/PG17 linkage at Step 6
+- **Implemented resolution:** None yet
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Offline MockTransport suite only (49 passed)
+- **Remaining limitations:** DB linkage behaviour unverified
+- **Cross-track dependencies:** Step 6 queue cross-track (A->B->E ordering per program context)
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-125 — CareerPlug large-board hosted fit not measured under 30 s ceiling
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / CareerPlug
+- **Component:** careerplug.py page-walk + detail fan-out (detail-required, 20/run budget)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Hosted 30 s ceiling compliance measured for large boards
+- **Actual behaviour:** 596-posting board walked in ~20 page fetches + confirmation; detail 1-2 fetches/posting (redirect hop); hosted 30 s ceiling not measured
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Run CareerPlug connector under hosted 30 s budget against 596-posting board; not yet done
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Production fit + Not checked/skipped; careerplug.md Production fit
+- **Root cause:** Probe environment is not hosted environment
+- **Affected platforms/components:** CareerPlug activation readiness for large boards; detail fan-out convergence across runs
+- **Proposed resolution:** Measure hosted-fit timing at Step 6/activation; 20/run detail budget applies
+- **Implemented resolution:** Detail-required class declared; per-fetch 20/run accounting
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Probe-duration walk completed live; hosted timing explicitly not claimed
+- **Remaining limitations:** Large-board hosted timing unknown
+- **Cross-track dependencies:** Same hosted-ceiling pattern measured as exceeded for Hireology 500-board in hireology pack (102 s listing)
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-126 — FirstStage large-board behaviour not measured (observed boards <=4 postings)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / FirstStage
+- **Component:** firststage.py count-oracle walk (MAX_PAGES 50 probe)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Count-oracle + pagination probe verified at larger board sizes
+- **Actual behaviour:** Live boards: solveai 4==4, firststage 1==1; large-board behaviour not measured
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Run against a large FirstStage board; none sourced
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/firststage.md Production fit; EVIDENCE.md Live verification
+- **Root cause:** Only small tenants available within M10 scope
+- **Affected platforms/components:** FirstStage FULL claim at scale; pagination probe path (?page=2..50) live-unexercised
+- **Proposed resolution:** Measure large board when sourced; mismatch path raises (closes nothing) meanwhile
+- **Implemented resolution:** Mismatch -> page probe -> raise; missing count -> parse error
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture listing_mismatch covers missing-count path
+- **Verification results:** Count oracle live-verified at small scale; fixture-verified mismatch handling
+- **Remaining limitations:** Scale behaviour and probe path live-unverified
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-127 — GoHire POST-form fallback walk not implemented (by design)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / GoHire
+- **Component:** gohire.py enumeration fallback
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** DEFERRED
+- **Expected behaviour:** Fallback enumeration if sitemap route unavailable (if design required it)
+- **Actual behaviour:** POST-form fallback walk not implemented; sitemap.txt is sole enumeration authority
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** See Evidence location (measurement procedure recorded there)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md Design summary + Not checked/skipped; gohire.md Traps
+- **Root cause:** Deliberate design exclusion recorded in source
+- **Affected platforms/components:** GoHire resilience if sitemap route changes/disappears
+- **Proposed resolution:** Implement only if sitemap route proves insufficient; currently deferred by design
+- **Implemented resolution:** None yet
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Sitemap route live-verified 2==2
+- **Remaining limitations:** Single enumeration route dependency
+- **Cross-track dependencies:** POST routes engage D08-03 single-attempt rule if ever implemented
+- **Closure justification:** Not closed: deferred by recorded decision; revisit trigger stated.
+
+### ERR-D-2026-128 — GoHire POST api.gohire.io/getJobId supplement fixture-verified only (live took JSON-LD path)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / GoHire
+- **Component:** gohire.py detail supplement (single-attempt POST, post_read_only default False)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** POST supplement live-verified for JSON-LD-absent details
+- **Actual behaviour:** Live details 2/2 took JSON-LD path; POST path never exercised live; daysAgo never used as posted date
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Fetch a GoHire detail without JSON-LD to trigger getJobId POST; none in live sample
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/gohire.md Traps; EVIDENCE.md Design summary
+- **Root cause:** Live sample details all carried JSON-LD
+- **Affected platforms/components:** GoHire detail completeness for JSON-LD-absent postings
+- **Proposed resolution:** Live-verify POST path when a JSON-LD-absent posting is sourced; single-attempt rule D08-03
+- **Implemented resolution:** POST supplement implemented, fixture-verified
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Fixture getJobId tests in test_gohire.py
+- **Verification results:** Fixture-verified; live JSON-LD path 2/2 pass
+- **Remaining limitations:** POST live behaviour (incl. response shape drift) unverified
+- **Cross-track dependencies:** D08-03 POST single-attempt cross-platform rule
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-129 — CareerPlug WINDOWED by design: no count oracle, never closure-eligible
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / CareerPlug
+- **Component:** careerplug.py completeness (?page=N walk + page-1 confirmation, MAX_PAGES 200)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-careerplug-firststage-gohire:no-ID
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Oracle-backed FULL if platform exposed one
+- **Actual behaviour:** No count oracle exists; walk to zero-new-ids + page-1 confirmation yields WINDOWED (PARTIAL-capped); mismatch -> ConnectorParseError closes nothing
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Walk fastsigns board: 596 distinct == 596 total_expected observed set, no independent oracle
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/careerplug.md Completeness proof shape; EVIDENCE.md Design summary
+- **Root cause:** Platform exposes no count/sitemap oracle on HTML route
+- **Affected platforms/components:** CareerPlug closure safety (never closure-eligible)
+- **Proposed resolution:** Accept WINDOWED ceiling; confirmation re-fetch guards mid-walk drift
+- **Implemented resolution:** Walk + confirmation implemented; WINDOWED declared
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Walk proof + drift tests in test_careerplug.py
+- **Verification results:** Live: fastsigns 596==596, surface-experts 255==255 distinct==total observed
+- **Remaining limitations:** Permanent WINDOWED ceiling on this route
+- **Cross-track dependencies:** Same no-oracle pattern: Freshteam, PageUp, TriNet
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-130 — Hireology out-of-range page returns 404 not empty 200: walk termination defect
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Hireology
+- **Component:** hireology.py page-walk termination (?page=N)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:ERR-D-2026-028
+- **Status:** VERIFIED
+- **Expected behaviour:** Out-of-range page returns empty 200 terminating walk
+- **Actual behaviour:** GET ?page=51 returned 404; walk failed instead of terminating
+- **Sanitized message:** HTTP 404 at ?page=51
+- **Reproduction:** Walk atchealthcareservices-parentaccount board beyond last page (?page=51)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Error list ERR-D-2026-028 + Run history Run 1/3; hireology.md Completeness proof
+- **Root cause:** Platform returns 404 for out-of-range pages; walk treated 404 as fatal
+- **Affected platforms/components:** Hireology listing enumeration for boards where walk probes past end
+- **Proposed resolution:** 404 on page>1 with cards collected terminates walk; sitemap identity-set equality remains FULL arbiter; page-1 404 propagates as error (T1)
+- **Implemented resolution:** Implemented as proposed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Walk proof + T1 tests in test_hireology.py (8 tests)
+- **Verification results:** Live Run 3: 500 postings = sitemap 500 FULL; details 3/3
+- **Remaining limitations:** Termination relies on sitemap arbiter; page-1 zero cards with non-empty sitemap is parse error (never validated empty)
+- **Cross-track dependencies:** ID collision: ERR-D-2026-028 in engine pack is text_content defect
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-131 — PageUp detail markup drift: title in h2/title, description in #job-content (H1 assumption wrong)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / PageUp
+- **Component:** pageup.py detail extraction
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** schema / spec drift
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:ERR-D-2026-029
+- **Status:** VERIFIED
+- **Expected behaviour:** Detail title in H1 (discovery-era assumption)
+- **Actual behaviour:** No H1 title on live details; title in matching h2 and title tag (Job Details - {title}); description in #job-content; job number in .job-externalJobNo
+- **Sanitized message:** Detail FAIL x3: no H1 title (Run 1)
+- **Reproduction:** Fetch PageUp detail for tenant 1220/cw/en; H1 selector finds no title
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Error list ERR-D-2026-029 + Run history; pageup.md Protocol
+- **Root cause:** Discovery-era H1 assumption did not match live detail template
+- **Affected platforms/components:** PageUp detail title/description/job-number extraction
+- **Proposed resolution:** Title from matching h2/title; description #job-content; job number .job-externalJobNo; Work type/Advertised by regex
+- **Implemented resolution:** Selectors corrected as proposed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Detail extraction tests in test_pageup.py (7 tests)
+- **Verification results:** Live details 3/3 ok (description lengths 4742/2944/6216); listing 19 WINDOWED
+- **Remaining limitations:** remote_raw/salary_raw null (not structured on this route); locale variants beyond cw/en fixture-only
+- **Cross-track dependencies:** ID collision: ERR-D-2026-029 in engine pack is RSC Extra data defect
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-132 — Recooty platform rebrand: jobs.recooty.com redirects to careerspage.io; sitemap moved with ?src= suffixes
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Recooty
+- **Component:** recooty.py host/discovery/sitemap oracle
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** schema / spec drift
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:ERR-D-2026-030
+- **Status:** VERIFIED
+- **Expected behaviour:** jobs.recooty.com/{slug} serves board and sitemap as at discovery
+- **Actual behaviour:** jobs.recooty.com/{slug} redirects to careerspage.io/{slug}; sitemap at careerspage.io/sitemap.xml with ?src= suffixes on locs; initial tenant validation failed on host rebrand redirect
+- **Sanitized message:** Tenant validation failure on rebrand redirect (Run 1)
+- **Reproduction:** GET jobs.recooty.com/leapswitch-networks-pvt-ltd; observe redirect to careerspage.io
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Error list ERR-D-2026-030 + Run history; recooty.md Protocol
+- **Root cause:** Upstream platform rebrand between discovery (2026-12-07) and verification (2026-12-09)
+- **Affected platforms/components:** Recooty discovery, canonical host, sitemap identity (path is identity, ?src= ignored)
+- **Proposed resolution:** Address canonical careerspage.io directly; discovery accepts both hosts; sitemap path-based identity
+- **Implemented resolution:** Implemented as proposed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Discovery accept/reject tests in test_recooty.py (7 tests)
+- **Verification results:** Live: 10 postings = sitemap 10 FULL
+- **Remaining limitations:** Legacy host behaviour depends on upstream redirect persisting
+- **Cross-track dependencies:** ID collision: ERR-D-2026-030 in engine pack is Deel periodSlug entry. This entry split from bundled 030: see duplicate-anchor and h3 entries sharing this ID
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-133 — Recooty duplicate generic Job Details button anchors per job (title integrity risk)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Recooty
+- **Component:** recooty.py listing anchor parsing (/{tenant}/{job-slug}-{code})
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:ERR-D-2026-030
+- **Status:** VERIFIED
+- **Expected behaviour:** One title anchor per job code
+- **Actual behaviour:** Each job linked twice: title anchor + generic Job Details button anchor; naive parsing would take generic text as title or double-count
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Parse Recooty listing anchors; two anchors share one code, one with generic text
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Error list ERR-D-2026-030 (duplicate button anchors); recooty.md Protocol + Traps T2
+- **Root cause:** Listing template emits duplicate anchors per job
+- **Affected platforms/components:** Recooty listing titles and code-set accounting
+- **Proposed resolution:** Collapse by code; generic button texts never become titles; two distinct non-generic titles for one code fail closed
+- **Implemented resolution:** Generic-anchor filtering + conflict fail-closed implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** T2 duplicate-anchor tests in test_recooty.py
+- **Verification results:** Live FULL: listing code-set = sitemap code-set 10=10 with two passes agreeing
+- **Remaining limitations:** Generic-text list must track upstream button wording changes
+- **Cross-track dependencies:** Bundled under ERR-D-2026-030 in source; split here as distinct defect
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-134 — Recooty detail title in h3 and body in .job-details-content (H1 assumption wrong)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Recooty
+- **Component:** recooty.py detail extraction
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:ERR-D-2026-030
+- **Status:** VERIFIED
+- **Expected behaviour:** Detail title in H1 per initial fixture assumption
+- **Actual behaviour:** Live detail title in h3, body in .job-details-content; details failed x3 in Run 3
+- **Sanitized message:** Detail FAIL x3: title in h3 not h1 (Run 3)
+- **Reproduction:** Fetch Recooty detail; H1 selector finds no title
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Error list ERR-D-2026-030 + Run history Runs 3-5; recooty.md Protocol
+- **Root cause:** Initial detail fixture INFERRED (discovery detail fetches timed out) with wrong heading assumption
+- **Affected platforms/components:** Recooty detail title/description extraction; Published/employment regexes; [REMOTE] marker handling
+- **Proposed resolution:** h3 title + .job-details-content body selectors
+- **Implemented resolution:** Selectors corrected
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Detail tests in test_recooty.py; fixture now matches measured live shape
+- **Verification results:** Live details 3/3 ok (2099/1842/1419 chars), 10=sitemap 10
+- **Remaining limitations:** Salary null on HTML route; API-key JSON endpoints never used
+- **Cross-track dependencies:** Bundled under ERR-D-2026-030 in source; split here. Same H1-assumption class as PageUp ERR-D-2026-029
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-135 — TriNet initial selectors missed live detail/listing shape (.job-name/.job-descr required)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / TriNet
+- **Component:** trinet.py listing/detail selectors
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:no-ID
+- **Status:** VERIFIED
+- **Expected behaviour:** Initial selectors extract TriNet jobs/details
+- **Actual behaviour:** Run 1 returned 0 postings with root cause unknown; fix adopted .job-name title and .job-descr body selectors; later probe confirmed board genuinely empty and detail-shape probe ok (6592 chars)
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Run initial TriNet connector against app.trinethire.com board/detail; selectors miss
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Run history Runs 1-2 + Run 4-5 probe; trinet.md Protocol
+- **Root cause:** Selector assumptions did not match live TriNet markup (distinct from later board-emptying external change)
+- **Affected platforms/components:** TriNet listing/detail extraction
+- **Proposed resolution:** .job-name/.job-descr selectors; prose-only location/salary/type never promoted to structured fields
+- **Implemented resolution:** Selectors corrected
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Detail extraction tests in test_trinet.py (7 tests)
+- **Verification results:** Detail-shape probe on job 94923 ok (6592 chars, structured fields correctly null); listing validated empty
+- **Remaining limitations:** Listing-to-detail flow on non-empty board fixture-verified only (see separate entry)
+- **Cross-track dependencies:** Not numbered in source error list; distinct from ERR-D-2026-031 board-state change
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-136 — TriNet sampled board emptied between discovery and verification (external board-state change)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / TriNet
+- **Component:** trinet.py listing validation (tenant 17298-hot-bread-kitchen-ltd)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:ERR-D-2026-031
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Board state at verification matches discovery (2026-12-07, jobs present)
+- **Actual behaviour:** By 2026-12-09 board genuinely empty: No open text, branded title, 0 job links; discovery detail URL 94923 still resolves though delisted
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Fetch TriNet board 17298-hot-bread-kitchen-ltd jobs page; observe No open text and 0 job links
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Error list ERR-D-2026-031 + Run 4-5; trinet.md Verdicts
+- **Root cause:** Employer emptied board upstream between discovery and verification; connector behaviour correct
+- **Affected platforms/components:** TriNet live listing verification strength (empty-board + detail-shape only)
+- **Proposed resolution:** Accept validated empty board; recommend second-tenant listing check at integration if non-empty TriNet tenant sourced
+- **Implemented resolution:** Validated-empty handling (branding/canonical validation, T1) behaved correctly; no code fix needed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Validated empty board + T1 tests in test_trinet.py
+- **Verification results:** Listing PASS as validated empty; detail PASS as shape probe (labelled, not listing-derived)
+- **Remaining limitations:** Non-empty TriNet listing-to-detail flow live-unverified
+- **Cross-track dependencies:** ID collision: ERR-D-2026-031 in engine pack is Freshteam city/state swap
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-137 — One live tenant per platform: multi-tenant shape variance fixture-verified only
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Hireology, PageUp, Recooty, TriNet
+- **Component:** Tenant-shape generalization (Hireology child-org boards, PageUp locale variants, Recooty/TriNet tenant variance)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** verification gap
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Live verification across tenant classes (M10 allows <=3 tenants)
+- **Actual behaviour:** 1 live tenant per platform measured; Hireology child-org-only boards and PageUp locales beyond cw/en fixture-verified only
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Live-verify additional tenant classes; not yet done
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Limitations; hireology.md + pageup.md Production fit/limits
+- **Root cause:** M10 run scope used single tenant per platform
+- **Affected platforms/components:** FULL/WINDOWED claim generalization (Hireology FULL 500=500 on parent board; PageUp WINDOWED 19)
+- **Proposed resolution:** Live-verify further tenant classes at integration
+- **Implemented resolution:** Fixture coverage for discovery accept/reject, walk proofs, T1 traps per platform
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Discovery parametrized cases in 51-test suite
+- **Verification results:** Single-tenant live PASS per platform
+- **Remaining limitations:** Tenant-class variance live-unverified
+- **Cross-track dependencies:** None recorded
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-138 — TriNet listing-to-detail flow on non-empty board fixture-verified only (live detail is delisted-posting shape probe)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / TriNet
+- **Component:** trinet.py end-to-end listing->detail flow
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** verification gap
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:no-ID
+- **Status:** NOT_MEASURED
+- **Expected behaviour:** Live listing-derived detail fetch verified
+- **Actual behaviour:** Live detail verified only as shape probe against delisted posting 94923 (6592 chars), not listing-derived; flow on non-empty board fixture-verified only
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Source non-empty TriNet tenant and run listing->detail flow live; not yet done
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Limitations + Verdicts; trinet.md Verdicts
+- **Root cause:** Sampled board emptied (ERR-D-2026-031); no non-empty tenant sourced
+- **Affected platforms/components:** TriNet live-verified label strength (six-state live-verified yes with labelled caveat)
+- **Proposed resolution:** Second-tenant live listing check at integration if non-empty tenant sourced
+- **Implemented resolution:** Fixture flow tests (7 tests) + labelled shape probe
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** test_trinet.py listing/detail flow fixtures
+- **Verification results:** Empty-board listing PASS + shape-probe detail PASS, both labelled
+- **Remaining limitations:** End-to-end live flow unverified
+- **Cross-track dependencies:** Consequence of ERR-D-2026-031 external board change
+- **Closure justification:** Not closed: measurement outstanding as stated.
+
+### ERR-D-2026-139 — Recooty discovery detail fetches timed out, forcing INFERRED detail fixture at first write
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Recooty
+- **Component:** Discovery probe detail fetches; test fixtures
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:no-ID
+- **Status:** VERIFIED
+- **Expected behaviour:** Discovery captures real detail pages for fixture derivation
+- **Actual behaviour:** Discovery detail fetches timed out; detail fixture was INFERRED at first write (wrong H1 assumption, see h3 entry)
+- **Sanitized message:** Discovery detail fetch timeouts (exact error not quoted)
+- **Reproduction:** Discovery-phase detail fetch against Recooty; timeout
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Limitations; recooty.md Production fit/limits
+- **Root cause:** Upstream/discovery fetch timeouts (cause not diagnosed in source)
+- **Affected platforms/components:** Initial Recooty detail fixture fidelity
+- **Proposed resolution:** Replace INFERRED fixture with live-measured shape
+- **Implemented resolution:** Fixture now matches measured live shape (h3 + .job-details-content)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** test_recooty.py detail tests on corrected fixture
+- **Verification results:** Live details 3/3 pass on corrected selectors
+- **Remaining limitations:** Discovery timeout cause undiagnosed; may recur for other platforms
+- **Cross-track dependencies:** Root contributor to Recooty h3 defect under ERR-D-2026-030
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-140 — Hireology 500-posting parent board needs ~102 s listing alone, exceeding 30 s hosted run
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / Hireology
+- **Component:** hireology.py page-walk at 0.5 rps (~51 listing requests) + detail enrichment
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:no-ID
+- **Status:** TRIAGED
+- **Expected behaviour:** Single hosted run within 30 s budget (D08-08 production fit)
+- **Actual behaviour:** ~51 listing requests at 0.5 rps approx 102 s listing alone; exceeds one 30 s hosted run; details ride 20/run enrichment budget across runs
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** Walk 500-posting parent board at 0.5 rps; time listing phase
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/hireology.md Production fit/limits; EVIDENCE.md Verdicts production-fit note
+- **Root cause:** Board size x rate limit arithmetic; parent boards aggregate child orgs
+- **Affected platforms/components:** Hireology hosted activation for large parent boards; multi-run convergence required
+- **Proposed resolution:** Multi-run convergence under enrichment budget; incomplete windows never authorize closures
+- **Implemented resolution:** FULL only on sitemap set equality; mismatch closes nothing
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Walk proof + mismatch-incomplete tests
+- **Verification results:** Live FULL 500=500 achieved in probe (per-run ~57 requests); hosted timing derived, not hosted-measured
+- **Remaining limitations:** Single-run hosted completion impossible at this size/rate; convergence latency unmeasured hosted
+- **Cross-track dependencies:** CareerPlug large-board hosted fit similarly unmeasured in careerplug pack
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-141 — PageUp quota unpublished: conservative 0.5 rps declaration (external gap)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-C / 3 (HTML/JSON-LD) / PageUp
+- **Component:** pageup.py DEP-C-16 quota_cap_basis
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** d-c-hireology-pageup-recooty-trinet:no-ID
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Published quota basis for rate declaration
+- **Actual behaviour:** PageUp quota unpublished on this route; conservative 0.5 rps declared
+- **Sanitized message:** No runtime error message (see Actual behaviour)
+- **Reproduction:** See Evidence location (measurement procedure recorded there)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md Verdicts production-fit note; pageup.md Protocol
+- **Root cause:** Upstream publishes no quota for public listing route
+- **Affected platforms/components:** PageUp rate-limit safety margin and large-instance pagination speed (20/page)
+- **Proposed resolution:** Keep conservative 0.5 rps until quota evidence emerges
+- **Implemented resolution:** 0.5 rps declared in DEP-C-16 v1
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** None yet — outstanding (see Remaining limitations)
+- **Verification results:** Live run ~8 requests, no 429/challenge encountered
+- **Remaining limitations:** True upstream tolerance unknown; conservative rate may be slower than necessary or still exceed unpublished limits at scale
+- **Cross-track dependencies:** DEP-C-16 quota basis cross-platform (cf. Freshteam Trial 10/min conditional API cap in engine pack)
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-142 — expired jobs remain in board sitemaps (external drift)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / Job Boardly; Jobiqo
+- **Component:** sitemap enumeration / detail handling
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** schema / spec drift
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:ERR-D-2026-028 (P-2)
+- **Status:** VERIFIED
+- **Expected behaviour:** Enumerated jobs resolve to details; expired jobs do not falsely close runs
+- **Actual behaviour:** Boardly sitemap listed a job whose detail 404'd in first live attempt; Jobiqo enumeration contained /job/anaesthetic-odp-2 (404 live); Jobiqo live 39/40 details, 1 expired 404
+- **Sanitized message:** detail 404 for expired enumerated job
+- **Reproduction:** Live run www.nursingtimesjobs.com: detail /job/anaesthetic-odp-2 returns 404 while enumerated
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md P-2; jobiqo_pack.md; jobboardly_pack.md
+- **Root cause:** External board drift: sitemap retains expired jobs
+- **Affected platforms/components:** Boardly, Jobiqo (and by design JBoard same handling); FULL completeness accounting
+- **Proposed resolution:** detail 404 skips job while total_expected keeps enumerated count so run records incomplete and closes nothing
+- **Implemented resolution:** Implemented in connectors (skip + incomplete encoding)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** detail-404 regression test added after live drift; included in 54 passed
+- **Verification results:** offline test + live observation on Jobiqo (19/20 page 1, run incomplete by construction)
+- **Remaining limitations:** External drift persists; any run with an expired enumerated job stays incomplete
+- **Cross-track dependencies:** External cause; connector handling is the fix; ID collision 028 x5 teams
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-143 — JBoard empty listed shard vs valid-empty
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / JBoard (jboardio)
+- **Component:** jboard.py sitemap shard parsing
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:ERR-D-2026-029 (P-3)
+- **Status:** VERIFIED
+- **Expected behaviour:** Empty sitemap-jobs-1.xml under valid index reads as valid empty board
+- **Actual behaviour:** Initially raised parse error instead of valid empty
+- **Sanitized message:** parse error on empty listed shard
+- **Reproduction:** Fixture: valid sitemapindex with empty sitemap-jobs-1.xml
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md P-3; jboard_pack.md Method 2
+- **Root cause:** Own implementation defect in shard empty handling
+- **Affected platforms/components:** JBoard valid-empty boards
+- **Proposed resolution:** Treat empty listed shard under valid index as valid empty board
+- **Implemented resolution:** Fixed in jboard.py
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** test_valid_empty_board passes
+- **Verification results:** 54 passed incl. valid-empty vs wrong-engine coverage
+- **Remaining limitations:** none stated
+- **Cross-track dependencies:** Own defect, fixed; ID collision 029 x5
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-144 — Jobiqo per-page re-enumeration cost
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / Jobiqo
+- **Component:** jobiqo.py list_page (sitemap+pager re-walk per cursor page)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** production-fit risk
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:ERR-D-2026-032 (P-6)
+- **Status:** TRIAGED
+- **Expected behaviour:** Per-run enumeration cost acceptable within production convergence
+- **Actual behaviour:** list_page re-walks sitemap + pager per cursor page; at crawl-delay 10 the 2-page probe took 603.1 s (~60 requests estimated); 164-job board needs ~164x10s detail spacing plus full pager walk per run
+- **Sanitized message:** 603.1 s probe duration at crawl-delay 10
+- **Reproduction:** Live www.nursingtimesjobs.com 2-page probe; production: 164 jobs at 10s spacing
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md P-6; jobiqo_pack.md Production fit + Limitations
+- **Root cause:** No per-run enumeration cache; sitemap+pager re-walked per list_page call
+- **Affected platforms/components:** Jobiqo production convergence (multi-run); shared sitemap/pager engine consumers
+- **Proposed resolution:** Per-run enumeration cache in shared sitemap/pager engine (U-D13)
+- **Implemented resolution:** none (correct but expensive; multi-run convergence)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none stated
+- **Verification results:** measured probe 603.1s; production fit estimated not measured (D08-08)
+- **Remaining limitations:** FULL-at-scale not measured; convergence over many runs
+- **Cross-track dependencies:** Coordinator / U-D13 one sitemap engine; shared needs item 6; ID collision 032 x5
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-145 — Test-only defects found and fixed during development
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / Job Boardly; JBoard; Jobiqo (test code)
+- **Component:** tests/connectors/test_jobboardly.py, test_jboard.py, test_jobiqo.py
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** tooling / test-infrastructure defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:none (test-only group, coordinator may fold into one entry or none)
+- **Status:** VERIFIED
+- **Expected behaviour:** Tests pass clean
+- **Actual behaviour:** client-closed RuntimeError from dedented test call; per-ID detail identity mismatches in test handlers; gzip test serving wrong-ID detail; Ruff RUF001/RUF002/E501 in new files
+- **Sanitized message:** RuntimeError (client closed); identity mismatches; Ruff RUF001/RUF002/E501
+- **Reproduction:** Run the 3 test files pre-fix
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md Errors last bullet
+- **Root cause:** Test-code defects during development
+- **Affected platforms/components:** Test suites only
+- **Proposed resolution:** Fix test code; Ruff clean
+- **Implemented resolution:** All fixed
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 54/54 pass, Ruff clean
+- **Verification results:** verified offline
+- **Remaining limitations:** none
+- **Cross-track dependencies:** Coordinator may fold into one register entry or none
+- **Closure justification:** Verified fixed (54/54 tests pass in source evidence); CLOSED at Step 6 consolidation when preserved.
+
+### ERR-D-2026-146 — JBoard/Jobiqo FULL-at-scale, Jobiqo oracle-agreement magnitude, A24 pinning, production fit not measured
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / JBoard; Jobiqo; (Boardly production fit estimated)
+- **Component:** live verification harness / sandbox
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** production-fit risk
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:none (not-measured gaps)
+- **Status:** TRIAGED
+- **Expected behaviour:** FULL proof at full board scale; oracle decomposition recorded; A24 pinning exercised
+- **Actual behaviour:** JBoard: enumeration 153, 140/140 details, stopped at probe cap (~148 requests, 240s), FULL-at-scale not measured (M10 ceiling). Jobiqo: total_expected 164, 39/40 details, FULL-at-scale not measured; oracle agreement magnitude not separately recorded (harness limitation). A24 IP-pinning cannot run under VM fake-IP DNS (198.18.x), probes used egress proxy + hostname validation. Production fit estimated per pack not measured (D08-08). Boardly sitemap sole oracle: sitemap omitting live jobs would under-enumerate undetectably
+- **Sanitized message:** not measured (M10 ceiling / harness / sandbox)
+- **Reproduction:** M10 bounded live runs as in packs
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md Limitations; jboard_pack.md; jobiqo_pack.md; jobboardly_pack.md Limitations
+- **Root cause:** M10 request ceiling, crawl-delay budget, harness not recording decomposition, sandbox fake-IP DNS
+- **Affected platforms/components:** FULL-at-scale claims for JBoard/Jobiqo; A24 verdict
+- **Proposed resolution:** Fixture-verified proofs stand; multi-run production convergence by design; record oracle decomposition in future harness
+- **Implemented resolution:** none (honest labels)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** fixture proofs + live enumeration/detail passes stand
+- **Verification results:** live-verified enumeration/detail; FULL-at-scale not measured
+- **Remaining limitations:** 13 JBoard details unfetched in probe; Jobiqo stopped at detail cap
+- **Cross-track dependencies:** M10 bounds; sandbox A24 limitation shared across teams
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-147 — Talenetic discovery tenant nurses.co.uk is Jobiqo-powered (discovery-spec incorrect assumption)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / Talenetic (nurses.co.uk actually Jobiqo)
+- **Component:** discovery spec attribution / talenetic.py engine guard
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** schema / spec drift
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:ERR-D-2026-027
+- **Status:** VERIFIED
+- **Expected behaviour:** Discovery tenant is a Talenetic board usable for live verification
+- **Actual behaviour:** nurses.co.uk is Jobiqo-powered: <meta name=owner content=jobiqo>, Jobiqo+nichejobs fingerprints, no Talenetic marker; spec attribution was 6sense-inferred and wrong. No vendor-confirmed live Talenetic tenant found: BritishMedicalJobs.com domain repurposed to casino spam; procontractjobs.talenetic.com preview-gated (2026-12-07); Africa Legal different stack (Dachser/paywall, no job links in SSR); Flashlights India RemoteProtocolError x2. Vendor publishes no customer list; 6sense lists 4 customers
+- **Sanitized message:** competitor fingerprint (Jobiqo meta owner) -> not-this-engine
+- **Reproduction:** Live guard probe nurses.co.uk: rejected, 2 requests. Tenant hunt as listed
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-027; talenetic.md Identity and attribution
+- **Root cause:** Discovery-spec incorrect assumption (6sense-inferred attribution)
+- **Affected platforms/components:** Talenetic live verification impossible; route shape rests on misattributed capture + spec; listing/detail live not measured
+- **Proposed resolution:** Unblock = vendor-confirmed tenant: onboard vendor-confirmed Talenetic board (vendor demo/staging access or customer board with Talenetic fingerprints), re-probe route shape under M10, flip live verdicts on measured evidence
+- **Implemented resolution:** Connector implemented fixture-verified with competitor guard; disposition DOCUMENTED (attribution blocker); route evidence reusable by Jobiqo (D-C)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** competitor guard test; 60 tests passed across 3 files
+- **Verification results:** guard live-rejected nurses.co.uk (2 req); listing/detail live not measured; FULL-conditional design not live-proven
+- **Remaining limitations:** Contract tests will fail loud if real Talenetic board differs; cursor ids bounded 5,000
+- **Cross-track dependencies:** Jobiqo (Team D-C) route reuse; shared needs item 4; ID collision 027 x5
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-148 — Artha detail route 403 to honest UA (demo) + transport-level block (medskil)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / Artha
+- **Component:** artha.py detail route {board}.arthajobboard.com
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:ERR-D-2026-028
+- **Status:** BLOCKED
+- **Expected behaviour:** Detail pages fetchable with honest UA for JSON-LD parsing
+- **Actual behaviour:** Demo detail 403 to honest research UA (bot protection); medskil detail connection closed mid-body (RemoteProtocolError after 2,012 of 5,489 bytes). Enumeration live-verified: demo 307/307, medskil 206/206 (5 req each incl robots)
+- **Sanitized message:** HTTP 403 (demo); RemoteProtocolError after 2012/5489 bytes (medskil)
+- **Reproduction:** GET detail on demo.arthajobboard.com / medskil.arthajobboard.com with honest UA (stop on 403, never circumvent)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-028; artha.md Detail route
+- **Root cause:** External restriction: bot protection / transport-level block, persistent across 2026-12-07/09
+- **Affected platforms/components:** Artha detail, completeness (WINDOWED, closures+content claims forbidden), persistence also DEP-D-01-blocked
+- **Proposed resolution:** Unblock procedure (artha.md): (1) Uzair/policy decision: (a) board-operator permission/allowlisted egress for honest UA or (b) operator-run browser-route capture under M10 (<=3 boards, <=150 req, 0.5 rps, robots first); (2) re-probe demo+medskil, pin real detail fixtures, verify >=99% detail success; (3) flip to FULL-conditional (shard exhaustion AND detail >=99%), re-run M10
+- **Implemented resolution:** Parser implemented JSON-LD-first + HTML fallback, fixture-verified vs spec-derived fixture (only saved discovery detail sample is Cloudflare challenge page); WINDOWED ceiling; DOCUMENTED disposition
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Artha 403-blocked + shard-exhaustion tests in 60 passed
+- **Verification results:** enumeration live-verified 2 tenants; detail blocked measured
+- **Remaining limitations:** Detail parser spec-derived fixture only until unblock
+- **Cross-track dependencies:** Uzair/policy decision; browser-route capture would need browser-capable agent; ID collision 028 x5
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-149 — JobMount discovery spec total text drift (spec drift, corrected)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / JobMount
+- **Component:** discovery spec vs jobmount.py enumeration oracle
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** schema / spec drift
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:ERR-D-2026-029
+- **Status:** VERIFIED
+- **Expected behaviour:** Spec oracle 'Jobs: X-Y of N' total text present on category surfaces
+- **Actual behaviour:** Spec total text not present; real oracle is 'generated N results' ('Your search generated N results') + /{surface}/{n} pagination (measured: health-care-medical 175, minnesota-mn 223, sales 21)
+- **Sanitized message:** spec text absent on surfaces
+- **Reproduction:** Fetch category surfaces on minnesotajobs.com and compare spec text
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-029; jobmount.md Enumeration
+- **Root cause:** Discovery spec drift
+- **Affected platforms/components:** JobMount enumeration proof design
+- **Proposed resolution:** Implement measured shape (generated-total oracle + surface pagination)
+- **Implemented resolution:** Connector implements measured shape
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** surface-total mismatch -> incomplete test; FULL walk arithmetic
+- **Verification results:** live FULL walk 251==251
+- **Remaining limitations:** single-tenant template evidence (see gap entry)
+- **Cross-track dependencies:** Discovery spec owner; ID collision 029 x5
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-150 — JobMount first finalize treated sitemap lag as mismatch (connector defect, fixed)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / JobMount (same fix applied to Talenetic)
+- **Component:** jobmount.py finalize / identity reconciliation
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:ERR-D-2026-030
+- **Status:** VERIFIED
+- **Expected behaviour:** Sitemap lag (surface-only recent postings) reconciles to FULL when surface totals prove surface ids
+- **Actual behaviour:** First finalize treated sitemap lag (5 surface-only ids: 11463383, 11463792-11463795) as mismatch; sitemap 246 vs surface union 251, 0 sitemap-only
+- **Sanitized message:** incomplete 251 vs 246 (pre-fix finalize)
+- **Reproduction:** Live walk minnesotajobs.com through connector code (86 requests, 162s at 0.5 rps)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-030; jobmount.md Enumeration
+- **Root cause:** Finalize compared sets without lag-tolerant identity reconciliation both directions
+- **Affected platforms/components:** JobMount FULL proof; Talenetic same pattern
+- **Proposed resolution:** Finalize redesign: identity reconciliation both directions (surface totals prove surface ids; sitemap-only ids detail-resolved <=20/run, 404=stale)
+- **Implemented resolution:** Implemented in JobMount + same fix applied to Talenetic
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** sitemap-lag both directions tests
+- **Verification results:** VERIFIED live FULL 251==251; 3 detail samples parsed fully
+- **Remaining limitations:** template variance partial (single tenant)
+- **Cross-track dependencies:** Talenetic shared fix; ID collision 030 x5
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-151 — Artha numeric slug suffix is shared template id, not per-job id (data-shape finding)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / Artha
+- **Component:** artha.py job identity
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** tooling / test-infrastructure defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:ERR-D-2026-032
+- **Status:** VERIFIED
+- **Expected behaviour:** Numeric suffix identifies job
+- **Actual behaviour:** Suffix is shared template/batch id (1831205 spans 8 jobs demo); full slug is identity; shorter trailing digits are slug content ('-2','-42','-100')
+- **Sanitized message:** duplicate suffix across distinct jobs
+- **Reproduction:** Enumerate demo/medskil sitemaps, group by >=6-digit suffix
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-032; artha.md Enumeration
+- **Root cause:** Data-shape assumption risk: suffix looks like per-job id but is template/batch id
+- **Affected platforms/components:** Artha external_id/dedup if suffix used as identity
+- **Proposed resolution:** Use full slug as identity; suffix kept in raw
+- **Implemented resolution:** Fixed in connector (full-slug identity)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** enumeration tests; live 307/307, 206/206 unique slugs
+- **Verification results:** VERIFIED live
+- **Remaining limitations:** detail still blocked (ERR 028 this team)
+- **Cross-track dependencies:** ID collision 032 x5
+- **Closure justification:** Verified fixed/handled with evidence (see Verification); CLOSED at Step 6 consolidation when the fixing change is preserved.
+
+### ERR-D-2026-152 — JobMount single-tenant variance partial; cursor id sets bounded 5,000; production-fit estimated (JobMount walk 162s at 0.5rps exceeds 15s worker budget, cursor-resumable; Talenetic Crawl-delay 10 ~953 jobs ~96 pages ~16min spacing multi-run; Artha enumeration 3 req/board fits); A24 socket pinning not exercised (DoH adaptation, synthetic 198.18/15) partial
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / JobMount; Talenetic; Artha
+- **Component:** connectors + live harness
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** production-fit risk
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:none (gaps: template variance, cursor bound, production fit, A24)
+- **Status:** TRIAGED
+- **Expected behaviour:** Second-tenant template verified; large boards converge; A24 pinning exercised
+- **Actual behaviour:** BuiltWith reports 108 live JobMount sites but second-tenant variance not measured; cursor-carried id sets bounded 5,000 (JobMount/Talenetic), larger boards need sitemap-lastmod convergence (not implemented); production fit estimated not measured hosted
+- **Sanitized message:** not measured / estimated
+- **Reproduction:** Second-tenant probe at onboarding; >5,000-id board; hosted run
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md Limitations + Live verification; jobmount.md; talenetic.md
+- **Root cause:** Single-tenant evidence; design bound; sandbox DNS
+- **Affected platforms/components:** FULL claims beyond measured tenant; large-board convergence
+- **Proposed resolution:** Second tenant at onboarding; sitemap-lastmod convergence path (enrichment-level)
+- **Implemented resolution:** Cursor-resumable design keeps runs correct (incomplete closes nothing)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** cursor validation tests
+- **Verification results:** live-verified JobMount FULL 1 tenant; Artha enumeration 2 tenants
+- **Remaining limitations:** As titled
+- **Cross-track dependencies:** Onboarding; A24 sandbox shared limitation
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-153 — Live-harness robots parser missed Nodex pre-group Disallows
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / Nodex (harness; coordinator gate owns robots in production)
+- **Component:** live_verify harness robots parser (connector does not parse robots)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** tooling / test-infrastructure defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:ERR-D-2026-027 (proposed)
+- **Status:** FIXED
+- **Expected behaviour:** Pre-group Disallow lines apply to all agents
+- **Actual behaviour:** emotivtech robots.txt places Disallow lines before first User-agent group; harness required UA group first and reported disallows=[]; real disallows: /search?*, /jobs/*?*, /login etc. Fetched paths (/search, /sitemap.xml, /job/{slug}/{id}) allowed under real rules, so run unaffected
+- **Sanitized message:** disallows=[] (harness) vs real pre-group disallows
+- **Reproduction:** Parse emotivtech robots.txt with harness parser
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex/EVIDENCE.md ERR 1; nodex.md Live
+- **Root cause:** Harness required UA group first; gate logic must treat pre-group rules as applying to all
+- **Affected platforms/components:** Robots gate correctness for any pre-group robots.txt
+- **Proposed resolution:** Treat pre-group rules as applying to all (coordinator gate)
+- **Implemented resolution:** Fixed in harness design note
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** next live run re-verification
+- **Verification results:** confirmed; connector run FULL 35==35==35 unaffected
+- **Remaining limitations:** Re-verification pending next live run
+- **Cross-track dependencies:** Coordinator robots gate owner; ID collision 027 x5
+- **Closure justification:** Not closed: fix implemented; verification/preservation pending as stated.
+
+### ERR-D-2026-154 — JobBoardHQ employer-list walking inert live (0 employer links)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / JobBoardHQ
+- **Component:** jobboardhq.py employer-list enumeration
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:ERR-D-2026-028 (proposed)
+- **Status:** DEFERRED
+- **Expected behaviour:** Employer lists linked from search page enable breadth beyond search page 1
+- **Actual behaviour:** 0 /employerjoblist/ links on vandenberg search page (discovery found employer lists via search index, not on-page links); extraction breadth limited to search page 1 (20 codes; top-500 warning confirmed live)
+- **Sanitized message:** 0 employer-list links
+- **Reproduction:** GET /search on vandenberg.jobboardhq.com, count /employerjoblist/ links
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex/EVIDENCE.md ERR 2; jobboardhq.md Live+Limitations
+- **Root cause:** External restriction / unmeasured route: employer lists not linked on-page on this board
+- **Affected platforms/components:** JobBoardHQ extraction breadth (page 1 only)
+- **Proposed resolution:** Postback paging passes WS-F review OR employer directory route verified; closures stay disabled regardless (500-result cap + unproven employer enumeration, test-pinned never closure-eligible)
+- **Implemented resolution:** GET-only enumeration implemented; postback POST not implemented (WS-F gated)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** test_never_closure_eligible; total_expected is None asserted
+- **Verification results:** measured live 0 links; details 3/3
+- **Remaining limitations:** Single tenant; employer-enumeration proof NOT run (needs separate authorization)
+- **Cross-track dependencies:** WS-F POST review (Track F); ID collision 028 x5
+- **Closure justification:** Not closed: deferred by recorded decision; revisit trigger stated.
+
+### ERR-D-2026-155 — JobBoardHQ detail fetch ReadTimeout 20s (ad-hoc re-fetch)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / JobBoardHQ
+- **Component:** detail fetch (ad-hoc path)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** transient transport failure
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:ERR-D-2026-029 (proposed)
+- **Status:** NOT_REPRODUCIBLE
+- **Expected behaviour:** Detail fetch succeeds within timeout
+- **Actual behaviour:** One ad-hoc detail re-fetch timed out at 20s (transient); connector run succeeded (details 3/3, descriptions 3,449-10,161 chars)
+- **Sanitized message:** ReadTimeout (20s)
+- **Reproduction:** Ad-hoc detail re-fetch (not reproduced in connector run)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex/EVIDENCE.md ERR 3; jobboardhq.md Live
+- **Root cause:** Intermittent external/environmental, not reproduced in connector run
+- **Affected platforms/components:** Detail reliability monitoring only
+- **Proposed resolution:** Monitor; no code change
+- **Implemented resolution:** none
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** connector run details 3/3 pass
+- **Verification results:** NOT_REPRODUCIBLE in connector path
+- **Remaining limitations:** May recur transiently
+- **Cross-track dependencies:** ID collision 029 x5
+- **Closure justification:** Not closed: not reproduced under stated conditions; monitor/reopen on recurrence.
+
+### ERR-D-2026-156 — Exenzo D5 oracle wording tension (spec ambiguity)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / Exenzo (jobboardsoftwarecom)
+- **Component:** D5 spec / exenzo.py completeness (WINDOWED)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** schema / spec drift
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:ERR-D-2026-030 (proposed)
+- **Status:** TRIAGED
+- **Expected behaviour:** D5 unambiguously states closure eligibility
+- **Actual behaviour:** D5 says both 'PARTIAL (permanent unless a total appears)' and 'runs may close only under spec FULL conditions'; implemented as WINDOWED (closures never authorized, total_expected never set) per permanent-PARTIAL reading; coordinator to confirm or amend
+- **Sanitized message:** spec ambiguity (two readings)
+- **Reproduction:** Read D5 §3.6 vs implemented WINDOWED
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex/EVIDENCE.md ERR 4; exenzo.md Completeness
+- **Root cause:** Spec ambiguity in D5 oracle wording
+- **Affected platforms/components:** Exenzo closure eligibility interpretation
+- **Proposed resolution:** Coordinator confirm permanent-PARTIAL/WINDOWED reading or amend D5
+- **Implemented resolution:** Implemented WINDOWED, closures never authorized; drift re-fetch joins new slugs without upgrading oracle
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** drift test asserts oracle unchanged; T1/T2/T3 tests
+- **Verification results:** live: pages1-6 content, 7-8 empty (2-empty termination), drift re-fetch, 224/224 distinct slugs, details 3/3
+- **Remaining limitations:** Production single-run fit estimated fail (see gap entry)
+- **Cross-track dependencies:** Coordinator/D5 owner; ID collision 030 x5
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-157 — Exenzo production 15s fit partial estimated fail single-run (9 listing sends ~18s spacing at 0.5rps; walk 22.99s probe; detail convergence ceil(224/20)=12 runs; resumable page-per-call required); JobBoardHQ external apply anchor not observed on 3 live details (fixture-verified only), jobLocation/employmentType JSON-LD keys not observed live (location null); Nodex large-board sitemap scale not measured (35-job board); second live board per platform not measured (template variance); locale variance beyond en + Indeed feed unverified (Exenzo); A24 pinning not measured (DoH adaptation) partial; A22 partial; PG16/PG17 ingestion linkage not measured (DEP-D-01 blocked)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-D / 3 (HTML/JSON-LD boards) / Exenzo; JobBoardHQ; Nodex
+- **Component:** connectors + harness
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** tooling / test-infrastructure defect
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:none (gaps: production fit, unobserved fields, single-tenant, A24/A22)
+- **Status:** TRIAGED
+- **Expected behaviour:** Hosted 15s fit measured; second tenants verified; fields observed live
+- **Actual behaviour:** As titled; JobBoardHQ fit pass estimated (1 search send), Nodex pass estimated (2 listing sends)
+- **Sanitized message:** estimated fail (Exenzo single-run); not observed / not measured (others)
+- **Reproduction:** Hosted run; second-board M10; large Nodex board
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex/EVIDENCE.md Verdicts + Skipped/not measured; exenzo.md; jobboardhq.md; nodex.md
+- **Root cause:** Single-tenant M10 scope; spacing-bound listing; sandbox DNS
+- **Affected platforms/components:** Production-fit claims; field completeness (JobBoardHQ location null)
+- **Proposed resolution:** Resumable streaming production shape (Exenzo); second-board verification at onboarding; Step6 linkage proves PG ingestion
+- **Implemented resolution:** Connectors implemented; detail convergence via 20/run budget
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** 66 passed incl gzip seam, T1/T2/T3
+- **Verification results:** live-verified: Exenzo WINDOWED 224, JobBoardHQ extraction-only 20 codes, Nodex FULL 35==35==35
+- **Remaining limitations:** As titled
+- **Cross-track dependencies:** Step6 DEP-D-01 + A22; onboarding second tenants
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-158 — BrassRing listing enumeration unverified (session XHR timeout; official API credential-gated)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / BrassRing (brassring, row 6)
+- **Component:** connector listing route (not implemented)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** transient transport failure
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-a:ERR-D-2026-027
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Enumerable public listing with completeness semantics
+- **Actual behaviour:** TGnewUI Ajax ProcessSearch POST timed out; list-form HomeWithPreLoad 500; detail GET 200 for known jobids only (Helzberg partnerid 25949/siteid 5707/jobid 858051, 200 twice); home 200 (26683/5034); robots 404
+- **Sanitized message:** TimeoutError('The read operation timed out') on ProcessSearch; HTTP 500 on list-form preload
+- **Reproduction:** Discovery verification log samples/brassring/verification_log.md (do not re-probe guessed XHR payloads)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-a/errors_proposed.json ERR-D-2026-027; platforms/brassring.md
+- **Root cause:** Listing XHR session-bound and undocumented; official TG Jobs API employer-credentialed (confirmed from spec evidence)
+- **Affected platforms/components:** BrassRing coverage (78-inventory row 6); no downstream component (no connector exists)
+- **Proposed resolution:** Employer-credentialed TG Jobs API (XML/RSS) per tenant or vendor permission for compliant enumeration: (a) TG Jobs API credentials (dummy-user Id + Credential(ClientId) + SiteId, employer-enabled) or (b) vendor permission record; then verify enumerable+completeness under M10, profile QIDs >=3 details/tenant, amend spec, implement
+- **Implemented resolution:** none - blocked registry record created
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none runnable until unblock; unblock verification specified in pack
+- **Verification results:** blocked - ceiling re-confirmed 2026-12-08
+- **Remaining limitations:** Detail-only PARTIAL ceiling; per-tenant QID profiling (QIDs vary); closures forbidden; T1-T3 unsatisfiable publicly (wrong-tenant vs empty indistinguishable); multiple siteids
+- **Cross-track dependencies:** employer-credential / vendor-agreement; U-D4 credential policy; ID collision 027 x5
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-159 — Kula.ai all jobs endpoints require per-employer token (401 ERR_TOKEN_MISSING)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / Kula.ai (kulaai, row 30)
+- **Component:** connector listing+detail routes (not implemented)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-a:ERR-D-2026-028
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Public or publicly-keyed jobs listing
+- **Actual behaviour:** GET /v1/job-boards/job-posts -> 401 ERR_TOKEN_MISSING; GET /v1/jobs -> 401; api.kula.ai/robots.txt 200 HTML shell no directives
+- **Sanitized message:** 401 {error:{code:ERR_TOKEN_MISSING}}
+- **Reproduction:** samples/kulaai/verification_log.md rows 2-3 (unauthenticated GET)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-a/errors_proposed.json ERR-D-2026-028; platforms/kulaai.md
+- **Root cause:** Every jobs endpoint requires per-employer Bearer token (job_boards scope, kula_pk_...) issued in customer Settings -> API Management (confirmed)
+- **Affected platforms/components:** Kula.ai coverage (row 30)
+- **Proposed resolution:** Uzair U-D4 credential-policy decision (D6 recommendation: no credentialed integrations in -03 scope, supersession needs explicit decision) + per-employer token + live token integration test (pagination, schema, completeness, wrong-token vs empty)
+- **Implemented resolution:** none - blocked registry record created
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none runnable until token receipt
+- **Verification results:** blocked
+- **Remaining limitations:** Pagination/schema/completeness unverified without token (documented 200 req/min per key unverified); cross-employer extraction impossible without each customer; apply URL unverified; no fixtures from docs alone
+- **Cross-track dependencies:** publisher-token per employer; uzair-policy U-D4; ID collision 028 x5
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-160 — Paradox no public jobs endpoint; API 403 unauthenticated; feed per-account secret
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / Paradox (paradox, row 35)
+- **Component:** connector listing+detail routes (not implemented)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-a:ERR-D-2026-029
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Public jobs listing endpoint or derivable public feed
+- **Actual behaviour:** No public jobs endpoint documented (NOT FOUND); GET /api/v1/public/candidates -> 403 unauthenticated; Standard Job Feed URL is per-account admin secret (Jobs Manager -> Job Distribution); robots 404
+- **Sanitized message:** 403 application/json
+- **Reproduction:** samples/paradox/verification_log.md row 2 (unauthenticated GET)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-a/errors_proposed.json ERR-D-2026-029; platforms/paradox.md
+- **Root cause:** Paradox exposes no public jobs resource; jobs data account-bound (feed/OAuth) or held in employer's ATS of record (confirmed from docs evidence)
+- **Affected platforms/components:** Paradox coverage (row 35)
+- **Proposed resolution:** Route B preferred: coverage via underlying ATS connector (map employers to ATS of record, record coverage-by-ATS). Route A: U-D4 decision + account feed access (jobreqid enabled) + completeness validation (jobreqid reconciliation across two stable polls)
+- **Implemented resolution:** none - blocked registry record created
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none runnable until account access or ATS mapping
+- **Verification results:** blocked
+- **Remaining limitations:** Feed format not public; conversational (Olivia) apply flow no stable URL; dedup duty if both routes ever ingested; employment/remote/salary/dates NOT VERIFIED
+- **Cross-track dependencies:** publisher-token per account; underlying-ATS connector coverage (Tracks D waves 1-3); ID collision 029 x5
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-161 — Paycor robots.txt Disallow: / on recruitingbypaycor.com
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / Paycor (paycor, row 37)
+- **Component:** connector listing+detail routes (not implemented)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-a:ERR-D-2026-030
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Robots-compliant public extraction route
+- **Actual behaviour:** recruitingbypaycor.com/robots.txt: User-agent: * / Disallow: / - CareerHome HTML technically 200 (42 links, Armor Group tenant) but crawling prohibited; detail 200 technically, no JSON-LD
+- **Sanitized message:** robots.txt Disallow: /
+- **Reproduction:** samples/paycor/verification_log.md row 1 (robots fetch only; do not re-crawl)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-a/errors_proposed.json ERR-D-2026-030; platforms/paycor.md
+- **Root cause:** Vendor robots policy disallows all crawling; official API requires per-legal-entity OAuth activation (confirmed)
+- **Affected platforms/components:** Paycor coverage (row 37)
+- **Proposed resolution:** Route A: Uzair policy decision + documented crawl permission (scope/UA/rate) then M10 re-proof. Route B: per-legal-entity official API activation (OAuth2 + Ocp-Apim-Subscription-Key) + clientId from employer link + token integration test
+- **Implemented resolution:** none - blocked registry record created; no new requests made
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none runnable until permission/API activation
+- **Verification results:** blocked
+- **Remaining limitations:** clientId (32-hex) undiscoverable without employer link; no structured dates (third-party 0% posting dates); salary mostly absent (7.6% fill third-party); wrong-clientId vs empty not measured (gated)
+- **Cross-track dependencies:** uzair-policy permission request; employer-credential; ID collision 030 x5
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-162 — Rival robots.txt Disallow: / on tenant host; no API exists
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / Rival / SilkRoad OpenHire (rival, row 46)
+- **Component:** connector listing+detail routes (not implemented)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-a:ERR-D-2026-031
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Robots-compliant public extraction route or documented API/feed
+- **Actual behaviour:** valpo-openhire.silkroad.com/robots.txt: Disallow: / for *; ColdFusion listing technically 200 (31 links, company_id 16674) single unpaginated; no documented API/feed exists
+- **Sanitized message:** robots.txt Disallow: /
+- **Reproduction:** samples/rival/verification_log.md row 1 (robots fetch only; do not re-crawl)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-a/errors_proposed.json ERR-D-2026-031; platforms/rival.md
+- **Root cause:** Tenant robots policy disallows all crawling and platform publishes no API/feed alternative (confirmed)
+- **Affected platforms/components:** Rival coverage (row 46)
+- **Proposed resolution:** Documented crawl permission per tenant host (only unblock; no API fallback): Uzair policy decision, permission record scope/UA/rate, per-tenant robots re-read + M10 verification (incl large-tenant pagination, T1/T2, two-pass completeness); unpermitted tenants stay BLOCKED individually
+- **Implemented resolution:** none - blocked registry record created; no new requests made
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** none runnable until permission
+- **Verification results:** blocked
+- **Remaining limitations:** Legacy ColdFusion template variance per tenant; large-tenant pagination unverified; per-tenant permission granularity; no structured dates; legacy product route stability not measured
+- **Cross-track dependencies:** uzair-policy permission request; ID collision 031 x5
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-163 — TalentReef production search host unreachable from research egress (timeout, 0 bytes)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / TalentReef (talentreef, row 49)
+- **Component:** connector listing route (not implemented)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** transient transport failure
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-a:ERR-D-2026-032
+- **Status:** BLOCKED
+- **Expected behaviour:** Anonymous _search call succeeds with hits.total present
+- **Actual behaviour:** POST prod-kong.internal.talentreef.com/apply/proxy-es/en/posting/_search -> timeout, curl 28, 0 bytes; apply site robots allow-all (200, Disallow empty); SPA shell 200 (aparicio-dt); bundle contains posting/_search + prod-kong base
+- **Sanitized message:** curl 28 timeout, 0 bytes
+- **Reproduction:** D6 §3.3 O2 probe procedure (gated - do not run without Uzair authorization); discovery: bundle-derived ES query shape
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-a/errors_proposed.json ERR-D-2026-032; platforms/talentreef.md
+- **Root cause:** unknown - production search host unreachable from research egress; whether route works from other egress is unmeasured (explicit unknown, not confirmed defect)
+- **Affected platforms/components:** TalentReef coverage (row 49)
+- **Proposed resolution:** O2 alternate-egress probe (<=10 requests: robots, tenant GET <=3, one _search POST external-only filter size<=5 success=200+hits.total.value, one search_after page; stop timeout/403/challenge, 1 retry max transient 5xx) under Uzair authorization; probe success reclassifies to probe-verified only, does not authorize connector
+- **Implemented resolution:** none - blocked registry record created; probe not run (gated)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** O2 probe success criteria specified in pack
+- **Verification results:** not measured
+- **Remaining limitations:** Index name, query body, clientId resolution unverified; internal-posting filter safety-critical (internalOrExternal=external mandatory, PII boundary); createdDate future-date sanitization; endDate unreliable; POST single-attempt until WS-F read-only flip (D08-03)
+- **Cross-track dependencies:** alternate-egress (Uzair authorization); WS-F POST flip; ID collision 032 x5; O2 decision shared with eJobBoard (Restricted B)
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-164 — Job Board Fire Cloudflare 403 from JobIndex egress
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / Job Board Fire (jobboardfire)
+- **Component:** connector (not implemented); sitemap+detail route
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-b:ERR-D-2026-027
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** JobIndex-egress access to sitemap-jobs enumeration + detail JSON-LD
+- **Actual behaviour:** 2026-12-07 JobIndex egress: Cloudflare 403 on jobs.greenbiz.com (robots/home/sitemap) and girlboss.jobboardfire.com home+sitemap (robots 200). 2026-12-08 crawler egress (partial): robots 200 (Disallow /*?*&*&*), sitemap.xml -> sitemap-jobs.xml /j/{slug}-{12-hex} 52+ URLs, one detail rendered full text incl salary line; JSON-LD presence NOT measured (text fetch strips scripts)
+- **Sanitized message:** Cloudflare 403 (JobIndex egress)
+- **Reproduction:** JobIndex-egress probe: robots -> sitemap -> one detail (M10 <=10 req, stop 403/429/challenge)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-b/EVIDENCE.md ERR 027; platforms/jobboardfire.md; blocked-registry-records.json jobboardfire
+- **Root cause:** External WAF posture vs JobIndex egress (confirmed 2026-12-07; crawler differs)
+- **Affected platforms/components:** Job Board Fire coverage; ceiling today none from JobIndex egress
+- **Proposed resolution:** Board-owner allowlisted egress/UA or Enterprise API agreement (vendor-supplied docs, never guessed); then JobIndex-egress access probe 200 on sitemap + detail JSON-LD re-verified on first accessible board; spec amendment; FULL iff sitemap set == collected + 100% detail
+- **Implemented resolution:** none - fail-closed BLOCKED registry record (closure_eligible false, extraction_enabled false)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** label-change: M10 access probe from JobIndex egress (robots, sitemap-jobs enumeration, one detail 200 with measured JSON-LD field set)
+- **Verification results:** blocked; crawler results partial only
+- **Remaining limitations:** JSON-LD field set, apply-CTA rule, T1/T2 traps unverified from JobIndex egress; custom domains need fingerprint confirmation (vendor logo lists stale); persistence DEP-D-01 subject
+- **Cross-track dependencies:** vendor-agreement (unblock_owner); ID collision 027 x5
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-165 — JobBoard.io auth-only API + CF-challenged public route (incl Niceboard-migration misattribution trap)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / JobBoard.io (jobboardio)
+- **Component:** connector (not implemented); Enterprise keyed API
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-b:ERR-D-2026-028
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Public route or keyed FULL with status=all reconciliation
+- **Actual behaviour:** 2026-12-07: servicenowjobs.jobboard.io + hackjobs.jobboard.io Cloudflare 403 incl robots; keyed endpoint without key -> 401/403. cancercareers.org + jobs.blooloop.com fingerprints match Niceboard (migrated, excluded; their 401s are Niceboard private-API). constructionjobsite.ca no fingerprint. 2026-12-08 crawler: servicenowjobs now 'job board currently unavailable' (tenant decommissioned, drift)
+- **Sanitized message:** Cloudflare 403; keyed 401/403 without X-Api-Key
+- **Reproduction:** Keyed integration test on one tenant (M10): search paging, total verification, status=all reconciliation, one detail-by-token
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-b/EVIDENCE.md ERR 028; platforms/jobboardio.md; blocked-registry-records.json jobboardio
+- **Root cause:** Only documented route is Enterprise keyed API (X-Api-Key per board); public HTML Cloudflare-challenged on tested subdomains
+- **Affected platforms/components:** JobBoard.io coverage; ceiling today none
+- **Proposed resolution:** Enterprise API key per board (Uzair credential-policy decision U-D4) with keyed integration verifying total field + status=all reconciliation; OR tenant passing JobIndex-egress public-route access probe (robots->/search->detail 200s). Niceboard-fingerprinted hosts (robots /jobs/*/tracker) must route to Niceboard connector, never here
+- **Implemented resolution:** none - BLOCKED registry record
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** label-change: keyed tenant integration test (paging exhaustion, total verification, status=all count reconciliation, detail-by-token shape)
+- **Verification results:** blocked
+- **Remaining limitations:** Param names, total-field existence, expiration semantics unverified (docs-based spec, no payload verified); FULL only on exhaustive termination + status=all reconciliation else PARTIAL; apply_email -> job URL never store email
+- **Cross-track dependencies:** publisher-token (unblock_owner); U-D4 credential policy; Niceboard routing; ID collision 028 x5
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-166 — Wiley Madgex detail WAF 403; sitemap-only access (discovery-only ceiling)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / Wiley Madgex (wileymadgex)
+- **Component:** connector (not implemented); detail route
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-b:ERR-D-2026-029
+- **Status:** EXTERNAL_RESTRICTION
+- **Expected behaviour:** Detail 200 + JobPosting JSON-LD for content extraction; sitemap FULL
+- **Actual behaviour:** 2026-12-07 JobIndex egress: educationweekjobs.co.uk robots 403 (Madgex WAF page, cdn.madgex.com - WAF refusal not robots directive); sitemap index 200 -> sitemap1-100.xml 200 (2,806 facet URLs ignored), sitemap2-1.xml 200 (656 job URLs); detail+category HTML 403. jobs.travelweekly.co.uk connection closed x3. 2026-12-08 crawler (partial): sitemap index 200 fresh lastmod 2026-12-08T20:23:50Z, children sitemap1-100..104, sitemap2-1, sitemap3-1, sitemap4-1, sitemap7; detail from JobIndex egress not measured this round (403 stands)
+- **Sanitized message:** detail/category HTTP 403 (WAF); travelweekly connection closed x3
+- **Reproduction:** Per-tenant M10 access probe: robots, sitemap union, one detail 200 + JSON-LD capture
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-b/EVIDENCE.md ERR 029; platforms/wileymadgex.md; blocked-registry-records.json wileymadgex
+- **Root cause:** Madgex WAF posture vs JobIndex egress for detail HTML; sitemap discovery publicly reachable but yields URL/ID only (D6: discovery-only does not become connector without enumeration+content proof)
+- **Affected platforms/components:** Wiley Madgex content coverage; ceiling today URL/ID discovery signals only (vanished IDs closure candidates never closures)
+- **Proposed resolution:** Allowlisted access or Madgex partner webservice agreement (export webservices documented existing; endpoints/auth NOT FOUND - obtain from Wiley/Madgex, never guess); tenant detail probe 200 then field re-verification; FULL iff sitemap union (/job/ locs) == collected + 100% detail; >=2 tenants M10
+- **Implemented resolution:** none - BLOCKED registry record; discovery-only interim (signals-only ingestion) would need separate Uzair design decision, not implemented
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** label-change: detail 200 + measured JSON-LD on >=1 tenant; sitemap-union completeness demonstration
+- **Verification results:** blocked; sitemap current confirmed via crawler partial
+- **Remaining limitations:** JSON-LD fields, apply-CTA rule, sitemap3/4 contents per tenant unverified; slug-derived title never canonical; persistence DEP-D-01 subject
+- **Cross-track dependencies:** vendor-agreement (unblock_owner); ID collision 029 x5
+- **Closure justification:** Not closed: external restriction stands; no circumvention attempted.
+
+### ERR-D-2026-167 — CareerSiteCloud no tenant surface identified (no-method)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / CareerSiteCloud (careersitecloud)
+- **Component:** connector (not implemented); tenant surface unknown
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-b:ERR-D-2026-030
+- **Status:** BLOCKED
+- **Expected behaviour:** Verified tenant listing surface with completeness proof
+- **Actual behaviour:** 2026-12-07 JobIndex egress: www.careersitecloud.com robots/home/sitemap all 403 (118B); browser fetcher 502; no powered listing page identified/fetched. 2026-12-08 crawler (partial): vendor robots readable (Allow: /, disallows /core/wizard/*, /core/users) - vendor posture only, says nothing about tenants. Documented 'API for automatic posting' is inbound (posting INTO sites), not extraction; no public docs/endpoints (NOT FOUND)
+- **Sanitized message:** vendor 403 (118B) / 502; no tenant surface
+- **Reproduction:** Identify >=1 real tenant from public sources, bounded probe <=10 req: robots -> listing -> pagination/totals -> detail JSON-LD
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-b/EVIDENCE.md ERR 030; platforms/careersitecloud.md; blocked-registry-records.json careersitecloud
+- **Root cause:** No verified extraction method; no public tenant identified; tenant key (career-site host) INFERRED only
+- **Affected platforms/components:** CareerSiteCloud coverage; ceiling today none, after unblock unknown until tenant probed
+- **Proposed resolution:** Tenant discovery (public-source identification from vendor customer references/example sites) then probe; define T1/T2/T3, completeness, field mapping only from observed behaviour (do not ship on inferred Aspen patterns); re-review when vendor publishes customer directory/API docs
+- **Implemented resolution:** none - BLOCKED registry record
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** label-change: verified tenant listing surface with completeness proof from observed behaviour
+- **Verification results:** blocked / not measured
+- **Remaining limitations:** Google-for-Jobs auto-posting documented third-party implying JobPosting data - unverified; persistence DEP-D-01 subject
+- **Cross-track dependencies:** alternate-egress / tenant discovery (unblock_owner); ID collision 030 x5
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-168 — JobBoard.com no live tenant verified (no-method)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / JobBoard.com (jobboardcom)
+- **Component:** connector (not implemented); tenant sitemap/listing/detail
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** unmeasured risk
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-b:ERR-D-2026-031
+- **Status:** BLOCKED
+- **Expected behaviour:** Tenant sitemap set == collected set with measured detail fields
+- **Actual behaviour:** 2026-12-07 JobIndex egress: vendor robots 200 (Crawl-delay 0.2; disallows /_feeds/, /_management/, /_integrations/, click/view .ashx; MJ12bot/ClaudeBot/Claude-Web/Bytespider fully disallowed, JobIndex UA not named); /jobs/ 200 zero job links; sitemap -> /xml-sitemaps/1.xml (27 locs, no jobs). No public API ('Offers API Not Supported' per directories); no developer docs (NOT FOUND). 2026-12-08 crawler: robots unchanged in substance; no tenant probed (none identified)
+- **Sanitized message:** no tenant surface measured (vendor /jobs/ empty)
+- **Reproduction:** Identify live tenant from public sources; M10 probe honouring Crawl-delay 0.2 + disallows: /xml-sitemaps/*.xml enumeration, /jobs/ pagination, one detail JSON-LD
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-b/EVIDENCE.md ERR 031; platforms/jobboardcom.md; blocked-registry-records.json jobboardcom
+- **Root cause:** No live tenant listing verified; vendor host carries no listings; vendor Google-for-Jobs claim DOCUMENTED unverified
+- **Affected platforms/components:** JobBoard.com coverage; ceiling today none, after unblock sitemap FULL per tenant if claim holds
+- **Proposed resolution:** Tenant discovery then bounded probe; capture original apply target per tenant (tracking URLs never stored); FULL only on sitemap-set == collected-set; re-review on vendor tenant-directory publication
+- **Implemented resolution:** none - BLOCKED registry record
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** label-change: tenant sitemap==collected demonstration with measured detail fields
+- **Verification results:** blocked / not measured
+- **Remaining limitations:** Tenant key patterns myjobboard.com / jobs.mysite.com vendor-documented only; network/partner apply flows documented; persistence DEP-D-01 subject
+- **Cross-track dependencies:** tenant discovery (unblock_owner); ID collision 031 x5
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-169 — eJobBoard host unreachable; O2 probe gated (no-method)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-E / 4 (restricted) / eJobBoard (ejobboard)
+- **Component:** connector (not implemented); tenant host unknown
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** comprehensive-2026-12-09/d-e-restricted-b:ERR-D-2026-032
+- **Status:** BLOCKED
+- **Expected behaviour:** Reachable tenant host + robots + listing/detail pattern measured
+- **Actual behaviour:** 2026-12-07 JobIndex egress: www.ejobboard.co.uk robots/home/sitemap all RemoteDisconnected (empty replies); browser fetcher also failed; search-index text (~180 days old) features only; no API documentation (NOT FOUND). 2026-12-08/09: no probe executed (O2 gate)
+- **Sanitized message:** RemoteDisconnected x3 (empty replies)
+- **Reproduction:** O2 alternate-egress probe D6 §3.3 (gated): Uzair authorization, honest egress identity, <=10 requests total, tenant from public sources, robots -> listing/detail discovery <=5 req, stop timeout/403/challenge (1 retry max transient 5xx)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/d-e-restricted-b/EVIDENCE.md ERR 032; platforms/ejobboard.md; blocked-registry-records.json ejobboard
+- **Root cause:** Host unreachable from JobIndex egress; no tenant identified; Google-schema integration vendor-claimed in indexed marketing text - unverified
+- **Affected platforms/components:** eJobBoard coverage; ceiling today none, after unblock unknown until reachable tenant probed
+- **Proposed resolution:** O2 probe as reproduction; probe success reclassifies to probe-verified only (implementation still requires own authorization); then spec amendment -> T1-T3 -> completeness from observed behaviour -> implement -> M10
+- **Implemented resolution:** none - BLOCKED registry record; probe not executed per instruction
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** label-change: reachable tenant + robots + listing/detail pattern measured
+- **Verification results:** blocked / not measured
+- **Remaining limitations:** Tenant key (board host) INFERRED; persistence DEP-D-01 subject (board platform)
+- **Cross-track dependencies:** alternate-egress (Uzair-authorized) (unblock_owner); O2 decision shared with TalentReef (Restricted A); ID collision 032 x5
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-170 — Eightfold vanity domains left fail-closed (.eightfold.ai suffix only)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator (Step 6) / Step 6 / Eightfold (eightfoldai)
+- **Component:** url_policies.py resolver pattern
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** step6-2026-12-09/dep-d-01:none (decision pending, by design)
+- **Status:** DEFERRED
+- **Expected behaviour:** Per-tenant vanity-host policies if coordinator/F accepts
+- **Actual behaviour:** Vanity hosts fail-closed before and after fix; resolver pattern applies if accepted later; D7 §5.3 records as coordinator/F decision, not assumed
+- **Sanitized message:** no_url_policy / fail-closed (vanity hosts)
+- **Reproduction:** Ingest Eightfold vanity-host posting
+- **Evidence location:** integration/evidence/step6-2026-12-09/dep-d-01/EVIDENCE.md design table + Skipped
+- **Root cause:** Policy decision not yet taken (not a code defect)
+- **Affected platforms/components:** Eightfold vanity-domain tenants
+- **Proposed resolution:** Coordinator/F decision on per-tenant policies; then apply resolver pattern
+- **Implemented resolution:** none (deliberately fail-closed)
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** identity assertion includes eightfoldai fixed policy unchanged
+- **Verification results:** fail-closed verified (pass)
+- **Remaining limitations:** Blocked on coordinator/F decision
+- **Cross-track dependencies:** Track F / coordinator D7 §5.3
+- **Closure justification:** Not closed: deferred by recorded decision; revisit trigger stated.
+
+### ERR-D-2026-171 — search_reader lacks SELECT (tenant_status) grant required by build_source_url_policies
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator (Step 6) / Step 6 / search routes (all board sources)
+- **Component:** search.py build_source_url_policies selects source.tenant_status; CI S1 workflow + hosted grants
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** high / P1
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** step6-2026-12-09/dep-d-01:none (integration dependency / operator patch item)
+- **Status:** BLOCKED
+- **Expected behaviour:** search_reader can select tenant_status; search routes render board links
+- **Actual behaviour:** search_reader currently lacks column grant in CI S1 workflow step + hosted grants
+- **Sanitized message:** permission-denied (builder query) -> search routes 503 fail-closed
+- **Reproduction:** Run test_search/test_api_routes without grant extension vs with
+- **Evidence location:** integration/evidence/step6-2026-12-09/dep-d-01/EVIDENCE.md Integration dependency
+- **Root cause:** New builder selects tenant_status column not in existing grant
+- **Affected platforms/components:** Search/API routes at S1/hosted verification
+- **Proposed resolution:** One-line grant extension in cumulative operator patch (D-5) before S1 dispatch: GRANT SELECT (tenant_status) ON source TO search_reader;
+- **Implemented resolution:** Not made here; recorded for Step6 sequence to land grant before any S1/hosted search verification
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** test_search 37 + test_api_routes 11 passed with extension applied locally
+- **Verification results:** measured locally PG16
+- **Remaining limitations:** Hosted grant application not measured (no hosted access)
+- **Cross-track dependencies:** Operator patch D-5 (coverage-perf-operator draft); S1 dispatch by Uzair
+- **Closure justification:** Not closed: blocked as stated; unblock procedure recorded.
+
+### ERR-D-2026-172 — Phenom JSON-LD extraction broke under pull-parsed plain _Element trees
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-F (Step 6) / Step 6 / Phenom (phenompeople)
+- **Component:** parsing.py HTML pull parser / phenom JSON-LD isinstance(HtmlElement)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** step6-2026-12-09/a22-streaming:none (behavioural regression found+fixed within A22)
+- **Status:** VERIFIED
+- **Expected behaviour:** Phenom JSON-LD extraction works on pull-parsed trees
+- **Actual behaviour:** Pull-parsed trees are plain _Element unless HtmlElementClassLookup set; Phenom isinstance(block, HtmlElement) check failed (2 tests); also DEP-D-01 run saw 6 phenompeople failures during sibling migration WIP
+- **Sanitized message:** isinstance HtmlElement false on pull-parsed blocks
+- **Reproduction:** Migrated-connector targeted suites (972 passed 2 failed pre-fix)
+- **Evidence location:** integration/evidence/step6-2026-12-09/a22-streaming/EVIDENCE.md Bypass audit + Tests
+- **Root cause:** Missing HtmlElementClassLookup on HTMLPullParser
+- **Affected platforms/components:** Phenom detail JSON-LD; any HtmlElement-dependent code
+- **Proposed resolution:** Set HtmlElementClassLookup on HTMLPullParser
+- **Implemented resolution:** Fixed at seam
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** re-run 103 passed incl shared security; final full 2,869 passed 0 failed
+- **Verification results:** verified
+- **Remaining limitations:** none stated
+- **Cross-track dependencies:** DEP-D-01 sibling-WIP entry cross-ref
+- **Closure justification:** Verified fixed at seam (A22 final suite 2,869 passed/0 failed); CLOSED at Step 6 consolidation when preserved.
+
+### ERR-D-2026-173 — test_deployment_entrypoint_rejects_local_opt_in fails in VM (pre-existing since Wave1a)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-G (Step 6) / Step 6 / deployment entrypoint test
+- **Component:** tests (broad offline suite)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** step6-2026-12-09/coverage-perf-operator:none (pre-existing environmental failure, tracked separately)
+- **Status:** TRIAGED
+- **Expected behaviour:** Test passes as in S1 CI
+- **Actual behaviour:** Single failure in candidate broad run 2,572 passed/1 failed; predates Wave1a
+- **Sanitized message:** test_deployment_entrypoint_rejects_local_opt_in failure (VM)
+- **Reproduction:** Broad suite tests --ignore=tests/db --ignore=tests/benchmarks in VM vs S1 CI at pin
+- **Evidence location:** integration/evidence/step6-2026-12-09/coverage-perf-operator/EVIDENCE.md §1 Broad offline suite
+- **Root cause:** Environmental (VM vs CI difference), pre-existing
+- **Affected platforms/components:** Broad-suite acceptance interpretation (explicitly not G14b failure)
+- **Proposed resolution:** Tracked separately (pre-existing); S1 CI is reference
+- **Implemented resolution:** none here
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** broad run 2,572/1
+- **Verification results:** G14b verdict pass despite this failure
+- **Remaining limitations:** Remains VM-local failure until env/CI parity addressed elsewhere
+- **Cross-track dependencies:** S1 CI; pre-existing register (not D-owned here)
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-174 — test_company_fallback_shares_deadline wall-clock flake 0.858s vs 0.85s bound under load (E5-recorded class)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-G (Step 6) / Step 6 / search/company fallback
+- **Component:** tests (search routes area)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** step6-2026-12-09/coverage-perf-operator:none (load-dependent flake, recorded both ways)
+- **Status:** TRIAGED
+- **Expected behaviour:** Deadline test passes within 0.85s bound
+- **Actual behaviour:** 0.858s vs 0.85s bound under load in isolated run; passed in broad candidate run
+- **Sanitized message:** wall-clock bound exceeded by 0.008s under load
+- **Reproduction:** Isolated search-routes run under load vs broad run
+- **Evidence location:** integration/evidence/step6-2026-12-09/coverage-perf-operator/EVIDENCE.md §1 Broad offline suite
+- **Root cause:** Load-dependent timing (shared VM contention)
+- **Affected platforms/components:** Test stability signal only
+- **Proposed resolution:** Record both ways; no change here (E5-recorded class)
+- **Implemented resolution:** none
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** passed broad / failed isolated (both recorded)
+- **Verification results:** labelled load-dependent
+- **Remaining limitations:** May flake under contention in future runs
+- **Cross-track dependencies:** E5 flake class; shared VM contention
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-175 — Operator guard stale: workflow guard 247 vs DB collection 277; S1 workflow hardcodes 0024_s7_coverage x4
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D-G (Step 6) / Step 6 / S1 CI workflow / operator patch
+- **Component:** S1 workflow guard count + revision hardcodes
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution; worktree changes uncommitted at report time)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16 where stated; sandbox egress (synthetic DNS 198.18/15, proxy) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** step6-2026-12-09/coverage-perf-operator:D-5 operator guard patch (prepared, not defect in D candidate)
+- **Status:** TRIAGED
+- **Expected behaviour:** Guard count equals integrated DB collection; workflow revision equals integrated head
+- **Actual behaviour:** Guard 247 != 277 on D candidate; four 0024_s7_coverage hardcodes stale vs integrated head (to be <INTEGRATED_HEAD>)
+- **Sanitized message:** guard mismatch 247 vs 277 (collection)
+- **Reproduction:** Collect-only DB collection measurement on D candidate
+- **Evidence location:** integration/evidence/step6-2026-12-09/coverage-perf-operator/EVIDENCE.md §3 D-5; OPERATOR_GUARD_PATCH_DRAFT.md 2815db8d...
+- **Root cause:** Workflow guard/revision not yet updated for integrated candidate (by design finalization at integration)
+- **Affected platforms/components:** S1 dispatch correctness
+- **Proposed resolution:** Draft patch guard 247-><INTEGRATED_COUNT>, 0024 hardcodes-><INTEGRATED_HEAD>, six finalization steps: landing order, central migration allocation, integrated re-measure, apply, operator push+blob verification, S1 dispatch by Uzair; plus DEP-D-01 search_reader grant rides same cumulative patch
+- **Implemented resolution:** Draft prepared (OPERATOR_GUARD_PATCH_DRAFT.md); S1 not dispatched
+- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Regression test:** Integrated re-measure at finalization; S1 execution owns DB suite
+- **Verification results:** prepared pass
+- **Remaining limitations:** Integrated count/head unknown until landing (placeholders intentional)
+- **Cross-track dependencies:** Operator (Uzair S1 dispatch); DEP-D-01 grant dependency; Step6 D-5
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+## Change history
+
+- 2026-12-09: register seeded with 26 entries (ERR-D-2026-001…026) by Team D-H; sync check pass.
+- 2026-12-09: coordinator merge B — 223 team proposals merged into 149 new permanent entries (ERR-D-2026-027…175) plus lifecycle updates to seeded entries; collisions renumbered with aliases preserved; true duplicates grouped with occurrence counts. Sync check: see evidence pack `integration/evidence/comprehensive-2026-12-09/coordinator-register-merge/`.

@@ -55,11 +55,16 @@ from jobindex.db.enums import (
     ErrorClass,
     FetchOutcome,
     JobStatus,
+    TenantStatus,
     VerificationStatus,
 )
 from jobindex.db.models import ChangeEvent, FetchRun, Job, JobCluster, JobOccurrence, Source
-from jobindex.db.url_policies import platform_url_policy
-from jobindex.db.url_security import validate_application_urls, validate_source_url
+from jobindex.db.url_policies import platform_url_policy, resolve_url_policy
+from jobindex.db.url_security import (
+    SourceUrlPolicy,
+    validate_application_urls,
+    validate_source_url,
+)
 from jobindex.dedup import CanonicalCandidate, blocking_key, choose_canonical, is_duplicate
 from jobindex.normalize import NormalizedPosting, normalize_posting
 
@@ -80,20 +85,33 @@ def _json_safe(value: object) -> bool:
     return "\x00" not in encoded
 
 
+# Sentinel distinguishing "resolve the platform policy here" (legacy
+# callers/tests) from "the caller resolved a policy for this source"
+# (possibly None = fail closed) — DEP-D-2026-12-08-01.
+_POLICY_UNSET: Any = object()
+
+
 def validate_posting(
-    posting: RawPosting, platform_key: str
+    posting: RawPosting,
+    platform_key: str,
+    policy: SourceUrlPolicy | None = _POLICY_UNSET,
 ) -> tuple[RawPosting | None, str | None]:
     """Validate one posting generically.
 
     Returns ``(posting, None)`` when acceptable (apply URLs filtered to
     policy-safe ones) or ``(None, reason)`` when the posting is rejected.
     Rejection is per-posting: it never fails the listing (WS2 D2).
+
+    ``policy`` carries the per-source policy resolved once per ingest
+    (``resolve_url_policy``); when omitted, the platform-only policy is
+    resolved here, preserving legacy behaviour byte-for-byte.
     """
     if not isinstance(posting.external_id, str) or not posting.external_id.strip():
         return None, "missing_external_id"
     if not posting.title or not posting.title.strip():
         return None, "missing_title"
-    policy = platform_url_policy(platform_key)
+    if policy is _POLICY_UNSET:
+        policy = platform_url_policy(platform_key)
     if policy is None:
         return None, "no_url_policy"
     if validate_source_url(posting.source_url, policy=policy) is None:
@@ -367,6 +385,18 @@ async def ingest_listing(
     started_mono = time.monotonic()
     tenant = tenant or Tenant(source.tenant_key, source.entry_url, source.discovery_url)
 
+    # Resolve the source URL policy once per ingest, before the fetch
+    # phase and outside any DB transaction (DEP-D-2026-12-08-01, D7
+    # §5.2): pure computation over the validated source row. Board
+    # engines derive an exact-host policy from the validated
+    # entry_url; everything else keeps its platform policy unchanged.
+    url_policy = resolve_url_policy(
+        source.platform_key,
+        tenant.tenant_key,
+        tenant.entry_url,
+        tenant_validated=source.tenant_status is TenantStatus.VALIDATED,
+    )
+
     counters = _Counters()
     detail_counters = DetailCounters()
     pending_events: list[ChangeEvent] = []
@@ -432,7 +462,9 @@ async def ingest_listing(
 
         for raw_posting in page.postings:
             counters.found += 1
-            posting, _reason = validate_posting(raw_posting, source.platform_key)
+            posting, _reason = validate_posting(
+                raw_posting, source.platform_key, policy=url_policy
+            )
             if posting is None:
                 counters.rejected += 1
                 continue
@@ -518,7 +550,9 @@ async def ingest_listing(
                 break
             continue
         if detailed is not None:
-            revalidated, _ = validate_posting(detailed, source.platform_key)
+            revalidated, _ = validate_posting(
+                detailed, source.platform_key, policy=url_policy
+            )
             if (
                 revalidated is not None
                 and revalidated.external_id == validated[index].external_id

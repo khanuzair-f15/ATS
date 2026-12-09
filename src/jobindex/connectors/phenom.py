@@ -79,7 +79,7 @@ from jobindex.connectors.facets import (
     is_partition,
     plan_buckets,
 )
-from jobindex.connectors.parsing import check_tree_bounds, parse_json_bounded
+from jobindex.connectors.parsing import parse_html_bounded, parse_json_bounded
 from jobindex.db.enums import TransportClass
 
 PLATFORM = "phenompeople"
@@ -472,8 +472,8 @@ def _decode_cursor(cursor: str) -> _State:
     if not cursor.startswith("ph4:"):
         raise ValueError("Invalid Phenom pagination cursor")
     try:
-        payload = json.loads(cursor[4:])
-    except (ValueError, TypeError) as exc:
+        payload = parse_json_bounded(cursor[4:])
+    except (ValueError, TypeError, ConnectorParseError) as exc:
         raise ValueError("Invalid Phenom pagination cursor") from exc
     if not isinstance(payload, dict) or payload.get("v") != 4:
         raise ValueError("Invalid Phenom pagination cursor")
@@ -1279,10 +1279,9 @@ class PhenomConnector:
     def _jobposting_jsonld(self, content: bytes) -> dict[str, Any]:
         """Extract the JobPosting JSON-LD under A22 bounds (partial)."""
         try:
-            tree = lxml_html.fromstring(content)
-        except (etree.ParserError, ValueError) as exc:
+            tree = parse_html_bounded(content)
+        except (etree.ParserError, ConnectorParseError, ValueError) as exc:
             raise ConnectorParseError("Invalid Phenom job-page HTML") from exc
-        check_tree_bounds(tree)
         blocks = tree.xpath('//script[@type="application/ld+json"]')
         if not isinstance(blocks, list):
             raise ConnectorParseError("Invalid Phenom job-page HTML")

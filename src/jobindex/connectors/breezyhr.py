@@ -24,22 +24,22 @@ from lxml import etree, html
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
-from jobindex.connectors.parsing import check_tree_bounds, parse_json_bounded
+from jobindex.connectors.parsing import (
+    parse_html_bounded,
+    parse_html_fragment_bounded,
+    parse_json_bounded,
+)
 from jobindex.db.enums import TransportClass
 
 
 def _bounded_fragment(content: str, create_parent: str = "div") -> html.HtmlElement:
-    """Parse an HTML fragment under the shared A22 tree bounds."""
-    tree = html.fragment_fromstring(content, create_parent=create_parent)
-    check_tree_bounds(tree)
-    return tree
+    """Parse an HTML fragment under the shared A22 streaming bounds."""
+    return parse_html_fragment_bounded(content, create_parent=create_parent)
 
 
 def _bounded_document(content: bytes) -> html.HtmlElement:
-    """Parse an HTML document under the shared A22 tree bounds."""
-    tree = html.fromstring(content)
-    check_tree_bounds(tree)
-    return tree
+    """Parse an HTML document under the shared A22 streaming bounds."""
+    return parse_html_bounded(content)
 
 
 PLATFORM = "breezyhr"
@@ -181,7 +181,7 @@ def _description(content: str | None) -> str:
     # Emit inert HTML containing only escaped text and breaks.
     try:
         tree = _bounded_fragment(content, create_parent="div")
-    except (etree.ParserError, ValueError) as exc:
+    except (etree.ParserError, ConnectorParseError, ValueError) as exc:
         raise ConnectorParseError("Invalid Breezy description HTML") from exc
     for el in tree.xpath(".//script|.//style|.//template"):
         el.drop_tree()
@@ -247,7 +247,7 @@ def _detail(content: bytes, tenant: str, posting: BreezyPosting) -> tuple[dict[s
             return {}, data["description"]
     try:
         tree = _bounded_document(content)
-    except (etree.ParserError, ValueError) as exc:
+    except (etree.ParserError, ConnectorParseError, ValueError) as exc:
         raise ConnectorParseError("Invalid Breezy position page") from exc
     ld: dict[str, Any] | None = None
     for script in tree.iter("script"):

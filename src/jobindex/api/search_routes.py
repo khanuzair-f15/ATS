@@ -67,6 +67,7 @@ from jobindex.db.publication_policy import PublicationPolicy, default_policy
 from jobindex.db.search import (
     OccurrenceRow,
     SearchResult,
+    build_source_url_policies,
     get_canonical_job,
     get_occurrences_for_jobs,
     list_approved_sources,
@@ -604,6 +605,14 @@ async def search_jobs(
     async def _op(s: Any) -> tuple[SearchResult, dict[Any, Any], str]:
         sources = await resolve_approved_sources(s, policy)
         approved_source_ids = [sid for sid, _ in sources]
+        # Search mirror of the ingestion resolver (DEP-D-2026-12-08-01):
+        # approved board-engine sources render links under the same
+        # exact-host policy they persisted under. Explicit per-source
+        # registrations win over resolver-derived policies.
+        search_kwargs["url_policies"] = {
+            **await build_source_url_policies(s, approved_source_ids),
+            **SOURCE_URL_POLICIES,
+        }
         mode = company_mode
         result = await search_canonical_jobs(
             session=s,
@@ -640,7 +649,7 @@ async def search_jobs(
                     s,
                     policy=policy,
                     job_ids=job_ids,
-                    url_policies=SOURCE_URL_POLICIES,
+                    url_policies=search_kwargs["url_policies"],
                     approved_source_ids=approved_source_ids,
                 )
             except ServiceUnavailableError:
@@ -795,7 +804,10 @@ async def get_job(
                 s,
                 policy=policy,
                 job_ids=[job_uuid],
-                url_policies=SOURCE_URL_POLICIES,
+                url_policies={
+                    **await build_source_url_policies(s, approved_source_ids),
+                    **SOURCE_URL_POLICIES,
+                },
                 approved_source_ids=approved_source_ids,
             )
         except ServiceUnavailableError:
@@ -894,7 +906,10 @@ async def list_sources(
                 platform=params.platform,
                 limit=params.limit,
                 last_source_key=last_source_key,
-                url_policies=SOURCE_URL_POLICIES,
+                url_policies={
+                    **await build_source_url_policies(s, approved_source_ids),
+                    **SOURCE_URL_POLICIES,
+                },
                 approved_source_ids=approved_source_ids,
             )
         except ServiceUnavailableError:

@@ -271,8 +271,8 @@ def _decode_cursor(cursor: str) -> _State:
     if not cursor.startswith("wd1:"):
         raise ValueError("Invalid Workday pagination cursor")
     try:
-        payload = json.loads(cursor[4:])
-    except (ValueError, TypeError) as exc:
+        payload = parse_json_bounded(cursor[4:])
+    except (ValueError, TypeError, ConnectorParseError) as exc:
         raise ValueError("Invalid Workday pagination cursor") from exc
     if not isinstance(payload, dict) or payload.get("v") != 1:
         raise ValueError("Invalid Workday pagination cursor")

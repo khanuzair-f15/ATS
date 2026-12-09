@@ -37,7 +37,7 @@ from tenacity import (
 
 from jobindex import runtime_trace as diag
 from jobindex.connectors.base import Tenant
-from jobindex.db.enums import ErrorClass
+from jobindex.db.enums import ErrorClass, TransportClass
 from jobindex.settings import get_settings
 
 # -----------------------------------------------------------------------------
@@ -869,12 +869,64 @@ def create_connector_retry_policy(
 # -----------------------------------------------------------------------------
 
 
+# Per-transport Accept negotiation (P-1, JI-PROMPT-2026-12-09-03).
+# Content-negotiating (Rails-class) HTML routes answer 404/406 to a
+# JSON-only Accept (measured: Job Boardly 22/22 details 404, CareerPlug
+# 406 via the public-read path), so the Accept a request carries must
+# match the transport that will parse the response. JSON transports
+# keep the exact historical values; HTML transports (including
+# EMBEDDED_JSON, which fetches HTML pages) send a browser-like HTML
+# Accept. BOARD_API keeps application/json: its feed endpoints were
+# live-verified under that pin and do not content-negotiate.
+JSON_ACCEPT = "application/json"
+HTML_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+# Non-public client default for JSON transports (unchanged legacy value).
+_JSON_CLIENT_ACCEPT = "application/json, text/html;q=0.9, */*;q=0.8"
+_HTML_TRANSPORTS = frozenset(
+    {TransportClass.HTML, TransportClass.EMBEDDED_JSON, TransportClass.HEADLESS}
+)
+
+
+def accept_for_transport(transport: TransportClass | None, *, public_read: bool) -> str:
+    """Accept header value for a transport class.
+
+    ``public_read=True`` returns the strict per-transport pin used by
+    the credential-stripped public-read path; otherwise the client
+    default (JSON transports keep the legacy mixed value every
+    live-verified JSON connector ran under).
+    """
+    if transport in _HTML_TRANSPORTS:
+        return HTML_ACCEPT
+    return JSON_ACCEPT if public_read else _JSON_CLIENT_ACCEPT
+
+
+def _registered_transport(platform_key: str) -> TransportClass | None:
+    """Transport class of the registered connector, or None.
+
+    Lazy + defensive: the registry imports this module, and test
+    contexts use unregistered platform keys. Reads the factory's
+    class attribute without instantiating the connector.
+    """
+    try:
+        from jobindex.connectors.registry import get_registry
+
+        factories = getattr(get_registry(), "_factories", {})
+        transport = getattr(factories.get(platform_key), "transport", None)
+    except Exception:  # registry unavailable/partial: JSON default applies
+        return None
+    return transport if isinstance(transport, TransportClass) else None
+
+
 @dataclass
 class ConnectorConfig:
     """Configuration for a ConnectorContext instance."""
     platform_key: str
     tenant: Tenant
     source_id: str
+    # Transport class driving Accept negotiation (P-1). None resolves
+    # from the registered connector's declared transport, falling back
+    # to JSON behaviour for unregistered platform keys.
+    transport: TransportClass | None = None
     rate_limit_config: RateLimitConfig | None = None
     # TOTAL attempt limits (initial try + retries), PERF-2026-12-07-03.
     max_attempts: int = DEFAULT_MAX_ATTEMPTS
@@ -904,6 +956,14 @@ class ConnectorContext:
 
     def __init__(self, config: ConnectorConfig):
         self.config = config
+        # Effective transport for Accept negotiation (P-1): explicit
+        # config wins; otherwise the registered connector's declared
+        # transport; otherwise JSON behaviour (historical default).
+        self.transport: TransportClass | None = (
+            config.transport
+            if config.transport is not None
+            else _registered_transport(config.platform_key)
+        )
         self._client: httpx.AsyncClient | None = None
         self._rate_limiter = RateLimiter()
         # Monotonic task deadline (PERF-2026-12-07-02). Ingestion sets
@@ -1111,7 +1171,7 @@ class ConnectorContext:
         # Build default headers
         default_headers = {
             "User-Agent": settings.require_user_agent(),
-            "Accept": "application/json, text/html;q=0.9, */*;q=0.8",
+            "Accept": accept_for_transport(self.transport, public_read=False),
         }
         default_headers.update(self.config.custom_headers)
         default_headers = inject_secret_headers(default_headers, secret)
@@ -1200,6 +1260,7 @@ class ConnectorContext:
         max_attempts: int | None = None,
         post_read_only: bool = False,
         follow_redirects: bool | None = None,
+        accept: str | None = None,
         **kwargs: Any,
     ) -> httpx.Response:
         """Execute an HTTP request with rate limiting, retries, and logging.
@@ -1214,7 +1275,12 @@ class ConnectorContext:
         document that verification per endpoint). With a deadline set,
         limiter waits, retry waits and the HTTP timeout are all bounded
         by it and :class:`DeadlineExceeded` replaces any operation that
-        cannot fit. All sends pass the shared A21/A23/A24 bounds.
+        cannot fit. All sends pass the shared A21/A23/A24 bounds. The
+        ``accept`` parameter overrides the per-transport Accept
+        negotiation (P-1) for this request only; on the public-read
+        path the transport's Accept replaces the historical JSON pin
+        for HTML transports, whose content-negotiating routes answer
+        404/406 to ``Accept: application/json``.
         """
         log_ctx = self.with_operation(operation, attempt)
 
@@ -1230,6 +1296,15 @@ class ConnectorContext:
             max_attempts = 1
         if follow_redirects is None:
             follow_redirects = not public_read
+        # Per-transport Accept (P-1): an explicit per-request value
+        # wins; otherwise the context transport decides. On the
+        # non-public path an explicit Accept in headers= still wins
+        # over this parameter (applied at build time below).
+        effective_accept = (
+            accept
+            if accept is not None
+            else accept_for_transport(self.transport, public_read=public_read)
+        )
         retry_policy = create_connector_retry_policy(
             max_attempts=max_attempts,
             base_wait=self.config.retry_base_wait,
@@ -1258,7 +1333,8 @@ class ConnectorContext:
                             raise ValueError("Public reads accept a GET URL only")
                         # Do not forward source credentials, cookies or custom headers.
                         request = httpx.Request("GET", url, headers={
-                            "User-Agent": client.headers["User-Agent"], "Accept": "application/json"
+                            "User-Agent": client.headers["User-Agent"],
+                            "Accept": effective_accept,
                         })
                         if timeout is not None:
                             request.extensions["timeout"] = timeout.as_dict()
@@ -1284,6 +1360,13 @@ class ConnectorContext:
                         request_kwargs = kwargs
                         if timeout is not None:
                             request_kwargs = {**kwargs, "timeout": timeout}
+                        if accept is not None:
+                            # Per-request Accept override; an explicit
+                            # Accept in headers= takes precedence.
+                            merged = httpx.Headers(request_kwargs.get("headers") or {})
+                            if "accept" not in merged:
+                                merged["Accept"] = accept
+                            request_kwargs = {**request_kwargs, "headers": merged}
                         built = client.build_request(method, url, **request_kwargs)
                         response = await self._send_with_redirect_policy(
                             built, follow=follow_redirects
@@ -1367,12 +1450,14 @@ async def create_connector_context(
     retry_base_wait: float = 1.0,
     retry_max_wait: float = 30.0,
     retry_jitter: float = 0.5,
+    transport: TransportClass | None = None,
 ) -> ConnectorContext:
     """Factory function to create a ConnectorContext with source-derived settings."""
     config = ConnectorConfig(
         platform_key=platform_key,
         tenant=tenant,
         source_id=source_id,
+        transport=transport,
         rate_limit_config=RateLimitConfig(
             requests_per_second=max(0.1, rate_limit_rps),
             max_concurrency=max(1, max_concurrency),

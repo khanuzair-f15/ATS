@@ -53,11 +53,9 @@ import re
 from dataclasses import dataclass, replace
 from typing import Any
 
-from lxml import html
-
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
-from jobindex.connectors.parsing import check_tree_bounds, parse_json_bounded
+from jobindex.connectors.parsing import parse_html_bounded, parse_json_bounded
 from jobindex.db.enums import TransportClass
 
 PLATFORM = "joincom"
@@ -127,10 +125,9 @@ def _url_slug(value: object) -> str | None:
 def _canonical_slug(content: bytes) -> str | None:
     """Slug named by the page's canonical link, else None."""
     try:
-        tree = html.fromstring(content)
+        tree = parse_html_bounded(content)
     except Exception:  # lxml raises several parse error types
         return None
-    check_tree_bounds(tree)
     for link in tree.iter("link"):
         if "canonical" in (link.get("rel") or "").lower().split():
             return _url_slug(link.get("href"))
@@ -176,10 +173,11 @@ def _salary_raw(job: dict[str, Any]) -> str | None:
 def _embedded_dicts(content: bytes) -> list[dict[str, Any]]:
     """Every dict inside the page's JSON script blocks (bounded parse)."""
     try:
-        tree = html.fromstring(content)
+        tree = parse_html_bounded(content)
+    except ConnectorParseError:
+        raise
     except Exception as exc:  # lxml raises several parse error types
         raise ConnectorParseError("JOIN page is not parseable HTML") from exc
-    check_tree_bounds(tree)
     dicts: list[dict[str, Any]] = []
     for script in tree.iter("script"):
         kind = (script.get("type") or "").lower()

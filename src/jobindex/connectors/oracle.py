@@ -302,8 +302,8 @@ def _decode_cursor(cursor: str) -> _State:
     if not cursor.startswith("or1:"):
         raise ValueError("Invalid Oracle pagination cursor")
     try:
-        payload = json.loads(cursor[4:])
-    except (ValueError, TypeError) as exc:
+        payload = parse_json_bounded(cursor[4:])
+    except (ValueError, TypeError, ConnectorParseError) as exc:
         raise ValueError("Invalid Oracle pagination cursor") from exc
     if not isinstance(payload, dict) or payload.get("v") != 1:
         raise ValueError("Invalid Oracle pagination cursor")

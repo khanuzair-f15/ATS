@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<jobs>
+	<publisher>JazzHR</publisher>
+	<publisherurl>http://app.jazz.co</publisherurl>
+	<lastBuildDate>Mon, 7 Dec 2026 02:51:53 GMT</lastBuildDate>
+	<company><![CDATA[Illinois Secretary of State]]></company>
+	<job>
+		<id><![CDATA[job_20261204221551_HOBSK9103Z9MLEJ7]]></id>
+		<internalcode><![CDATA[32-26-0022]]></internalcode>
+		<status><![CDATA[Open]]></status>
+		<title><![CDATA[Executive III]]></title>
+		<department><![CDATA[Accounting Revenue]]></department>
+		<url><![CDATA[https://ilsos.applytojob.com/apply/eYXoIaIALy/Executive-III]]></url>
+		<city><![CDATA[Springfield]]></city>
+		<state><![CDATA[IL]]></state>
+		<country><![CDATA[United States]]></country>
+		<postalcode><![CDATA[62723]]></postalcode>
+		<type><![CDATA[Full Time]]></type>
+		<description><![CDATA[<p>Executive leadership for accounting operations.</p><script>alert(1)</script>]]></description>
+	</job>
+	<job>
+		<id><![CDATA[job_20261204221552_ABCDEF1234567890]]></id>
+		<internalcode><![CDATA[32-26-0023]]></internalcode>
+		<status><![CDATA[Closed]]></status>
+		<title><![CDATA[Clerk]]></title>
+		<department><![CDATA[Records]]></department>
+		<url><![CDATA[https://ilsos.applytojob.com/apply/ZZZZZZZZZZ/Clerk]]></url>
+		<city><![CDATA[Chicago]]></city>
+		<state><![CDATA[IL]]></state>
+		<country><![CDATA[United States]]></country>
+		<postalcode><![CDATA[60601]]></postalcode>
+		<type><![CDATA[Part Time]]></type>
+		<description><![CDATA[<p>Records clerk.</p>]]></description>
+	</job>
+	<job>
+		<id><![CDATA[job_20261204221553_QWERTY1234567890]]></id>
+		<internalcode><![CDATA[32-26-0024]]></internalcode>
+		<status><![CDATA[Open]]></status>
+		<title><![CDATA[Driver]]></title>
+		<department><![CDATA[Operations]]></department>
+		<url><![CDATA[https://ilsos.applytojob.com/apply/AbCdEfGh12/Driver]]></url>
+		<city><![CDATA[Springfield]]></city>
+		<state><![CDATA[IL]]></state>
+		<country><![CDATA[United States]]></country>
+		<postalcode><![CDATA[62723]]></postalcode>
+		<type><![CDATA[Full Time]]></type>
+		<description><![CDATA[<p>Drive state vehicles.</p>]]></description>
+	</job>
+</jobs>

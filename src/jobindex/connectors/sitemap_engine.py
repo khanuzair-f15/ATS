@@ -1,0 +1,475 @@
+"""Reusable sitemap enumeration engine (Wave 2 Slice 3, W2-R3).
+
+Built once in Wave 2 for the sitemap-engine platforms (WeRecruit,
+Niceboard, SmartJobBoard) and reused by Wave 3 board connectors
+under coordinator ownership (U-D13). The engine owns what repeats —
+bounded sitemap fetch+parse, index/range enumeration, identity
+accounting, the stable-set union proof, cursor paging over an
+enumeration, tenant-URL validation, and the JobPosting JSON-LD
+detail components. A platform module owns only its URL shapes,
+tenant rule, field mapping and eligibility rule.
+
+Completeness discipline (W2-M3, D08-07): a sitemap enumeration is
+FULL only when (a) every sitemap document in the walk fetched 200
+and parsed well-formed, (b) identity accounting reconciles
+(seen == unique + duplicates + rejected, duplicates never silently
+dropped), and (c) the stable-set proof passes — the enumeration is
+re-fetched on the terminal page and the id set is identical, so a
+sitemap that changed mid-walk fails closed instead of authorizing
+closures on a moving target. Count equality alone never authorizes
+closures. Detail success across the convergence window is tracked
+by enrichment state (B contract v1); a sitemap URL whose detail
+404s fails enrichment permanently and never publishes (deny-by-
+default), which bounds the stale-sitemap phantom risk.
+
+All fetches go through :class:`ConnectorContext` public reads (A21
+caps, A23 redirect policy, A24 destination validation/redaction,
+limiter admission). XML parses through ``parse_xml_bounded`` (A22
+streaming caps enforced during parse). GET-only family (W2-M8).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from typing import Any
+from urllib.parse import urlsplit
+
+import httpx
+from lxml import etree
+
+from jobindex.connectors.context import ConnectorContext, ConnectorParseError
+from jobindex.connectors.parsing import parse_html_bounded, parse_json_bounded, parse_xml_bounded
+
+__all__ = [
+    "Enumeration",
+    "SitemapEntry",
+    "SitemapWalk",
+    "decode_page_cursor",
+    "encode_page_cursor",
+    "extract_jobposting",
+    "fetch_sitemap_document",
+    "ld_employment_type",
+    "ld_location_raw",
+    "ld_remote_raw",
+    "ld_salary_raw",
+    "ld_text",
+    "localname",
+    "page_slice",
+    "parse_rss_items",
+    "parse_sitemap_document",
+    "require_stable_set",
+    "slug_title",
+    "validate_host_url",
+]
+
+MAX_SITEMAPS = 64
+MAX_ENTRIES = 100_000
+PAGE_SIZE = 200
+
+_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+HOST_RE = re.compile(rf"{_LABEL}(?:\.{_LABEL})+")
+
+
+def localname(tag: object) -> str:
+    """XML local name without namespace (sitemaps vary in prefixing)."""
+    if not isinstance(tag, str):
+        return ""
+    return tag.rsplit("}", 1)[-1]
+
+
+def validate_host_url(url: object, host: str, *, what: str) -> str:
+    """Require an https URL naming exactly the tenant host (T1 pin)."""
+    if not isinstance(url, str) or not url.strip():
+        raise ConnectorParseError(f"Missing {what}")
+    text = url.strip()
+    try:
+        parts = urlsplit(text)
+        _ = parts.port
+    except ValueError as exc:
+        raise ConnectorParseError(f"Invalid {what}") from exc
+    if (
+        parts.scheme != "https"
+        or parts.hostname != host
+        or parts.netloc != host
+        or parts.port is not None
+        or parts.username is not None
+        or parts.fragment
+        or "\\" in text
+        or any(ord(c) <= 32 or ord(c) == 127 for c in text)
+    ):
+        raise ConnectorParseError(f"{what} does not name the tenant host")
+    return text
+
+
+def slug_title(slug: str) -> str:
+    """Provisional listing title from a URL slug (detail replaces it).
+
+    Sitemap URLs carry the platform-generated title slug; the words
+    are the platform's own, de-slugified verbatim. Marked provisional
+    in ``raw`` by callers; ``fetch_detail`` installs the
+    authoritative title before publication.
+    """
+    title = " ".join(slug.replace("-", " ").split())
+    return title or slug
+
+
+@dataclass(frozen=True, slots=True)
+class SitemapEntry:
+    url: str
+    lastmod: str | None = None
+
+
+def _child_text(entry: Any, name: str) -> str | None:
+    for child in entry:
+        if localname(child.tag) == name:
+            text = "".join(t for t in child.itertext() if isinstance(t, str)).strip()
+            return text or None
+    return None
+
+
+def parse_sitemap_document(content: bytes) -> tuple[str, list[SitemapEntry]]:
+    """Parse one sitemap document into (kind, entries).
+
+    ``kind`` is ``"urlset"`` (job/page URLs) or ``"sitemapindex"``
+    (child sitemap URLs). Entries without a ``<loc>`` are skipped
+    (counted by the walk as rejected when the caller accounts);
+    malformed XML raises via the bounded parser — a truncated
+    sitemap is an incomplete run, never a short enumeration.
+    """
+    root = parse_xml_bounded(content)
+    kind = localname(root.tag)
+    if kind not in ("urlset", "sitemapindex"):
+        raise ConnectorParseError("Sitemap document is neither urlset nor sitemapindex")
+    child_name = "url" if kind == "urlset" else "sitemap"
+    entries: list[SitemapEntry] = []
+    for entry in root:
+        if localname(entry.tag) != child_name:
+            continue
+        loc = _child_text(entry, "loc")
+        if loc is None:
+            continue
+        entries.append(SitemapEntry(url=loc, lastmod=_child_text(entry, "lastmod")))
+        if len(entries) > MAX_ENTRIES:
+            raise ConnectorParseError("Sitemap exceeds entry bound")
+    return kind, entries
+
+
+async def fetch_sitemap_document(
+    context: ConnectorContext, url: str, *, operation: str
+) -> tuple[str, list[SitemapEntry], int]:
+    """GET + bounded-parse one sitemap document; HTTP errors raise."""
+    response = await context.get(url, operation=operation, public_read=True)
+    response.raise_for_status()
+    kind, entries = parse_sitemap_document(response.content)
+    return kind, entries, response.status_code
+
+
+@dataclass(slots=True)
+class SitemapWalk:
+    """Identity accounting for one enumeration walk (W2-M3).
+
+    ``reconcile`` requires every seen job entry accounted:
+    seen == unique + duplicates + rejected. Conflicting duplicates
+    (same id, different URL) raise at observe time — a sitemap that
+    disagrees with itself cannot prove completeness.
+    """
+
+    sitemaps_fetched: int = 0
+    entries_seen: int = 0
+    duplicates: int = 0
+    rejected: int = 0
+    _by_id: dict[str, SitemapEntry] = field(default_factory=dict)
+
+    def observe(self, external_id: str, entry: SitemapEntry) -> bool:
+        """Record one job entry; returns False for an exact duplicate."""
+        self.entries_seen += 1
+        previous = self._by_id.get(external_id)
+        if previous is not None:
+            if previous.url != entry.url:
+                raise ConnectorParseError(
+                    "Conflicting duplicate sitemap entry for one id"
+                )
+            self.duplicates += 1
+            return False
+        if len(self._by_id) >= MAX_ENTRIES:
+            raise ConnectorParseError("Sitemap enumeration exceeds bound")
+        self._by_id[external_id] = entry
+        return True
+
+    def reject(self) -> None:
+        self.entries_seen += 1
+        self.rejected += 1
+
+    def reconcile(self) -> int:
+        unique = len(self._by_id)
+        if unique + self.duplicates + self.rejected != self.entries_seen:
+            raise ConnectorParseError(
+                "Sitemap identity reconciliation failed: "
+                f"seen={self.entries_seen} unique={unique} "
+                f"duplicates={self.duplicates} rejected={self.rejected}"
+            )
+        return unique
+
+    @property
+    def ids(self) -> set[str]:
+        return set(self._by_id)
+
+    @property
+    def sorted_entries(self) -> tuple[tuple[str, SitemapEntry], ...]:
+        return tuple(sorted(self._by_id.items()))
+
+
+@dataclass(frozen=True, slots=True)
+class Enumeration:
+    """One completed sitemap enumeration: sorted ids + proof inputs."""
+
+    entries: tuple[tuple[str, SitemapEntry], ...]  # (external_id, entry), sorted by id
+    walk: SitemapWalk
+    http_status: int
+
+    @property
+    def ids(self) -> set[str]:
+        return {external_id for external_id, _ in self.entries}
+
+    @property
+    def set_hash(self) -> str:
+        digest = hashlib.sha256()
+        for external_id, _ in self.entries:
+            digest.update(external_id.encode("utf-8"))
+            digest.update(b"\0")
+        return digest.hexdigest()
+
+
+def require_stable_set(first: set[str], second: set[str], *, platform: str) -> None:
+    """Stable-set union proof: a mid-walk sitemap change fails closed."""
+    if first != second:
+        raise ConnectorParseError(
+            f"{platform} sitemap set changed during enumeration "
+            f"(first={len(first)} second={len(second)}); run incomplete"
+        )
+
+
+def encode_page_cursor(offset: int, set_hash: str) -> str:
+    return json.dumps({"offset": offset, "set_hash": set_hash}, separators=(",", ":"))
+
+
+def decode_page_cursor(cursor: str) -> tuple[int, str]:
+    try:
+        data = parse_json_bounded(cursor)
+        offset = int(data["offset"])
+        set_hash = str(data["set_hash"])
+    except (ValueError, KeyError, TypeError, ConnectorParseError) as exc:
+        raise ValueError("Invalid sitemap page cursor") from exc
+    if offset < 0 or not re.fullmatch(r"[0-9a-f]{64}", set_hash):
+        raise ValueError("Invalid sitemap page cursor")
+    return offset, set_hash
+
+
+def page_slice(
+    enumeration: Enumeration, cursor: str | None
+) -> tuple[tuple[tuple[str, SitemapEntry], ...], str | None, bool]:
+    """One bounded page of an enumeration + next cursor + terminal flag.
+
+    The cursor pins the enumeration set hash: a cursor minted
+    against a different sitemap generation is rejected, so pages
+    from two generations can never compose into a false FULL.
+    """
+    if cursor is None:
+        offset = 0
+    else:
+        offset, set_hash = decode_page_cursor(cursor)
+        if set_hash != enumeration.set_hash:
+            raise ConnectorParseError(
+                "Sitemap page cursor belongs to a different enumeration"
+            )
+    total = len(enumeration.entries)
+    if offset > total:
+        raise ValueError("Sitemap page cursor beyond enumeration")
+    page = enumeration.entries[offset : offset + PAGE_SIZE]
+    next_offset = offset + len(page)
+    is_last = next_offset >= total
+    next_cursor = None if is_last else encode_page_cursor(next_offset, enumeration.set_hash)
+    return page, next_cursor, is_last
+
+
+# --- RSS (incremental signal only; never a completeness basis) --------
+
+
+@dataclass(frozen=True, slots=True)
+class RssItem:
+    link: str
+    title: str | None
+    pub_date: str | None
+
+
+def parse_rss_items(content: bytes) -> tuple[str | None, list[RssItem]]:
+    """Parse an RSS 2.0 channel into (generator, items), bounded."""
+    root = parse_xml_bounded(content)
+    if localname(root.tag) != "rss":
+        raise ConnectorParseError("RSS document root is not rss")
+    channel = None
+    for child in root:
+        if localname(child.tag) == "channel":
+            channel = child
+            break
+    if channel is None:
+        raise ConnectorParseError("RSS document has no channel")
+    generator = _child_text(channel, "generator")
+    items: list[RssItem] = []
+    for item in channel:
+        if localname(item.tag) != "item":
+            continue
+        link = _child_text(item, "link")
+        if link is None:
+            raise ConnectorParseError("RSS item missing link")
+        items.append(
+            RssItem(
+                link=link,
+                title=_child_text(item, "title"),
+                pub_date=_child_text(item, "pubDate"),
+            )
+        )
+        if len(items) > MAX_ENTRIES:
+            raise ConnectorParseError("RSS exceeds item bound")
+    return generator, items
+
+
+# --- JobPosting JSON-LD detail components (Wave 3 reuse) --------------
+
+
+def _job_posting(data: object) -> dict[str, Any] | None:
+    if isinstance(data, dict):
+        if data.get("@type") == "JobPosting":
+            return data
+        graph = data.get("@graph")
+        if isinstance(graph, list):
+            for entry in graph:
+                if (found := _job_posting(entry)) is not None:
+                    return found
+    elif isinstance(data, list):
+        for entry in data:
+            if (found := _job_posting(entry)) is not None:
+                return found
+    return None
+
+
+def extract_jobposting(content: bytes) -> tuple[dict[str, Any], Any]:
+    """Bounded-parse a detail page; return (JobPosting JSON-LD, tree).
+
+    Raises when no JobPosting block parses — a detail page without
+    its contract block is drift (A15), never a silent empty detail.
+    """
+    try:
+        tree = parse_html_bounded(content)
+    except (etree.ParserError, ConnectorParseError, ValueError) as exc:
+        raise ConnectorParseError("Invalid detail page HTML") from exc
+    for script in tree.iter("script"):
+        if script.get("type") != "application/ld+json":
+            continue
+        try:
+            data = parse_json_bounded(
+                "".join(t for t in script.itertext() if isinstance(t, str))
+            )
+        except ValueError:
+            continue
+        if (ld := _job_posting(data)) is not None:
+            return ld, tree
+    raise ConnectorParseError("Detail page carries no JobPosting JSON-LD")
+
+
+def ld_text(ld: dict[str, Any], key: str) -> str | None:
+    value = ld.get(key)
+    return value.strip() or None if isinstance(value, str) else None
+
+
+def _ld_part(value: object) -> str | None:
+    if isinstance(value, str):
+        return value.strip() or None
+    if isinstance(value, dict):
+        return _ld_part(value.get("name"))
+    return None
+
+
+def ld_location_raw(job_location: object) -> str | None:
+    places: list[str] = []
+    locations = job_location if isinstance(job_location, list) else [job_location]
+    for location in locations:
+        if not isinstance(location, dict):
+            continue
+        address = location.get("address")
+        if not isinstance(address, dict):
+            continue
+        parts = [
+            part
+            for part in (
+                _ld_part(address.get("addressLocality")),
+                _ld_part(address.get("addressRegion")),
+                _ld_part(address.get("addressCountry")),
+            )
+            if part
+        ]
+        if parts:
+            places.append(", ".join(parts))
+    return "; ".join(dict.fromkeys(places)) or None
+
+
+def ld_employment_type(value: object) -> str | None:
+    if isinstance(value, list):
+        joined = ", ".join(t for item in value if (t := _ld_part(item)))
+        return joined or None
+    return _ld_part(value)
+
+
+def ld_remote_raw(ld: dict[str, Any]) -> str | None:
+    """TELECOMMUTE → remote; anything else stays unknown (never guessed)."""
+    return "remote" if ld_text(ld, "jobLocationType") == "TELECOMMUTE" else None
+
+
+def _amount(value: object) -> str | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    try:
+        Decimal(str(value))
+    except InvalidOperation:
+        return None
+    return str(value)
+
+
+def ld_salary_raw(base_salary: object) -> str | None:
+    """Compose salary_raw only with currency evidence (A7 honesty)."""
+    if not isinstance(base_salary, dict):
+        return None
+    currency = ld_text(base_salary, "currency")
+    if not currency or not re.fullmatch(r"[A-Za-z]{3}", currency):
+        return None
+    value = base_salary.get("value")
+    low = high = None
+    period = ""
+    if isinstance(value, dict):
+        low, high = _amount(value.get("minValue")), _amount(value.get("maxValue"))
+        if low is None and high is None:
+            low = high = _amount(value.get("value"))
+        unit = (ld_text(value, "unitText") or "").casefold()
+        period = unit if unit in {"year", "month", "week", "day", "hour"} else ""
+    else:
+        low = high = _amount(value)
+    if low is None and high is None:
+        return None
+    if low is not None and high is not None and low != high:
+        text = f"{currency.upper()} {low} - {high}"
+    else:
+        text = f"{currency.upper()} {low if low is not None else high}"
+    return f"{text} {period}".strip()
+
+
+async def fetch_detail_page(
+    context: ConnectorContext, url: str, *, operation: str
+) -> httpx.Response:
+    """GET a detail page through the bounded public-read path."""
+    response = await context.get(url, operation=operation, public_read=True)
+    response.raise_for_status()
+    return response

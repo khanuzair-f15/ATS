@@ -33,22 +33,22 @@ from lxml import etree, html
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
-from jobindex.connectors.parsing import check_tree_bounds, parse_json_bounded
+from jobindex.connectors.parsing import (
+    parse_html_bounded,
+    parse_html_fragment_bounded,
+    parse_json_bounded,
+)
 from jobindex.db.enums import TransportClass
 
 
 def _bounded_fragment(content: str, create_parent: str = "div") -> html.HtmlElement:
-    """Parse an HTML fragment under the shared A22 tree bounds."""
-    tree = html.fragment_fromstring(content, create_parent=create_parent)
-    check_tree_bounds(tree)
-    return tree
+    """Parse an HTML fragment under the shared A22 streaming bounds."""
+    return parse_html_fragment_bounded(content, create_parent=create_parent)
 
 
 def _bounded_document(content: bytes) -> html.HtmlElement:
-    """Parse an HTML document under the shared A22 tree bounds."""
-    tree = html.fromstring(content)
-    check_tree_bounds(tree)
-    return tree
+    """Parse an HTML document under the shared A22 streaming bounds."""
+    return parse_html_bounded(content)
 
 
 PLATFORM = "smartrecruiters"

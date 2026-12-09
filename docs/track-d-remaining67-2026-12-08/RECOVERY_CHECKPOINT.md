@@ -156,3 +156,21 @@ ee70065d. Implementation coordinator: main chat.
   JI-PROMPT-2026-12-09-01 approval).
 - GitHub ops per JI-PROMPT-2026-12-09-01: reads via call-read-tool,
   bulk verify_tree.py, one push-files per milestone.
+
+## Comprehensive execution recovery state (2026-12-09, JI-PROMPT-2026-12-09-03)
+
+- Branch `ji-2026-12-08-03-remaining67`: remote head `98ea7fba`
+  (re-verified 2026-12-09 via call-read-tool `list_commits`, no
+  drift); local milestone commit on top of `25aed6d` (see
+  preservation-prep evidence for the new local HEAD + manifest).
+- Coverage 66/78 implemented, 12 BLOCKED (Wave 4, unblock procedures
+  recorded). Step 6 D-owned items complete: DEP-D-01 fixed, A22
+  F-accepted, G14b pass, PERF dispositions recorded, D-5 operator
+  patch drafted (collection 277; integrated re-measure pending).
+- Tests (measured): connectors 2,891; broad 3,499; DB PG16/PG17
+  383/0/12. Error register: 175 entries.
+- Resume: Step 6 landing sequence (A→B→E queue, Gate 5 contract,
+  §2.6 matrix, central migration numbering, S1 dispatch by Uzair);
+  Wave 4 unblocks (O2, U-D4, vendor agreements); Paycom/Talenetic
+  onboarding gates. Evidence:
+  `integration/evidence/comprehensive-2026-12-09/`.

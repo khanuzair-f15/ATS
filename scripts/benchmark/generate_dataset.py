@@ -338,8 +338,8 @@ async def provision_search_reader(conn: asyncpg.Connection) -> None:
         "GRANT SELECT (key, display_name) ON platform TO search_reader"
     )
     await conn.execute(
-        "GRANT SELECT (id, platform_key, tenant_key, display_name, entry_url) "
-        "ON source TO search_reader"
+        "GRANT SELECT (id, platform_key, tenant_key, display_name, entry_url, "
+        "tenant_status) ON source TO search_reader"
     )
     await conn.execute(
         """

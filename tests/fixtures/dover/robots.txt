@@ -1,0 +1,13 @@
+User-agent: *
+Disallow: /.well-known/
+Disallow: /api/
+Disallow: /admin/django-admin/
+Disallow: /cal
+Disallow: /hooks/
+Disallow: /lever
+Disallow: /mcp
+Disallow: /oauth/
+Disallow: /utils/
+Allow: /
+
+Sitemap: https://jobs.dover.com/sitemap.xml

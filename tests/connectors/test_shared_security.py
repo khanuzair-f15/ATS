@@ -28,7 +28,12 @@ from jobindex.connectors.context import (
     redact_text,
     resolve_public_ips,
 )
-from jobindex.connectors.parsing import parse_json_bounded, parse_xml_bounded
+from jobindex.connectors.parsing import (
+    parse_html_bounded,
+    parse_html_fragment_bounded,
+    parse_json_bounded,
+    parse_xml_bounded,
+)
 from jobindex.db.enums import ErrorClass
 
 
@@ -271,6 +276,76 @@ def test_xml_dtd_rejected():
 def test_xml_wellformed_parses():
     root = parse_xml_bounded(b"<jobs><job id='1'/></jobs>")
     assert root.tag == "jobs"
+
+
+def test_json_node_bomb_aborts_in_prescan():
+    # 600k scalar values: the tokenizer pre-scan must reject before
+    # json.loads materializes the list.
+    payload = "[" + ",".join(["0"] * 600_000) + "]"
+    with pytest.raises(ConnectorParseError):
+        parse_json_bounded(payload)
+
+
+def test_json_node_prescan_counts_values_not_keys():
+    # Keys are not nodes: an object with many keys but few values
+    # stays under the node cap and parses.
+    payload = "{" + ",".join(f'"k{i}":0' for i in range(1000)) + "}"
+    assert len(parse_json_bounded(payload)) == 1000
+
+
+def test_xml_deep_nesting_aborts_during_parse():
+    payload = b"<a>" * 500 + b"</a>" * 500
+    with pytest.raises(ConnectorParseError):
+        parse_xml_bounded(payload)
+
+
+def test_xml_element_flood_aborts_during_parse():
+    payload = b"<r>" + b"<j/>" * 600_000 + b"</r>"
+    with pytest.raises(ConnectorParseError):
+        parse_xml_bounded(payload)
+
+
+def test_xml_billion_laughs_rejected():
+    payload = (
+        b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "xxxxxxxxxx">'
+        b'<!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">'
+        b'<!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">]><r>&c;</r>'
+    )
+    with pytest.raises(ConnectorParseError):
+        parse_xml_bounded(payload)
+
+
+def test_xml_huge_text_node_bounded():
+    payload = b"<r>" + b"x" * (33 * 1024 * 1024) + b"</r>"
+    with pytest.raises(ConnectorParseError):
+        parse_xml_bounded(payload)
+
+
+def test_html_deep_nesting_aborts_in_prescan():
+    payload = b"<html><body>" + b"<div>" * 500 + b"</div>" * 500 + b"</body></html>"
+    with pytest.raises(ConnectorParseError):
+        parse_html_bounded(payload)
+
+
+def test_html_element_flood_aborts_in_prescan():
+    payload = b"<html><body>" + b"<span>x</span>" * 600_000 + b"</body></html>"
+    with pytest.raises(ConnectorParseError):
+        parse_html_bounded(payload)
+
+
+def test_html_fragment_deep_nesting_aborts_in_prescan():
+    with pytest.raises(ConnectorParseError):
+        parse_html_fragment_bounded("<div>" * 500 + "</div>" * 500)
+
+
+def test_html_legitimate_document_parses():
+    tree = parse_html_bounded(b"<html><body><p>one<p>two<ul><li>a<li>b</ul></body></html>")
+    assert [el.text for el in tree.iter("li")] == ["a", "b"]
+
+
+def test_html_fragment_legitimate_parses():
+    tree = parse_html_fragment_bounded("<p>hello <b>world</b></p>")
+    assert tree.xpath("string(.)").strip() == "hello world"
 
 
 # -- A24: redaction ---------------------------------------------------------

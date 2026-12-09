@@ -16,6 +16,7 @@ All tests require a live PostgreSQL database (marked with @pytest.mark.db).
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -2266,42 +2267,64 @@ async def test_platform_transport_seed(db_session) -> None:
 async def test_platform_coverage_matches_evidence(db_session) -> None:
     """Verify coverage_state matches recorded evidence (WS2 D1 + Phase H).
 
-    Greenhouse is verified (S3 live runs); the S7 C1 tranche is
-    implemented; every other platform stays outstanding.
+    Evidence anchors, independent of the seed data itself:
+
+    - Greenhouse is verified (S3 live runs).
+    - A platform may claim implemented/verified only while a connector
+      is actually registered for it, and every registered connector's
+      platform must claim implemented/verified — DB coverage and code
+      evidence cannot drift apart in either direction.
+    - Counts match the regenerated coverage evidence
+      (docs/coverage.md, JI-PROMPT-2026-12-09-03): 1 verified,
+      65 implemented, 12 outstanding.
+    - The outstanding set is exactly the 12 Wave 4 BLOCKED platforms.
     """
+    from jobindex.connectors.registry import list_connectors
+
     result = await db_session.execute(select(Platform))
-    for platform in result.scalars().all():
+    platforms = result.scalars().all()
+    for platform in platforms:
         assert platform.coverage_reason is not None
-        if platform.key == "greenhouse":
-            assert platform.coverage_state == CoverageState.VERIFIED
-        elif platform.key in {
-            "ashby",
-            "breezyhr",
-            "comeet",
-            "leverco",
-            "manatal",
-            "personio",
-            "pinpoint",
-            "recruitee",
-            "smartrecruiters",
-            "workable",
-            # Wave 1a tranche (JI-PROMPT-2026-12-08-03)
-            "adp",
-            "applicantpro",
-            "bamboohr",
-            "eightfoldai",
-            "ejobsitesoftwarecom",
-            "gemcom",
-            "hibob",
-            "hirehive",
-            "isolvedhire",
-            "jobkit",
-            "joincom",
-            "polymer",
-            "rippling",
-            "trakstar",
-            "wpjobmanager",
-        }:
-            assert platform.coverage_state == CoverageState.IMPLEMENTED
-        else:
-            assert platform.coverage_state == CoverageState.OUTSTANDING
+
+    by_key = {platform.key: platform for platform in platforms}
+    assert by_key["greenhouse"].coverage_state == CoverageState.VERIFIED
+
+    claimed = {
+        platform.key
+        for platform in platforms
+        if platform.coverage_state
+        in (CoverageState.IMPLEMENTED, CoverageState.VERIFIED)
+    }
+    registered = set(list_connectors())
+    assert claimed == registered, (
+        f"coverage claims without registered connectors: "
+        f"{sorted(claimed - registered)}; registered connectors whose "
+        f"platform does not claim implemented/verified: "
+        f"{sorted(registered - claimed)}"
+    )
+
+    counts = Counter(platform.coverage_state for platform in platforms)
+    assert counts[CoverageState.VERIFIED] == 1, dict(counts)
+    assert counts[CoverageState.IMPLEMENTED] == 65, dict(counts)
+    assert counts[CoverageState.OUTSTANDING] == 12, dict(counts)
+
+    outstanding = {
+        platform.key
+        for platform in platforms
+        if platform.coverage_state == CoverageState.OUTSTANDING
+    }
+    assert outstanding == {
+        # Wave 4 BLOCKED (JI-PROMPT-2026-12-09-03 D-E restricted packs)
+        "brassring",
+        "careersitecloud",
+        "ejobboard",
+        "jobboardcom",
+        "jobboardfire",
+        "jobboardio",
+        "kulaai",
+        "paradox",
+        "paycor",
+        "rival",
+        "talentreef",
+        "wileymadgex",
+    }, sorted(outstanding)

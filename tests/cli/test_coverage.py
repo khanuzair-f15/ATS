@@ -856,8 +856,8 @@ class TestCoverageCli:
         payload = json.loads(report.read_text(encoding="utf-8"))
         assert payload["schema_version"] == "1.0"
         assert payload["summary"]["total"] == 78
-        assert payload["summary"]["by_state"]["outstanding"] == 52
-        assert payload["summary"]["by_state"]["implemented"] == 26
+        assert payload["summary"]["by_state"]["outstanding"] == 12
+        assert payload["summary"]["by_state"]["implemented"] == 66
 
     def test_wave_without_output_prints_and_does_not_write(self, tmp_path, monkeypatch, capsys):
         default_path = tmp_path / "default.md"

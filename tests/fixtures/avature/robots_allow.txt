@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /$
+Allow: /careers
+Disallow: /careers/*qtvc=
+Sitemap: https://bloomberg.avature.net/careers/sitemap_index.xml

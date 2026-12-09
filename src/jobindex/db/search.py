@@ -40,8 +40,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, load_only
 
 from jobindex.db.enums import SalaryPeriod as DBSalaryPeriod
+from jobindex.db.enums import TenantStatus
 from jobindex.db.models import Job, JobOccurrence, Platform, Source
 from jobindex.db.publication_policy import PublicationPolicy
+from jobindex.db.url_policies import resolve_url_policy
 from jobindex.db.url_security import (
     SourceUrlPolicy,
     validate_application_urls,
@@ -213,6 +215,40 @@ def _any_ids(values: list[Any]) -> Any:
 
 def source_key_for(platform: str, tenant: str) -> str:
     return platform.replace("%", "%25").replace("-", "%2D") + "-" + tenant
+
+
+async def build_source_url_policies(
+    session: AsyncSession,
+    approved_source_ids: list[Any],
+) -> dict[str, SourceUrlPolicy]:
+    """Per-source URL policies for approved sources (search mirror).
+
+    One resolver, two consumers (DEP-D-2026-12-08-01, D7 §5.2.3):
+    ingestion and search both derive policies through
+    ``resolve_url_policy``, so an approved board-engine source's jobs
+    render links under the same exact-host policy they persisted
+    under. Sources whose policy cannot be resolved are omitted —
+    their links stay suppressed (fail-closed at read). Only
+    publication-approved sources reach this builder; approval itself
+    stays with the publication policy.
+    """
+    if not approved_source_ids:
+        return {}
+    stmt = select(
+        Source.platform_key, Source.tenant_key, Source.entry_url, Source.tenant_status
+    ).where(Source.id.in_(approved_source_ids))
+    result = await session.execute(stmt)
+    policies: dict[str, SourceUrlPolicy] = {}
+    for platform_key, tenant_key, entry_url, tenant_status in result.all():
+        resolved = resolve_url_policy(
+            platform_key,
+            tenant_key,
+            entry_url,
+            tenant_validated=tenant_status is TenantStatus.VALIDATED,
+        )
+        if resolved is not None:
+            policies[source_key_for(platform_key, tenant_key)] = resolved
+    return policies
 
 
 async def resolve_approved_source_ids(

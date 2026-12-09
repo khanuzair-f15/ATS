@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /applybutton/
+Disallow: /talentcommunity/
+Disallow: /services/
+Disallow: /preapply/

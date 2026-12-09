@@ -50,11 +50,13 @@ def test_wave_distribution() -> None:
 
 def test_coverage_matches_recorded_evidence() -> None:
     """WS2 D1 + Phase H: Greenhouse is verified (S3 live evidence); the
-    S7 C1 + Wave 1a tranches are implemented (registered + fixture-backed tests,
-    JI-PROMPT-2026-12-07-01); all other platforms stay outstanding."""
+    S7 C1 + Wave 1a + Wave 1b + Wave 2/3 tranches are implemented
+    (registered + fixture-backed tests, JI-PROMPT-2026-12-07-01 /
+    -08-03 / -08-08 / -09-02 / -09-03); the 12 Wave 4 BLOCKED
+    platforms stay outstanding."""
     counts = Counter(row.coverage_state for row in PLATFORMS)
-    assert dict(counts) == {"verified": 1, "implemented": 25, "outstanding": 52}, (
-        f"coverage counts {dict(counts)} != verified 1 / implemented 25 / outstanding 52"
+    assert dict(counts) == {"verified": 1, "implemented": 65, "outstanding": 12}, (
+        f"coverage counts {dict(counts)} != verified 1 / implemented 65 / outstanding 12"
     )
     s7 = {
         "ashby",
@@ -85,6 +87,52 @@ def test_coverage_matches_recorded_evidence() -> None:
         "trakstar",
         "wpjobmanager",
     }
+    wave1b = {
+        "csod",
+        "oraclerecruiting",
+        "phenompeople",
+        "taleo",
+        "ultipro",
+        "workday",
+        "zohorecruit",
+    }
+    wave23 = {
+        # Wave 2 feeds (JI-PROMPT-2026-12-09-02)
+        "teamtailor",
+        "jobvite",
+        "dover",
+        "hirebridge",
+        "jazzhr",
+        "hiringthing",
+        "werecruit",
+        "niceboard",
+        "smartjobboard",
+        # Wave 3 enterprise + ATS HTML + boards (JI-PROMPT-2026-12-09-03)
+        "dayforce",
+        "paycom",
+        "paylocity",
+        "icims",
+        "sapsuccessfactors",
+        "avature",
+        "deel",
+        "freshteam",
+        "careerplug",
+        "firststage",
+        "gohire",
+        "hireology",
+        "pageup",
+        "recooty",
+        "trinet",
+        "jobboardly",
+        "jboardio",
+        "jobiqo",
+        "jobboardsoftwarecom",
+        "jobboardhq",
+        "nodex",
+        "talenetic",
+        "jobmount",
+        "artha",
+    }
     for row in PLATFORMS:
         assert row.coverage_state in VALID_COVERAGE
         if row.key == "greenhouse":
@@ -100,6 +148,18 @@ def test_coverage_matches_recorded_evidence() -> None:
                 f"{row.display_name}: coverage_state={row.coverage_state!r}, "
                 "expected 'implemented' (Wave 1a registration + fixture evidence, "
                 "JI-PROMPT-2026-12-08-03)"
+            )
+        elif row.key in wave1b:
+            assert row.coverage_state == "implemented", (
+                f"{row.display_name}: coverage_state={row.coverage_state!r}, "
+                "expected 'implemented' (Wave 1b registration + fixture evidence, "
+                "JI-PROMPT-2026-12-08-08)"
+            )
+        elif row.key in wave23:
+            assert row.coverage_state == "implemented", (
+                f"{row.display_name}: coverage_state={row.coverage_state!r}, "
+                "expected 'implemented' (Wave 2/3 registration + fixture evidence, "
+                "JI-PROMPT-2026-12-09-02/-03)"
             )
         else:
             assert row.coverage_state == "outstanding", (

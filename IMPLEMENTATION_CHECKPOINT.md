@@ -1303,3 +1303,45 @@ Wave 2 prompt packet JI-PROMPT-2026-12-09-01:
 only; implementation gated on Uzair approval). **Continuation:**
 Step 6 per packet gates G1–G18 after central integration approval;
 Wave 2 implementation only after JI-PROMPT-2026-12-09-01 approval.
+
+**Comprehensive remaining-platform execution — JI-PROMPT-2026-12-09-03
+COMPLETE locally (2026-12-09).** Uzair's comprehensive directive
+superseded per-wave approval gates (U-D2); Wave 2 executed under
+JI-PROMPT-2026-12-09-02 (W2-M1–M12), Waves 3–4 under -03. Coverage:
+**66 implemented / 12 BLOCKED of 78** (six-state accounting per
+D08-09; implemented ≠ persistable/integrated/activated). Wave 2 (9
+feeds): all implemented with proof-shape completeness (FULL /
+FULL-enumeration / WINDOWED / PARTIAL per platform; WeRecruit bounded
+multi-run convergence, incomplete windows never authorize closures;
+one coordinator-owned sitemap engine). Wave 3 (24 HTML/JSON-LD):
+implemented with platform-specific verdicts (listing/detail/
+completeness/persistence/integration separated); Paycom and
+Talenetic carry onboarding gates. Wave 4 (12): BLOCKED with complete
+specifications, blocker evidence and exact unblock procedures
+(O2 probe decision, U-D4 credential policy, vendor agreements) —
+no endpoints invented, no restrictions circumvented. Step 6 D-owned
+items done: DEP-D-2026-12-08-01 tenant-host policy fixed + Trakstar
+`.recruiterbox.com` suffix defect corrected; A22 bounded
+pre-parse/streaming parser protection implemented and F-accepted
+(post-parse-only explicitly not final acceptance); G14b coverage.md
+regenerated, both coverage-document tests pass; PERF-2026-12-08-02/
+-03/-04 dispositions recorded; D-5 cumulative operator guard patch
+drafted (collection 277 measured on D candidate incl. `tenant_status`
+GRANT; integrated re-measure pending at landing). Context Accept fix
+and registration updates included. Test counts (measured): connectors
+**2,891 passed**; broad offline suite **3,499 passed**; DB PG16/PG17
+**383 passed / 0 failed / 12 skipped** each engine. Error register
+(`docs/track-d/ERROR_AND_DEFECT_REGISTER.md` + machine-readable
+equivalent): **175 entries**, lifecycle-tracked, synchronized with
+the central problem register. Preservation: branch
+`ji-2026-12-08-03-remaining67` remote `98ea7fba` (re-verified
+2026-12-09 via call-read-tool list_commits, no drift); milestone
+push prepared under JI-PROMPT-2026-12-09-01 batched workflow
+(workflow-file changes excluded — D-5 patch material, Uzair-applied).
+**Continuation:** Step 6 landing sequence per packet gates G1–G18 +
+G14b/G14c (A→B→E queue, B Gate 5 contract, §2.6 merged-context
+matrix, coverage data migration under central numbering after E
+0025, cumulative operator patch with integrated collection
+re-measure, S1 dispatch by Uzair); Wave 4 unblocks gated on O2 /
+U-D4 / vendor decisions; Paycom/Talenetic onboarding gates; hosted
+state untouched (revision 0021, extraction off).

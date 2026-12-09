@@ -73,58 +73,58 @@ evidence reason (see `docs/coverage.md`).
 | 1 | ADP | ATS | C2 | S11 | `workforcenow.adp.com/.../staffing/v1/job-requisitions?cid=` → detail JSON | none | 1 + pages + N | M | implemented |
 | 2 | ApplicantPro | ATS | C3 | S13 | `/core/jobs/{domainId}` JSON (shared core) → detail JSON | none | 1 + pages + N | H | implemented |
 | 3 | Ashby | ATS | C1 | S7 | `api.ashbyhq.com/posting-api/job-board/{org}` | none | 1 | L | implemented |
-| 4 | Avature | ATS | C3 | S13 | `/search-jobs` HTML; some tenants expose XHR JSON — probe required | none | 1 + pages + N | H | outstanding |
+| 4 | Avature | ATS | C3 | S13 | `{host}/{base}/SearchJobs` HTML → JobDetail HTML | none | 1 + pages + N | H | implemented |
 | 5 | BambooHR | ATS | C2 | S8 | `{co}.bamboohr.com/careers/list` JSON → detail HTML | none | 1 + N | M | implemented |
-| 6 | BrassRing | ATS | C2 | S10 | `{co}.brassring.com` career-section JSON → detail | none | 1 + pages + N | H | outstanding |
+| 6 | BrassRing | ATS | C2 | S10 | BLOCKED (restricted): employer-credentialed TG Jobs API or vendor permission required | none | 1 + pages + N | H | outstanding |
 | 7 | Breezy HR | ATS | C1 | S7 | `{co}.breezy.hr/json` | none | 1 | L | implemented |
-| 8 | CareerPlug | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 8 | CareerPlug | ATS | C3 | S13 | `{co}-careers.careerplug.com/jobs` HTML (WINDOWED) → JSON-LD detail | none | 1 + pages + N | H | implemented |
 | 9 | Comeet | ATS | C1 | S7 | `comeet.co/careers-api/2.0/company/{uid}/positions` | token | 1 | M | implemented |
 | 10 | CSOD | ATS | C2 | S10 | tenant `/ux/...` + internal services JSON; probe required | none | 1 + pages + N | H | implemented |
-| 11 | Dayforce | ATS | C2 | S11 | tenant career-site JSON/XHR → detail | none | 1 + pages + N | H | outstanding |
-| 12 | Deel | ATS | C2 | S8 | `{co}.deel.com` embedded JSON → detail | none | 1 + N | M | outstanding |
-| 13 | Dover | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 11 | Dayforce | ATS | C2 | S11 | `jobs.dayforcehcm.com` portal search JSON (anon CSRF) → detail | none | 1 + pages + N | H | implemented |
+| 12 | Deel | ATS | C2 | S8 | `jobs.deel.com/{slug}` SSR/RSC payload + sitemap → detail | none | 1 + N | M | implemented |
+| 13 | Dover | ATS | C3 | S13 | `jobs.dover.com/feed/v1/boards/{slug}/jobs` + sitemap set-equality → inline detail | none | 1 + pages + N | H | implemented |
 | 14 | Eightfold AI | ATS | C3 | S13 | `{tenant}.eightfold.ai/api/apply/v2/jobs` (v2 + PCSX dual-engine detect) → detail JSON | none | 1 + pages + N | H | implemented |
-| 15 | FirstStage | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 16 | Freshteam | ATS | C2 | S11 | documented API (`api.freshteam.com/api/v3/job_postings`, token); public page HTML | token | 1 + pages | M | outstanding |
+| 15 | FirstStage | ATS | C3 | S13 | `{co}.firststage.co` HTML count oracle → JSON-LD detail | none | 1 + pages + N | H | implemented |
+| 16 | Freshteam | ATS | C2 | S11 | `{co}.freshteam.com/jobs` HTML link set (WINDOWED) → JSON-LD detail | token | 1 + pages | M | implemented |
 | 17 | Gem.com | ATS | C3 | S13 | `api.gem.com` REST board + GraphQL count cross-check → detail JSON | none | 1 + pages + N | H | implemented |
-| 18 | GoHire | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 18 | GoHire | ATS | C3 | S13 | board `sitemap.txt` enumeration → JSON-LD detail | none | 1 + pages + N | H | implemented |
 | 19 | Greenhouse | ATS | C1 | S3 | `boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | none | 1 | L | verified |
 | 20 | HiBob | ATS | C2 | S8 | `{co}.careers.hibob.com` embedded JSON → detail | none | 1 + N | M | implemented |
-| 21 | HireBridge | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 21 | HireBridge | ATS | C3 | S13 | `rss.hirebridge.com/{cid}.json` feed (lag-gated) → detail HTML | none | 1 + pages + N | H | implemented |
 | 22 | HireHive | ATS | C3 | S13 | `{tenant}.hirehive.com/api/v2/jobs` JSON → detail JSON | none | 1 + pages + N | H | implemented |
-| 23 | Hireology | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 24 | HiringThing | ATS | C2 | S11 | documented API (`api.hiringthing.com/v1/jobs`, token); public page HTML | token | 1 + pages | M | outstanding |
-| 25 | iCIMS | ATS | C2 | S10 | `careers-{co}.icims.com/jobs/search` → `/jobs/{id}/job` JSON | none | 1 + pages + N | M | outstanding |
+| 23 | Hireology | ATS | C3 | S13 | `careers.hireology.com/{board}` HTML + sitemap equality → JSON-LD detail | none | 1 + pages + N | H | implemented |
+| 24 | HiringThing | ATS | C2 | S11 | `{co}.hiringthing.com/api/rss.xml` RSS (WINDOWED) → detail HTML | token | 1 + pages | M | implemented |
+| 25 | iCIMS | ATS | C2 | S10 | `careers-{co}.icims.com` portal HTML + sitemap reconciliation → detail | none | 1 + pages + N | M | implemented |
 | 26 | iSolvedHire | ATS | C3 | S13 | `/core/jobs/{domainId}` JSON (shared core) → detail JSON | none | 1 + pages + N | H | implemented |
-| 27 | JazzHR | ATS | C3 | S13 | `{co}.applytojob.com` HTML listing → detail | none | 1 + pages + N | H | outstanding |
-| 28 | Jobvite | ATS | C3 | S13 | `jobs.jobvite.com/{co}/search` HTML → detail | none | 1 + pages + N | M | outstanding |
+| 27 | JazzHR | ATS | C3 | S13 | `app.jazz.co/feeds/export/jobs/{co}` XML feed → JSON-LD detail | none | 1 + pages + N | H | implemented |
+| 28 | Jobvite | ATS | C3 | S13 | `app.jobvite.com/CompanyJobs/Xml.aspx?c={eid}` XML feed → detail HTML | none | 1 + pages + N | M | implemented |
 | 29 | JOIN.com | ATS | C3 | S13 | `join.com` candidate GraphQL (rowCount oracle) → job page detail | none | 1 + pages + N | M | implemented |
-| 30 | Kula.ai | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 30 | Kula.ai | ATS | C3 | S13 | BLOCKED (auth): per-employer publisher token + credential policy required | none | 1 + pages + N | H | outstanding |
 | 31 | Lever.co | ATS | C1 | S7 | `api.lever.co/v0/postings/{site}?mode=json` | none | 1 | L | implemented |
 | 32 | Manatal | ATS | C1 | S7 | `api.manatal.com/open/v3/career-page/{org}/jobs/` | none | 1 | M | implemented |
 | 33 | Oracle Recruiting | ATS | C2 | S10 | `/hcmRestApi/resources/latest/recruitingCEJobRequisitions` finder → detail | none | 1 + pages + N | M | implemented |
-| 34 | PageUp | ATS | C3 | S13 | `{host}/jobs` HTML listing → detail | none | 1 + pages + N | H | outstanding |
-| 35 | Paradox | ATS | C3 | S13 | tenant career-site HTML listing → detail; probe required | none | 1 + pages + N | H | outstanding |
-| 36 | Paycom | ATS | C2 | S11 | `{co}.paycomonline.net/v4/ats/web.php/jobs` JSON/XHR → detail | none | 1 + pages + N | M | outstanding |
-| 37 | Paycor | ATS | C3 | S13 | `recruiting.paycor.com` HTML listing → detail | none | 1 + pages + N | H | outstanding |
-| 38 | Paylocity | ATS | C2 | S11 | `recruiting.paylocity.com/Recruiting/Jobs/GetJobListings` POST → detail | none | 1 + pages + N | M | outstanding |
+| 34 | PageUp | ATS | C3 | S13 | `careers.pageuppeople.com/{instance}/cw/{lang}/listing/` (WINDOWED) → detail HTML | none | 1 + pages + N | H | implemented |
+| 35 | Paradox | ATS | C3 | S13 | BLOCKED (auth): per-account OAuth credentials or Standard Job Feed URL required | none | 1 + pages + N | H | outstanding |
+| 36 | Paycom | ATS | C2 | S11 | portal sitemap + JSON-LD detail (DOCUMENTED: listing blocked on sampled tenants) | none | 1 + pages + N | M | implemented |
+| 37 | Paycor | ATS | C3 | S13 | BLOCKED (robots): documented crawl permission or per-entity API activation required | none | 1 + pages + N | H | outstanding |
+| 38 | Paylocity | ATS | C2 | S11 | `recruiting.paylocity.com` pageData JSON → JSON-LD detail | none | 1 + pages + N | M | implemented |
 | 39 | Personio | ATS | C1 | S7 | `{co}.jobs.personio.com/xml` (full feed, includes descriptions) | none | 1 | L | implemented |
 | 40 | Phenom People | ATS | C2 | S10 | `POST {widgetsHost}/widgets` refineSearch (facet partition proof) → JSON-LD detail | none | 1 + pages + N | M | implemented |
 | 41 | Pinpoint | ATS | C1 | S7 | `{co}.pinpointhq.com/postings.json` | none | 1 | L | implemented |
 | 42 | Polymer | ATS | C3 | S13 | `api.polymer.co/v1/hire/organizations/{slug}/jobs` JSON → detail JSON | none | 1 + pages + N | H | implemented |
-| 43 | Recooty | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 43 | Recooty | ATS | C3 | S13 | `careerspage.io/{slug}` HTML + platform sitemap → detail | none | 1 + pages + N | H | implemented |
 | 44 | Recruitee | ATS | C1 | S7 | `{co}.recruitee.com/api/offers/` | none | 1 | L | implemented |
 | 45 | Rippling | ATS | C2 | S8 | `api.rippling.com` careers JSON (totalItems oracle) → detail JSON | none | 1 + N | M | implemented |
-| 46 | Rival | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
-| 47 | SAP SuccessFactors | ATS | C2 | S10 | careers-site search → RMK job JSON → detail | none | 1 + pages + N | H | outstanding |
+| 46 | Rival | ATS | C3 | S13 | BLOCKED (robots): documented crawl permission required; no API/feed fallback | none | 1 + pages + N | H | outstanding |
+| 47 | SAP SuccessFactors | ATS | C2 | S10 | RMK career-site tiles + CSB JSON → detail | none | 1 + pages + N | H | implemented |
 | 48 | SmartRecruiters | ATS | C1 | S7 | `api.smartrecruiters.com/v1/companies/{co}/postings` → detail | none | 1 + N/pages | L | implemented |
-| 49 | talentReef | ATS | C3 | S13 | `{co}.talentreef.com` HTML listing → detail | none | 1 + pages + N | H | outstanding |
+| 49 | talentReef | ATS | C3 | S13 | BLOCKED (unverified): O2 alternate-egress probe pending Uzair authorization | none | 1 + pages + N | H | outstanding |
 | 50 | Taleo | ATS | C2 | S10 | `{tenant}.taleo.net/careersection/{site}/jobsearch.ftl` → REST job JSON; TBE/TEE variants probe per tenant | none | 1 + pages + N | H | implemented |
-| 51 | Teamtailor | ATS | C2 | S8 | public careers site embedded JSON → detail; documented API is token-gated | none | 1 + N | M | outstanding |
+| 51 | Teamtailor | ATS | C2 | S8 | `{host}/jobs.json` JSON Feed chain (hosted + custom domains) → inline detail | none | 1 + N | M | implemented |
 | 52 | Trakstar | ATS | C3 | S13 | `{co}.hire.trakstar.com` HTML listing → detail | none | 1 + pages + N | H | implemented |
-| 53 | TriNet | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 53 | TriNet | ATS | C3 | S13 | `app.trinethire.com/companies/{id}-{slug}/jobs` HTML (WINDOWED) → detail | none | 1 + pages + N | H | implemented |
 | 54 | UltiPro | ATS | C2 | S11 | `recruiting.ultipro.com/{co}/JobBoard/.../LoadSearchResults` POST → detail | none | 1 + pages + N | M | implemented |
-| 55 | WeRecruit | ATS | C3 | S13 | tenant careers HTML listing → detail HTML; probe required | none | 1 + pages + N | H | outstanding |
+| 55 | WeRecruit | ATS | C3 | S13 | `careers.werecruit.io` sitemap enumeration (multi-run convergence) → detail HTML | none | 1 + pages + N | H | implemented |
 | 56 | Workable | ATS | C1 | S7 | `apply.workable.com/api/v1/widget/accounts/{sub}?details=true` | none | 1 | L | implemented |
 | 57 | Workday | ATS | C2 | S10 | `POST {host}/wday/cxs/{tenant}/{site}/jobs` → `.../job/{path}` | none | 1 + pages + N | M | implemented |
 | 58 | Zoho Recruit | ATS | C2 | S8 | careers-portal XHR JSON → detail | none | 1 + pages + N | M | implemented |
@@ -172,25 +172,25 @@ brief** and are not rows here.
 
 | # | Platform | Family | Class | Wave | Discovery → detail | Auth | Req/sync | Risk | Coverage |
 |---|---|---|---|---|---|---|---|---|---|
-| 59 | Niceboard | BOARD | C4 | S12 | `{board}.niceboard.co` public board; API path TBD — probe required | none | 1 + pages + N | M | outstanding |
+| 59 | Niceboard | BOARD | C4 | S12 | `{board}` sitemap enumeration → JSON-LD detail | none | 1 + pages + N | M | implemented |
 | 60 | WP Job Manager | BOARD | C4 | S12 | `{board}/wp-json/wp/v2/job-listings` (WP REST, X-WP-Total oracle) → detail JSON | none | 1 + pages + N | L | implemented |
 | 61 | JobKit | BOARD | C4 | S12 | `{board}/jobs.json` + sitemap cross-check → detail JSON | none | TBD | M | implemented |
-| 62 | Jobboardly | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 63 | Jobiqo | BOARD | C4 | S12 | TBD — enterprise board platform; probe per instance | none | TBD | M | outstanding |
-| 64 | JBoard.io | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 65 | JobBoardFire | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 66 | SmartJobBoard | BOARD | C4 | S12 | TBD — public board HTML; customer API is key-gated | none | TBD | M | outstanding |
-| 67 | JobBoard.io | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 68 | Wiley Madgex | BOARD | C4 | S12 | TBD — enterprise board platform; probe per instance | none | TBD | M | outstanding |
-| 69 | Talenetic | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 70 | JobMount | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 71 | CareerSiteCloud | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 72 | JobBoard.com | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 73 | Artha | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 74 | jobboardsoftware.com | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 75 | jobBoardHQ | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 76 | Nodex | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
-| 77 | eJobBoard | BOARD | C4 | S12 | TBD — probe the board engine before writing the connector | none | TBD | M | outstanding |
+| 62 | Jobboardly | BOARD | C4 | S12 | board sitemap enumeration → JSON-LD detail | none | TBD | M | implemented |
+| 63 | Jobiqo | BOARD | C4 | S12 | board sitemap + pager dual-oracle → JSON-LD detail | none | TBD | M | implemented |
+| 64 | JBoard.io | BOARD | C4 | S12 | numbered jobs sitemaps → JSON-LD detail | none | TBD | M | implemented |
+| 65 | JobBoardFire | BOARD | C4 | S12 | BLOCKED (restricted): allowlisted egress or Enterprise API agreement required | none | TBD | M | outstanding |
+| 66 | SmartJobBoard | BOARD | C4 | S12 | `{board}` sitemap + RSS cross-check → JSON-LD detail (detail DOCUMENTED: sampled board access-restricted) | none | TBD | M | implemented |
+| 67 | JobBoard.io | BOARD | C4 | S12 | BLOCKED (auth): per-board Enterprise API key required | none | TBD | M | outstanding |
+| 68 | Wiley Madgex | BOARD | C4 | S12 | BLOCKED (restricted): allowlisted access or partner webservice agreement required | none | TBD | M | outstanding |
+| 69 | Talenetic | BOARD | C4 | S12 | board HTML routes (DOCUMENTED: attribution blocker, fixture-verified) | none | TBD | M | implemented |
+| 70 | JobMount | BOARD | C4 | S12 | board HTML routes → detail | none | TBD | M | implemented |
+| 71 | CareerSiteCloud | BOARD | C4 | S12 | BLOCKED (no-method): no real tenant host located; tenant discovery required | none | TBD | M | outstanding |
+| 72 | JobBoard.com | BOARD | C4 | S12 | BLOCKED (no-method): live-tenant probe required | none | TBD | M | outstanding |
+| 73 | Artha | BOARD | C4 | S12 | board sitemap enumeration (WINDOWED; detail DOCUMENTED, 403-blocked) | none | TBD | M | implemented |
+| 74 | jobboardsoftware.com | BOARD | C4 | S12 | board HTML listing walk (WINDOWED) → detail | none | TBD | M | implemented |
+| 75 | jobBoardHQ | BOARD | C4 | S12 | board HTML (WINDOWED, completeness unprovable) → detail | none | TBD | M | implemented |
+| 76 | Nodex | BOARD | C4 | S12 | board HTML on client hosts → detail | none | TBD | M | implemented |
+| 77 | eJobBoard | BOARD | C4 | S12 | BLOCKED (no-method): O2 alternate-egress probe pending Uzair authorization | none | TBD | M | outstanding |
 | 78 | ejobsitesoftware.com | BOARD | C4 | S12 | `{board}/search/` POST search API (total oracle) → detail | none | TBD | M | implemented |
 
 **Distribution:** C4 = 20.

@@ -63,8 +63,9 @@ from jobindex.db.enums import (
 )
 from jobindex.db.ingestion import ingest_listing, validate_posting
 from jobindex.db.models import FetchRun, Job, JobOccurrence, Platform, Source
-from jobindex.db.url_policies import PLATFORM_URL_POLICIES, register_platform_policy
-from jobindex.db.url_security import SourceUrlPolicy
+from jobindex.db.search import build_source_url_policies, source_key_for
+from jobindex.db.url_policies import PLATFORM_URL_POLICIES, resolve_url_policy
+from jobindex.db.url_security import validate_source_url
 
 pytestmark = pytest.mark.db
 
@@ -598,17 +599,6 @@ def _reset_board_policies():
         PLATFORM_URL_POLICIES.pop(platform, None)
 
 
-def _register_tenant_host_policy(case: Case) -> None:
-    assert case.board_host is not None
-    register_platform_policy(
-        case.platform,
-        SourceUrlPolicy(
-            approved_hosts=frozenset({case.board_host}),
-            board_hosts=frozenset({case.board_host}),
-        ),
-    )
-
-
 def _build_connector(monkeypatch: pytest.MonkeyPatch, case: Case, handler: Handler):
     context = ConnectorContext(
         ConnectorConfig(
@@ -627,7 +617,9 @@ def _build_connector(monkeypatch: pytest.MonkeyPatch, case: Case, handler: Handl
     return get_connector(case.platform, context), client
 
 
-async def _make_source(session, case: Case, transport) -> Source:
+async def _make_source(
+    session, case: Case, transport, tenant_status: TenantStatus = TenantStatus.VALIDATED
+) -> Source:
     existing = await session.get(Platform, case.platform)
     if existing is None:
         session.add(
@@ -652,7 +644,7 @@ async def _make_source(session, case: Case, transport) -> Source:
         entry_url=case.tenant.entry_url,
         transport_class=transport,
         connector=case.platform,
-        tenant_status=TenantStatus.VALIDATED,
+        tenant_status=tenant_status,
         enabled=True,
     )
     session.add(source)
@@ -689,8 +681,20 @@ async def test_full_run_persists(db_session, monkeypatch, case: Case):
     source = await _make_source(db_session, case, connector.transport)
 
     if case.board_host is not None:
-        # Default state: no platform URL policy, ingestion fail-closes.
+        # DEP-D-2026-12-08-01: production resolution derives the
+        # exact-host policy from the validated entry_url — no
+        # test-registered policy. Fail-closed is proven against an
+        # unvalidated (CANDIDATE) tenant: resolution returns None and
+        # every posting rejects no_url_policy.
         PLATFORM_URL_POLICIES.pop(case.platform, None)
+        assert resolve_url_policy(
+            case.platform,
+            case.tenant.tenant_key,
+            case.tenant.entry_url,
+            tenant_validated=True,
+        ) is not None
+        source.tenant_status = TenantStatus.CANDIDATE
+        await db_session.flush()
         blocked = await _ingest(db_session, monkeypatch, case, source, case.full_handler())
         assert blocked.jobs_found == case.expected_jobs
         assert blocked.jobs_rejected == case.expected_jobs
@@ -698,16 +702,18 @@ async def test_full_run_persists(db_session, monkeypatch, case: Case):
         assert blocked.jobs_closed == 0 and blocked.jobs_stale == 0
         assert await _jobs(db_session, source) == []
         assert await _occurrences(db_session, source) == []
+        source.tenant_status = TenantStatus.VALIDATED
+        await db_session.flush()
         blocked_run = await db_session.get(FetchRun, blocked.fetch_run_id)
         assert blocked_run is not None and blocked_run.jobs_rejected == case.expected_jobs
 
         probe, probe_client = _build_connector(monkeypatch, case, case.full_handler())
         async with probe_client:
             page = await probe.list_page(case.tenant)
-        validated, reason = validate_posting(page.postings[0], case.platform)
+        validated, reason = validate_posting(
+            page.postings[0], case.platform, policy=None
+        )
         assert validated is None and reason == "no_url_policy"
-
-        _register_tenant_host_policy(case)
 
     result = await _ingest(db_session, monkeypatch, case, source, case.full_handler())
     assert result.outcome is FetchOutcome.SUCCESS
@@ -756,8 +762,8 @@ async def test_full_run_persists(db_session, monkeypatch, case: Case):
 
 @pytest.mark.parametrize("case", CASES, ids=[case.platform for case in CASES])
 async def test_incomplete_run_closes_nothing(db_session, monkeypatch, case: Case):
-    if case.board_host is not None:
-        _register_tenant_host_policy(case)
+    # Board engines resolve their tenant-host policy in production
+    # (DEP-D-2026-12-08-01); no test registration needed.
     connector, _client = _build_connector(monkeypatch, case, case.full_handler())
     source = await _make_source(db_session, case, connector.transport)
 
@@ -784,3 +790,70 @@ async def test_incomplete_run_closes_nothing(db_session, monkeypatch, case: Case
     assert run.outcome is case.incomplete_outcome
     assert run.listing_complete is False
     assert run.jobs_closed == 0
+
+
+# ---------------------------------------------------------------------------
+# DEP-D-2026-12-08-01: tenant-host policy production resolution (D7 §5.4)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("case", CASES, ids=[case.platform for case in CASES])
+async def test_board_wrong_host_posting_rejected(db_session, monkeypatch, case: Case):
+    """A posting whose source_url leaves the tenant host rejects per-posting."""
+    if case.board_host is None:
+        pytest.skip("fixed-policy platform")
+    connector, _client = _build_connector(monkeypatch, case, case.full_handler())
+    source = await _make_source(db_session, case, connector.transport)
+    policy = resolve_url_policy(
+        case.platform,
+        case.tenant.tenant_key,
+        case.tenant.entry_url,
+        tenant_validated=True,
+    )
+    assert policy is not None
+    assert policy.approved_hosts == frozenset({case.board_host})
+
+    probe, probe_client = _build_connector(monkeypatch, case, case.full_handler())
+    async with probe_client:
+        page = await probe.list_page(case.tenant)
+    posting = page.postings[0]
+    accepted, reason = validate_posting(posting, case.platform, policy=policy)
+    assert accepted is not None and reason is None
+
+    from dataclasses import replace as _replace
+
+    off_host = _replace(posting, source_url="https://evil.example.com/job/1")
+    rejected, reason = validate_posting(off_host, case.platform, policy=policy)
+    assert rejected is None and reason == "invalid_source_url"
+
+    deceptive = _replace(
+        posting, source_url=f"https://{case.board_host}.evil.example.com/job/1"
+    )
+    rejected, reason = validate_posting(deceptive, case.platform, policy=policy)
+    assert rejected is None and reason == "invalid_source_url"
+    _ = source
+
+
+async def test_search_mirror_renders_approved_board_links(db_session, monkeypatch):
+    """Approved board-engine sources get tenant-host policies in search;
+    unapproved sources stay suppressed (D7 §5.4.3)."""
+    case = next(c for c in CASES if c.platform == "jobkit")
+    connector, _client = _build_connector(monkeypatch, case, case.full_handler())
+    source = await _make_source(db_session, case, connector.transport)
+    result = await _ingest(db_session, monkeypatch, case, source, case.full_handler())
+    assert result.jobs_new == case.expected_jobs
+
+    policies = await build_source_url_policies(db_session, [source.id])
+    key = source_key_for(case.platform, case.tenant.tenant_key)
+    assert key in policies
+    occurrences = await _occurrences(db_session, source)
+    assert occurrences
+    for occurrence in occurrences:
+        assert validate_source_url(occurrence.source_url, policy=policies[key]) is not None
+
+    # Not approved → no policy built → search suppresses the links.
+    assert await build_source_url_policies(db_session, []) == {}
+    # Unvalidated tenant → resolver fails closed → links stay suppressed.
+    source.tenant_status = TenantStatus.CANDIDATE
+    await db_session.flush()
+    assert await build_source_url_policies(db_session, [source.id]) == {}
