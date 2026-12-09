@@ -589,6 +589,9 @@ CASES = [
 ]
 
 BOARD_PLATFORMS = tuple(case.platform for case in CASES if case.board_host)
+# Collect-time filter: S1 asserts skipped == 0, so board-only tests
+# parametrize over board cases instead of skipping at runtime.
+BOARD_CASES = [case for case in CASES if case.board_host is not None]
 
 
 @pytest.fixture(autouse=True)
@@ -797,11 +800,9 @@ async def test_incomplete_run_closes_nothing(db_session, monkeypatch, case: Case
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("case", CASES, ids=[case.platform for case in CASES])
+@pytest.mark.parametrize("case", BOARD_CASES, ids=[case.platform for case in BOARD_CASES])
 async def test_board_wrong_host_posting_rejected(db_session, monkeypatch, case: Case):
     """A posting whose source_url leaves the tenant host rejects per-posting."""
-    if case.board_host is None:
-        pytest.skip("fixed-policy platform")
     connector, _client = _build_connector(monkeypatch, case, case.full_handler())
     source = await _make_source(db_session, case, connector.transport)
     policy = resolve_url_policy(

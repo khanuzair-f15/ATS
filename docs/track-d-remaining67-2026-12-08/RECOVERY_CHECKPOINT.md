@@ -174,3 +174,23 @@ ee70065d. Implementation coordinator: main chat.
   Wave 4 unblocks (O2, U-D4, vendor agreements); Paycom/Talenetic
   onboarding gates. Evidence:
   `integration/evidence/comprehensive-2026-12-09/`.
+
+## Closure recovery state (2026-12-09)
+
+- Branch `ji-2026-12-08-03-remaining67`: milestone `34389aad`
+  (349/349 blob-verified), cleanup `a070b3f6` (8 stale paths
+  deleted; tree 939 = 947 − 8), final documentation batch (this
+  commit; SHA in
+  `integration/evidence/comprehensive-2026-12-09/final-docs-preservation/`).
+  Recover from GitHub alone: `verify_tree.py --ref <sha>
+  --manifest <manifest>` (bulk read path; cache
+  `github-evidence-cache/trees/`).
+- Coverage 66/78 implemented, 12 BLOCKED, 0 activated. Register
+  187 entries. tests/db collection 383 (skip correction
+  ERR-D-2026-187); one contention wall-clock failure recorded
+  (ERR-D-2026-183 occurrence 9), functional assertions passed.
+- Resume: Step 6 landing per `docs/track-d/STEP6_HANDOFF.md`;
+  closure verdicts in `docs/track-d/FINAL_CLOSURE_REVIEW.md`.
+  GitHub ops per JI-PROMPT-2026-12-09-01 (reads via
+  call-read-tool, bulk verify_tree.py, one push-files per
+  milestone, workflows excluded — D-5 Uzair-applied).

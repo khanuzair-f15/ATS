@@ -29,6 +29,14 @@ docs/
 ├── schema.md                        # v2 — Complete DB schema with invariants
 ├── database/
 │   └── SQL-QUERIES-README.md       # Source inventory of SQL statements, migrations, and measurement limits
+├── track-d/                         # Track D permanent error register, 78-platform coverage matrix, closure review, Step 6 handoff
+│   ├── README.md                    # Folder index and register-maintenance procedure
+│   ├── ERROR_AND_DEFECT_REGISTER.md # Permanent error/defect register (187 entries, ERR-D-2026-001…187)
+│   ├── error_register.json          # Machine-readable register twin
+│   ├── PLATFORM_COVERAGE_MATRIX.md  # Authoritative 78-platform coverage matrix
+│   ├── TEST_COLLECTION_RECONCILIATION.md # Skipped-test ledger + S1 guard reconciliation
+│   ├── FINAL_CLOSURE_REVIEW.md      # Consolidated Track D closure review
+│   └── STEP6_HANDOFF.md             # Step 6 central-integration handoff
 └── README.md                        # This file
 ```
 

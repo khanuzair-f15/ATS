@@ -1345,3 +1345,35 @@ matrix, coverage data migration under central numbering after E
 re-measure, S1 dispatch by Uzair); Wave 4 unblocks gated on O2 /
 U-D4 / vendor decisions; Paycom/Talenetic onboarding gates; hosted
 state untouched (revision 0021, extraction off).
+
+## Track D closure state (2026-12-09, closure directive)
+
+- **Preservation:** milestone `34389aad` (349 files, 349/349
+  blob-verified); stale-path cleanup `a070b3f6` (8 paths deleted
+  after equivalence proof; tree 939 = 947 − 8); final
+  documentation batch (this commit) preserved with 100%
+  verification — SHA in the final-docs-preservation evidence.
+  `main` `58ba693e` and `final-backend-integration` `e17b5633`
+  unchanged; zero Vercel deployments triggered.
+- **Acceptance:** Uzair accepted the local implementation milestone
+  (66 implemented / 12 BLOCKED / 78 addressed / 0 activated).
+  States: IMPLEMENTATION COMPLETE, PRESERVATION COMPLETE, LOCAL
+  VERIFICATION COMPLETE (one recorded contention wall-clock
+  failure, ERR-D-2026-183 occurrence 9), INTEGRATION READY
+  partial (cross-track landings pending), not INTEGRATION
+  ACCEPTED, not PRODUCTION READY. Detail:
+  `docs/track-d/FINAL_CLOSURE_REVIEW.md`.
+- **Register:** 187 entries (ERR-D-2026-001…187); 42 high; 40
+  open, 4 fixed-unverified, 65 verified, 0 closed; open highs are
+  PERF-02/-03/-04 (FIXED on B candidate, G6–G8 integrated run
+  pending) and Dover subset (ERR-D-2026-041).
+- **Tests:** connectors 2,891; broad 3,499; tests/db collection
+  **383** after the ERR-D-2026-187 skip correction (0 skipped,
+  PG16+PG17); D-candidate guard value 383 — never reuse 247/277/
+  395.
+- **Resume:** Step 6 landing per `docs/track-d/STEP6_HANDOFF.md`
+  (A→B→E queue, Gate 5 contract, §2.6 matrix, PERF harness,
+  central migration numbering with 0025 = E's, guard re-measure,
+  D-5 patch, Uzair dispatches S1). Wave 4 unblocks and onboarding
+  gates each need their own decision. Hosted state untouched
+  (revision 0021, extraction off).

@@ -6,27 +6,27 @@ Binding register per JI-PROMPT-2026-12-09-03 §7. Machine-readable twin: `error_
 
 Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → CLOSED`. Alternate states: `BLOCKED`, `DEFERRED`, `EXTERNAL_RESTRICTION`, `NOT_REPRODUCIBLE`, `NOT_MEASURED`. An error is `CLOSED` only after evidence-supported verification. Evidence labels: confirmed / suspected / external restriction / environmental / injected-test / unmeasured risk. Verification words follow the evidence-labelled reporting skill: pass / fail / partial / estimated / not measured / blocked.
 
-## Statistics (2026-12-09 coordinator merge B)
+## Statistics (2026-12-09 skip correction)
 
-- Total unique errors: **175**
-- Critical/high severity: **38** (high 38, critical 0)
-- Open (DISCOVERED/TRIAGED/INVESTIGATING/FIXED): **43**
+- Total unique errors: **187**
+- Critical/high severity: **42** (high 42, critical 0)
+- Open (DISCOVERED/TRIAGED/INVESTIGATING/FIXED): **40**
 - Fixed but unverified: **4**
-- Verified or closed: **51**
+- Verified or closed: **65**
 - Reopened: **0**
 - Deferred: **6**
 - External blockers (EXTERNAL_RESTRICTION + BLOCKED): **27**
 - Not measured: **45**
-- By status: BLOCKED 12, DEFERRED 6, DISCOVERED 1, EXTERNAL_RESTRICTION 15, FIXED 4, INVESTIGATING 11, NOT_MEASURED 45, NOT_REPRODUCIBLE 3, TRIAGED 27, VERIFIED 51
-- By severity: high 38, low 60, medium 77
+- By status: BLOCKED 12, DEFERRED 6, DISCOVERED 1, EXTERNAL_RESTRICTION 15, FIXED 4, INVESTIGATING 7, NOT_MEASURED 45, NOT_REPRODUCIBLE 4, TRIAGED 28, VERIFIED 65
+- By severity: high 42, low 63, medium 82
 
 ## Index
 
 | ID | Title | Platform | Severity | Status | Label |
 |---|---|---|---|---|---|
-| ERR-D-2026-001 | DEP-D-2026-12-08-01: tenant-host URL policy missing — board platforms fail closed at ingestion | wpjobmanager, jobkit, ejobsitesoftwarecom + all tenant-host platforms | high | FIXED | confirmed |
-| ERR-D-2026-002 | Trakstar URL-policy suffix defect (.recruiterbox.com) | trakstar | medium | FIXED | confirmed |
-| ERR-D-2026-003 | A22 parser-depth bounds partial — node/XML/HTML limits enforced post-parse only | all connectors (shared parsing.py) | high | FIXED | confirmed |
+| ERR-D-2026-001 | DEP-D-2026-12-08-01: tenant-host URL policy missing — board platforms fail closed at ingestion | wpjobmanager, jobkit, ejobsitesoftwarecom + all tenant-host platforms | high | VERIFIED | confirmed |
+| ERR-D-2026-002 | Trakstar URL-policy suffix defect (.recruiterbox.com) | trakstar | medium | VERIFIED | confirmed |
+| ERR-D-2026-003 | A22 parser-depth bounds partial — node/XML/HTML limits enforced post-parse only | all connectors (shared parsing.py) | high | VERIFIED | confirmed |
 | ERR-D-2026-004 | D8-E2: _send_bounded gzip double-decode — DecodingError on any gzip upstream | all connectors via ConnectorContext | high | VERIFIED | confirmed |
 | ERR-D-2026-005 | D8-E1: eJobSite terminating window without <start>/<end> rejected as parse error | ejobsitesoftwarecom | medium | VERIFIED | confirmed |
 | ERR-D-2026-006 | D8-E3: eJobSite empty-window fixtures synthetic (carried start/end the live shape omits) | ejobsitesoftwarecom | low | VERIFIED | confirmed |
@@ -40,9 +40,9 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 | ERR-D-2026-014 | Coverage-document tests fail at HEAD — platforms.md rows implemented without coverage.md regeneration (G14b) | all (docs) | medium | VERIFIED | confirmed |
 | ERR-D-2026-015 | Wave 1a offline count underreported: 2,240 vs reproducible 2,269+1 (reporting defect) | n/a (test reporting) | low | VERIFIED | confirmed |
 | ERR-D-2026-016 | NO_PROXY bracketed-IPv6 entries break httpx trust_env in local runs (environment fragility) | n/a (environment) | low | TRIAGED | environmental |
-| ERR-D-2026-017 | PERF-2026-12-08-02: canonical trigger aborts ingest commit (B-owned; D reproduction duty) | ingestion (all sources) | high | INVESTIGATING | confirmed |
-| ERR-D-2026-018 | PERF-2026-12-08-03: cross-cluster steal in dedup/persistence (B-owned; D reproduction duty) | dedup/persistence (all sources) | high | INVESTIGATING | confirmed |
-| ERR-D-2026-019 | PERF-2026-12-08-04: Greenhouse-path dedup invocation gap (B15 flag; D reproduction duty) | greenhouse + generic ingestion paths | high | INVESTIGATING | confirmed |
+| ERR-D-2026-017 | PERF-2026-12-08-02: canonical trigger aborts ingest commit (B-owned; D reproduction duty) | ingestion (all sources) | high | FIXED | confirmed |
+| ERR-D-2026-018 | PERF-2026-12-08-03: cross-cluster steal in dedup/persistence (B-owned; D reproduction duty) | dedup/persistence (all sources) | high | FIXED | confirmed |
+| ERR-D-2026-019 | PERF-2026-12-08-04: Greenhouse-path dedup invocation gap (B15 flag; D reproduction duty) | greenhouse + generic ingestion paths | high | FIXED | confirmed |
 | ERR-D-2026-020 | Comeet connector live-blocked: publisher token required | comeet | medium | EXTERNAL_RESTRICTION | external restriction |
 | ERR-D-2026-021 | Recruitee API sunset 2027-02-10 — token/route change outstanding | recruitee | medium | DEFERRED | external restriction |
 | ERR-D-2026-022 | SmartRecruiters wrong-identifier trap — T1–T3 test obligation | smartrecruiters | medium | TRIAGED | confirmed |
@@ -58,7 +58,7 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 | ERR-D-2026-032 | Future cross-host next_url chain would fail closed | Teamtailor | low | TRIAGED | suspected |
 | ERR-D-2026-033 | Cursor id+hash bound 20,000 items fails closed incomplete beyond bound | Teamtailor | low | TRIAGED | confirmed |
 | ERR-D-2026-034 | Transient suite failures from parallel sibling WIP in shared worktree (incl. Phenom 6 failures during A22 migration) | shared worktree (all connectors); Phenom (phenompeople) | low | NOT_REPRODUCIBLE | environmental |
-| ERR-D-2026-035 | P-1: shared public_read Accept: application/json defect — text/detail routes return 406/404 (Jobvite robots 406, CareerPlug 406, Job Boardly 22/22 details 404) | Jobvite (app.jobvite.com); pattern also CSOD; CareerPlug (all three D-C connectors adopted fix); Job Boardly (also JBoard, Jobiqo exposure) | high | INVESTIGATING | confirmed |
+| ERR-D-2026-035 | P-1: shared public_read Accept: application/json defect — text/detail routes return 406/404 (Jobvite robots 406, CareerPlug 406, Job Boardly 22/22 details 404) | Jobvite (app.jobvite.com); pattern also CSOD; CareerPlug (all three D-C connectors adopted fix); Job Boardly (also JBoard, Jobiqo exposure) | high | VERIFIED | confirmed |
 | ERR-D-2026-036 | Discovery sample understated feed: child postings and extra fields (live drift corrected) | Jobvite | medium | VERIFIED | confirmed |
 | ERR-D-2026-037 | parsing.py mypy --strict 8 union-attr errors during concurrent Step 6 A22 edit (shared-worktree WIP) | shared (parsing.py); Dayforce+Paycom; Paylocity+iCIMS; SAP SuccessFactors; shared parsing.py (all connectors); shared parsing.py (all connectors; also affects jobkit per source); shared (all connectors using parsing.py); Talenetic; JobMount; Artha; shared parsing.py; shared parsing.py | medium | VERIFIED | confirmed |
 | ERR-D-2026-038 | Production fit partial: list_page 16.9 s / 15.4 s sandbox; ~8 MB boards at risk; hosted not measured | Jobvite | medium | NOT_MEASURED | unmeasured risk |
@@ -199,6 +199,18 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 | ERR-D-2026-173 | test_deployment_entrypoint_rejects_local_opt_in fails in VM (pre-existing since Wave1a) | deployment entrypoint test | medium | TRIAGED | confirmed |
 | ERR-D-2026-174 | test_company_fallback_shares_deadline wall-clock flake 0.858s vs 0.85s bound under load (E5-recorded class) | search/company fallback | low | TRIAGED | confirmed |
 | ERR-D-2026-175 | Operator guard stale: workflow guard 247 vs DB collection 277; S1 workflow hardcodes 0024_s7_coverage x4 | S1 CI workflow / operator patch | medium | TRIAGED | confirmed |
+| ERR-D-2026-176 | Coverage-expectation staleness: seed test + verify_phase0 omitted Wave 1b tranche | all (coverage docs) | medium | VERIFIED | confirmed |
+| ERR-D-2026-177 | JBoard/Exenzo test+fixture naming mismatch vs platform keys suppresses IMPLEMENTED detection | jboardio, jobboardsoftwarecom | medium | VERIFIED | confirmed |
+| ERR-D-2026-178 | Wave 1b platforms registered without any URL-policy route (fail closed no_url_policy) | csod, taleo, zohorecruit, ultipro, workday, oraclerecruiting, phenompeople | high | VERIFIED | confirmed |
+| ERR-D-2026-179 | 5 search-route test failures: DEP-D-01 search-mirror vs stale route-test mocks (+1 environmental) | search API routes | medium | VERIFIED | confirmed |
+| ERR-D-2026-180 | search_reader lacks SELECT on source.tenant_status — search routes fail closed 503 | search API (hosted + CI) | high | VERIFIED | confirmed |
+| ERR-D-2026-181 | Coverage-evidence invariant hardcoded S7+Wave 1a set — stale by 40 platforms vs seed | all (coverage evidence) | medium | VERIFIED | confirmed |
+| ERR-D-2026-182 | html_engine direct JSON parse sites bypass A22 bounded parsing (F residual-4) | deel, freshteam (html_engine consumers) | high | VERIFIED | confirmed |
+| ERR-D-2026-183 | Wall-clock ceiling flakes under shared-VM contention (greenhouse scale 60 s; bamboohr ordering) | n/a (test environment) | low | NOT_REPRODUCIBLE | environmental |
+| ERR-D-2026-184 | Preservation push orphaned by runtime restart — approved card executed nothing | n/a (GitHub preservation) | medium | VERIFIED | confirmed |
+| ERR-D-2026-185 | Conftest settings mock eager-raise diverges from production lazy settings resolution | search API tests | low | TRIAGED | confirmed |
+| ERR-D-2026-186 | Stale renamed-away remote paths linger after push-files (8 paths) | oraclerecruiting, phenompeople (tests/fixtures) | low | VERIFIED | confirmed |
+| ERR-D-2026-187 | S1 skipped==0 incompatibility: 12 unconditional runtime skips in test_board_wrong_host_posting_rejected | wpjobmanager, jobkit, ejobsitesoftwarecom (board cases); 12 fixed-policy cases skipped | high | VERIFIED | confirmed |
 
 ## Entries
 
@@ -214,7 +226,7 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Evidence label:** confirmed
 - **Occurrences:** 16
 - **Aliases (proposed IDs / cross-references):** DEP-D-2026-12-08-01; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:DEP-D-2026-12-08-01 (referenced blocker, Step6-owned); comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:DEP-D-2026-12-08-01 (referenced) + parsing.py mypy note; comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:DEP-D-2026-12-08-01 (referenced)
-- **Status:** FIXED
+- **Status:** VERIFIED
 - **Expected behaviour:** Validated tenant-host postings persist under an exact-host URL policy derived from the source entry_url.
 - **Actual behaviour:** validate_posting has no board/tenant-host policy; ingestion rejects with no_url_policy (fail-closed, 0 persisted).
 - **Sanitized message:** no_url_policy (ingestion rejection reason)
@@ -224,12 +236,12 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Affected platforms/components:** All tenant-host/board platforms: persistable state blocked for 33 implemented connectors on tenant hosts; Wave 2 self-hosted feeds inherit the block.
 - **Proposed resolution:** Resolve exact-host policy once per ingest from validated entry_url outside any transaction; thread into both call sites; mirror in search wiring; alias-by-canonicalization (D7 design).
 - **Implemented resolution:** Implemented + verified locally 2026-12-09 (Step 6 D-4 item, uncommitted; coordinator commits, landing at Step 6 sequence step 6): exact-host policy resolved once per ingest from validated entry_url outside any transaction (registered policies win byte-identical), sentinel threading to both validate_posting sites (ingestion.py:435, :521), search mirror via build_source_url_policies; files url_policies.py/ingestion.py/search.py/search_routes.py (+273/−38). PG16.16 persistable flips pass: wpjobmanager, jobkit, ejobsitesoftwarecom blocked→pass; trakstar legacy validates (ERR-D-2026-002); 23 fixed-policy platforms unchanged; eightfoldai vanity fail-closed by design (separate deferred entry).
-- **Fixing commit:** — (uncommitted; coordinator commits)
+- **Fixing commit:** db035828 (preserved remotely 34389aad)
 - **Regression test:** tests/db/test_connector_ingestion.py tenant-policy persistence proofs (30/30 at Wave 1a); new board-persistence tests in flight
-- **Verification results:** pass (PG16) — resolver+ingestion-units+url-security 48 passed; test_connector_ingestion 34 passed/12 skipped PG16.16; test_search 37 passed; test_api_routes 11 passed; DEP-adjacent connectors 301 passed; Ruff+Mypy-strict (4 files) pass. Precise state: FIXED — VERIFIED only after the Step 6 merged-context matrix + integrated regression; PG17 and hosted not measured.
-- **Remaining limitations:** VERIFIED pending Step 6 matrix/integrated run; search_reader tenant_status grant must ride the operator patch (separate entry); eJobSite real-board D08-02 constraint unchanged (ERR-D-2026-023).
+- **Verification results:** Verified locally (pass): PG16 ingestion 34/34, resolver 48/48, search 37/37 + routes 11/11 (dep-d-01 evidence); registration DB matrix 85/85 (33 persist / 33 wrong-host rejected / 15 unvalidated fail-closed); Wave 1b policy DB 17/17; full tests/db PG16+PG17 383 passed/0 failed/12 skipped @0026 (coordinator-db-fix). Integrated-candidate, CI and hosted verification outstanding — Step 6 §2.6 matrix + S1 close the gate.
+- **Remaining limitations:** Eightfold vanity hosts remain fail-closed pending coordinator/F exact-host decision. Hosted search_reader tenant_status GRANT rides the D-5 operator patch (hosted application not measured).
 - **Cross-track dependencies:** Step 6 gate (packet §2); B limiter domains for tenant hosts; E admission gates downstream.
-- **Closure justification:** Not closed: FIXED + PG16-verified locally; closure after Step 6 verification gates.
+- **Closure justification:** Not closed: VERIFIED locally on PG16+PG17; CLOSED only after Step 6 integrated verification (§2.6 matrix, S1) and hosted grant application.
 
 ### ERR-D-2026-002 — Trakstar URL-policy suffix defect (.recruiterbox.com)
 
@@ -243,7 +255,7 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Evidence label:** confirmed
 - **Occurrences:** 1
 - **Aliases (proposed IDs / cross-references):** step6-2026-12-09/dep-d-01:DEP-D-2026-12-08-01 adjacent (D7 §5.3)
-- **Status:** FIXED
+- **Status:** VERIFIED
 - **Expected behaviour:** Trakstar tenant URLs on *.recruiterbox.com validate under the platform policy.
 - **Actual behaviour:** Policy suffix defect rejects/misvalidates recruiterbox-hosted Trakstar URLs (adjacent to ERR-D-2026-001).
 - **Sanitized message:** URL policy rejection on recruiterbox-hosted Trakstar posting URLs (sanitized)
@@ -253,12 +265,12 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Affected platforms/components:** trakstar persistence on recruiterbox hosts.
 - **Proposed resolution:** One-line policy-suffix correction, landed with ERR-D-2026-001.
 - **Implemented resolution:** Fixed with ERR-D-2026-001 (2026-12-09): .recruiterbox.com suffix corrected; legacy-domain Trakstar tenants validate (unit-measured; DB fixtures use hire.trakstar.com).
-- **Fixing commit:** —
+- **Fixing commit:** db035828 (preserved remotely 34389aad)
 - **Regression test:** URL-policy unit tests (in flight)
-- **Verification results:** pass (unit) — legacy .recruiterbox.com URLs validate post-fix; VERIFIED with ERR-D-2026-001 at Step 6 matrix
+- **Verification results:** Verified locally (pass): suffix policy + legacy .recruiterbox.com persistence covered in DEP-D-01 resolver suite (48/48) and registration DB matrix; full tests/db PG16+PG17 383/0/12. Integrated/CI/hosted verification outstanding.
 - **Remaining limitations:** None beyond the fix itself.
 - **Cross-track dependencies:** None beyond Step 6 sequencing.
-- **Closure justification:** Not closed: FIXED; closes with ERR-D-2026-001 Step 6 verification.
+- **Closure justification:** Not closed: VERIFIED locally; CLOSED after Step 6 integrated verification.
 
 ### ERR-D-2026-003 — A22 parser-depth bounds partial — node/XML/HTML limits enforced post-parse only
 
@@ -272,7 +284,7 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Evidence label:** confirmed
 - **Occurrences:** 15
 - **Aliases (proposed IDs / cross-references):** A22; D08-04; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:none (gap: A22 partial D08-04); comprehensive-2026-12-09/d-d-exenzo-jobboardhq-nodex:none (gaps: production fit, unobserved fields, single-tenant, A24/A22); step6-2026-12-09/a22-streaming:A22 (D08-04 partial -> D-2) / cf. ERR parsing.py reports
-- **Status:** FIXED
+- **Status:** VERIFIED
 - **Expected behaviour:** Parser resource consumption bounded during parsing for JSON, XML and HTML (pre-parse or streaming controls).
 - **Actual behaviour:** JSON depth pre-scan passes; XML/HTML node and tree caps apply after full parse — transient memory/CPU amplification bounded only by the 64 MiB body cap.
 - **Sanitized message:** No runtime error; measured design gap (D7 localization, F accepted as review baseline)
@@ -282,12 +294,12 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Affected platforms/components:** All connectors parsing XML/HTML (Wave 2 feeds and Wave 3 HTML most exposed).
 - **Proposed resolution:** Bounded pre-parse/streaming controls: XML streaming iterparse caps, HTML tokenizer-level caps, JSON incremental accounting (D3 parse_xml_bounded proposal).
 - **Implemented resolution:** Bounded pre-parse/streaming controls implemented 2026-12-09 (Step 6 D-2 item, uncommitted): JSON depth pre-scan ≤100 + node tokenizer pre-scan aborts >500k before json.loads; XML XMLPullParser 1 KiB chunks + <!ENTITY pre-scan; HTML HTMLPullParser 64 KiB + HtmlElementClassLookup; fragment wrapper; MAX_TREE_TEXT_BYTES=32 MiB; 11 connectors migrated; bypass audit zero direct parser constructions outside parsing.py.
-- **Fixing commit:** — (uncommitted; coordinator commits)
+- **Fixing commit:** db035828 (preserved remotely 34389aad)
 - **Regression test:** Adversarial parser tests (in flight): nesting/element floods must abort within caps
-- **Verification results:** pass per format (adversarial, subprocess RSSΔ): XML flood 5M/19.1 MiB rejected 1.19 s/47.0 MiB (old code 21.68 s/1,262 MiB); XML deep 100k 0.00 s; 60 MiB text rejected in-parse 0.26 s; billion-laughs pre-scan; HTML flood 3M/40.1 MiB 5.94 s; JSON bomb 5M pre-scan 0.47 s; legit payloads parsed. Tests: test_shared_security 45 passed; full connectors+boundary 2,869 passed/0 failed; Ruff + Mypy strict clean. Precise state: FIXED pending Track F final disposition (D-2: post-parse never final acceptance; F disposition is the acceptance).
-- **Remaining limitations:** Track F disposition pending; F residuals recorded: XML ≤5-byte-tag depth ordering (libxml2 256 before 200 cap in-chunk, fail-closed either way), single-text-node libxml2 preempts 32 MiB accounting, HTML flood CPU ~6–11 s at cap, stray-<tr> fragment equivalence not measured, caps (500k/200/32 MiB) need F confirmation.
-- **Cross-track dependencies:** Track F disposition (G11); Wave 2 W2-M6 holds A22 partial until F reviews parse_xml_bounded.
-- **Closure justification:** Not closed: FIXED with per-format pass; CLOSED only after Track F disposition (G11).
+- **Verification results:** Verified locally (pass) + Track F final acceptance: F disposition ACCEPTED as A22 final acceptance (SEC-16 pass, locally verified; disposition SHA-256 85347efc07cdead6cf6f538930a1268ebe6d302ea257a02305b8c4fc485fdd61). Caps confirmed 500k nodes / depth 200 / text 32 MiB / JSON 500k, depth 100. F residual-4 (direct json.loads in html_engine.py) fixed and verified — see ERR-D-2026-182. Hosted behaviour not measured; integrated candidate must preserve the controls (Step 6 G11).
+- **Remaining limitations:** F-accepted residuals: libxml2 depth-ordering for ≤5-byte tags (both abort in-parse, fail-closed); HTML adversarial CPU ~6–11 s at cap (re-measure at integrated Step 6 + hosted; parser CPU to be charged in SEC-18 reserve); fragment stray-table-row equivalence not measured (future table-fragment connectors need an equivalence fixture).
+- **Cross-track dependencies:** Track F disposition received (SEC-16 pass locally verified); Step 6 G11 integrated preservation + hosted re-measure outstanding.
+- **Closure justification:** Not closed: VERIFIED locally with F final acceptance; CLOSED after integrated-candidate verification preserves the controls and hosted behaviour is measured.
 
 ### ERR-D-2026-004 — D8-E2: _send_bounded gzip double-decode — DecodingError on any gzip upstream
 
@@ -647,14 +659,14 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Severity / priority:** low / P3
 - **Classification:** environmental failure
 - **Evidence label:** environmental
-- **Occurrences:** 9
+- **Occurrences:** 10
 - **Aliases (proposed IDs / cross-references):** slice3-sitemap:ERR-D-2026-030; d-b-sap-avature:ERR-D-2026-031; d-b-sap-avature:ERR-D-2026-040; d-c-engine-deel-freshteam:ERR-D-2026-033; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:none (environment defect, no P-ID in this team; cf. Talenetic team ERR-D-2026-031); comprehensive-2026-12-09/d-d-talenetic-jobmount-artha:ERR-D-2026-031
 - **Status:** TRIAGED
 - **Expected behaviour:** Local offline suites run clean under ambient environment.
 - **Actual behaviour:** With proxy vars unset but NO_PROXY [::1] retained: 14 test_context failures (InvalidURL Invalid port ':1]'); broad scope 38 failures. Sanitizing NO_PROXY → clean. CI lacks the artifact (S1 green).
 - **Sanitized message:** httpx.InvalidURL: Invalid port: ':1]' (sanitized)
 - **Reproduction:** Run tests/connectors/test_context.py with ambient NO_PROXY containing [::1] and proxy vars unset.
-- **Evidence location:** test-count-reconciliation/EVIDENCE.md (defect 3); E5 baseline investigation record (memory 2026-12-08); integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Tests Environment line; integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Errors ERR-D-2026-030; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature 031; avature/EVIDENCE.md §11; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP 040; sapsuccessfactors/EVIDENCE.md Errors original 034; integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Errors encountered #7; integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md header Environment note; integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md header Environment note; integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md Offline verification; comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-031; integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-031 + Offline env
+- **Evidence location:** test-count-reconciliation/EVIDENCE.md (defect 3); E5 baseline investigation record (memory 2026-12-08); integration/evidence/wave2-2026-12-09/slice1-dover/EVIDENCE.md §Tests Environment line; integration/evidence/wave2-2026-12-09/slice3-sitemap/EVIDENCE.md §Errors ERR-D-2026-030; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md Avature 031; avature/EVIDENCE.md §11; integration/evidence/comprehensive-2026-12-09/d-b-sap-avature/EVIDENCE.md SAP 040; sapsuccessfactors/EVIDENCE.md Errors original 034; integration/evidence/comprehensive-2026-12-09/d-c-engine-deel-freshteam/EVIDENCE.md Errors encountered #7; integration/evidence/comprehensive-2026-12-09/d-c-careerplug-firststage-gohire/EVIDENCE.md header Environment note; integration/evidence/comprehensive-2026-12-09/d-c-hireology-pageup-recooty-trinet/EVIDENCE.md header Environment note; integration/evidence/comprehensive-2026-12-09/d-d-boardly-joiqo-jboard/EVIDENCE.md Offline verification; comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-031; integration/evidence/comprehensive-2026-12-09/d-d-talenetic-jobmount-artha/EVIDENCE.md ERR-D-2026-031 + Offline env; comprehensive-2026-12-09/coordinator-registration/EVIDENCE.md (lowercase no_proxy recurrence: initial 37-failure run traced to ambient lowercase no_proxy IPv6 entries)
 - **Root cause:** Confirmed: bracketed IPv6 NO_PROXY entries break httpx URL parsing at client init in this VM image.
 - **Affected platforms/components:** Local verification runs only; hosted/CI unaffected (measured).
 - **Proposed resolution:** Sanitize NO_PROXY in all local run commands (standing practice); optional conftest hardening at integration (outside D scope).
@@ -678,7 +690,7 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Evidence label:** confirmed
 - **Occurrences:** 1
 - **Aliases (proposed IDs / cross-references):** PERF-2026-12-08-02; step6-2026-12-09/coverage-perf-operator:PERF-2026-12-08-02 (G6)
-- **Status:** INVESTIGATING
+- **Status:** FIXED
 - **Expected behaviour:** Ingest commit completes; canonical trigger does not abort the transaction.
 - **Actual behaviour:** Canonical trigger aborts ingest commit (B-measured).
 - **Sanitized message:** Ingest commit abort via canonical trigger (sanitized; B evidence)
@@ -688,12 +700,12 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Affected platforms/components:** All ingestion paths touching the canonical trigger.
 - **Proposed resolution:** B OP-A repair executes first (approved); D verifies via Step 6 reproduction.
 - **Implemented resolution:** B-side fix exists on B branch (not integrated); D reproduction complete. Status INVESTIGATING until integrated candidate passes the same harness.
-- **Fixing commit:** —
+- **Fixing commit:** Track B candidate (B24 6fb4696 for PERF-02; Phase D candidate for PERF-04) — not yet in D tree
 - **Regression test:** Step 6 PERF reproduction (in flight)
-- **Verification results:** fail (defect reproduced) — D harness perf_repro.py on D candidate @25aed6d PG16.16: committed=false; DBAPIError cluster has no canonical job (deferred trigger reads stale queued NEW.canonical_job_id after flip); whole ingest rolls back, A/B/C unclustered. B fix (migration 0028 provisional + _union_clusters, B-reported 11/11 PG16+PG17) not on D candidate; gate closes on integrated re-verification with retained harness.
+- **Verification results:** Fixed and verified on Track B candidate (pass, PG16+PG17): B24 union pulls the full duplicate component (transitive closure + cluster co-membership, Gate C lock order preserved); harness PERF-02 PASS on PG16+PG17 ({A,B,C} one cluster, one canonical). D reproduction harness (perf_repro.py) is the Step 6 G6/G7/G8 acceptance test on the integrated candidate — integrated run outstanding, so not VERIFIED for D closure.
 - **Remaining limitations:** Production-path acceptance blocked until resolved + verified.
 - **Cross-track dependencies:** Track B owner; Step 6 gate.
-- **Closure justification:** Not closed: B fix + D reproduction pending.
+- **Closure justification:** Not closed: FIXED on B candidate with harness pass there; VERIFIED/CLOSED only after the harness passes on the actual integrated candidate (Step 6 G6–G8).
 
 ### ERR-D-2026-018 — PERF-2026-12-08-03: cross-cluster steal in dedup/persistence (B-owned; D reproduction duty)
 
@@ -707,7 +719,7 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Evidence label:** confirmed
 - **Occurrences:** 2
 - **Aliases (proposed IDs / cross-references):** PERF-2026-12-08-03; PERF-2026-12-08-03b; step6-2026-12-09/coverage-perf-operator:PERF-2026-12-08-03 (G7) organic; step6-2026-12-09/coverage-perf-operator:PERF-2026-12-08-03b (G7) two pre-existing clusters
-- **Status:** INVESTIGATING
+- **Status:** FIXED
 - **Expected behaviour:** Cluster ownership cannot be stolen across clusters during concurrent ingestion.
 - **Actual behaviour:** Cross-cluster steal reproduced B-side (OP-A scope).
 - **Sanitized message:** Cross-cluster steal (sanitized; B evidence)
@@ -717,12 +729,12 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Affected platforms/components:** Dedup correctness under concurrency (all sources).
 - **Proposed resolution:** B OP-A repair first; D verifies at Step 6.
 - **Implemented resolution:** B-side repair exists on B branch (not integrated); D reproductions complete (PERF-03 + 03b scenarios under this ID). Status INVESTIGATING until integrated pass.
-- **Fixing commit:** —
+- **Fixing commit:** Track B candidate (B24 6fb4696 for PERF-02; Phase D candidate for PERF-04) — not yet in D tree
 - **Regression test:** Step 6 PERF reproduction (in flight)
-- **Verification results:** fail (defect reproduced, two scenarios) — organic: committed=true silently, only {A2,B} clustered, A/B2 cluster_id=null; two-cluster: bridge A2 stolen C1→C2, C1 survives with A alone (2 clusters, duplicate outside). B _union_clusters repair not on D candidate; integrated re-verification required.
+- **Verification results:** Fixed and verified on Track B candidate (pass, PG16+PG17): PERF-03b PASS on B candidate. Organic case: pairs at 0.75/0.80 are below the contract 0.85 duplicate threshold (C-3) and correctly stay unclustered — threshold-scope, not a defect; D harness expectation corrected to contract-threshold pairs, threshold unchanged (matching-semantics change would need Uzair approval). B-side adversarial bridge/hard-negative dedup cases at 0.85 outstanding. D reproduction harness (perf_repro.py) is the Step 6 G6/G7/G8 acceptance test on the integrated candidate — integrated run outstanding, so not VERIFIED for D closure.
 - **Remaining limitations:** Production-path acceptance blocked until resolved + verified.
 - **Cross-track dependencies:** Track B owner; Step 6 gate.
-- **Closure justification:** Not closed: pending B fix + D reproduction.
+- **Closure justification:** Not closed: FIXED on B candidate with harness pass there; VERIFIED/CLOSED only after the harness passes on the actual integrated candidate (Step 6 G6–G8).
 
 ### ERR-D-2026-019 — PERF-2026-12-08-04: Greenhouse-path dedup invocation gap (B15 flag; D reproduction duty)
 
@@ -736,7 +748,7 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Evidence label:** confirmed
 - **Occurrences:** 1
 - **Aliases (proposed IDs / cross-references):** PERF-2026-12-08-04; step6-2026-12-09/coverage-perf-operator:PERF-2026-12-08-04 (G8)
-- **Status:** INVESTIGATING
+- **Status:** FIXED
 - **Expected behaviour:** Greenhouse ingestion invokes dedup equivalently to the generic path; cross-source duplicates cluster identically.
 - **Actual behaviour:** B15 flagged greenhouse_ingestion may not invoke dedup equivalently; equivalence unverified — connector ingestion paths must not be declared equivalent until verified.
 - **Sanitized message:** Dedup invocation divergence suspected (sanitized; B15 flag)
@@ -746,12 +758,12 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Affected platforms/components:** Greenhouse-sourced jobs' dedup/occurrence behaviour; S3 verified path claims.
 - **Proposed resolution:** Reproduce equivalence; B fixes invocation gap if confirmed; D re-verifies.
 - **Implemented resolution:** Reproduction complete 2026-12-09; B fix pending integration. Status INVESTIGATING.
-- **Fixing commit:** —
+- **Fixing commit:** Track B candidate (B24 6fb4696 for PERF-02; Phase D candidate for PERF-04) — not yet in D tree
 - **Regression test:** Step 6 Greenhouse dedup-equivalence reproduction (in flight)
-- **Verification results:** fail (defect reproduced) — greenhouse_job_clustered_by_greenhouse_path=false: Greenhouse 9001 stays cluster_id=null after Greenhouse persist (no _assign_dedup in greenhouse_ingestion.py, code-confirmed) and after generic G2 clusters with G1; paths not equivalent. B-owned fix; D re-verifies integrated candidate.
+- **Verification results:** Fixed and verified on Track B candidate (pass, PG16+PG17): PERF-04 PASS on B Phase D candidate (Greenhouse path invokes dedup equivalently); Greenhouse closure equivalence remains part of Step 6. D reproduction harness (perf_repro.py) is the Step 6 G6/G7/G8 acceptance test on the integrated candidate — integrated run outstanding, so not VERIFIED for D closure.
 - **Remaining limitations:** Equivalence unclaimed until reproduction verdict.
 - **Cross-track dependencies:** Track B owner; Step 6 gate.
-- **Closure justification:** Not closed: reproduction pending.
+- **Closure justification:** Not closed: FIXED on B candidate with harness pass there; VERIFIED/CLOSED only after the harness passes on the actual integrated candidate (Step 6 G6–G8).
 
 ### ERR-D-2026-020 — Comeet connector live-blocked: publisher token required
 
@@ -922,8 +934,8 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Implemented resolution:** PG16 verified; PG17 pending Step 6.
 - **Fixing commit:** —
 - **Regression test:** Migration cycle tests (explicit revisions; never bare upgrade head)
-- **Verification results:** partial — PG16 pass; PG17 not measured
-- **Remaining limitations:** Central renumbering at landing re-runs both engines.
+- **Verification results:** Partial: full tests/db suite passes on PG17 (383/0/12 @0026, coordinator-db-fix) proving engine parity for the current graph; the D coverage-migration upgrade/downgrade/re-upgrade cycle itself remains not measured — Step 6 central numbering + explicit-revision cycle outstanding.
+- **Remaining limitations:** Wave 2/3 coverage data migration not yet created (central numbering at Step 6); its PG16+PG17 migration cycle is the outstanding measurement.
 - **Cross-track dependencies:** E 0025 first; central allocation; S1 PG16+PG17 legs (Uzair dispatch).
 - **Closure justification:** Not closed: PG17 cycle pending.
 
@@ -1200,7 +1212,7 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Evidence label:** confirmed
 - **Occurrences:** 3
 - **Aliases (proposed IDs / cross-references):** slice1-jobvite:none; d-c-careerplug-firststage-gohire:no-ID; comprehensive-2026-12-09/d-d-boardly-joiqo-jboard:ERR-D-2026-027 (P-1)
-- **Status:** INVESTIGATING
+- **Status:** VERIFIED
 - **Expected behaviour:** robots.txt re-fetch returns 200 as in discovery capture (plain UA) | public_read default Accept: application/json works for HTML routes | HTML detail routes return 200 via public_read
 - **Actual behaviour:** app.jobvite.com/robots.txt re-fetch returned 406 under public_read's Accept: application/json; discovery capture (200, plain UA) shows /CompanyJobs/Xml.aspx not disallowed — robots verdict pass on capture, live re-fetch partial | CareerPlug content-negotiates and answers 406 Not Acceptable to JSON Accept (CSOD precedent) | Boardly Rails stack content-negotiates detail routes to 404 under Accept: application/json; 22/22 details 404 via public_read, 200 via default path and via curl with either UA
 - **Sanitized message:** 406 under public_read's Accept: application/json (the CSOD 406 pattern) | HTTP 406 on JSON Accept | HTTP 404 on detail routes under Accept: application/json
@@ -1210,12 +1222,12 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Affected platforms/components:** All connectors fetching HTML/text via public_read: Jobvite robots re-verification, CareerPlug detail/robots routes, Job Boardly details (22/22 404); CSOD 406 pattern precedent
 - **Proposed resolution:** none stated in slice; robots verdict taken from discovery capture | CSOD posture: strip client credentials/cookies, Accept: text/html,application/xhtml+xml (text/plain for GoHire sitemap), follow_redirects=False | per-transport Accept (text/html for HTML) or connector-level accept override on public-read path (coordinator/context owner)
 - **Implemented resolution:** Workarounds measured per slice (discovery-capture robots verdict for Jobvite); shared-seam fix not yet landed — coordinator-owned.
-- **Fixing commit:** — (uncommitted at merge; coordinator commits)
+- **Fixing commit:** db035828 (preserved remotely 34389aad)
 - **Regression test:** none stated; Transport fixture asserts credential headers absent; none stated for context fix; connector suites pass on default path (54 passed)
-- **Verification results:** fail (defect reproduced) — Job Boardly 22/22 detail 404s via public_read vs 200 default; Jobvite robots 406 vs plain-UA 200; CareerPlug 406 on JSON Accept
+- **Verification results:** Verified locally (pass): per-transport Accept in context.py (HTML/EMBEDDED_JSON/HEADLESS → text/html…; API_JSON/BOARD_API unchanged); 17 new tests (test_context_accept.py), context suites 86 passed; connectors+boundary 2,891 passed; broad offline 3,499/0. Live re-verification of Job Boardly/CareerPlug detail routes not measured in the fix pass (header fix unit-proven) — integrated/live confirmation outstanding.
 - **Remaining limitations:** HTML board connectors using public_read for detail/robots routes remain exposed until the shared fix lands.
 - **Cross-track dependencies:** Shared ConnectorContext public_read (cross-platform, CSOD precedent); P-1: public_read Accept default is cross-track (CSOD precedent, Track B/context owner). FirstStage tolerated JSON Accept so defect is platform-dependent; Coordinator/context owner; shared needs item 4: fix before other HTML board connectors adopt public_read; ID collision: 027 also proposed by 4 sibling teams - coordinator renumber
-- **Closure justification:** Not closed: investigation/reproduction in progress as stated.
+- **Closure justification:** Not closed: VERIFIED locally; CLOSED after live detail-route re-verification on the integrated candidate.
 
 ### ERR-D-2026-036 — Discovery sample understated feed: child postings and extra fields (live drift corrected)
 
@@ -5272,12 +5284,362 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Implemented resolution:** Draft prepared (OPERATOR_GUARD_PATCH_DRAFT.md); S1 not dispatched
 - **Fixing commit:** — (uncommitted at merge; coordinator commits)
 - **Regression test:** Integrated re-measure at finalization; S1 execution owns DB suite
-- **Verification results:** prepared pass
-- **Remaining limitations:** Integrated count/head unknown until landing (placeholders intentional)
+- **Verification results:** Prepared (pass as draft): D-candidate DB collection now 395 collected (383 passed + 12 skipped, PG16+PG17 identical) — the 277 figure is superseded and must not be reused; the guard value is determined from the final integrated candidate with S1 collection semantics (closure directive §8). tenant_status GRANT lines prepared at all mirror surfaces (D-5 material, held out of preservation push).
+- **Remaining limitations:** Integrated collection count and migration head unknown until Step 6 landing; S1 dispatch is Uzair action (D-5).
 - **Cross-track dependencies:** Operator (Uzair S1 dispatch); DEP-D-01 grant dependency; Step6 D-5
 - **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-176 — Coverage-expectation staleness: seed test + verify_phase0 omitted Wave 1b tranche
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / all (coverage docs)
+- **Component:** tests/db/test_platform_seed.py; scripts/verify_phase0.py
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect (stale test expectations)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Seed/phase0 expectations assert implemented for every platform recorded implemented in platforms.md
+- **Actual behaviour:** tests/db/test_platform_seed.py implemented-set and scripts/verify_phase0.py expectation omitted Wave 1b, asserting outstanding for already-implemented platforms
+- **Sanitized message:** Seed/verify_phase0 assertion mismatch on Wave 1b platforms
+- **Reproduction:** Run DB seed suite / verify_phase0.py against post-Wave-1b platforms.md
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/coordinator-registration/EVIDENCE.md §Defects (proposed ERR-D-2026-176)
+- **Root cause:** Confirmed: expectation lists not extended when Wave 1b landed (same staleness class as ERR-D-2026-014, distinct surfaces).
+- **Affected platforms/components:** Coverage reporting correctness (seed + phase0 gate)
+- **Proposed resolution:** Extend both expectations to the full recorded set (S7+1a+1b+2/3)
+- **Implemented resolution:** Both extended to the full recorded set in the registration pass
+- **Fixing commit:** db035828 (preserved remotely 34389aad)
+- **Regression test:** DB seed suite; verify_phase0.py PASS
+- **Verification results:** Verified locally (pass): DB seed suite green; verify_phase0 PASS; full tests/db PG16+PG17 383/0/12. Integrated/CI verification outstanding.
+- **Remaining limitations:** Expectations are list-based; ERR-D-2026-181 re-anchored the invariants twin to registry evidence.
+- **Cross-track dependencies:** Step 6 coverage gates G14b/G14c
+- **Closure justification:** Not closed: VERIFIED locally; CLOSED after Step 6 integrated verification.
+
+### ERR-D-2026-177 — JBoard/Exenzo test+fixture naming mismatch vs platform keys suppresses IMPLEMENTED detection
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / jboardio, jobboardsoftwarecom
+- **Component:** tests/connectors/test_jboard.py, test_exenzo.py; tests/fixtures/exenzo/
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect (naming/key mismatch)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Coverage CLI fixture-backed detection recognizes registered platforms with tests+fixtures as IMPLEMENTED
+- **Actual behaviour:** test_jboard.py/test_exenzo.py + fixtures/exenzo/ did not match keys jboardio/jobboardsoftwarecom, so both would have stayed OUTSTANDING despite registration
+- **Sanitized message:** Coverage computation keeps jboardio + jobboardsoftwarecom outstanding
+- **Reproduction:** Run coverage CLI after registering jboardio/jobboardsoftwarecom with pre-rename test names
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/coordinator-registration/EVIDENCE.md §Defects (proposed ERR-D-2026-177)
+- **Root cause:** Confirmed: key-based detection requires key-named tests/fixtures (Wave 1b oracle→oraclerecruiting precedent).
+- **Affected platforms/components:** Coverage states for jboardio, jobboardsoftwarecom
+- **Proposed resolution:** Rename tests/fixtures to platform keys + update fixture paths
+- **Implemented resolution:** Key-based renames applied; fixture-path references updated
+- **Fixing commit:** db035828 (preserved remotely 34389aad)
+- **Regression test:** Renamed suites green; coverage computation shows both IMPLEMENTED
+- **Verification results:** Verified locally (pass): coverage 66 implemented includes both; connectors suite 2,891 passed. Integrated/CI outstanding.
+- **Remaining limitations:** Renamed-away old paths linger remotely until the authorized cleanup (ERR-D-2026-186).
+- **Cross-track dependencies:** Step 6 coverage gates
+- **Closure justification:** Not closed: VERIFIED locally; CLOSED after cleanup + integrated verification.
+
+### ERR-D-2026-178 — Wave 1b platforms registered without any URL-policy route (fail closed no_url_policy)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / csod, taleo, zohorecruit, ultipro, workday, oraclerecruiting, phenompeople
+- **Component:** src/jobindex/db/url_policies.py
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 — Step 6 gate
+- **Classification:** defect (missing policy registration)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Every registered platform has exactly one URL-policy route so validated postings can persist
+- **Actual behaviour:** ultipro, zohorecruit, csod, workday, oraclerecruiting, taleo, phenompeople registered with no policy route; postings fail closed no_url_policy
+- **Sanitized message:** no_url_policy rejection at ingestion for all 7 Wave 1b platforms
+- **Reproduction:** Ingest a validated posting for any Wave 1b platform pre-fix
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/coordinator-registration/EVIDENCE.md (proposed ERR-D-2026-178); coordinator-err178-179/EVIDENCE.md (fix)
+- **Root cause:** Confirmed: Wave 1b landed before policy registration; several platforms are tenant-host shaped (Workday/Oracle/Phenom multi-label/vanity hosts).
+- **Affected platforms/components:** Persistable state of all 7 Wave 1b platforms
+- **Proposed resolution:** Register per evidenced host shape: suffix (csod .csod.com, taleo .taleo.net, zohorecruit .zohorecruit.com), fixed hosts (ultipro ×3), tenant-host resolver (workday, oraclerecruiting, phenompeople); exactly-one-route asserted
+- **Implemented resolution:** All 7 routes registered additively in url_policies.py; tenant-host set equality extended (not weakened)
+- **Fixing commit:** db035828 (preserved remotely 34389aad)
+- **Regression test:** tests/test_wave1b_policies.py (26); tests/db/test_wave1b_ingestion.py (17); resolution suite
+- **Verification results:** Verified locally (pass): policy suites 203 passed; DB 17/17 on PG16 (7 persist / 7 wrong-host rejected / 3 unvalidated fail-closed); full tests/db PG16+PG17 383/0/12. Integrated/CI/hosted outstanding.
+- **Remaining limitations:** Phenom apply URLs (system-of-record hosts) filter as off-host apply links by design; deferred Taleo TBE two-label shape stays outside the suffix.
+- **Cross-track dependencies:** DEP-D-01 (ERR-D-2026-001) resolver; Step 6 landing
+- **Closure justification:** Not closed: VERIFIED locally; CLOSED after Step 6 integrated verification.
+
+### ERR-D-2026-179 — 5 search-route test failures: DEP-D-01 search-mirror vs stale route-test mocks (+1 environmental)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / search API routes
+- **Component:** tests/test_search_routes.py (mocks); db/search.py:242 (production, correct)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect (test mocks stale vs production contract)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Search-route tests exercise the production mirror contract (per-attempt build_source_url_policies on the attempt session)
+- **Actual behaviour:** 4 tests stubbed resolve/search but not the new policy build, so session.execute ran on mock sessions; 1 further failure environmental (conftest eager-raise, ERR-D-2026-185)
+- **Sanitized message:** RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited at db/search.py:242; calls == 0 where 1 asserted
+- **Reproduction:** Run tests/test_search_routes.py pre-fix
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/coordinator-registration/EVIDENCE.md (proposed ERR-D-2026-179); coordinator-err178-179/EVIDENCE.md (fix, stash proof)
+- **Root cause:** Confirmed (two causes): (1) stale mocks vs the designed per-attempt mirror semantics — production code correct; (2) environmental conftest divergence, stash-proven independent of DEP-D-01.
+- **Affected platforms/components:** Broad-suite acceptance claim (blocked until fixed)
+- **Proposed resolution:** Stub the policy build at its real contract in route tests; strengthen per-attempt assertions; set presupposed search env in the deployment test
+- **Implemented resolution:** _mock_url_policy_build helper applied in 5 tests; retry test asserts per-attempt build lockstep; deployment test sets its two search env vars. No production change.
+- **Fixing commit:** db035828 (preserved remotely 34389aad)
+- **Regression test:** tests/test_search_routes.py 45 passed, 0 warnings
+- **Verification results:** Verified locally (pass): search routes 45/45; broad offline 616/0 in fix pass and 3,499/0 in full regression. Integrated/CI outstanding.
+- **Remaining limitations:** Conftest mock eager-raise divergence itself unchanged (ERR-D-2026-185).
+- **Cross-track dependencies:** DEP-D-01 (ERR-D-2026-001); D-5 GRANT unchanged
+- **Closure justification:** Not closed: VERIFIED locally; CLOSED after Step 6 integrated verification.
+
+### ERR-D-2026-180 — search_reader lacks SELECT on source.tenant_status — search routes fail closed 503
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / search API (hosted + CI)
+- **Component:** search_reader grants: .github/workflows/s1/s4 steps, scripts/benchmark/generate_dataset.py, harness grants
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 — Step 6 gate
+- **Classification:** defect (grant mirror gap)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** search_reader column grant covers every Source column the search path selects (incl. tenant_status)
+- **Actual behaviour:** DEP-D-01 mirror selects Source.tenant_status via search_reader whose grant covered only (id, platform_key, tenant_key, display_name, entry_url) → permission-denied → 503
+- **Sanitized message:** permission denied for table source (tenant_status); routes return 503 vs expected 200 (3× test_api_routes)
+- **Reproduction:** Run tests/db api_routes on PG16/PG17 pre-fix
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/coordinator-regression/EVIDENCE.md (failures); coordinator-db-fix/EVIDENCE.md (fix)
+- **Root cause:** Confirmed: grant surfaces not extended when the mirror added the tenant_status read; production fix is the D-5 operator GRANT, harness must mirror it.
+- **Affected platforms/components:** Search routes (all); S1/S4 CI test-role setup
+- **Proposed resolution:** Add tenant_status to the existing column-level grant (never broader than GRANT SELECT (tenant_status) ON source TO search_reader) at every mirror surface
+- **Implemented resolution:** Grant added at S1 workflow step, S4 workflow step, generate_dataset.py provision_search_reader, local harness grants file. Workflow lines held out of preservation push (D-5 material).
+- **Fixing commit:** db035828 (preserved remotely 34389aad; workflow grant lines excluded, D-5)
+- **Regression test:** tests/db PG16+PG17 full suite
+- **Verification results:** Verified locally (pass): PG16 383/0/12 and PG17 383/0/12; search.py audit confirms no other ungranted Source column on the search path. Hosted grant application + S1 CI run outstanding (D-5 operator action).
+- **Remaining limitations:** Hosted behaviour not measured; S1 not dispatched.
+- **Cross-track dependencies:** D-5 operator patch (ERR-D-2026-175); DEP-D-01 (ERR-D-2026-001)
+- **Closure justification:** Not closed: VERIFIED locally; CLOSED after hosted grant application + S1 pass.
+
+### ERR-D-2026-181 — Coverage-evidence invariant hardcoded S7+Wave 1a set — stale by 40 platforms vs seed
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / all (coverage evidence)
+- **Component:** tests/db/test_invariants.py
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** defect (stale test expectation)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Coverage invariant fails iff DB coverage claims diverge from connector/evidence reality
+- **Actual behaviour:** test_platform_coverage_matches_evidence hardcoded the S7+Wave 1a set (25 keys + greenhouse); seed (0002 parsing platforms.md) correctly records 1/65/12 — expectation stale by 40 platforms
+- **Sanitized message:** Invariant failure: DB implemented set != hardcoded expected set
+- **Reproduction:** Run tests/db/test_invariants.py pre-fix on PG16/PG17
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/coordinator-regression/EVIDENCE.md; coordinator-db-fix/EVIDENCE.md (fix + negative control)
+- **Root cause:** Confirmed: frozen name list not extended as waves landed; seed was correct.
+- **Affected platforms/components:** Coverage-evidence gate integrity
+- **Proposed resolution:** Re-anchor to independent evidence: DB claims == list_connectors() both directions; counts pinned 1/65/12; outstanding pinned to 12 Wave 4 BLOCKED keys; coverage_reason non-null
+- **Implemented resolution:** Re-anchored as proposed (stricter than the frozen list); same node id
+- **Fixing commit:** db035828 (preserved remotely 34389aad)
+- **Regression test:** tests/db/test_invariants.py::test_platform_coverage_matches_evidence + negative control (brassring flip fails)
+- **Verification results:** Verified locally (pass): PG16+PG17 383/0/12; negative control measured — flipping brassring→implemented fails with "coverage claims without registered connectors: [brassring]". Integrated/CI outstanding.
+- **Remaining limitations:** Counts/outstanding pins force deliberate test updates when a Wave 4 platform lands (by design).
+- **Cross-track dependencies:** Step 6 coverage gates; ERR-D-2026-176 (sibling surfaces)
+- **Closure justification:** Not closed: VERIFIED locally; CLOSED after Step 6 integrated verification.
+
+### ERR-D-2026-182 — html_engine direct JSON parse sites bypass A22 bounded parsing (F residual-4)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / deel, freshteam (html_engine consumers)
+- **Component:** src/jobindex/connectors/html_engine.py decode_rsc_flight, rsc_json_array
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** high / P1 — Step 6 gate G11
+- **Classification:** security defect (parser bypass)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Every JSON parse routes through parsing.py bounded helpers (caps bind before materialization)
+- **Actual behaviour:** html_engine.py:478 json.loads unescape of RSC flight chunks; rsc_json_array raw_decode probe materialized arrays before bounded re-parse (caps did not bind; deep nesting → uncaught RecursionError)
+- **Sanitized message:** F bypass grep: direct json.loads outside parsing.py at html_engine.py:478
+- **Reproduction:** Feed 5,000-deep nested array / 600k-element flood as RSC flight data pre-fix
+- **Evidence location:** integration/evidence/step6-2026-12-09/a22-streaming/TRACK_F_DISPOSITION.md (residual 4); comprehensive-2026-12-09/html-engine-json-fix/EVIDENCE.md (fix)
+- **Root cause:** Confirmed: Wave 3 html_engine post-dated the A22 audit and introduced two direct parse sites; the A22 bypass-audit claim held for the audited tree and is superseded for the Wave 3 tree.
+- **Affected platforms/components:** Deel/Freshteam + html_engine consumers (A22 surface)
+- **Proposed resolution:** Route unescape through parse_json_bounded preserving error contract; replace raw_decode probe with non-materializing bracket scan
+- **Implemented resolution:** Both sites bounded; zero direct JSON parse sites remain in html_engine.py (json.dumps is output-side)
+- **Fixing commit:** db035828 (preserved remotely 34389aad)
+- **Regression test:** test_rsc_malformed_chunk_escape_keeps_error_contract; test_rsc_deep_nesting_aborts_bounded; test_rsc_node_flood_aborts_bounded
+- **Verification results:** Verified locally (pass): html_engine+deel+freshteam 56 passed; shared-security 45 passed; Ruff + Mypy strict clean. Integrated preservation of controls outstanding (G11).
+- **Remaining limitations:** Historical A22 evidence file unchanged; correction carried in fix evidence + this entry.
+- **Cross-track dependencies:** ERR-D-2026-003 (A22); Track F disposition
+- **Closure justification:** Not closed: VERIFIED locally; CLOSED with ERR-D-2026-003 after integrated verification.
+
+### ERR-D-2026-183 — Wall-clock ceiling flakes under shared-VM contention (greenhouse scale 60 s; bamboohr ordering)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / n/a (test environment)
+- **Component:** tests/db/test_greenhouse_scale.py; test_connector_ingestion bamboohr case
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** environmental (test contention)
+- **Evidence label:** environmental
+- **Occurrences:** 9
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** NOT_REPRODUCIBLE
+- **Expected behaviour:** Timing-ceiling tests pass when run without sibling-suite contention
+- **Actual behaviour:** PG17 full-suite attempts ×2: test_1500_posting_parse_and_ingest_bounds tripped 60 s ceiling (66.0/62.8 s vs 5.93 s baseline) while a sibling tests/db suite ran concurrently; bamboohr ordering flake ×1 in adjacent-suite run
+- **Sanitized message:** 382 passed / 1 failed (timing ceiling only; all correctness assertions passed)
+- **Reproduction:** Run tests/db concurrently with a sibling tests/db suite on the shared VM
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/coordinator-db-fix/EVIDENCE.md (contention record); coordinator-err178-179/EVIDENCE.md (bamboohr flake); integration/evidence/comprehensive-2026-12-09/skip-correction/EVIDENCE.md (occurrences 4-9)
+- **Root cause:** Confirmed environmental: passes isolated (PG17 1 passed) and in final full run (383/0/12); no ceiling changed; correctness assertions never failed.
+- **Affected platforms/components:** Test-signal reliability under parallel execution
+- **Proposed resolution:** Record occurrences; serialize heavy PG suites (standing rule); no ceiling change
+- **Implemented resolution:** No code change (correctly); occurrences recorded here
+- **Fixing commit:** — (no fix; environmental)
+- **Regression test:** Isolated reruns + final full-suite runs PG16/PG17
+- **Verification results:** Not reproducible without contention (pass isolated + final runs). Recurred 2026-12-09 during skip-correction verification: 5 further occurrences (PG16 full suite parse 10.6s>10s; PG16 rerun parse 12.0s; PG17 full suite ingest 83.2s>60s; PG16 rerun2 ingest 72.2s; PG16 rerun3 ingest 74.4s) under measured shared-VM load 4.4–6.8 on 1.5 CPUs; all functional assertions passed in every run. Recorded so future contention flakes reopen this ID instead of spawning duplicates. Occurrence 9 (2026-12-09, solo rerun after skip correction): parse 6.06s pass (<10s), first ingest 67.7s vs 60s ceiling under measured load 5.0 on 1.5 CPUs; all functional assertions passed (1500 postings, counts exact). Evidence: integration/evidence/comprehensive-2026-12-09/skip-correction/pg16-pytest.txt.
+- **Remaining limitations:** May recur under parallel load; contended runs are not acceptance evidence.
+- **Cross-track dependencies:** Shared-VM scheduling (heavy PG benchmarks serialized rule)
+- **Closure justification:** Not closed: NOT_REPRODUCIBLE under uncontended conditions; reopen on recurrence.
+
+### ERR-D-2026-184 — Preservation push orphaned by runtime restart — approved card executed nothing
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / n/a (GitHub preservation)
+- **Component:** github push-files exec session proc_aeb3927c4294
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** medium / P2
+- **Classification:** preservation failure (runtime interruption)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Approved preservation push executes and lands the 349-file milestone
+- **Actual behaviour:** push-files exec session stopped in a runtime restart while waiting for approval; card later approved but nothing ran; remote stayed at 98ea7fba
+- **Sanitized message:** Saved output shows only the preservation-prep directory listing; push did not run
+- **Reproduction:** Runtime restart during approval wait (not user-reproducible)
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/preservation-prep/EVIDENCE.md; memory 2026-12-09 preservation-interruption record
+- **Root cause:** Confirmed: runtime restart stopped the waiting command before approval; approval alone does not re-execute.
+- **Affected platforms/components:** Recoverability of the comprehensive milestone (local-only until re-issue)
+- **Proposed resolution:** Re-issue the push after re-verifying package identity (local HEAD + manifest SHA), then 100% verify_tree blob verification
+- **Implemented resolution:** Re-issued and landed: remote HEAD 34389aad28b567aaa676ab609206c391e0516e13 (349 files); package re-verified unchanged before re-issue (db035828, manifest 8e1c3e56…)
+- **Fixing commit:** 34389aad (remote preservation commit)
+- **Regression test:** verify_tree.py 349/349 (in progress at reconciliation)
+- **Verification results:** Verified (pass): push landed 34389aad; verify_tree.py 349/349 matched, 0 missing, 0 mismatched; ancestry exact (parent 98ea7fba); main 58ba693e and final-backend-integration e17b5633 unchanged; zero Vercel deployments triggered. Preservation acceptance additionally requires the stale-path disposition (ERR-D-2026-186, cleanup dispatched).
+- **Remaining limitations:** Stale-path cleanup (ERR-D-2026-186) dispatched; final tree-consistency claim follows it.
+- **Cross-track dependencies:** JI-PROMPT-2026-12-09-01 preservation workflow
+- **Closure justification:** Not closed: VERIFIED (push + 349/349 blob verification); CLOSED after stale-path cleanup and final remote tree consistency.
+
+### ERR-D-2026-185 — Conftest settings mock eager-raise diverges from production lazy settings resolution
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / search API tests
+- **Component:** tests/conftest.py settings mock
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** low / P3
+- **Classification:** defect (test harness divergence)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** TRIAGED
+- **Expected behaviour:** Test settings mock mirrors production resolution semantics (lazy require_* at use)
+- **Actual behaviour:** Conftest mock raises ValueError eagerly when search env vars absent; production get_search_settings() resolves lazily and get_rate_limiter() maps missing limiter URL to its own fail-closed 503 — mock divergence masked the real contract in test_deployment_entrypoint_rejects_local_opt_in
+- **Sanitized message:** Deployment test returned 500 instead of 503 with env absent (stash-proven independent of DEP-D-01)
+- **Reproduction:** Run test_deployment_entrypoint_rejects_local_opt_in without JOBINDEX_SEARCH_DATABASE_URL/JOBINDEX_SEARCH_CURSOR_SECRET pre-fix
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/coordinator-err178-179/EVIDENCE.md §ERR-179 cause 2
+- **Root cause:** Confirmed: mock raises at settings construction where production defers to use sites.
+- **Affected platforms/components:** Route-test fidelity for settings-dependent paths
+- **Proposed resolution:** Align conftest mock with lazy production semantics (conftest owner)
+- **Implemented resolution:** Test-side workaround landed (test sets the env it presupposes); mock itself unchanged (outside fix-pass owned files)
+- **Fixing commit:** — (mock fix pending)
+- **Regression test:** tests/test_search_routes.py 45 passed (workaround)
+- **Verification results:** Triaged: workaround verified; mock alignment not implemented.
+- **Remaining limitations:** Other settings-dependent tests may hit the same divergence.
+- **Cross-track dependencies:** ERR-D-2026-179 (surfaced it)
+- **Closure justification:** Not closed: triaged; resolution path recorded.
+
+### ERR-D-2026-186 — Stale renamed-away remote paths linger after push-files (8 paths)
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / oraclerecruiting, phenompeople (tests/fixtures)
+- **Component:** remote tree paths: tests/connectors/test_oracle.py, test_phenom.py; tests/fixtures/oracle/*, phenom/*
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ 25aed6d (local HEAD at execution)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 where stated; sandbox egress (synthetic DNS) for live probes
+- **Severity / priority:** low / P2
+- **Classification:** preservation gap (push-files cannot delete)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** —
+- **Status:** VERIFIED
+- **Expected behaviour:** Remote tree contains exactly the milestone file set (renames replace old paths)
+- **Actual behaviour:** push-files cannot delete, so 8 renamed-away paths (test_oracle.py, test_phenom.py + 6 fixture paths) linger remotely alongside their verified replacements
+- **Sanitized message:** Remote tree carries both old and new test/fixture paths (duplicate collection risk)
+- **Reproduction:** List remote tree at 34389aad for tests/connectors/test_oracle.py
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/preservation-prep/EVIDENCE.md §6; closure directive §3 (cleanup explicitly approved); integration/evidence/comprehensive-2026-12-09/stale-path-cleanup/EVIDENCE.md (execution + post-cleanup verification)
+- **Root cause:** Confirmed: push-files is additive; renames (ERR-D-2026-014/G14b oracle→oraclerecruiting, phenom→phenompeople) leave old paths behind.
+- **Affected platforms/components:** Remote tree consistency; test collection counts (duplicate collection)
+- **Proposed resolution:** One exact-path delete_file batch for the 8 authorized paths after replacement verification + coverage-equivalence check; then fresh-checkout collection + regression
+- **Implemented resolution:** Executed: 8 exact-path delete_file commits 34389aad -> a070b3f6a7ee4f38eb87b2ba3dd2b714d8859a4d (closure directive §3 approval; one first attempt interrupted by a service restart before execution, remote verified unchanged, re-issued cleanly).
+- **Fixing commit:** a070b3f6a7ee4f38eb87b2ba3dd2b714d8859a4d (final of 8 deletion commits)
+- **Regression test:** Fresh-checkout collection + relevant regression after cleanup
+- **Verification results:** VERIFIED 2026-12-09: equivalence verified before deletion (Oracle 21/21, Phenom 36/36 test functions identical; 5/6 fixtures blob-identical, Oracle README differs only in test-filename reference); replacement suites 95 passed; post-cleanup verify_tree walk at a070b3f6: 939 files = 947-8 exactly, all 8 authorized paths absent, all 8 replacements intact with unchanged blob SHAs, zero changed blobs, zero added files, removed set == authorized set exactly; main 58ba693e and final-backend-integration e17b5633 unchanged. Evidence: integration/evidence/comprehensive-2026-12-09/stale-path-cleanup/.
+- **Remaining limitations:** None for the 8 paths. Fresh-clone checkout not measured (clone-free tree-walk method used); Vercel deployment guard checked separately at final preservation.
+- **Cross-track dependencies:** ERR-D-2026-184 (preservation); guard-count reconciliation (ERR-D-2026-175)
+- **Closure justification:** VERIFIED locally and remotely (tree-walk proof). CLOSED after integrated-candidate collection confirms no duplicate-collection effect (Step 6).
+
+### ERR-D-2026-187 — S1 skipped==0 incompatibility: 12 unconditional runtime skips in test_board_wrong_host_posting_rejected
+
+- **Discovered:** 2026-12-09
+- **Team / wave / platform:** D coordinator / Step 6 / closure / wpjobmanager, jobkit, ejobsitesoftwarecom (board cases); 12 fixed-policy cases skipped
+- **Component:** tests/db/test_connector_ingestion.py::test_board_wrong_host_posting_rejected (parametrization)
+- **Branch / commit:** ji-2026-12-08-03-remaining67 @ db035828 (candidate at discovery)
+- **Environment:** local worktree repo-ji03-connectors; disposable PG16/PG17 @0026_wave1a_coverage; S1 guard semantics
+- **Severity / priority:** high / P1 — Step 6 gate (blocks S1 dispatch)
+- **Classification:** test-harness defect (runtime skip vs CI skipped==0 assertion)
+- **Evidence label:** confirmed
+- **Occurrences:** 1
+- **Aliases (proposed IDs / cross-references):** test-reconciliation:S1 skipped==0 incompatibility
+- **Status:** VERIFIED
+- **Expected behaviour:** S1 junit assertion skipped == 0 holds on the integrated candidate; board wrong-host coverage executes for the 3 board engines
+- **Actual behaviour:** Test parametrized over all 15 CASES and called pytest.skip at runtime for the 12 fixed-policy cases (board_host is None), so every tests/db run reports 12 skipped and S1 fails on the integrated candidate
+- **Sanitized message:** 12 skipped (reason: fixed-policy platform) in tests/db runs; S1 asserts skipped == 0
+- **Reproduction:** pytest tests/db/test_connector_ingestion.py::test_board_wrong_host_posting_rejected -rs on disposable PG16 @0026: 3 passed, 12 skipped
+- **Evidence location:** integration/evidence/comprehensive-2026-12-09/test-reconciliation/EVIDENCE.md (discovery + skip ledger); integration/evidence/comprehensive-2026-12-09/skip-correction/EVIDENCE.md (fix + verification)
+- **Root cause:** Confirmed: the test proves tenant-host exact-host policy, which exists only for board engines, but inapplicable cases were excluded by a runtime pytest.skip instead of collect-time parametrization filtering.
+- **Affected platforms/components:** S1 dispatch on the integrated candidate (Step 6 gate); tests/db collection count (395 collected vs 383 executed)
+- **Proposed resolution:** Parametrize over board cases only at collection time (BOARD_CASES filter), removing the runtime skip; guard and skipped==0 assertion unchanged
+- **Implemented resolution:** BOARD_CASES = [case for case in CASES if case.board_host is not None] added beside BOARD_PLATFORMS; test parametrized over BOARD_CASES; runtime pytest.skip removed. No assertion weakened.
+- **Fixing commit:** uncommitted in worktree at verification (coordinator batches; candidate db035828)
+- **Regression test:** tests/db full suite PG16+PG17 (0 skipped); guard collection command; connectors+boundary suite
+- **Verification results:** Verified locally (pass for the skip defect): guard collection 383 (was 395); PG16 tests/db 382 passed / 1 failed / 0 skipped and PG17 382 / 1 / 0 — the sole failure on both engines is the pre-existing greenhouse wall-clock scale bound under shared-VM overload (ERR-D-2026-183, functional assertions pass; contended runs are not acceptance evidence for that bound); the 3 board cases collect and pass; connectors+boundary 2,891 unchanged. Closure needs S1 on the integrated candidate.
+- **Remaining limitations:** Integrated-candidate collection must be re-measured at Step 6 (B/C/E tests not included); S1 green on the integrated candidate is the closure evidence. Greenhouse scale wall-clock bound remains contention-sensitive (ERR-D-2026-183).
+- **Cross-track dependencies:** ERR-D-2026-175 (operator guard count); ERR-D-2026-183 (contention flakes); Step 6 / D-5 operator patch
+- **Closure justification:** Not closed: VERIFIED locally; CLOSED after S1 passes on the integrated candidate with skipped == 0.
 
 ## Change history
 
 - 2026-12-09: register seeded with 26 entries (ERR-D-2026-001…026) by Team D-H; sync check pass.
 - 2026-12-09: coordinator merge B — 223 team proposals merged into 149 new permanent entries (ERR-D-2026-027…175) plus lifecycle updates to seeded entries; collisions renumbered with aliases preserved; true duplicates grouped with occurrence counts. Sync check: see evidence pack `integration/evidence/comprehensive-2026-12-09/coordinator-register-merge/`.
+- 2026-12-09: final reconciliation (closure directive §4–5) — 11 new permanent entries ERR-D-2026-176…186 (registration defects 176–179, search_reader grant 180, coverage invariant 181, html_engine JSON bypass 182, contention flakes 183, preservation interruption 184, conftest divergence 185, stale remote paths 186); lifecycle updates: ERR-D-2026-001/002 VERIFIED locally, ERR-D-2026-003 VERIFIED (Track F final acceptance, SEC-16 pass locally verified, disposition 85347efc…), ERR-D-2026-017/018/019 FIXED on Track B candidate (integrated harness run outstanding), ERR-D-2026-035 VERIFIED locally, ERR-D-2026-016 occurrences +1, ERR-D-2026-025/175 verification text updated. No entry CLOSED where Step 6 integrated/CI/hosted verification remains outstanding. Fixing commits updated to db035828 / remote 34389aad where preserved.
+- 2026-12-09: skip correction (closure directive §8) — ERR-D-2026-187 added (S1 skipped==0 incompatibility; collect-time BOARD_CASES filter; VERIFIED locally, closure needs S1 on integrated candidate); ERR-D-2026-183 occurrences 3→8 (5 greenhouse scale wall-clock recurrences under shared-VM overload during verification; functional assertions passed). One duplicated change-history line from the prior generation removed by regeneration.
