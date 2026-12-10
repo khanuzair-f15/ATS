@@ -1,0 +1,1287 @@
+{
+  "meta": {
+    "started_at": "2026-12-08T09:58:30.139234+00:00",
+    "method": "dedup profiling Step 3",
+    "env_label": "local-disposable PG16.16 @55443 (M29: hosted NOT measured)",
+    "load_at_start": [
+      2.26,
+      5.5,
+      8.65
+    ]
+  },
+  "results": [
+    {
+      "scenario": "profile/mixed-B1500",
+      "postings": 1500,
+      "candidate_pool_at_measure": 1500,
+      "reps": [
+        {
+          "rep": 0,
+          "touched": 100,
+          "board_label": 1500,
+          "label": "-mixed",
+          "dedup_total_s": 29.1518,
+          "per_touched_job_s": 0.291518,
+          "candidate_stmt_s": 2.3013,
+          "stmt_s": 2.5348,
+          "python_s": 26.617,
+          "stmt_count": 246,
+          "counters_calls": {
+            "_job_normalized": 126914,
+            "_title_tokens": 507256,
+            "blocking_key": 253628,
+            "is_duplicate": 126814
+          },
+          "counters_time_s": {
+            "_job_normalized": 2.9267,
+            "_title_tokens": 15.5303,
+            "blocking_key": 9.5496,
+            "is_duplicate": 8.9138
+          },
+          "is_duplicate_calls": 126814,
+          "matches_found": 28,
+          "match_rate": 0.28,
+          "candidates_scored_per_touched": 1268.14,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "259",
+              "tottime": "0.352",
+              "cumtime": "29.226"
+            },
+            "_title_tokens": {
+              "ncalls": "507256",
+              "tottime": "2.596",
+              "cumtime": "14.407"
+            },
+            "blocking_key": {
+              "ncalls": "253628",
+              "tottime": "0.187",
+              "cumtime": "8.935"
+            },
+            "title_fingerprint": {
+              "ncalls": "253628",
+              "tottime": "0.421",
+              "cumtime": "8.747"
+            },
+            "is_duplicate": {
+              "ncalls": "126814",
+              "tottime": "0.184",
+              "cumtime": "8.617"
+            },
+            "_title_similarity": {
+              "ncalls": "126814",
+              "tottime": "0.366",
+              "cumtime": "8.376"
+            },
+            "_job_normalized": {
+              "ncalls": "126914",
+              "tottime": "0.931",
+              "cumtime": "2.635"
+            }
+          },
+          "load_before": [
+            2.98,
+            2.19,
+            1.08
+          ],
+          "load_after": [
+            3.76,
+            2.47,
+            1.21
+          ]
+        },
+        {
+          "rep": 1,
+          "touched": 100,
+          "board_label": 1500,
+          "label": "-mixed",
+          "dedup_total_s": 29.5924,
+          "per_touched_job_s": 0.295924,
+          "candidate_stmt_s": 2.4974,
+          "stmt_s": 2.6562,
+          "python_s": 26.9363,
+          "stmt_count": 245,
+          "counters_calls": {
+            "_job_normalized": 125222,
+            "_title_tokens": 500488,
+            "blocking_key": 250244,
+            "is_duplicate": 125122
+          },
+          "counters_time_s": {
+            "_job_normalized": 2.9567,
+            "_title_tokens": 15.9766,
+            "blocking_key": 9.7022,
+            "is_duplicate": 9.1908
+          },
+          "is_duplicate_calls": 125122,
+          "matches_found": 28,
+          "match_rate": 0.28,
+          "candidates_scored_per_touched": 1251.22,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "246",
+              "tottime": "0.417",
+              "cumtime": "29.639"
+            },
+            "_title_tokens": {
+              "ncalls": "500488",
+              "tottime": "2.636",
+              "cumtime": "14.727"
+            },
+            "blocking_key": {
+              "ncalls": "250244",
+              "tottime": "0.206",
+              "cumtime": "9.066"
+            },
+            "is_duplicate": {
+              "ncalls": "125122",
+              "tottime": "0.176",
+              "cumtime": "8.918"
+            },
+            "title_fingerprint": {
+              "ncalls": "250244",
+              "tottime": "0.434",
+              "cumtime": "8.860"
+            },
+            "_title_similarity": {
+              "ncalls": "125122",
+              "tottime": "0.384",
+              "cumtime": "8.681"
+            },
+            "_job_normalized": {
+              "ncalls": "125222",
+              "tottime": "0.954",
+              "cumtime": "2.645"
+            }
+          },
+          "load_before": [
+            3.76,
+            2.47,
+            1.21
+          ],
+          "load_after": [
+            3.81,
+            2.61,
+            1.3
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.293721
+    },
+    {
+      "scenario": "profile/mixed-B5000",
+      "postings": 5000,
+      "candidate_pool_at_measure": 6500,
+      "reps": [
+        {
+          "rep": 0,
+          "touched": 100,
+          "board_label": 5000,
+          "label": "-mixed",
+          "dedup_total_s": 125.0063,
+          "per_touched_job_s": 1.250063,
+          "candidate_stmt_s": 14.4545,
+          "stmt_s": 15.3516,
+          "python_s": 109.6547,
+          "stmt_count": 386,
+          "counters_calls": {
+            "_job_normalized": 403429,
+            "_title_tokens": 1613316,
+            "blocking_key": 806658,
+            "is_duplicate": 403329
+          },
+          "counters_time_s": {
+            "_job_normalized": 10.8289,
+            "_title_tokens": 61.8681,
+            "blocking_key": 36.863,
+            "is_duplicate": 35.2928
+          },
+          "is_duplicate_calls": 403329,
+          "matches_found": 57,
+          "match_rate": 0.57,
+          "candidates_scored_per_touched": 4033.29,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "387",
+              "tottime": "1.474",
+              "cumtime": "125.133"
+            },
+            "_title_tokens": {
+              "ncalls": "1613316",
+              "tottime": "10.172",
+              "cumtime": "57.390"
+            },
+            "blocking_key": {
+              "ncalls": "806658",
+              "tottime": "0.724",
+              "cumtime": "34.788"
+            },
+            "is_duplicate": {
+              "ncalls": "403329",
+              "tottime": "0.602",
+              "cumtime": "34.223"
+            },
+            "title_fingerprint": {
+              "ncalls": "806658",
+              "tottime": "1.490",
+              "cumtime": "34.064"
+            },
+            "_title_similarity": {
+              "ncalls": "403329",
+              "tottime": "1.284",
+              "cumtime": "33.355"
+            },
+            "_job_normalized": {
+              "ncalls": "403429",
+              "tottime": "3.436",
+              "cumtime": "9.655"
+            }
+          },
+          "load_before": [
+            3.23,
+            2.55,
+            1.31
+          ],
+          "load_after": [
+            6.12,
+            3.73,
+            1.88
+          ]
+        },
+        {
+          "rep": 1,
+          "touched": 100,
+          "board_label": 5000,
+          "label": "-mixed",
+          "dedup_total_s": 145.434,
+          "per_touched_job_s": 1.45434,
+          "candidate_stmt_s": 15.3219,
+          "stmt_s": 16.2861,
+          "python_s": 129.1479,
+          "stmt_count": 410,
+          "counters_calls": {
+            "_job_normalized": 382833,
+            "_title_tokens": 1530932,
+            "blocking_key": 765466,
+            "is_duplicate": 382733
+          },
+          "counters_time_s": {
+            "_job_normalized": 13.2358,
+            "_title_tokens": 72.0876,
+            "blocking_key": 44.014,
+            "is_duplicate": 41.2927
+          },
+          "is_duplicate_calls": 382733,
+          "matches_found": 62,
+          "match_rate": 0.62,
+          "candidates_scored_per_touched": 3827.33,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "411",
+              "tottime": "1.954",
+              "cumtime": "145.601"
+            },
+            "_title_tokens": {
+              "ncalls": "1530932",
+              "tottime": "11.678",
+              "cumtime": "66.999"
+            },
+            "blocking_key": {
+              "ncalls": "765466",
+              "tottime": "0.964",
+              "cumtime": "41.138"
+            },
+            "title_fingerprint": {
+              "ncalls": "765466",
+              "tottime": "2.021",
+              "cumtime": "40.174"
+            },
+            "is_duplicate": {
+              "ncalls": "382733",
+              "tottime": "0.658",
+              "cumtime": "40.061"
+            },
+            "_title_similarity": {
+              "ncalls": "382733",
+              "tottime": "1.665",
+              "cumtime": "39.156"
+            },
+            "_job_normalized": {
+              "ncalls": "382833",
+              "tottime": "4.298",
+              "cumtime": "11.766"
+            }
+          },
+          "load_before": [
+            6.35,
+            3.81,
+            1.92
+          ],
+          "load_after": [
+            4.43,
+            4.4,
+            2.45
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 1.352202
+    },
+    {
+      "scenario": "profile/mixed-B10000",
+      "postings": 10000,
+      "candidate_pool_at_measure": 16500,
+      "reps": [
+        {
+          "rep": 0,
+          "touched": 100,
+          "board_label": 10000,
+          "label": "-mixed",
+          "dedup_total_s": 196.0475,
+          "per_touched_job_s": 1.960475,
+          "candidate_stmt_s": 31.2946,
+          "stmt_s": 33.1491,
+          "python_s": 162.8984,
+          "stmt_count": 511,
+          "counters_calls": {
+            "_job_normalized": 602009,
+            "_title_tokens": 2407636,
+            "blocking_key": 1203818,
+            "is_duplicate": 601909
+          },
+          "counters_time_s": {
+            "_job_normalized": 14.5257,
+            "_title_tokens": 77.4718,
+            "blocking_key": 46.9051,
+            "is_duplicate": 44.1256
+          },
+          "is_duplicate_calls": 601909,
+          "matches_found": 82,
+          "match_rate": 0.82,
+          "candidates_scored_per_touched": 6019.09,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "512",
+              "tottime": "1.976",
+              "cumtime": "196.072"
+            },
+            "_title_tokens": {
+              "ncalls": "2407636",
+              "tottime": "12.638",
+              "cumtime": "71.658"
+            },
+            "blocking_key": {
+              "ncalls": "1203818",
+              "tottime": "0.925",
+              "cumtime": "44.257"
+            },
+            "title_fingerprint": {
+              "ncalls": "1203818",
+              "tottime": "1.925",
+              "cumtime": "43.331"
+            },
+            "is_duplicate": {
+              "ncalls": "601909",
+              "tottime": "0.821",
+              "cumtime": "42.657"
+            },
+            "_title_similarity": {
+              "ncalls": "601909",
+              "tottime": "1.974",
+              "cumtime": "41.559"
+            },
+            "_job_normalized": {
+              "ncalls": "602009",
+              "tottime": "4.807",
+              "cumtime": "13.032"
+            }
+          },
+          "load_before": [
+            3.83,
+            4.24,
+            2.48
+          ],
+          "load_after": [
+            2.66,
+            3.6,
+            2.57
+          ]
+        },
+        {
+          "rep": 1,
+          "touched": 100,
+          "board_label": 10000,
+          "label": "-mixed",
+          "dedup_total_s": 267.6561,
+          "per_touched_job_s": 2.676561,
+          "candidate_stmt_s": 32.968,
+          "stmt_s": 34.4298,
+          "python_s": 233.2263,
+          "stmt_count": 420,
+          "counters_calls": {
+            "_job_normalized": 852720,
+            "_title_tokens": 3410480,
+            "blocking_key": 1705240,
+            "is_duplicate": 852620
+          },
+          "counters_time_s": {
+            "_job_normalized": 22.6028,
+            "_title_tokens": 126.6687,
+            "blocking_key": 78.3956,
+            "is_duplicate": 71.5933
+          },
+          "is_duplicate_calls": 852620,
+          "matches_found": 64,
+          "match_rate": 0.64,
+          "candidates_scored_per_touched": 8526.2,
+          "cprofile_key_functions": {
+            "_assign_dedup": {
+              "ncalls": "421",
+              "tottime": "2.948",
+              "cumtime": "267.703"
+            },
+            "_title_tokens": {
+              "ncalls": "3410480",
+              "tottime": "20.687",
+              "cumtime": "117.560"
+            },
+            "blocking_key": {
+              "ncalls": "1705240",
+              "tottime": "1.594",
+              "cumtime": "73.714"
+            },
+            "title_fingerprint": {
+              "ncalls": "1705240",
+              "tottime": "3.547",
+              "cumtime": "72.120"
+            },
+            "is_duplicate": {
+              "ncalls": "852620",
+              "tottime": "1.249",
+              "cumtime": "69.050"
+            },
+            "_title_similarity": {
+              "ncalls": "852620",
+              "tottime": "3.066",
+              "cumtime": "67.352"
+            },
+            "_job_normalized": {
+              "ncalls": "852720",
+              "tottime": "7.333",
+              "cumtime": "20.277"
+            }
+          },
+          "load_before": [
+            2.66,
+            3.6,
+            2.57
+          ],
+          "load_after": [
+            5.55,
+            4.83,
+            3.35
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 2.318518
+    },
+    {
+      "scenario": "variant/V0/B1500",
+      "postings": 1500,
+      "reps": [
+        {
+          "variant": "V0",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 13.4904,
+          "per_touched_job_s": 0.134904,
+          "stmt_s": 3.5851,
+          "stmt_count": 242,
+          "scored": null,
+          "matches": null,
+          "load_before": [
+            6.38,
+            5.03,
+            3.44
+          ],
+          "load_after": [
+            6.11,
+            5.03,
+            3.46
+          ]
+        },
+        {
+          "variant": "V0",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 12.399,
+          "per_touched_job_s": 0.12399,
+          "stmt_s": 3.2486,
+          "stmt_count": 243,
+          "scored": null,
+          "matches": null,
+          "load_before": [
+            6.11,
+            5.03,
+            3.46
+          ],
+          "load_after": [
+            5.79,
+            5.0,
+            3.47
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.129447
+    },
+    {
+      "scenario": "variant/V1/B1500",
+      "postings": 1500,
+      "reps": [
+        {
+          "variant": "V1",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 8.0577,
+          "per_touched_job_s": 0.080577,
+          "stmt_s": 3.528,
+          "stmt_count": 242,
+          "scored": 318,
+          "matches": 28,
+          "prefilter_skips": 149486,
+          "load_before": [
+            5.79,
+            5.0,
+            3.47
+          ],
+          "load_after": [
+            5.51,
+            4.97,
+            3.47
+          ]
+        },
+        {
+          "variant": "V1",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 9.026,
+          "per_touched_job_s": 0.09026,
+          "stmt_s": 3.7595,
+          "stmt_count": 244,
+          "scored": 308,
+          "matches": 28,
+          "prefilter_skips": 149493,
+          "load_before": [
+            5.51,
+            4.97,
+            3.47
+          ],
+          "load_after": [
+            5.55,
+            4.98,
+            3.49
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.085419
+    },
+    {
+      "scenario": "variant/V2/B1500",
+      "postings": 1500,
+      "reps": [
+        {
+          "variant": "V2",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 6.9518,
+          "per_touched_job_s": 0.069518,
+          "stmt_s": 1.4477,
+          "stmt_count": 266,
+          "scored": 318,
+          "matches": 28,
+          "prefilter_skips": 149486,
+          "load_before": [
+            5.55,
+            4.98,
+            3.49
+          ],
+          "load_after": [
+            5.48,
+            4.98,
+            3.5
+          ]
+        },
+        {
+          "variant": "V2",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 7.0661,
+          "per_touched_job_s": 0.070661,
+          "stmt_s": 1.4755,
+          "stmt_count": 270,
+          "scored": 308,
+          "matches": 28,
+          "prefilter_skips": 149493,
+          "load_before": [
+            5.48,
+            4.98,
+            3.5
+          ],
+          "load_after": [
+            6.16,
+            5.13,
+            3.56
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.070089
+    },
+    {
+      "scenario": "variant/V3/B1500",
+      "postings": 1500,
+      "reps": [
+        {
+          "variant": "V3",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 8.0288,
+          "per_touched_job_s": 0.080288,
+          "stmt_s": 1.7383,
+          "stmt_count": 262,
+          "scored": 302,
+          "matches": 28,
+          "prefilter_skips": 149486,
+          "load_before": [
+            6.16,
+            5.13,
+            3.56
+          ],
+          "load_after": [
+            6.32,
+            5.2,
+            3.6
+          ]
+        },
+        {
+          "variant": "V3",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 10.1843,
+          "per_touched_job_s": 0.101843,
+          "stmt_s": 2.7809,
+          "stmt_count": 264,
+          "scored": 311,
+          "matches": 28,
+          "prefilter_skips": 149493,
+          "load_before": [
+            6.32,
+            5.2,
+            3.6
+          ],
+          "load_after": [
+            7.88,
+            5.57,
+            3.74
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.091065
+    },
+    {
+      "scenario": "variant/V4/B1500",
+      "postings": 1500,
+      "reps": [
+        {
+          "variant": "V4",
+          "cap": 50,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 10.5049,
+          "per_touched_job_s": 0.105049,
+          "stmt_s": 4.9361,
+          "stmt_count": 125,
+          "scored": 4917,
+          "matches": 5,
+          "prefilter_skips": 0,
+          "load_before": [
+            7.88,
+            5.57,
+            3.74
+          ],
+          "load_after": [
+            8.23,
+            5.72,
+            3.8
+          ]
+        },
+        {
+          "variant": "V4",
+          "cap": 50,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 10.8244,
+          "per_touched_job_s": 0.108244,
+          "stmt_s": 4.8759,
+          "stmt_count": 115,
+          "scored": 4948,
+          "matches": 3,
+          "prefilter_skips": 0,
+          "load_before": [
+            8.23,
+            5.72,
+            3.8
+          ],
+          "load_after": [
+            8.83,
+            5.92,
+            3.89
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.106647
+    },
+    {
+      "scenario": "variant/V0/B5000",
+      "postings": 5000,
+      "reps": [
+        {
+          "variant": "V0",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 51.7405,
+          "per_touched_job_s": 0.517405,
+          "stmt_s": 14.6742,
+          "stmt_count": 371,
+          "scored": null,
+          "matches": null,
+          "load_before": [
+            8.53,
+            6.46,
+            4.21
+          ],
+          "load_after": [
+            4.98,
+            5.86,
+            4.13
+          ]
+        },
+        {
+          "variant": "V0",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 62.0993,
+          "per_touched_job_s": 0.620993,
+          "stmt_s": 16.2604,
+          "stmt_count": 356,
+          "scored": null,
+          "matches": null,
+          "load_before": [
+            4.98,
+            5.86,
+            4.13
+          ],
+          "load_after": [
+            3.73,
+            5.24,
+            4.02
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.569199
+    },
+    {
+      "scenario": "variant/V1/B5000",
+      "postings": 5000,
+      "reps": [
+        {
+          "variant": "V1",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 38.4029,
+          "per_touched_job_s": 0.384029,
+          "stmt_s": 16.9128,
+          "stmt_count": 370,
+          "scored": 560,
+          "matches": 54,
+          "prefilter_skips": 498651,
+          "load_before": [
+            3.73,
+            5.24,
+            4.02
+          ],
+          "load_after": [
+            4.7,
+            5.29,
+            4.09
+          ]
+        },
+        {
+          "variant": "V1",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 32.6014,
+          "per_touched_job_s": 0.326014,
+          "stmt_s": 14.3965,
+          "stmt_count": 355,
+          "scored": 722,
+          "matches": 51,
+          "prefilter_skips": 498542,
+          "load_before": [
+            4.7,
+            5.29,
+            4.09
+          ],
+          "load_after": [
+            4.86,
+            5.28,
+            4.13
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.355021
+    },
+    {
+      "scenario": "variant/V2/B5000",
+      "postings": 5000,
+      "reps": [
+        {
+          "variant": "V2",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 38.9278,
+          "per_touched_job_s": 0.389278,
+          "stmt_s": 8.256,
+          "stmt_count": 422,
+          "scored": 560,
+          "matches": 54,
+          "prefilter_skips": 498651,
+          "load_before": [
+            4.86,
+            5.28,
+            4.13
+          ],
+          "load_after": [
+            7.59,
+            5.9,
+            4.38
+          ]
+        },
+        {
+          "variant": "V2",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 51.2004,
+          "per_touched_job_s": 0.512004,
+          "stmt_s": 10.5688,
+          "stmt_count": 406,
+          "scored": 722,
+          "matches": 51,
+          "prefilter_skips": 498542,
+          "load_before": [
+            7.59,
+            5.9,
+            4.38
+          ],
+          "load_after": [
+            7.69,
+            6.18,
+            4.56
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.450641
+    },
+    {
+      "scenario": "variant/V3/B5000",
+      "postings": 5000,
+      "reps": [
+        {
+          "variant": "V3",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 49.2246,
+          "per_touched_job_s": 0.492246,
+          "stmt_s": 10.085,
+          "stmt_count": 422,
+          "scored": 560,
+          "matches": 54,
+          "prefilter_skips": 498651,
+          "load_before": [
+            7.69,
+            6.18,
+            4.56
+          ],
+          "load_after": [
+            7.48,
+            6.33,
+            4.69
+          ]
+        },
+        {
+          "variant": "V3",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 52.8146,
+          "per_touched_job_s": 0.528146,
+          "stmt_s": 10.2637,
+          "stmt_count": 406,
+          "scored": 722,
+          "matches": 51,
+          "prefilter_skips": 498542,
+          "load_before": [
+            7.48,
+            6.33,
+            4.69
+          ],
+          "load_after": [
+            6.73,
+            6.34,
+            4.8
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.510196
+    },
+    {
+      "scenario": "variant/V4/B5000",
+      "postings": 5000,
+      "reps": [
+        {
+          "variant": "V4",
+          "cap": 50,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 52.4763,
+          "per_touched_job_s": 0.524763,
+          "stmt_s": 23.5384,
+          "stmt_count": 120,
+          "scored": 4856,
+          "matches": 4,
+          "prefilter_skips": 0,
+          "load_before": [
+            6.73,
+            6.34,
+            4.8
+          ],
+          "load_after": [
+            6.42,
+            6.32,
+            4.87
+          ]
+        },
+        {
+          "variant": "V4",
+          "cap": 50,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 47.5516,
+          "per_touched_job_s": 0.475516,
+          "stmt_s": 21.1259,
+          "stmt_count": 105,
+          "scored": 4952,
+          "matches": 1,
+          "prefilter_skips": 0,
+          "load_before": [
+            6.42,
+            6.32,
+            4.87
+          ],
+          "load_after": [
+            3.88,
+            5.66,
+            4.72
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 0.500139
+    },
+    {
+      "scenario": "variant/V0/B10000",
+      "postings": 10000,
+      "reps": [
+        {
+          "variant": "V0",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 227.5991,
+          "per_touched_job_s": 2.275991,
+          "stmt_s": 78.0435,
+          "stmt_count": 479,
+          "scored": null,
+          "matches": null,
+          "load_before": [
+            3.28,
+            5.15,
+            4.63
+          ],
+          "load_after": [
+            18.54,
+            11.36,
+            7.16
+          ]
+        },
+        {
+          "variant": "V0",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 440.784,
+          "per_touched_job_s": 4.40784,
+          "stmt_s": 126.505,
+          "stmt_count": 385,
+          "scored": null,
+          "matches": null,
+          "load_before": [
+            18.54,
+            11.36,
+            7.16
+          ],
+          "load_after": [
+            20.5,
+            16.0,
+            10.94
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 3.341915
+    },
+    {
+      "scenario": "variant/V1/B10000",
+      "postings": 10000,
+      "reps": [
+        {
+          "variant": "V1",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 254.0842,
+          "per_touched_job_s": 2.540842,
+          "stmt_s": 106.5232,
+          "stmt_count": 479,
+          "scored": 833,
+          "matches": 76,
+          "prefilter_skips": 996936,
+          "load_before": [
+            20.5,
+            16.0,
+            10.94
+          ],
+          "load_after": [
+            12.11,
+            15.8,
+            12.26
+          ]
+        },
+        {
+          "variant": "V1",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 228.8419,
+          "per_touched_job_s": 2.288419,
+          "stmt_s": 101.5001,
+          "stmt_count": 384,
+          "scored": 780,
+          "matches": 57,
+          "prefilter_skips": 997530,
+          "load_before": [
+            12.11,
+            15.8,
+            12.26
+          ],
+          "load_after": [
+            15.73,
+            13.93,
+            12.08
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 2.414631
+    },
+    {
+      "scenario": "variant/V2/B10000",
+      "postings": 10000,
+      "reps": [
+        {
+          "variant": "V2",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 221.2901,
+          "per_touched_job_s": 2.212901,
+          "stmt_s": 48.108,
+          "stmt_count": 549,
+          "scored": 833,
+          "matches": 76,
+          "prefilter_skips": 996936,
+          "load_before": [
+            15.73,
+            13.93,
+            12.08
+          ],
+          "load_after": [
+            11.22,
+            13.56,
+            12.41
+          ]
+        },
+        {
+          "variant": "V2",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 179.6209,
+          "per_touched_job_s": 1.796209,
+          "stmt_s": 34.5315,
+          "stmt_count": 441,
+          "scored": 780,
+          "matches": 57,
+          "prefilter_skips": 997530,
+          "load_before": [
+            11.22,
+            13.56,
+            12.41
+          ],
+          "load_after": [
+            4.89,
+            8.9,
+            10.76
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 2.004555
+    },
+    {
+      "scenario": "variant/V3/B10000",
+      "postings": 10000,
+      "reps": [
+        {
+          "variant": "V3",
+          "cap": null,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 109.6616,
+          "per_touched_job_s": 1.096616,
+          "stmt_s": 22.3228,
+          "stmt_count": 549,
+          "scored": 833,
+          "matches": 76,
+          "prefilter_skips": 996936,
+          "load_before": [
+            4.89,
+            8.9,
+            10.76
+          ],
+          "load_after": [
+            7.75,
+            8.84,
+            10.54
+          ]
+        },
+        {
+          "variant": "V3",
+          "cap": null,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 103.3972,
+          "per_touched_job_s": 1.033972,
+          "stmt_s": 19.6856,
+          "stmt_count": 441,
+          "scored": 780,
+          "matches": 57,
+          "prefilter_skips": 997530,
+          "load_before": [
+            7.75,
+            8.84,
+            10.54
+          ],
+          "load_after": [
+            8.73,
+            8.85,
+            10.36
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 1.065294
+    },
+    {
+      "scenario": "variant/V4/B10000",
+      "postings": 10000,
+      "reps": [
+        {
+          "variant": "V4",
+          "cap": 50,
+          "rep": 0,
+          "touched": 100,
+          "total_s": 132.3888,
+          "per_touched_job_s": 1.323888,
+          "stmt_s": 58.3002,
+          "stmt_count": 110,
+          "scored": 4932,
+          "matches": 2,
+          "prefilter_skips": 0,
+          "load_before": [
+            8.73,
+            8.85,
+            10.36
+          ],
+          "load_after": [
+            3.99,
+            7.28,
+            9.6
+          ]
+        },
+        {
+          "variant": "V4",
+          "cap": 50,
+          "rep": 1,
+          "touched": 100,
+          "total_s": 125.4946,
+          "per_touched_job_s": 1.254946,
+          "stmt_s": 54.2042,
+          "stmt_count": 115,
+          "scored": 4940,
+          "matches": 3,
+          "prefilter_skips": 0,
+          "load_before": [
+            3.99,
+            7.28,
+            9.6
+          ],
+          "load_after": [
+            2.26,
+            5.5,
+            8.65
+          ]
+        }
+      ],
+      "median_per_touched_job_s": 1.289417
+    },
+    {
+      "scenario": "final-db-inventory",
+      "remaining_test_dbs": []
+    }
+  ],
+  "databases_dropped": {
+    "prof_profmixed_57858f60": true,
+    "prof_profvar1500_baf698b8": true,
+    "prof_profvar5000_815ad6c2": true,
+    "prof_profvar10000_b549a1ed": true
+  }
+}

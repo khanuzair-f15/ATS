@@ -1,6 +1,13 @@
 """Database test fixtures for @pytest.mark.db tests."""
 
+
 from __future__ import annotations
+
+# Disposable local databases are not hosted production: the SEC-03
+# verify-full assertion must not fire for local test DSNs.
+import os as _os
+
+_os.environ.setdefault("JOBINDEX_ENVIRONMENT", "development")
 
 import os
 from collections.abc import AsyncGenerator
@@ -38,7 +45,7 @@ from jobindex.settings import get_settings
 # These are needed for the search_session fixture to work.
 # Default to a disposable database name, never the protected `jobindex`
 # database (ON-2026-12-07-02); `_assert_safe_test_dsn` also guards this DSN.
-os.environ.setdefault("JOBINDEX_SEARCH_DATABASE_URL", "postgresql+asyncpg://search_reader:search_reader@127.0.0.1:55432/jobindex_test_disposable")
+os.environ.setdefault("JOBINDEX_SEARCH_DATABASE_URL", "postgresql+asyncpg://search_reader:search_reader@127.0.0.1:55436/jobindex_test_disposable")
 os.environ.setdefault("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
 
 
@@ -57,6 +64,182 @@ async def _dispose_global_search_engine() -> AsyncGenerator[None, None]:
     from jobindex.db.search_session import dispose_search_engine
 
     await dispose_search_engine()
+
+
+@pytest.fixture(autouse=True)
+async def _isolate_storage_singletons(
+    request: pytest.FixtureRequest, postgres_available: bool
+) -> AsyncGenerator[None, None]:
+    """Restore S-1/S-3 singleton state around every DB test.
+
+    Production worker paths reconcile the storage budget as a side
+    effect (``run_storage_maintenance`` cadence inside
+    ``run_real_dispatch``, ``ensure_fresh_accounting``), bumping
+    ``storage_budget_state.epoch`` and recording drift. Tests driving
+    those paths snapshot nothing, so the mutation leaked across tests
+    sharing one database: once the seed ``measured_at`` aged past the
+    300 s reconcile cadence, the first worker-path test reset the
+    epoch and every later seed-state assertion failed depending on
+    execution order and wall-clock timing (Decision-4 Task 2). The
+    per-file snapshot/restore helpers only cover tests that call
+    reconciliation directly. This fixture snapshots the budget
+    singleton and ``retention_state`` rows before each DB test,
+    deletes admission reservations created during it, and restores
+    the snapshot afterwards, so every test starts from the state the
+    previous one started from.
+    """
+    if not request.node.get_closest_marker("db") or not postgres_available:
+        yield
+        return
+    import json
+
+    from sqlalchemy import bindparam
+
+    settings = get_settings()
+    _assert_safe_test_dsn(settings.database_url)
+    engine = create_async_engine(
+        settings.database_url,
+        # Pre-ping: some suites terminate stray backends
+        # (pg_terminate_backend in test resets), which kills this
+        # fixture's pooled connection; validate at checkout so
+        # teardown reconnects instead of erroring.
+        pool_pre_ping=True,
+        pool_size=1,
+        max_overflow=0,
+        connect_args={"timeout": 10, "command_timeout": 30},
+    )
+    try:
+        async with engine.connect() as conn:
+            present = (
+                await conn.execute(
+                    text("SELECT to_regclass('public.storage_budget_state')")
+                )
+            ).scalar_one()
+            if present is None:
+                yield
+                return
+            budget = (
+                await conn.execute(
+                    text(
+                        "SELECT epoch, measured_db_bytes, measured_at, "
+                        "relation_bytes, reserved_bytes, drift_bytes, drift_at, "
+                        "updated_at, "
+                        "extract(epoch FROM clock_timestamp() - measured_at) "
+                        "AS measured_age_s "
+                        "FROM storage_budget_state WHERE id = 1"
+                    )
+                )
+            ).mappings().first()
+            retention = (
+                await conn.execute(
+                    text(
+                        "SELECT task_kind, run_id, claim_token, claimed_at, "
+                        "lease_until, cursor_at, cursor_id, batch_size, "
+                        "ewma_ms_per_row, pause_ms, consecutive_clean, batch_seq, "
+                        "horizon_approved_days, horizon_unapproved_days, "
+                        "run_started_at, updated_at FROM retention_state"
+                    )
+                )
+            ).mappings().all()
+            reservation_ids = set(
+                (
+                    await conn.execute(
+                        text("SELECT id FROM storage_admission_reservation")
+                    )
+                ).scalars().all()
+            )
+            platform_keys = set(
+                (await conn.execute(text("SELECT key FROM platform"))).scalars().all()
+            )
+        yield
+        async with engine.begin() as conn:
+            # Remove test-owned platforms created during the test.
+            # Several suites seed sources on throwaway platforms
+            # (fakeats, cq_*, recon_*) and their cleanups delete the
+            # sources but not always the platform; leftovers break the
+            # 78-row registry assertions and the benchmark generator's
+            # registry guard on later runs (Decision-4 Task 2).
+            # Platforms pinned by append-only publication records or
+            # still referenced by a source are left untouched: tests
+            # that record publication decisions must seed on registry
+            # platforms instead.
+            await conn.execute(
+                text(
+                    "DELETE FROM platform p WHERE p.key NOT IN :keys "
+                    "AND NOT EXISTS (SELECT 1 FROM source s "
+                    "WHERE s.platform_key = p.key) "
+                    "AND NOT EXISTS (SELECT 1 FROM publication_approval_record r "
+                    "WHERE r.platform_key = p.key)"
+                ).bindparams(bindparam("keys", expanding=True)),
+                {"keys": list(platform_keys)},
+            )
+            if reservation_ids:
+                await conn.execute(
+                    text(
+                        "DELETE FROM storage_admission_reservation "
+                        "WHERE id NOT IN :ids"
+                    ).bindparams(bindparam("ids", expanding=True)),
+                    {"ids": list(reservation_ids)},
+                )
+            else:
+                await conn.execute(
+                    text("DELETE FROM storage_admission_reservation")
+                )
+            if budget is not None:
+                await conn.execute(
+                    text(
+                        "UPDATE storage_budget_state SET epoch = :epoch, "
+                        "measured_db_bytes = :measured_db_bytes, "
+                        # Restore the snapshot's freshness, not its
+                        # absolute stamp: a long suite must not age
+                        # the singleton past the 900 s accounting
+                        # bound between tests (candidate 776-test
+                        # suite runs >30 min).
+                        "measured_at = clock_timestamp() "
+                        "- make_interval(secs => :measured_age_s), "
+                        "relation_bytes = CAST(:relation_bytes AS jsonb), "
+                        "reserved_bytes = :reserved_bytes, "
+                        "drift_bytes = :drift_bytes, drift_at = :drift_at, "
+                        "updated_at = :updated_at WHERE id = 1"
+                    ),
+                    {
+                        **{
+                            k: v
+                            for k, v in dict(budget).items()
+                            if k != "measured_at"
+                        },
+                        "relation_bytes": json.dumps(budget["relation_bytes"] or {}),
+                    },
+                )
+            snapshot_kinds = [row["task_kind"] for row in retention]
+            for row in retention:
+                await conn.execute(
+                    text(
+                        "UPDATE retention_state SET run_id = :run_id, "
+                        "claim_token = :claim_token, claimed_at = :claimed_at, "
+                        "lease_until = :lease_until, cursor_at = :cursor_at, "
+                        "cursor_id = :cursor_id, batch_size = :batch_size, "
+                        "ewma_ms_per_row = :ewma_ms_per_row, "
+                        "pause_ms = :pause_ms, "
+                        "consecutive_clean = :consecutive_clean, "
+                        "batch_seq = :batch_seq, "
+                        "horizon_approved_days = :horizon_approved_days, "
+                        "horizon_unapproved_days = :horizon_unapproved_days, "
+                        "run_started_at = :run_started_at, "
+                        "updated_at = :updated_at WHERE task_kind = :task_kind"
+                    ),
+                    dict(row),
+                )
+            if snapshot_kinds:
+                await conn.execute(
+                    text(
+                        "DELETE FROM retention_state "
+                        "WHERE task_kind NOT IN :kinds"
+                    ).bindparams(bindparam("kinds", expanding=True)),
+                    {"kinds": snapshot_kinds},
+                )
+    finally:
+        await engine.dispose()
 
 
 @pytest.fixture(scope="session")
@@ -93,9 +276,11 @@ def _assert_safe_test_dsn(database_url: str) -> None:
     protected = {
         "jobindex",                      # protected main database
         "jobindex_benchmark_disposable",  # benchmark reference (0018 triggers)
+        "q26_deployment_125k",           # Q26 125K deployment evidence (Track E Phase 0)
         "postgres", "template0", "template1",
     }
-    if database in protected:
+    # Track D2 experiment databases (trackd2_*) are preserved evidence, never targets.
+    if database in protected or database.startswith("trackd2_"):
         raise RuntimeError(
             f"Refusing to run DB tests against protected database {database!r}; "
             "point JOBINDEX_DATABASE_URL at a disposable test database"
@@ -206,6 +391,131 @@ async def db_session_commit(db_engine: AsyncEngine) -> AsyncGenerator[AsyncSessi
             yield session
         finally:
             await session.close()
+
+# E S-1 tables are owned canonically by Track E migration
+# 0025_storage_retention (B58 de-duplication: the B chain no longer
+# creates them). Suites that exercise storage admission seed the
+# E-shaped tables from E's DDL verbatim in test setup instead.
+_E_S1_DDL = (
+    """
+    CREATE TABLE IF NOT EXISTS public.storage_budget_state (
+        id smallint NOT NULL,
+        epoch bigint NOT NULL DEFAULT 1,
+        measured_db_bytes bigint NOT NULL,
+        measured_at timestamptz NOT NULL,
+        relation_bytes jsonb NOT NULL DEFAULT '{}'::jsonb,
+        reserved_bytes bigint NOT NULL DEFAULT 0,
+        drift_bytes bigint NOT NULL DEFAULT 0,
+        drift_at timestamptz,
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT pk_storage_budget_state PRIMARY KEY (id),
+        CONSTRAINT ck_storage_budget_state_singleton CHECK (id = 1),
+        CONSTRAINT ck_storage_budget_state_epoch_positive CHECK (epoch >= 1),
+        CONSTRAINT ck_storage_budget_state_measured_nonnegative
+            CHECK (measured_db_bytes >= 0),
+        CONSTRAINT ck_storage_budget_state_reserved_nonnegative
+            CHECK (reserved_bytes >= 0)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS public.storage_admission_reservation (
+        id bigint GENERATED ALWAYS AS IDENTITY,
+        source_id uuid NOT NULL,
+        fetch_run_id uuid,
+        worker_id text NOT NULL,
+        claim_token text,
+        state text NOT NULL,
+        epoch bigint NOT NULL,
+        est_new_jobs integer NOT NULL,
+        est_new_occurrences integer NOT NULL,
+        est_deferred integer NOT NULL DEFAULT 0,
+        est_bytes bigint NOT NULL,
+        actual_new_jobs integer,
+        actual_new_occurrences integer,
+        actual_bytes bigint,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        expires_at timestamptz NOT NULL,
+        committed_at timestamptz,
+        delta_applied_at timestamptz,
+        released_at timestamptz,
+        CONSTRAINT pk_storage_admission_reservation PRIMARY KEY (id),
+        CONSTRAINT fk_storage_admission_reservation_source_id
+            FOREIGN KEY (source_id) REFERENCES public.source (id)
+            ON DELETE RESTRICT,
+        CONSTRAINT fk_storage_admission_reservation_fetch_run_id
+            FOREIGN KEY (fetch_run_id) REFERENCES public.fetch_run (id)
+            ON DELETE SET NULL,
+        CONSTRAINT ck_storage_admission_reservation_state_known
+            CHECK (state IN ('active', 'committed', 'released', 'expired',
+                             'reconciled')),
+        CONSTRAINT ck_storage_admission_reservation_epoch_positive
+            CHECK (epoch >= 1),
+        CONSTRAINT ck_storage_admission_reservation_est_new_jobs_nonnegative
+            CHECK (est_new_jobs >= 0),
+        CONSTRAINT ck_storage_admission_reservation_est_new_occurrences_nonneg
+            CHECK (est_new_occurrences >= 0),
+        CONSTRAINT ck_storage_admission_reservation_est_deferred_nonnegative
+            CHECK (est_deferred >= 0),
+        CONSTRAINT ck_storage_admission_reservation_est_bytes_nonnegative
+            CHECK (est_bytes >= 0),
+        CONSTRAINT ck_storage_admission_reservation_actual_new_jobs_nonnegative
+            CHECK (actual_new_jobs >= 0),
+        CONSTRAINT ck_storage_admission_reservation_actual_new_occurrences_nonneg
+            CHECK (actual_new_occurrences >= 0),
+        CONSTRAINT ck_storage_admission_reservation_actual_bytes_nonnegative
+            CHECK (actual_bytes >= 0),
+        CONSTRAINT ck_storage_admission_reservation_expiry_after_creation
+            CHECK (expires_at > created_at),
+        CONSTRAINT ck_storage_admission_reservation_committed_pair
+            CHECK ((state IN ('committed', 'reconciled'))
+                   = (committed_at IS NOT NULL)),
+        CONSTRAINT ck_storage_admission_reservation_released_pair
+            CHECK ((state IN ('released', 'expired'))
+                   = (released_at IS NOT NULL)),
+        CONSTRAINT ck_storage_admission_reservation_committed_requires_actual
+            CHECK (state NOT IN ('committed', 'reconciled')
+                   OR actual_bytes IS NOT NULL),
+        CONSTRAINT ck_storage_admission_reservation_delta_requires_committed
+            CHECK (delta_applied_at IS NULL
+                   OR state IN ('committed', 'reconciled'))
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS reservation_active_expiry "
+    "ON public.storage_admission_reservation (expires_at) "
+    "WHERE state = 'active'",
+    "CREATE INDEX IF NOT EXISTS reservation_source_state "
+    "ON public.storage_admission_reservation (source_id, state)",
+    "CREATE INDEX IF NOT EXISTS reservation_epoch_state "
+    "ON public.storage_admission_reservation (epoch, state)",
+    # E 0025 seed parity: epoch 1 measured at setup time.
+    "INSERT INTO public.storage_budget_state "
+    "(id, epoch, measured_db_bytes, measured_at) "
+    "VALUES (1, 1, pg_database_size(current_database()), clock_timestamp()) "
+    "ON CONFLICT (id) DO NOTHING",
+)
+
+
+@pytest.fixture(scope="function")
+async def e_s1_tables(postgres_available: bool) -> None:
+    """Create E's S-1 tables from E 0025 DDL (test setup only).
+
+    The B migration chain no longer creates these tables (E 0025
+    is canonical and lands first at integration), so B-only
+    disposable runs seed them here. Idempotent: a database where
+    E 0025 already ran is untouched.
+    """
+    if not postgres_available:
+        return
+    settings = get_settings()
+    _assert_safe_test_dsn(settings.database_url)
+    engine = create_async_engine(settings.database_url)
+    try:
+        async with engine.begin() as conn:
+            for statement in _E_S1_DDL:
+                await conn.execute(text(statement))
+    finally:
+        await engine.dispose()
+
 
 @dataclass(frozen=True)
 class CommittedRecords:

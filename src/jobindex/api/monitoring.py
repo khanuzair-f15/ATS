@@ -21,6 +21,7 @@ rejected, never allowed through unauthenticated.
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import os
 import sys
@@ -151,11 +152,99 @@ async def require_cron_secret(request: Request) -> None:
             detail="monitoring authentication is not configured",
         )
     token = _extract_bearer_token(request)
-    if token is None or token != secret.strip():
+    # SEC-04: constant-time comparison, matching the cursor path.
+    if token is None or not hmac.compare_digest(token, secret.strip()):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="missing or invalid cron secret",
         )
+
+
+# SEC-25: authenticated POST bodies are small control payloads; cap
+# them before parsing so an authenticated caller cannot force
+# unbounded memory use.
+MAX_REQUEST_BODY_BYTES = 65_536
+
+
+async def read_bounded_body(request: Request) -> bytes:
+    body = await request.body()
+    if len(body) > MAX_REQUEST_BODY_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="request body too large",
+        )
+    return body
+
+
+async def _extract_session() -> AsyncSession:
+    """Create the extract session; engine misconfiguration fails 503."""
+    from jobindex.db.session import get_session_factory
+
+    try:
+        return get_session_factory()()
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="database unavailable",
+        ) from None
+
+
+async def require_scheduler_or_admin(
+    request: Request, session: AsyncSession | None, body: bytes
+) -> str:
+    """Authenticate POST /api/extract (SEC-08/SEC-36, M3).
+
+    Accepts either an HMAC-signed scheduler request (scoped to this
+    endpoint; requires both activation flags) or the administrative
+    cron-secret bearer for manual operator triggers. Scheduler
+    signatures are never accepted on monitoring routes. Returns the
+    authentication method used. Fail-closed on every failure.
+    """
+    from jobindex.api.scheduler_auth import (
+        SchedulerAuthError,
+        load_scheduler_credentials,
+        record_nonce,
+        scheduler_enabled_env,
+        scheduler_environment,
+        scheduler_state_enabled,
+        verify_signature,
+    )
+
+    if request.headers.get("x-jobindex-scheduler-signature"):
+        if not scheduler_enabled_env():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="scheduler authentication is not enabled",
+            )
+        credentials = load_scheduler_credentials()
+        if not credentials:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="scheduler authentication is not configured",
+            )
+        try:
+            _key_id, nonce = verify_signature(
+                credentials=credentials,
+                environment=scheduler_environment(),
+                method=request.method,
+                endpoint="/api/extract",
+                body=body,
+                headers=dict(request.headers),
+            )
+            if session is None:
+                raise SchedulerAuthError("scheduler session unavailable")
+            if not await scheduler_state_enabled(session):
+                raise SchedulerAuthError("scheduler disabled in database state")
+            await record_nonce(session, nonce=nonce, body=body)
+            await session.commit()
+        except SchedulerAuthError:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="invalid scheduler signature",
+            ) from None
+        return "scheduler-signature"
+    await require_cron_secret(request)
+    return "admin-bearer"
 
 
 # ---------------------------------------------------------------------------
@@ -283,13 +372,12 @@ def _source_summary(row: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-@router.get("/api/monitoring/summary")
+@router.get("/api/monitoring/summary", dependencies=[Depends(require_cron_secret)])
 async def monitoring_summary(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Any:
     """Aggregate source-health counts."""
-    await require_cron_secret(request)
     rows = await _fetch_source_rows(session)
 
     total = len(rows)
@@ -317,25 +405,23 @@ async def monitoring_summary(
     }
 
 
-@router.get("/api/monitoring/sources")
+@router.get("/api/monitoring/sources", dependencies=[Depends(require_cron_secret)])
 async def monitoring_sources(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Any:
     """List every source (website) with its health and active-execution status."""
-    await require_cron_secret(request)
     rows = await _fetch_source_rows(session)
     return {"sources": [_source_summary(r) for r in rows]}
 
 
-@router.get("/api/monitoring/sources/{source_id}")
+@router.get("/api/monitoring/sources/{source_id}", dependencies=[Depends(require_cron_secret)])
 async def monitoring_source_detail(
     source_id: str,
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Any:
     """Detail for one source (website)."""
-    await require_cron_secret(request)
     rows = await _fetch_source_rows(session)
     for row in rows:
         if str(row["id"]) == source_id:
@@ -343,13 +429,12 @@ async def monitoring_source_detail(
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="source not found")
 
 
-@router.get("/api/monitoring/platforms")
+@router.get("/api/monitoring/platforms", dependencies=[Depends(require_cron_secret)])
 async def monitoring_platforms(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Any:
     """Source counts grouped by platform."""
-    await require_cron_secret(request)
     rows = await _fetch_source_rows(session)
     grouped: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -389,7 +474,55 @@ async def monitoring_platforms(
 # ---------------------------------------------------------------------------
 
 
-@router.post("/api/extract")
+async def _extract_auth_gate(request: Request) -> None:
+    """Session-free authentication gate for POST /api/extract.
+
+    Runs as a route dependency before the session dependency is
+    resolved. Cron-secret requests are fully authenticated here.
+    Scheduler-signed requests are checked for enablement,
+    credentials, and signature validity here; database state and
+    nonce recording stay in ``require_scheduler_or_admin``.
+    """
+    if not request.headers.get("x-jobindex-scheduler-signature"):
+        await require_cron_secret(request)
+        return
+    from jobindex.api.scheduler_auth import (
+        SchedulerAuthError,
+        load_scheduler_credentials,
+        scheduler_enabled_env,
+        scheduler_environment,
+        verify_signature,
+    )
+
+    if not scheduler_enabled_env():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="scheduler authentication is not enabled",
+        )
+    credentials = load_scheduler_credentials()
+    if not credentials:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="scheduler authentication is not configured",
+        )
+    body = await read_bounded_body(request)
+    try:
+        verify_signature(
+            credentials=credentials,
+            environment=scheduler_environment(),
+            method=request.method,
+            endpoint="/api/extract",
+            body=body,
+            headers=dict(request.headers),
+        )
+    except SchedulerAuthError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="invalid scheduler signature",
+        ) from None
+
+
+@router.post("/api/extract", dependencies=[Depends(_extract_auth_gate)])
 async def run_extract(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
@@ -398,17 +531,26 @@ async def run_extract(
 
     Triggered by Supabase Cron via pg_net, or directly for review. Protected by
     the cron secret; fail-closed when the secret is not configured.
+
+    Authentication ordering: the ``_extract_auth_gate`` route
+    dependency runs before the session dependency, so an
+    unauthenticated request fails 401 even when the database
+    engine cannot be constructed (fail-closed, never a 500).
+    Direct callers pass a session explicitly; the handler never
+    closes a session it does not own.
     """
     loop = asyncio.get_running_loop()
     handler_start = loop.time()
-    await require_cron_secret(request)
+    raw_body = await read_bounded_body(request)
+    await require_scheduler_or_admin(request, session, raw_body)
     authenticated = loop.time()
 
     from jobindex.cloud.worker import DEFAULT_BATCH_SIZE, run_dispatch
 
     body: dict[str, Any] = {}
     try:
-        body = await request.json()
+        parsed = json.loads(raw_body) if raw_body else {}
+        body = parsed if isinstance(parsed, dict) else {}
     except Exception:
         body = {}
 
@@ -423,7 +565,11 @@ async def run_extract(
 
     if body.get("mode") == "strategy":
         from jobindex import runtime_trace as diag
-        from jobindex.cloud.strategy_worker import EXECUTION_SECONDS, enabled, run_strategy_dispatch
+        from jobindex.cloud.strategy_worker import (
+            EXECUTION_SECONDS,
+            enabled,
+            run_strategy_dispatch,
+        )
 
         with diag.invocation(EXECUTION_SECONDS, started=handler_start):
             diag.event(
@@ -463,9 +609,7 @@ async def run_extract(
 
     result = await run_dispatch(session, worker_id=worker_id, batch_size=batch_size)
     return result
-
-
-@router.get("/api/diagnostics/runtime")
+@router.get("/api/diagnostics/runtime", dependencies=[Depends(require_cron_secret)])
 async def diagnostics_runtime(
     request: Request,
     session: Annotated[AsyncSession, Depends(get_session)],
@@ -483,7 +627,6 @@ async def diagnostics_runtime(
     deadline. Failures log the exact stage, exception type and SQLSTATE without
     exposing secrets, headers, raw SQL or raw exception messages.
     """
-    await require_cron_secret(request)
     started = time.monotonic()
     deadline = started + SNAPSHOT_DEADLINE_SECONDS
     try:
@@ -819,13 +962,21 @@ async def strategy_maintenance(
     source_id: uuid.UUID,
     run_id: uuid.UUID,
     fetch_run_id: uuid.UUID,
-    session: Annotated[AsyncSession, Depends(get_session)],
+    request: Request,
 ) -> Any:
+    await read_bounded_body(request)  # SEC-25: cap before any processing
     from jobindex.cloud.strategy_worker import recover_attempt
 
+    # Session created after parameter validation so a malformed
+    # request fails 422 even when the engine cannot be constructed.
+    session = await _extract_session()
     try:
         return await recover_attempt(
             session, task_id, source_id, run_id, fetch_run_id, execute=action == "recover"
         )
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(503, "maintenance unavailable; preview again") from None
+    finally:
+        await session.close()
