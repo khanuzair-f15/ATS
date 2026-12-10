@@ -1,5 +1,5 @@
 {
- "candidate_note": "integration candidate assembly 2026-12-10: sync records unioned from Track F and Track C lineages; no new push recorded here",
+ "candidate_note": "integration candidate preservation landed 2026-12-10 at e26c5206 (17 batches from pin e17b5633; 1616/1616 blobs verified; 5 dictionary binary/oversize exclusions reproducible)",
  "prompt": "JI-PROMPT-2026-12-08-06",
  "syncs": [
   {
@@ -124,6 +124,27 @@
    ],
    "repo": "ATS",
    "source_dir": "/home/hatch/workspace/jobindex-q22/push-track-c-milestone1"
+  },
+  {
+   "base_sha": "e17b5633cc5d720f7e91a4737274c40c62271520",
+   "batches": 17,
+   "branch": "integration-candidate-2026-12-10",
+   "commit_sha": "e26c5206ceb6557108f203619df214b9093f1007",
+   "date": "2026-12-10",
+   "exclusion_reason": "connector size/UTF-8 limits; reproducible from pinned upstream downloads + build script (blob SHAs in CANDIDATE_MANIFEST.txt)",
+   "files_excluded": [
+    "data/skill_dictionary/build/dictionary_v1.json",
+    "data/skill_dictionary/upstream/esco/esco_concepts_v1.2.1.jsonl.gz",
+    "data/skill_dictionary/upstream/esco/esco_skills_v1.2.1.jsonl.gz",
+    "data/skill_dictionary/upstream/onet/Software Skills.txt.gz",
+    "data/skill_dictionary/upstream/onet/db_31_0_text.zip"
+   ],
+   "files_pushed": 1616,
+   "local_head": "b3c0fac6dd9a24759eef4eb7ae6c1d51e313c4c0",
+   "manifest_sha256": "5bd80377bdefe95329490fc9a2c95ba1616d1f19828af1cc85429307afe67b06",
+   "owner": "khanuzair-f15",
+   "repo": "ATS",
+   "verification": "verify_tree.py: 1615/1616 parsed matched + space-path blob confirmed equal (2d65ae22) = 1616/1616; main and final-backend-integration unchanged"
   }
  ],
  "track": "F"
