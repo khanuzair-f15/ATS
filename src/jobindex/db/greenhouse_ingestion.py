@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import time
 from dataclasses import replace
@@ -236,8 +237,8 @@ async def persist_greenhouse_posts(
     for key, post in posts.items():
         job, occurrence = jobs.get(key), occurrences.get(key)
         fresh = job is None
-        _prev_desc_hash = None if fresh else job.description_hash
-        _prev_status = None if fresh else job.status
+        _prev_desc_hash = job.description_hash if job is not None else None
+        _prev_status = job.status if job is not None else None
         if (job is None) != (occurrence is None) or (
             occurrence is not None and job is not None and occurrence.job_id != job.id
         ):
@@ -348,6 +349,10 @@ async def persist_greenhouse_posts(
         for k, o in occurrences.items()
         if k not in posts and k in jobs and jobs[k].id == o.job_id
     ]
+    # C-4 mass-closure guard input (PERF-2026-12-10-04): live
+    # occurrences before this run's absences are applied, matching
+    # the generic path's live_before.
+    live_before = sum(1 for o in occurrences.values() if o.is_live)
     for _, occurrence in missing:
         occurrence.is_live = False
     # Flush these absences before looking for surviving occurrences, including aliases.
@@ -377,14 +382,40 @@ async def persist_greenhouse_posts(
             {"source": source.id},
         )
     )
-    for job, occurrence in missing:
-        if job.id in candidates and job.id not in other_live:
-            job.status = JobStatus.CLOSED
-            job.closure_evidence_kind = ClosureEvidence.ABSENT_FROM_FULL_LISTING
-            job.closure_evidence_at = job.last_changed_at = now
-            run.jobs_closed += 1
-            enrichment_closed_ids.append(job.id)
-            events.append((job, occurrence, "status", "stale", "closed"))
+    closable = [
+        (job, occurrence)
+        for job, occurrence in missing
+        if job.id in candidates and job.id not in other_live
+    ]
+    # Mass-closure guard (C-4, PERF-2026-12-10-04): identical
+    # semantics to the generic _evaluate_closures — when closures
+    # would exceed max(10, 50% of live), only jobs already
+    # confirmed absent by a previous consecutive complete run may
+    # close now; the rest stay STALE for the next complete run.
+    threshold = max(10, math.ceil(0.5 * live_before))
+    if len(closable) > threshold:
+        prev_complete_at = await session.scalar(
+            select(func.max(FetchRun.started_at)).where(
+                FetchRun.source_id == source.id,
+                FetchRun.listing_complete.is_(True),
+                FetchRun.outcome == FetchOutcome.SUCCESS,
+                FetchRun.id != run.id,
+            )
+        )
+        closable = [
+            (job, occurrence)
+            for job, occurrence in closable
+            if prev_complete_at is not None
+            and job.stale_since_at is not None
+            and prev_complete_at > job.stale_since_at
+        ]
+    for job, occurrence in closable:
+        job.status = JobStatus.CLOSED
+        job.closure_evidence_kind = ClosureEvidence.ABSENT_FROM_FULL_LISTING
+        job.closure_evidence_at = job.last_changed_at = now
+        run.jobs_closed += 1
+        enrichment_closed_ids.append(job.id)
+        events.append((job, occurrence, "status", "stale", "closed"))
     for job, occurrence, field, before, after in events:
         _event(session, run, job, occurrence, field, before, after)
     # PERF-2026-12-08-04 fix: dedup assignment identical to the

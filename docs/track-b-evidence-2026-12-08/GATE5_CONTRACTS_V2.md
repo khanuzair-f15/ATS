@@ -1,3 +1,11 @@
+> **SUPERSEDED by `GATE5_CONTRACTS_V3.md` (2026-12-10, B70).**
+> This version is retained for audit only. Consumers must pin V3.
+> Stale in this version: poll-floor semantics (§1, superseded by
+> B60 poll-token semantics), partitioned-reserve status (§2B/§4B,
+> superseded by B53 fitted `R_part`, adoption pending), storage
+> lifecycle semantics (§6, superseded by B64 -06…-09), migration
+> allocation (§8, chain now ends at `0035_reconcile_sweep`).
+
 # Track B Gate 5 contracts — version 2
 
 JI-PROMPT-2026-12-08-01, published 2026-12-10 under Uzair's closeout

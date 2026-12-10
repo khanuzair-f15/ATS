@@ -3,14 +3,20 @@
 Prepared 2026-12-09 under Uzair Decision 5 (2026-12-09 14:58 IST);
 reconciled 2026-12-09 under the final decisions (17:57 IST, §39.35);
 updated through B50+ under Uzair Decision 5 (2026-12-09 23:48 IST,
-Gate 5 contract publication); reconciled through **B59**
-(2026-12-10 closeout: B54/B55/B57/B58 merged into
-`ji-2026-12-08-01-gate5`, worktree `track-b-gate5`). The normative
-contract pin is now
-[GATE5_CONTRACTS_V2.md](GATE5_CONTRACTS_V2.md) (V1 `e2c78dae…`
-superseded, retained for audit). Remote verified through B50 @
-`3bb9c3a7` (§1.2); B51–B59 ride the next consolidated
-preservation batch.
+Gate 5 contract publication); reconciled through **B74**
+(2026-12-10 overnight directive: unified candidate B68 `d7960d77`
++ Workstream F repairs B69–B72 + full regression B73 `3492041`
++ final packaging B74, on `ji-2026-12-08-01-gate5`, worktree
+`track-b-gate5`). The final report is
+[TRACK_B_FINAL_REPORT.md](TRACK_B_FINAL_REPORT.md).
+The normative contract pin is now
+[GATE5_CONTRACTS_V3.md](GATE5_CONTRACTS_V3.md) **V3.1** (V2 `30b7a817…`
+and V1 `e2c78dae…` superseded, retained for audit); the cumulative
+acceptance matrix is [ACCEPTANCE_MATRIX.md](ACCEPTANCE_MATRIX.md).
+Remote verified through B62 @ `734b22b9` (32/32, §39.68); stale
+remote migration-file deletions blocked on an expired approval
+card (§39.68). B63–B70 ride the next consolidated preservation
+batch.
 
 **Status vocabulary:** pass / fail / partial / estimated /
 not measured / blocked. Every claim below is labelled. **Hosted
@@ -26,10 +32,10 @@ PERF-2026-12-08-01…04 found during execution. Prompt approved
 2026-12-08 01:02 IST with amendments M22–M29; verbatim approved
 prompt: `docs/track-b-evidence-2026-12-08/APPROVED_PROMPT_JI-PROMPT-2026-12-08-01.md`.
 Authoritative running record: `IMPLEMENTATION_CHECKPOINT.md` §39
-(§39.1–§39.61; §39.57 Gate 5 publication, §39.61 V2
-reconciliation). B28–B59 results are folded in below; the
-partitioned reserve re-derivation (B53, approved 2026-12-09) is
-the principal in-flight work — see §10.
+(§39.1–§39.71; §39.57 Gate 5 publication, §39.61 V2
+reconciliation, §39.71 V3 + acceptance matrix). B28–B70 results
+are folded in below; B53's partitioned reserve returned a fitted
+formula + envelope with **adoption approval pending** — see §10.
 
 **Gate 0 pin:** `final-backend-integration` @
 `e17b5633cc5d720f7e91a4737274c40c62271520`; `main` @
@@ -121,13 +127,27 @@ states (recorded §39.29/§39.33).
 | B50 | B46–B49 preservation package (§39.51) | `66830c0` | `3bb9c3a7dc182c969b608080d7200c1dfe8cac64` | remotely verified (9/9 + manifest blob; parent `227dd2be…`) |
 | B51 | B46–B50 landed record (§39.52) | `f1545d9` | — | local; rides next batch |
 | B52 | Uzair decisions 2026-12-09 23:48 recorded (§39.53) | `cae4071` | — | local; rides next batch |
-| B53 | Partitioned reserve re-derivation (§39.54) | (branch `ji-2026-12-08-01-partition-reserve`) | — | in flight; flag OFF |
+| B53 | Partitioned reserve re-derivation: fitted `R_part`, frontier-closure admission, `node_cap` revalidation (§39.54) | `4f40c06` | — | merged B67; flag OFF; **adoption approval pending** |
 | B54 | B35 convergence + `_apply_partition` fix + reconciliation plan (§39.55) | `ffeb45f` | — | local; merged B59 |
 | B55 | Storage coordination: cadence refresh, token-carry fixes, reclamation, prefix costs (§39.56) | `34dc000` | — | local; merged B59 |
 | B56 | Gate 5 contract publication V1 + handoff update (§39.57) | `21a1948` | — | local; superseded by V2 |
 | B57 | Gate 5 R1–R5 route-aware caps + pending encodings (§39.58) | `61911e0` | — | local; merged B59 |
 | B58 | 0027 role guards; S-1 de-duplication, head `0033_lone_reservation_token` (§39.59) | `f9e34a6` | — | local; merged B59 |
-| B59 | Gate 5 V2 reconciliation: merges, lock-order audit, privilege verification, 0030 revoke guard (§39.61) | (this commit) | — | local; this batch |
+| B59 | Gate 5 V2 reconciliation: merges, lock-order audit, privilege verification, 0030 revoke guard (§39.61) | `88c38d7` | `734b22b9…` | remotely verified (B51–B62 batch, 32/32) |
+| B60 | Poll-token semantics: poll caps govern initiations only, `0034_poll_anchor` (§39.62) | `b84d8a2` | — | merged B67; local |
+| B61 | Reconciliation sweep job + pricing, `0035_reconcile_sweep` (§39.63) | `276c848` | — | merged B67; local |
+| B62 | B51–B59 preservation package (§39.64) | — | `734b22b9…` | remotely verified 32/32 (§39.68) |
+| B63 | Migration & schema verification, full chain matrix PG16+PG17 (§39.65) | `de1dd84` | — | local |
+| B64 | Storage lifecycle vs E S-1; PERF-2026-12-10-06…09 fixes (§39.66) | `68673d3` | — | local |
+| B65 | Workstream B correctness sweep; PERF-2026-12-10-01…05 fixes (§39.67) | `bc0c7bd` | — | local |
+| B66 | B51–B62 post-push verification; stale-migration deletion BLOCKED (§39.68) | `f6b5138` | — | local; deletion approval pending |
+| B67/B68 | Unified candidate assembly: B60+B61+B53 merges, 0034/0035 renumbering (§39.69) | `d7960d77` | — | local candidate |
+| B69 | Workstream F repairs: PERF-2026-12-10-10…12 + schema parity (§39.70) | `e177783` | — | local |
+| B70 | Gate 5 V3 supersession + acceptance matrix + handoff (§39.71) | `dd1ce47` | — | local; V3.1 amendment B74 |
+| B71 | B63 invariants at head 0035; FK re-cycle (§39.72) | `2746982` | — | local |
+| B72 | PERF-2026-12-10-13 SUSET GUC fix (§39.71 F) | `513862e` | — | local |
+| B73 | Workstream F full regression evidence (§39.72) | `3492041` | — | local final candidate |
+| B74 | Final packaging: PERF renumbering, matrix/V3.1, preservation manifest, final report (§39.73) | (this commit) | — | local; push pending approval |
 
 Merge commit `6f233b4` joins `ji-2026-12-08-01-phase-d` (B19/B20)
 into the main Track B branch. Workstream branches (local):
@@ -209,7 +229,7 @@ V1 `e2c78dae…` superseded): limiter, adaptive segment sizing
 persistence, dedup, enrichment, storage admission, plus the §2.6
 conformance matrix (§7 there). This section summarizes the same
 contracts with their evidence; where wording differs,
-GATE5_CONTRACTS_V2.md governs.
+GATE5_CONTRACTS_V3.md governs.
 
 ### 3.1 Rate limiter (`src/jobindex/cloud/ratelimit.py`, `PgRateLimiter`)
 
@@ -679,7 +699,7 @@ pass** B-side (`tests/db/test_enrichment_db.py`).
 
 ### 3.5 Storage admission (B37 envelope + B48/B49 E S-1 lone path)
 
-Full contract: GATE5_CONTRACTS_V2.md §6. Summary:
+Full contract: GATE5_CONTRACTS_V3.md §6. Summary:
 
 - **Layer 1 (B37):** ≤3 admitted boards AND ≤30 MiB effective
   charges, DB-enforced in `stage_postings` under one advisory
@@ -734,7 +754,20 @@ recorded for completeness.
 | PERF-2026-12-08-01 | Dedup bottleneck: whole-board ORM materialization + 4× tokenization per candidate (candidate SQL 7.6 ms) | Root cause **VERIFIED** (B12); fixed by V3fix (B15), 13–40×, recall 1.0 | Integrated verification (Step 6) |
 | PERF-2026-12-08-02 | Deferred `cluster_has_canonical` trigger aborts whole ingest commit on mid-transaction canonical flips (stale `NEW.canonical_job_id`) | **FIXED locally**: 0028 (B15) + union completeness (B24) + concurrent-flip lock/re-expand fix (B29); D harness PASS PG16+PG17 | D's integrated Step 6 re-run (G6) |
 | PERF-2026-12-08-03 | Cross-cluster steal without union → UniqueViolation + orphaned cluster (silent corruption) | **FIXED locally**: atomic union (B15, B24 component form) + per-company advisory lock against concurrent splits (B29); harness 03b PASS; organic case = threshold-scope disposition (0.75/0.80 < 0.85, contract behaviour) | D's integrated Step 6 re-run with corrected harness expectation (G7) |
-| PERF-2026-12-08-04 | Greenhouse path never invoked dedup (`persist_greenhouse_posts` left `cluster_id` NULL; reverse path excluded the Greenhouse job) | **FIXED locally**: shared `_assign_dedup` invocation (B19); harness PASS both directions | D's integrated Step 6 re-run (G8) + Greenhouse **closure** equivalence verification |
+| PERF-2026-12-08-04 | Greenhouse path never invoked dedup (`persist_greenhouse_posts` left `cluster_id` NULL; reverse path excluded the Greenhouse job) | **FIXED locally**: shared `_assign_dedup` invocation (B19); harness PASS both directions; closure equivalence verified locally (B65, PERF-2026-12-10-04) | D's integrated Step 6 re-run (G8) |
+| PERF-2026-12-10-01 | Crash after dispatch leaks `rate_domain.inflight` slot permanently (source blocked at max_concurrency=1) | **FIXED locally (B65)**: DISPATCH_TTL_S=120 expiry in prune + cap-blocked revalidation; regression test PG16+PG17 | Integrated verification |
+| PERF-2026-12-10-02 | Revalidation could dispatch before `dispatch_at` under app/DB clock skew | **FIXED locally (B65)**: DB-authoritative early check + DB-derived retry sleep | Integrated verification |
+| PERF-2026-12-10-03 | 429 cooldown landing inside strict-spacing margin hold did not stop the send | **FIXED locally (B65)**: post-hold cooldown recheck + dispatch abort/re-reserve; sub-ms residual race (M28) | Integrated verification |
+| PERF-2026-12-10-04 | Greenhouse closure path lacked C-4 mass-closure guard (closed 25/30 where generic defers) | **FIXED locally (B65)**: identical guard semantics; equivalence tests both directions | D's integrated Step 6 re-run (G8) |
+| PERF-2026-12-10-05 | Enrichment aged tier ordered by lifetime admissions → unbounded wait under churn | **FIXED locally (B65)**: aged tier FIFO by created_at; fresh tier RR unchanged | Integrated verification |
+| PERF-2026-12-10-06 | Storage-coord suite passed only when a sibling suite seeded E tables first (missing `e_s1_tables` fixture) | **FIXED locally (B64)**: fixture pinned via pytestmark; standalone PG17 8/8 | Integrated verification |
+| PERF-2026-12-10-07 | Multi-board growth deadlock: oldest-growth backstop required an E token Phase B never reserved for aggregate growth | **FIXED locally (B64)**: Phase B reserves for admitted+growth+aggregate breach; Phase C re-verifies oldest; regression FAIL→PASS | Integrated verification; Gate 5 successor note |
+| PERF-2026-12-10-08 | Lone reservation expiring (300 s TTL) mid-staging wedged board in `accounting_stale` forever | **FIXED locally (B64)**: revalidate only live rows, else fresh reserve; regression FAIL→PASS | Integrated verification; hosted TTL vs staging duration |
+| PERF-2026-12-10-09 | Vendored E snapshot resident = whole DB size double-counted staged bytes on growth revalidation (lone 100k wedged at 98,000, DB 188 MiB) | **FIXED locally (B64)**: resident excludes staging relations per E S-1; regression FAIL→PASS | E confirmation in canonical retention.py; integrated verification |
+| PERF-2026-12-10-10 | `test_perf_deadline` teardown predated staged generations + cross-source clusters (harness) | **FIXED locally (B69)**: `_cleanup_source` CTE cleanup; suite 8/8 PG16+PG17 | Integrated verification |
+| PERF-2026-12-10-11 | Staged segment persist never revalidated task-queue claim (claim steal committed jobs) | **FIXED locally (B69)**: `_lock_generation` fences on token mismatch; regression PASS | Integrated verification |
+| PERF-2026-12-10-12 | Staged crash outcome PARTIAL for zero-page/zero-found errors | **FIXED locally (B69)**: FAILURE parity with non-staged path; regression PASS | Integrated verification |
+| PERF-2026-12-10-13 | Admission timeouts set SUSET `deadlock_timeout` GUC — admission crashed for non-superuser roles (vendored E module) | **FIXED locally (B72)**: SET removed; 40P01 classified as admission timeout; storage suites 45/45 PG16 | E mirrors in canonical `retention.py`; integrated verification |
 | C-3 amendment (B35) | Pairwise connected-components semantics let unknown-attribute bridges merge components with known hard-attribute conflicts (530 false-merge pairs on synthetic corpus) | **Policy amended + implemented locally** (component-level conflict-freedom, 0.85 retained); synthetic-corpus trade-off: false merges 530→53, false splits 0→35, recall 1.000→0.735 — **synthetic evidence, not production-quality proof**; convergence across histories verified (B54) | Integrated Step 6 conflict-freedom cases (G6/G7) + production matching-quality measurement on real boards; untouched-cluster reconciliation per B54 plan (no hosted backfill authorized) |
 
 D reproduced PERF-02/-03/-04 on clean candidate `25aed6d` @0026
@@ -853,7 +886,7 @@ supplies the candidate + contracts). B-side acceptance items:
    path declared equivalent until verified.
 3. **B8 G1–G5 + §2.6 conformance matrix** re-verified by D
    against the Gate 5 versioned contract
-   ([GATE5_CONTRACTS_V2.md](GATE5_CONTRACTS_V2.md) §7, B56),
+   ([GATE5_CONTRACTS_V3.md](GATE5_CONTRACTS_V3.md) §7, B56/B70),
    including the live-gzip case (D measured a `_send_bounded`
    double-decode defect D-side; matrix cell M4). Any matrix
    failure is a stop condition.
@@ -1150,24 +1183,54 @@ relaxed. Full evidence: checkpoint §39.30–§39.53; addenda in
 - **B56 — Gate 5 contracts v1 + this handoff update (§39.57):**
   versioned contracts published; §2.6 matrix republished for D.
 
-**In flight (explicit classifications; not results):**
+**Overnight completion (B53–B70, 2026-12-10):**
 
-- **Partitioned reserve re-derivation** (approved 2026-12-09
-  Decision 2; B53–B55 parallel workstreams): derive the reserve
-  from retrieval/frontier/component/partition/union/checkpoint
-  costs at 25k–100k; test the single-touched-posting
-  oversized-component case; return proposed formula + measured
-  envelope for approval. Classification: research +
-  disposable verification; activation NOT approved; flag OFF.
-- **Blocked-generation reclamation policy** (Decision 4):
-  explicit policy with E so blocked generations cannot
-  indefinitely retain staging capacity; audit/fencing/closure
-  safety preserved. Classification: integration deliverable.
-- **Untouched pre-amendment cluster reconciliation plan**
-  (Decision 3): prepared for integration decision; no hosted
-  backfill authorized.
+- **B53 — partitioned reserve (§39.54):** frontier-closure
+  admission estimate; fitted `R_part = 1.25×(0.5 + 0.1651S +
+  0.002378F + 0.1834T + 0.03387P_est)` (CPU 130/131, in-envelope
+  123/123); `node_cap` revalidation blocks oversized components
+  before union writes; single-posting 5,001-node closure blocks
+  explicitly — universal liveness NOT claimed. **Adoption
+  approval PENDING; flag OFF.**
+- **B60 — poll-token semantics (§39.62):** poll caps govern
+  initiations only (`0034_poll_anchor`); pre-B60 every-request
+  deferral defect fixed; pollcap 5/5 PG16, 11/11 PG17 spot.
+- **B61 — reconciliation sweep (§39.63):** bounded checkpointed
+  sweep (`0035_reconcile_sweep`); WAL 24.4–38.2 KB/cluster;
+  kill-resume + concurrency verified; batch sizing per-company
+  required at integration; hosted sweep NOT authorized.
+- **B63 — migration verification (§39.65):** full chain matrix
+  PASS PG16+PG17 (fresh/upgrade/downgrade/re-upgrade/every
+  predecessor); privileges PASS both role orders.
+- **B64 — storage lifecycle (§39.66):** PERF-2026-12-10-06…09
+  fixed (aggregate-growth token, expired-reservation re-reserve,
+  resident-excludes-staging parity with E D-E-37).
+- **B65 — correctness sweep (§39.67):** PERF-2026-12-10-01…05
+  fixed (inflight expiry, DB-authoritative revalidation,
+  post-hold cooldown recheck, Greenhouse C-4 parity, aged FIFO).
+- **B67/B68 — unified candidate (§39.69):** all merges + 0034/
+  0035 renumbering; chain 0024 → E-seed → 0035 PASS both
+  engines; targeted suites PG16 33/33.
+- **B70 — Gate 5 V3 + acceptance matrix (§39.71):** V3 pin;
+  42-row matrix (25 PASS local / 11 PARTIAL / 3 BLOCKED /
+  3 NOT MEASURED hosted).
 
----
+**Remaining (explicit classifications; not results):**
+
+- **B53 adoption decision:** proposed formula + envelope await
+  Uzair's approval; flag OFF until then. Classification:
+  decision packet.
+- **Full regression:** complete (B73): 1,854 collected; offline
+  1,434/1,434; DB 418/420 PG16 + 418/420 PG17, 4 timing failures
+  solo-passed with mechanisms recorded. Timing suites need
+  controlled-load re-verification at the integration gate.
+  Classification: locally verified with timing caveat.
+- **Stale remote migration deletions:** approval card expired;
+  re-issue pending (§39.68). Classification: blocked on
+  approval.
+- **B35 controlled-load timing:** ratios 1.52–1.63 contended;
+  uncontended integrated run required (§2C.3). Classification:
+  integrated verification.
 
 ## 11. Authorization boundaries (unchanged)
 

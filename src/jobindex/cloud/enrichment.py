@@ -437,6 +437,15 @@ _CLAIM_SQL = text(
         ORDER BY
           (q.created_at <= clock_timestamp()
                - make_interval(secs => :aging_s)) DESC,
+          -- PERF-2026-12-10-05: within the aged tier, oldest first.
+          -- Ordering aged tasks by lifetime admissions_total lets a
+          -- low-counter source's stream indefinitely precede an
+          -- older task from a high-counter source (wait bounded
+          -- only by the lifetime counter gap). Fresh tasks keep
+          -- round-robin by admissions_total.
+          CASE WHEN q.created_at <= clock_timestamp()
+               - make_interval(secs => :aging_s)
+               THEN q.created_at END ASC NULLS LAST,
           COALESCE(d.admissions_total, 0) ASC,
           q.created_at ASC,
           q.id ASC

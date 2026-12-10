@@ -43,13 +43,20 @@ unit; partition fetches are stateless per invocation.
 
 Bounded memory/storage: only the fetched candidate set is
 materialized (column-light rows + signature maps). Admission
-estimates the fetched-set size with a GIN-backed COUNT over the
-window's prefix tokens and applies the approved reserve with
-N := fetched-set estimate for the index term.
+(B53) estimates the fetched-set size with
+``estimate_frontier_closure`` — a token-co-occurrence fixpoint
+that includes frontier expansion, replacing the B36 round-1
+COUNT which ignored expansion (exceedances to 1.47x and one
+22.8 s degenerate segment) — and prices it with the partitioned
+reserve in ``staged.reserve_partitioned_s``. Mid-segment
+revalidation (``node_cap``) blocks explicitly when the actual
+node set or largest component exceeds the admission-derived
+cap, before any partition writes.
 """
 from __future__ import annotations
 
 import math
+import time
 from typing import Any
 
 from sqlalchemy import Text as SAText
@@ -122,6 +129,25 @@ def _fetch_predicate(tokens: set[str], bounds: tuple[int, int] | None) -> Any:
     return and_(token_part, count_part)
 
 
+class PartitionedComponentTooLarge(Exception):
+    """Mid-segment revalidation failure (B53): the fetched node set
+    or its largest duplicate-connected component exceeds the
+    admission-derived node cap. Raised after fetch closure, BEFORE
+    any partition/persistence writes, so the caller can roll the
+    segment back and record an explicit blocked state instead of
+    partially applying an oversized component. Carries the fetch
+    ``stats`` (incl. ``max_component_nodes`` and ``node_cap``)."""
+
+    def __init__(self, stats: dict[str, Any]) -> None:
+        self.stats = stats
+        super().__init__(
+            "partitioned component exceeds node cap: "
+            f"nodes={stats.get('nodes')} "
+            f"max_component_nodes={stats.get('max_component_nodes')} "
+            f"node_cap={stats.get('node_cap')}"
+        )
+
+
 async def estimate_partition_rows(
     session: AsyncSession,
     companies: set[str],
@@ -141,6 +167,297 @@ async def estimate_partition_rows(
         )
     )
     return int(count or 0)
+
+
+async def estimate_frontier_closure(
+    session: AsyncSession,
+    companies: set[str],
+    seed_titles: list[tuple[str, str]],
+    *,
+    cap: int = 200_000,
+    max_rounds: int = 8,
+    threshold: float = 0.85,
+    reserve_stop: tuple[float, float, float, float, float, float, int, int] | None = None,
+) -> dict[str, Any]:
+    """Estimate of the partitioned fetch closure (B53 part 2).
+
+    Simulates the actual fetch closure at signature level: each
+    round fetches rows matching the reached signatures' prefix
+    tokens + token-count bounds (plus co-members of reached
+    clusters), then expands the reached set only through
+    duplicate neighbours (``is_duplicate_with_tokens``) and
+    cluster co-membership — the same expansion the real fetch
+    performs. ``est_fetched`` counts every distinct row fetched
+    across rounds (bucket-mates included), mirroring
+    ``fetched_rows``.
+
+    Supersedes the part-1 token-co-occurrence fixpoint, which
+    cascaded to most of the pool on realistic titles (common-word
+    prefixes with >= 2-token prefixes connect the co-prefix
+    graph; measured F=17,326-24,860 on a 25k diverse pool whose
+    actual fetch is ~1-3k, blocking admission outright). Seed
+    signatures carry unknown country/city/remote/employment, so
+    neighbour expansion is a superset of the segment's actual
+    expansion (conservative). Two truncations can make the
+    estimate a lower bound, both backstopped by mid-segment
+    node-cap revalidation: ``cap`` and ``max_rounds`` (a chain
+    longer than the round cap; flagged ``stable`` False).
+
+    ``seed_titles``: (title, company_normalized) per candidate
+    segment posting. ``threshold`` must equal DEDUP_THRESHOLD.
+    ``reserve_stop`` = (budget_s, base, per_segment, per_fetched,
+    per_touched, per_pair, segment, touched): stop early once
+    the partial reserve 1.25*(base + a*S + b*fetched + c*T +
+    d*pairs_so_far) exceeds the budget — fetched and pairs only
+    grow, so the candidate is certainly infeasible; the returned
+    estimate is then a lower bound with ``stable`` False.
+    Returns ``{est_fetched, est_nodes_upper, rounds, round_trips,
+    cluster_rows_est, stable}``.
+    """
+    from jobindex.db.enums import EmploymentType, RemoteStatus, SalaryPeriod
+
+    result: dict[str, Any] = {
+        "est_fetched": 0,
+        "est_nodes_upper": 0,
+        "est_nodes": 0,
+        "est_pairs": 0,
+        "rounds": 0,
+        "round_trips": 0,
+        "cluster_rows_est": 0,
+        "stable": True,
+    }
+    if not companies or not seed_titles:
+        return result
+
+    def _norm(title: str, company_norm: str, row: Any = None) -> NormalizedPosting:
+        if row is None:
+            return NormalizedPosting(
+                title=title, company="", company_normalized=company_norm,
+                city_raw=None, region_raw=None, country_code=None,
+                location_raw=None, remote_status=RemoteStatus.UNKNOWN,
+                employment_type=EmploymentType.UNKNOWN, salary_min=None,
+                salary_max=None, salary_currency=None,
+                salary_period=SalaryPeriod.UNKNOWN, salary_is_estimated=False,
+                posted_at=None, description_text="",
+            )
+        return NormalizedPosting(
+            title=row.title, company=row.company,
+            company_normalized=row.company_normalized, city_raw=row.city_raw,
+            region_raw=row.region_raw, country_code=row.country_code,
+            location_raw=row.location_raw, remote_status=row.remote_status,
+            employment_type=row.employment_type, salary_min=row.salary_min,
+            salary_max=row.salary_max, salary_currency=row.salary_currency,
+            salary_period=row.salary_period,
+            salary_is_estimated=row.salary_is_estimated,
+            posted_at=row.posted_at, description_text="",
+        )
+
+    # Signature state mirroring assign_dedup_partitioned.
+    norm_by_id: dict[Any, NormalizedPosting] = {}
+    tokens_by_id: dict[Any, frozenset[str]] = {}
+    cluster_of: dict[Any, Any] = {}
+    members_of_cluster: dict[Any, set[Any]] = {}
+    sig_by_id: dict[Any, tuple[Any, ...]] = {}
+    groups: dict[tuple[Any, ...], list[Any]] = {}
+    sig_index: dict[tuple[str, str], set[tuple[Any, ...]]] = {}
+    neighbour_cache: dict[tuple[Any, ...], frozenset[tuple[Any, ...]]] = {}
+    token_cache: dict[str, frozenset[str]] = {}
+
+    def _tokens(title: str) -> frozenset[str]:
+        cached = token_cache.get(title)
+        if cached is None:
+            cached = title_tokens(title)
+            token_cache[title] = cached
+        return cached
+
+    def _register(jid: Any) -> None:
+        n = norm_by_id[jid]
+        sig = (
+            n.company_normalized, tokens_by_id[jid], n.country_code or None,
+            n.employment_type, n.city_raw.casefold() if n.city_raw else None,
+            n.remote_status,
+        )
+        sig_by_id[jid] = sig
+        if sig not in groups:
+            groups[sig] = []
+            for tok in _prefix_of_tokens(tokens_by_id[jid], threshold):
+                sig_index.setdefault((n.company_normalized, tok), set()).add(sig)
+        groups[sig].append(jid)
+
+    def _add(jid: Any, n: NormalizedPosting, cluster_id: Any) -> None:
+        if jid in norm_by_id:
+            return
+        norm_by_id[jid] = n
+        tokens_by_id[jid] = _tokens(n.title)
+        cluster_of[jid] = cluster_id
+        if cluster_id is not None:
+            members_of_cluster.setdefault(cluster_id, set()).add(jid)
+        _register(jid)
+
+    seed_ids: list[Any] = []
+    for i, (title, comp) in enumerate(seed_titles):
+        if not comp:
+            continue
+        sid = ("seed", i)
+        seed_ids.append(sid)
+        _add(sid, _norm(title, comp), None)
+    if not seed_ids:
+        return result
+
+    pairs_scored = 0
+
+    def _reserve_exceeded() -> bool:
+        if reserve_stop is None:
+            return False
+        budget_s, base, a, b, c, d, seg, tch = reserve_stop
+        return 1.25 * (base + a * seg + b * fetched + c * tch + d * pairs_scored) > budget_s
+
+    def neighbour_sigs(sig: tuple[Any, ...]) -> frozenset[tuple[Any, ...]]:
+        nonlocal pairs_scored
+        cached = neighbour_cache.get(sig)
+        if cached is not None:
+            return cached
+        rep = groups[sig][0]
+        rep_tokens = tokens_by_id[rep]
+        out: set[tuple[Any, ...]] = set()
+        if rep_tokens:
+            candidates: set[tuple[Any, ...]] = set()
+            for tok in _prefix_of_tokens(rep_tokens, threshold):
+                candidates |= sig_index.get((norm_by_id[rep].company_normalized, tok), set())
+            size_a = len(rep_tokens)
+            for csig in candidates:
+                cid = groups[csig][0]
+                if len(rep_tokens & tokens_by_id[cid]) * (1.0 + threshold) < (
+                    threshold * (size_a + len(tokens_by_id[cid])) - 1e-9
+                ):
+                    continue
+                pairs_scored += 1
+                if is_duplicate_with_tokens(
+                    norm_by_id[rep], norm_by_id[cid], rep_tokens,
+                    tokens_by_id[cid], threshold=threshold,
+                ):
+                    out.add(csig)
+        frozen = frozenset(out)
+        neighbour_cache[sig] = frozen
+        return frozen
+
+    def _reached() -> tuple[set[tuple[Any, ...]], set[Any]]:
+        reached_sigs: set[tuple[Any, ...]] = set()
+        reached_clusters: set[Any] = set()
+        stack = list(seed_ids)
+        seen: set[Any] = set()
+        while stack:
+            cur = stack.pop()
+            if cur in seen or cur not in sig_by_id:
+                continue
+            seen.add(cur)
+            sig = sig_by_id[cur]
+            if sig not in reached_sigs:
+                reached_sigs.add(sig)
+                for nsig in neighbour_sigs(sig):
+                    for mid in groups[nsig]:
+                        if mid not in seen:
+                            stack.append(mid)
+            cid = cluster_of.get(cur)
+            if cid is not None and cid not in reached_clusters:
+                reached_clusters.add(cid)
+                for mid in members_of_cluster.get(cid, ()):
+                    if mid not in seen:
+                        stack.append(mid)
+        return reached_sigs, reached_clusters
+
+    covered_tokens: set[str] = set()
+    covered_clusters: set[Any] = set()
+    covered_bounds: tuple[int, int] | None = None
+    fetched = 0
+    cluster_rows = 0
+    stable = True
+    for _round in range(max_rounds):
+        reached_sigs, reached_clusters = _reached()
+        frontier_tokens: set[str] = set()
+        frontier_sizes: set[int] = set()
+        for sig in reached_sigs:
+            rep = groups[sig][0]
+            frontier_tokens.update(_prefix_of_tokens(tokens_by_id[rep], threshold))
+            if tokens_by_id[rep]:
+                frontier_sizes.add(len(tokens_by_id[rep]))
+        bounds = _count_bounds(frontier_sizes, threshold) if frontier_sizes else None
+        widened = bounds is not None and (
+            covered_bounds is None
+            or bounds[0] < covered_bounds[0]
+            or bounds[1] > covered_bounds[1]
+        )
+        new_tokens = frontier_tokens - covered_tokens
+        fetch_tokens = new_tokens | (covered_tokens if widened else set())
+        new_clusters = reached_clusters - covered_clusters
+        if not fetch_tokens and not new_clusters:
+            break
+        result["rounds"] += 1
+        new_sigs: set[tuple[Any, ...]] = set()
+        if fetch_tokens:
+            result["round_trips"] += 1
+            rows = await _fetch_rows(
+                session, companies=companies, tokens=fetch_tokens,
+                bounds=bounds, cluster_ids=None,
+                exclude_ids={j for j in norm_by_id if not isinstance(j, tuple)},
+            )
+            for row in rows:
+                _add(row.id, _norm(row.title, row.company_normalized, row), row.cluster_id)
+                new_sigs.add(sig_by_id[row.id])
+                fetched += 1
+                if fetched > cap or _reserve_exceeded():
+                    break
+            covered_tokens |= fetch_tokens
+            if bounds is not None:
+                covered_bounds = (
+                    bounds if covered_bounds is None
+                    else (min(bounds[0], covered_bounds[0]), max(bounds[1], covered_bounds[1]))
+                )
+        if new_clusters:
+            result["round_trips"] += 1
+            rows = await _fetch_rows(
+                session, companies=companies, tokens=None, bounds=None,
+                cluster_ids=new_clusters,
+                exclude_ids={j for j in norm_by_id if not isinstance(j, tuple)},
+            )
+            for row in rows:
+                _add(row.id, _norm(row.title, row.company_normalized, row), row.cluster_id)
+                new_sigs.add(sig_by_id[row.id])
+                fetched += 1
+                cluster_rows += 1
+                if fetched > cap or _reserve_exceeded():
+                    break
+            covered_clusters |= new_clusters
+        # Invalidate neighbour cache entries touched by new sigs.
+        affected: set[tuple[Any, ...]] = set(new_sigs)
+        for sig in new_sigs:
+            rep = groups[sig][0]
+            for tok in _prefix_of_tokens(tokens_by_id[rep], threshold):
+                affected |= sig_index.get((norm_by_id[rep].company_normalized, tok), set())
+        for sig in affected:
+            neighbour_cache.pop(sig, None)
+        if fetched > cap or _reserve_exceeded():
+            stable = False
+            break
+    else:
+        stable = False
+    # Reached node count from the final BFS (rows in reached
+    # signatures plus reached-cluster co-members, seeds excluded):
+    # the partition-cost driver the reserve prices via est_pairs.
+    reached_sigs, reached_clusters = _reached()
+    node_ids: set[Any] = set()
+    for sig in reached_sigs:
+        node_ids.update(groups[sig])
+    for cid in reached_clusters:
+        node_ids.update(members_of_cluster.get(cid, ()))
+    result["est_fetched"] = fetched
+    result["est_nodes_upper"] = fetched
+    result["est_nodes"] = len([j for j in node_ids if not isinstance(j, tuple)])
+    result["est_pairs"] = pairs_scored
+    result["cluster_rows_est"] = cluster_rows
+    result["stable"] = stable
+    return result
+
 
 
 async def _fetch_rows(
@@ -173,7 +490,7 @@ async def _fetch_rows(
 
 
 async def assign_dedup_partitioned(
-    session: AsyncSession, touched: list[Job]
+    session: AsyncSession, touched: list[Job], *, node_cap: int | None = None
 ) -> dict[str, Any]:
     """Partitioned equivalent of ``_assign_dedup`` (prototype).
 
@@ -181,6 +498,20 @@ async def assign_dedup_partitioned(
     duplicate decision (0.85, C-3 conflict rules), identical node
     closure and conflict-free partition/persistence as production;
     only candidate generation is partitioned.
+
+    ``node_cap`` (B53 mid-segment revalidation): when set, after
+    fetch closure the node set and its largest duplicate-connected
+    component are checked against the cap BEFORE any partition
+    writes; exceeding it raises ``PartitionedComponentTooLarge``
+    so the caller can roll back and block explicitly. ``None``
+    (default) disables revalidation.
+
+    Stats keys: ``fetched_rows``, ``fetch_rounds``, ``round_trips``
+    (``_fetch_rows`` executions), ``fetch_s`` (fetch-closure wall
+    time), ``partition_s`` (``_partition_and_apply`` wall time),
+    ``tokens_covered``, ``nodes``, ``max_component_nodes``,
+    ``pairs_scored`` (``is_duplicate_with_tokens`` calls), ``sigs``
+    (distinct signatures materialized), ``node_cap``.
     """
     from jobindex.db.ingestion import (
         DEDUP_THRESHOLD,
@@ -189,7 +520,19 @@ async def assign_dedup_partitioned(
         _partition_and_apply,
     )
 
-    stats: dict[str, Any] = {"fetched_rows": 0, "fetch_rounds": 0, "tokens_covered": 0}
+    stats: dict[str, Any] = {
+        "fetched_rows": 0,
+        "fetch_rounds": 0,
+        "round_trips": 0,
+        "fetch_s": 0.0,
+        "partition_s": 0.0,
+        "tokens_covered": 0,
+        "nodes": 0,
+        "max_component_nodes": 0,
+        "pairs_scored": 0,
+        "sigs": 0,
+        "node_cap": node_cap,
+    }
     jobs = [j for j in touched if j.status is not JobStatus.CLOSED]
     if not jobs:
         return stats
@@ -308,7 +651,10 @@ async def assign_dedup_partitioned(
     # over the fetched set is complete. Fetched-but-unreached rows
     # never expand the frontier, so degenerate token chains in
     # unreached parts of the pool cannot cascade the fetch.
+    pairs_scored = 0
+
     def neighbour_sigs(sig: tuple[Any, ...]) -> frozenset[tuple[Any, ...]]:
+        nonlocal pairs_scored
         cached = neighbour_cache.get(sig)
         if cached is not None:
             return cached
@@ -326,6 +672,7 @@ async def assign_dedup_partitioned(
                     threshold * (size_a + len(tokens_by_id[cid])) - 1e-9
                 ):
                     continue
+                pairs_scored += 1
                 if is_duplicate_with_tokens(
                     normalized_by_id[rep],
                     normalized_by_id[cid],
@@ -371,6 +718,7 @@ async def assign_dedup_partitioned(
     # otherwise a candidate whose count fits only the wider bound
     # would be missed (exactness).
     covered_bounds: tuple[int, int] | None = None
+    fetch_started = time.perf_counter()
     while True:
         reached_sigs, reached_clusters = _reached()
         frontier_tokens: set[str] = set()
@@ -394,6 +742,7 @@ async def assign_dedup_partitioned(
         stats["fetch_rounds"] += 1
         new_sigs: set[tuple[Any, ...]] = set()
         if fetch_tokens:
+            stats["round_trips"] += 1
             rows = await _fetch_rows(
                 session,
                 companies=companies,
@@ -413,6 +762,7 @@ async def assign_dedup_partitioned(
                     else (min(bounds[0], covered_bounds[0]), max(bounds[1], covered_bounds[1]))
                 )
         if new_clusters:
+            stats["round_trips"] += 1
             rows = await _fetch_rows(
                 session,
                 companies=companies,
@@ -427,6 +777,7 @@ async def assign_dedup_partitioned(
             covered_clusters |= new_clusters
         if new_sigs:
             _invalidate_for(new_sigs)
+    stats["fetch_s"] = time.perf_counter() - fetch_started
     stats["fetched_rows"] = len(order)
     stats["tokens_covered"] = len(covered_tokens)
 
@@ -458,7 +809,40 @@ async def assign_dedup_partitioned(
                     nodes.add(mid)
                     stack.append(mid)
     stats["nodes"] = len(nodes)
+    # Largest duplicate-connected component within the node set
+    # (B53 instrumentation + revalidation input): BFS over the
+    # signature-neighbour graph plus cluster co-membership.
+    max_component = 0
+    unvisited = set(nodes)
+    while unvisited:
+        start = unvisited.pop()
+        component = {start}
+        comp_stack = [start]
+        while comp_stack:
+            cur = comp_stack.pop()
+            neighbours: set[Any] = set()
+            cur_sig = sig_by_id.get(cur)
+            if cur_sig is not None:
+                for nsig in neighbour_sigs(cur_sig):
+                    neighbours.update(groups[nsig])
+            cid = cluster_of.get(cur)
+            if cid is not None:
+                neighbours.update(members_of_cluster.get(cid, ()))
+            for mid in neighbours:
+                if mid in unvisited:
+                    unvisited.discard(mid)
+                    component.add(mid)
+                    comp_stack.append(mid)
+        max_component = max(max_component, len(component))
+    stats["max_component_nodes"] = max_component
+    stats["pairs_scored"] = pairs_scored
+    stats["sigs"] = len(groups)
+    # B53 mid-segment revalidation: an oversized node set/component
+    # must block explicitly, never partially apply.
+    if node_cap is not None and (len(nodes) > node_cap or max_component > node_cap):
+        raise PartitionedComponentTooLarge(stats)
     if len(nodes) >= 2:
+        partition_started = time.perf_counter()
         await _partition_and_apply(
             session,
             nodes=nodes,
@@ -470,7 +854,15 @@ async def assign_dedup_partitioned(
             expanded_clusters=expanded_clusters,
             members_of_cluster=members_of_cluster,
         )
+        stats["partition_s"] = time.perf_counter() - partition_started
+        stats["pairs_scored"] = pairs_scored
     return stats
 
 
-__all__ = ["assign_dedup_partitioned", "estimate_partition_rows", "prefix_tokens"]
+__all__ = [
+    "PartitionedComponentTooLarge",
+    "assign_dedup_partitioned",
+    "estimate_frontier_closure",
+    "estimate_partition_rows",
+    "prefix_tokens",
+]

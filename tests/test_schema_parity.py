@@ -162,6 +162,10 @@ S1_TABLES = {
 POST_S1_TABLES = {
     "publication_approval_record",  # migration 0022 (Phase H U-16), schema.md §15
     "job_enrichment",  # migration 0027 (Gate 4 CONTRACT_V1), schema.md §16
+    "ingest_generation",  # migration 0030 (staged ingestion), schema.md §17
+    "ingest_staged_posting",  # migration 0030 (staged ingestion), schema.md §18
+    "storage_budget_state",  # Track E 0025 canonical (B58), schema.md §19
+    "storage_admission_reservation",  # Track E 0025 canonical (B58), schema.md §20
 }
 
 # Columns that exist in the ORM but are not in the doc's column tables

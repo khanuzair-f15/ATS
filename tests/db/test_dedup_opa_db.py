@@ -485,7 +485,7 @@ _ADVERSARIAL_TITLES = [
 
 async def test_v3fix_matches_reference_on_adversarial_board(db_session_commit):
     source = await make_source(db_session_commit)
-    rng = random.Random(20261208)
+    rng = random.Random(20261208)  # noqa: S311 - deterministic test fixture RNG
     jobs: list[Job] = []
     for i, title in enumerate(_ADVERSARIAL_TITLES):
         jobs.append(await _seed_job(

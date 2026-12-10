@@ -36,3 +36,12 @@ Environments: disposable PG16.16/PG17.12 only; hosted NOT measured.
   25,000/40,000/degenerate pools, adoption requirements.
   Artifacts: liveness_bound_b36.json, partitioned_bench_b36.py,
   partitioned_bench_{25000,40000,degenerate25000}.json.
+- ADDENDUM_PARTITION_RESERVE.md — B53 partitioned reserve
+  re-derivation: frontier-closure admission estimate,
+  mid-segment oversized-component revalidation, fitted reserve
+  formula + supported envelope, durable component-cursor
+  continuation design (not implemented). Artifacts:
+  partition_reserve_bench_b53.py,
+  partition_reserve_results_b53.json,
+  partition_reserve_validation_b53.json,
+  partition_reserve_spot_pg17_b53.json.

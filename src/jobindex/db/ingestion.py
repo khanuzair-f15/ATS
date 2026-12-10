@@ -358,6 +358,7 @@ async def _apply_partition(session: AsyncSession, id_groups: list[list[Any]]) ->
     # canonical (possibly a split-off singleton) alongside the new.
     plans: list[tuple[list[Job], Job, Any]] = []
     claimed: set[Any] = set()
+    deferred_clusters: list[JobCluster] = []
     for group in groups:
         members = [locked[jid] for jid in group if jid in locked]
         if len(members) < 2:
@@ -386,11 +387,7 @@ async def _apply_partition(session: AsyncSession, id_groups: list[list[Any]]) ->
             # canonical lands in a later group): inserting now would
             # violate the unique canonical pointer before the write
             # phase repoints that survivor. Repoint it to its planned
-            # canonical first (B54 convergence defect). Under the
-            # maintained invariant (a cluster's canonical_job_id is a
-            # member of that cluster), the planned canonical is not
-            # itself a current pointer elsewhere, so this update
-            # cannot collide.
+            # canonical first (B54 convergence defect).
             for cid in involved:
                 holder = cluster_by_id.get(cid)
                 if holder is not None and holder.canonical_job_id == canonical.id:
@@ -408,13 +405,38 @@ async def _apply_partition(session: AsyncSession, id_groups: list[list[Any]]) ->
                             holder, "canonical_job_id", planned
                         )
                     break
+            # If the canonical is still a current pointer (the
+            # planned canonical itself was taken — B53 bench
+            # finding), insert with a placeholder canonical or
+            # defer the insert to the write phase.
+            taken = {c.canonical_job_id for c in cluster_by_id.values()}
+            placeholder = None
+            if canonical.id in taken:
+                # Singleton-group jobs never become canonicals, so
+                # they are safe placeholders; then this group's
+                # members (a member is canonical only of this group).
+                placeholder = next(
+                    (
+                        jid
+                        for g in groups
+                        if len(g) < 2
+                        for jid in g
+                        if jid not in taken
+                    ),
+                    next((m.id for m in members if m.id not in taken), None),
+                )
             cluster = JobCluster(
                 id=uuid4(),
-                canonical_job_id=canonical.id,
+                canonical_job_id=placeholder if placeholder is not None else canonical.id,
                 dedup_version=DEDUP_VERSION,
             )
-            session.add(cluster)
-            await session.flush()
+            if canonical.id not in taken or placeholder is not None:
+                session.add(cluster)
+                await session.flush()
+            else:
+                # No safe placeholder: defer the insert until the
+                # write phase has reassigned survivor canonicals.
+                deferred_clusters.append(cluster)
             survivor_id = cluster.id
             cluster_by_id[survivor_id] = cluster
         claimed.add(survivor_id)
@@ -437,6 +459,21 @@ async def _apply_partition(session: AsyncSession, id_groups: list[list[Any]]) ->
         )
         for jid in clear_ids:
             orm_attributes.set_committed_value(locked[jid], "is_canonical", False)
+    if deferred_clusters:
+        # Survivor canonical reassignments first (claim order frees
+        # each canonical_job_id before the plan that needs it),
+        # then insert deferred clusters with their real canonicals.
+        for _members, canonical, survivor_id in plans:
+            if survivor_id in cluster_ids:
+                await session.execute(
+                    sa_update(JobCluster)
+                    .where(JobCluster.id == survivor_id)
+                    .values(canonical_job_id=canonical.id, dedup_version=DEDUP_VERSION)
+                    .execution_options(synchronize_session=False)
+                )
+        for cluster in deferred_clusters:
+            session.add(cluster)
+        await session.flush()
     planned_ids = {m.id for members, _, _ in plans for m in members}
     for member in locked.values():
         if member.id not in planned_ids and member.cluster_id is not None:
@@ -451,6 +488,13 @@ async def _apply_partition(session: AsyncSession, id_groups: list[list[Any]]) ->
             )
             orm_attributes.set_committed_value(member, "cluster_id", None)
             orm_attributes.set_committed_value(member, "merged_into_job_id", None)
+    # Two passes: move every planned member to its survivor
+    # cluster (canonical flags off) before setting any new
+    # canonical, so a split-off old canonical still sitting in a
+    # survivor cluster cannot collide with that cluster's new
+    # canonical under job_one_canonical_per_cluster (B53 bench
+    # finding; the clear_ids pass above only clears canonicals
+    # that do not become canonical again in another cluster).
     for members, canonical, survivor_id in plans:
         member_ids_all = [m.id for m in members]
         await session.execute(
@@ -463,6 +507,7 @@ async def _apply_partition(session: AsyncSession, id_groups: list[list[Any]]) ->
             )
             .execution_options(synchronize_session=False)
         )
+    for members, canonical, survivor_id in plans:
         await session.execute(
             sa_update(Job)
             .where(Job.id == canonical.id)
@@ -564,7 +609,11 @@ async def _partition_and_apply(
 
 
 async def _assign_dedup(
-    session: AsyncSession, touched: list[Job], *, partitioned: bool = False
+    session: AsyncSession,
+    touched: list[Job],
+    *,
+    partitioned: bool = False,
+    node_cap: int | None = None,
 ) -> dict[str, Any] | None:
     """Cluster touched jobs with existing duplicates; never delete occurrences.
 
@@ -586,11 +635,14 @@ async def _assign_dedup(
     candidate generation closes the same node set across
     partitions, then feeds it into the same conflict-free
     partition and `_apply_partition` persistence as production.
+    ``node_cap`` (partitioned path only, B53) enables mid-segment
+    revalidation: an oversized node set/component raises
+    ``PartitionedComponentTooLarge`` before any writes.
     """
     if partitioned:
         from jobindex.db.dedup_partitioned import assign_dedup_partitioned
 
-        return await assign_dedup_partitioned(session, touched)
+        return await assign_dedup_partitioned(session, touched, node_cap=node_cap)
     # Default V3fix path: the same-company candidate pool is
     # fetched once per call (column-light), each title tokenized
     # once, an in-call inverted token index restricts scoring to

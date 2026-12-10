@@ -197,6 +197,8 @@ row; there is no random-key race (review C1).
 | `cluster_id` | `uuid references job_cluster(id)` | null until S9 |
 | `is_canonical` | `boolean not null default true` | exactly one per cluster |
 | `merged_into_job_id` | `uuid references job(id)` | set on non-canonical members |
+| `dedup_prefix` | `text[]` | stored lexicographic prefix tokens for partitioned dedup (migration 0031, feature-flagged) |
+| `dedup_token_count` | `integer` | title token count paired with `dedup_prefix` (migration 0031) |
 | `sort_at` | `timestamptz generated always as (coalesce(posted_at, first_seen_at)) stored` | keyset pagination (review C11) |
 | `search_tsv_approved` | `tsvector generated` | approved fields only; excludes description_text |
 | `live_occurrence_count` | `integer not null default 0` | parent-row live-occurrence counter; maintained by liveness trigger (P12) |
@@ -728,3 +730,88 @@ refresh per source) and adds the enrichment idempotency index
 Migration 0027 is provisional-numbered, prepared and disposable-DB
 tested locally; applying it to the hosted project requires separate
 approval.
+
+## 17. `ingest_generation` — durable staged-ingestion generations (migration 0030; 0031 blocking, 0032 staging bound, 0033 lone token)
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid not null` | |
+| `source_id` | `uuid not null` | |
+| `run_id` | `uuid` | |
+| `generation_no` | `bigint not null` | |
+| `state` | `text not null` | |
+| `claim_token` | `uuid` | |
+| `pagination_complete` | `boolean not null` | |
+| `total_expected` | `integer` | |
+| `pages_received` | `integer not null` | |
+| `next_cursor` | `text` | |
+| `seen_count` | `integer not null` | |
+| `rejected_count` | `integer not null` | |
+| `segments_done` | `integer not null` | |
+| `postings_persisted` | `integer not null` | |
+| `created_at` | `timestamptz not null` | |
+| `finalized_at` | `timestamptz` | |
+| `blocked_reason` | `text` | |
+| `blocked_pool_size` | `integer` | |
+| `blocked_attempts` | `integer not null` | |
+| `next_retry_at` | `timestamptz` | |
+| `reserved_bytes` | `bigint not null` | |
+| `admission_requested_at` | `timestamptz` | |
+| `admission_deferrals` | `integer not null` | |
+| `drain_until` | `timestamptz` | |
+| `last_progress_at` | `timestamptz not null` | |
+| `storage_deferrals` | `integer not null` | |
+| `storage_supported_max` | `integer` | |
+| `storage_blocked_reason` | `text` | |
+| `lone_reservation_id` | `bigint` | |
+| `lone_reservation_epoch` | `bigint` | |
+
+## 18. `ingest_staged_posting` — staged postings awaiting segment persistence (migration 0030)
+
+| Column | Type | Notes |
+|---|---|---|
+| `generation_id` | `uuid not null` | |
+| `external_id` | `text not null` | |
+| `seq` | `integer not null` | |
+| `payload` | `jsonb not null` | |
+| `content_hash` | `bytea not null` | |
+| `state` | `text not null` | |
+| `segment_no` | `integer` | |
+
+## 19. `storage_budget_state` — Track E S-1 storage accounting singleton (E migration 0025 canonical; B58 de-duplication)
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `smallint not null` | |
+| `epoch` | `bigint not null` | |
+| `measured_db_bytes` | `bigint not null` | |
+| `measured_at` | `timestamptz not null` | |
+| `relation_bytes` | `jsonb not null` | |
+| `reserved_bytes` | `bigint not null` | |
+| `drift_bytes` | `bigint not null` | |
+| `drift_at` | `timestamptz` | |
+| `updated_at` | `timestamptz not null` | |
+
+## 20. `storage_admission_reservation` — Track E S-1 storage reservations (E migration 0025 canonical; B58 de-duplication)
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `bigint not null` | |
+| `source_id` | `uuid not null` | |
+| `fetch_run_id` | `uuid` | |
+| `worker_id` | `text not null` | |
+| `claim_token` | `text` | |
+| `state` | `text not null` | |
+| `epoch` | `bigint not null` | |
+| `est_new_jobs` | `integer not null` | |
+| `est_new_occurrences` | `integer not null` | |
+| `est_deferred` | `integer not null` | |
+| `est_bytes` | `bigint not null` | |
+| `actual_new_jobs` | `integer` | |
+| `actual_new_occurrences` | `integer` | |
+| `actual_bytes` | `bigint` | |
+| `created_at` | `timestamptz not null` | |
+| `expires_at` | `timestamptz not null` | |
+| `committed_at` | `timestamptz` | |
+| `delta_applied_at` | `timestamptz` | |
+| `released_at` | `timestamptz` | |

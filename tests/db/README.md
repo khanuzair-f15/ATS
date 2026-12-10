@@ -199,3 +199,8 @@ This creates the `search_reader` role with `search_reader` password, grants `CON
   fairness, strict-spacing observed gaps, daily quota, cooldowns,
   pruning, redirect-hop and retry re-admission
   (tests/db/test_ratelimit_db.py; requires migration 0026_limiter)
+- Migration-chain head invariants at 0033: RLS deny-by-default on
+  Track B tables, zero PUBLIC privileges, 0029 partial dispatch
+  index state, 0028 canonical triggers, lone-reservation FK
+  (tests/db/test_migration_b63_db.py; B63 evidence in
+  docs/track-b-evidence-2026-12-08/gate5/MIGRATION_VERIFICATION.md)

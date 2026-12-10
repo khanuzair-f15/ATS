@@ -1,11 +1,16 @@
 # Track B evidence (JI-PROMPT-2026-12-08-01, 2026-12-08/09)
 
-Start here: **[GATE5_CONTRACTS_V1.md](GATE5_CONTRACTS_V1.md)** —
-versioned Gate 5 contracts (B56): limiter, adaptive segment
-sizing, persistence, dedup, enrichment, storage admission, and
-the §2.6 conformance matrix. Then
+Start here: **[GATE5_CONTRACTS_V3.md](GATE5_CONTRACTS_V3.md)** —
+versioned Gate 5 contracts (B70; supersedes V2/V1): limiter
+(incl. B60 poll-token semantics), adaptive segment sizing
+(+ B53 experimental `R_part`, adoption pending), persistence,
+dedup (+ B61 reconciliation sweep), enrichment, storage
+admission (B64 lifecycle semantics), and the §2.6 conformance
+matrix. Then **[ACCEPTANCE_MATRIX.md](ACCEPTANCE_MATRIX.md)** —
+42-row cumulative acceptance matrix (25 PASS local / 11 PARTIAL /
+3 BLOCKED / 3 NOT MEASURED hosted). Then
 **[TRACK_B_HANDOFF.md](TRACK_B_HANDOFF.md)** — final Track B
-implementation handoff through B50+ (milestones, contracts, PERF
+implementation handoff through B70 (milestones, contracts, PERF
 register, test inventory, Step 6 + hosted acceptance
 requirements, continuation instructions).
 
@@ -21,6 +26,7 @@ Preservation manifests: `PRESERVATION_MANIFEST_B18_B20.txt`
 `ebc1db70…`), `PRESERVATION_MANIFEST_B35.txt` (landed
 `701eb73c…`), `PRESERVATION_MANIFEST_B36_B43.txt` (landed
 `227dd2be…`), `PRESERVATION_MANIFEST_B46_B49.txt` (landed
-`3bb9c3a7…`). Approved prompt (verbatim):
+`3bb9c3a7…`), `PRESERVATION_MANIFEST_B51_B59.txt` (landed
+`734b22b9…`, 32/32). Approved prompt (verbatim):
 `APPROVED_PROMPT_JI-PROMPT-2026-12-08-01.md`. Running record:
 `IMPLEMENTATION_CHECKPOINT.md` §39 at the worktree root.

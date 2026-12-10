@@ -169,6 +169,31 @@ def test_per_minute_caps_never_exceed_rolling_minute() -> None:
     assert _max_in_rolling_minute(fresh) <= 10
 
 
+def test_poll_floor_binds_poll_initiation_only() -> None:
+    """B60: the poll floor applies only to poll-initiation
+    admissions and anchors on last_poll_at, never next_slot_at."""
+    now = datetime(2026, 12, 9, tzinfo=UTC)
+    row = {
+        "rate_rps": 0.5, "burst": 1, "tokens": 1.0, "updated_at": now,
+        # next_slot_at is re-stamped by every admission; a recent
+        # one must not defer a plain request.
+        "next_slot_at": now - timedelta(seconds=5),
+        "last_dispatch_at": None, "min_spacing_s": None,
+        "poll_interval_s": 900.0,
+        "last_poll_at": now - timedelta(seconds=100),
+        "cooldown_until": None, "daily_quota": None,
+        "quota_day": None, "quota_used": 0,
+    }
+    # Pagination/detail request: poll floor ignored.
+    assert _eligible(now, row) == now
+    assert _eligible(now, row, apply_poll=False) == now
+    # Poll initiation: floor = last_poll_at + interval.
+    assert _eligible(now, row, apply_poll=True) == now + timedelta(seconds=800)
+    # Never polled: no floor even for a poll initiation.
+    fresh = {**row, "last_poll_at": None}
+    assert _eligible(now, fresh, apply_poll=True) == now
+
+
 def test_platform_domain_key_route_distinct() -> None:
     assert platform_domain_key("jazzhr") == "platform:jazzhr"
     assert platform_domain_key("jazzhr", ROUTE_API) == "platform:jazzhr:api"

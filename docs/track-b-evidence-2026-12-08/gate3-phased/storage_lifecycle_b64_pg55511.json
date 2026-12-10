@@ -1,0 +1,114 @@
+{
+ "base": {
+  "staged_total": 24576,
+  "staged_heap": 0,
+  "staged_idx": "16384",
+  "staged_rows": 0,
+  "db": 10107927
+ },
+ "cycles": [
+  {
+   "cycle": 0,
+   "peak": {
+    "staged_total": 11558912,
+    "staged_heap": 10231808,
+    "staged_idx": "1294336",
+    "staged_rows": 10000,
+    "db": 21756951
+   },
+   "logical_payload": 8075310,
+   "after_supersede": {
+    "staged_total": 11558912,
+    "staged_heap": 10231808,
+    "staged_idx": "1294336",
+    "staged_rows": 0,
+    "db": 21756951
+   },
+   "after_vacuum": {
+    "staged_total": 1318912,
+    "staged_heap": 0,
+    "staged_idx": "1294336",
+    "staged_rows": 0,
+    "db": 11516951
+   }
+  },
+  {
+   "cycle": 1,
+   "peak": {
+    "staged_total": 12804096,
+    "staged_heap": 10231808,
+    "staged_idx": "2539520",
+    "staged_rows": 10000,
+    "db": 23002135
+   },
+   "logical_payload": 8075310,
+   "after_supersede": {
+    "staged_total": 12804096,
+    "staged_heap": 10231808,
+    "staged_idx": "2539520",
+    "staged_rows": 0,
+    "db": 23002135
+   },
+   "after_vacuum": {
+    "staged_total": 2613248,
+    "staged_heap": 0,
+    "staged_idx": "2539520",
+    "staged_rows": 0,
+    "db": 12811287
+   }
+  },
+  {
+   "cycle": 2,
+   "peak": {
+    "staged_total": 12853248,
+    "staged_heap": 10231808,
+    "staged_idx": "2539520",
+    "staged_rows": 10000,
+    "db": 23051287
+   },
+   "logical_payload": 8075310,
+   "after_supersede": {
+    "staged_total": 12853248,
+    "staged_heap": 10231808,
+    "staged_idx": "2539520",
+    "staged_rows": 0,
+    "db": 23051287
+   },
+   "after_vacuum": {
+    "staged_total": 2613248,
+    "staged_heap": 0,
+    "staged_idx": "2539520",
+    "staged_rows": 0,
+    "db": 12811287
+   }
+  }
+ ],
+ "concurrent": {
+  "wall_3x10k_s": 887.0055506229401,
+  "lone_during_3boards": null,
+  "lone_wall_s": 214.60114550590515,
+  "peak_physical_mib": 111.0,
+  "peak_charges_mib": "162.420673370361328125",
+  "final": {
+   "staged_total": 116391936,
+   "staged_heap": 102400000,
+   "staged_idx": "13877248",
+   "staged_rows": 100000,
+   "db": 207379479
+  },
+  "generations": 1
+ },
+ "prefix": {
+  "n": 100000,
+  "seed_insert_s": 87.22831583023071,
+  "backfill_s": 75.22280097007751,
+  "job_before": 75137024,
+  "job_after_backfill": 119693312,
+  "job_after_vacuum_full": 54624256,
+  "gin_before_vacuum": 2170880,
+  "gin_after_vacuum": 630784,
+  "steady_b_per_job": -205.12768,
+  "transient_b_per_job": 445.56288,
+  "gin_insert_10k_s": 7.579207420349121
+ }
+}

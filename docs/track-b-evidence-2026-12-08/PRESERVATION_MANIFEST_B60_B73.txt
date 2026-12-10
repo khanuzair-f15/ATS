@@ -1,0 +1,58 @@
+#PRESERVATION_MANIFEST_B60_B73
+#remote_base=734b22b9579f78e09cb8398e5598e19a2e968fb2
+#note=remote_stale_0033_0034_deletions_still_pending_approval
+#carried=B60-B74
+#format=blob_sha<TAB>path
+893d43130e171d8ce283038eac738208423354ff	IMPLEMENTATION_CHECKPOINT.md
+1e543e5f3b9f088c1375d0ea2624cf58d6cb01c6	docs/schema.md
+d4eafd4a6969ee2ac1afaf2ec96277e8931585d5	docs/track-b-evidence-2026-12-08/ACCEPTANCE_MATRIX.md
+61fe0021b35bc36e9411a726a186b550c996627e	docs/track-b-evidence-2026-12-08/GATE5_CONTRACTS_V2.md
+7b2a55df1299e73f469aef87e78bbcd7724ff9b8	docs/track-b-evidence-2026-12-08/GATE5_CONTRACTS_V3.md
+803c1d80354f6b007696f5b07b7ebfd6d06cea06	docs/track-b-evidence-2026-12-08/README.md
+8c305962f3e27990fd69ede41d0e52ced3f9a6cd	docs/track-b-evidence-2026-12-08/TRACK_B_FINAL_REPORT.md
+daf985f75d3da21577c90f56e4c4b074e307172d	docs/track-b-evidence-2026-12-08/TRACK_B_HANDOFF.md
+e225558e310dd9b59ea02fbe9431aa9f56329508	docs/track-b-evidence-2026-12-08/gate2b/POLLCAP_SEMANTICS.md
+76dc254a83b4c80f3f8ac1dc452ad5d177c0b4fd	docs/track-b-evidence-2026-12-08/gate2b/README.md
+3e6611cf30e996479a298af98528bc33da716476	docs/track-b-evidence-2026-12-08/gate3-opa/ADDENDUM_SWEEP_PRICING.md
+7c3e3b17987d216a98191cdecf83a7cc9a54e8d6	docs/track-b-evidence-2026-12-08/gate3-opa/README.md
+6464a728e55c7420440eaaeaca857bd14ec9df01	docs/track-b-evidence-2026-12-08/gate3-opa/sweep_pricing_b61.py
+4f7574ead8f7d8373c7d78255cc745070731eb36	docs/track-b-evidence-2026-12-08/gate3-opa/sweep_pricing_b61_results_55496.json
+746eb02cb2ea8095d51a4d3ffa79a6735beb1793	docs/track-b-evidence-2026-12-08/gate3-opa/sweep_pricing_b61_results_55499.json
+bf538a207e6c13397956940eeae992ffcb9220e7	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_PARTITION_RESERVE.md
+d2f93d51e1275961d48cd30820d48f285f9999c1	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_STORAGE_LIFECYCLE.md
+60b163bf5f3d6787918ed7ff43ded6f7e61ec65f	docs/track-b-evidence-2026-12-08/gate3-phased/README.md
+2590f76df32d155c184616fbb310ea36e73c8338	docs/track-b-evidence-2026-12-08/gate3-phased/partition_reserve_bench_b53.py
+0f2b7847320c15bb7539d9b6159d853764814cf5	docs/track-b-evidence-2026-12-08/gate3-phased/partition_reserve_results_b53.json
+1fda224e8150a4db2f01615dee4b1724ae9c39a1	docs/track-b-evidence-2026-12-08/gate3-phased/partition_reserve_spot_pg17_b53.json
+b2ef1624402c6ec5cfda90ece8db35a1fafb1201	docs/track-b-evidence-2026-12-08/gate3-phased/partition_reserve_validation_b53.json
+29edad1e87dc3fca622a559e97ea3ef209673d3d	docs/track-b-evidence-2026-12-08/gate3-phased/storage_lifecycle_b64_pg55511.json
+8c415d3182be7c1991cf0f62df2895989afdf474	docs/track-b-evidence-2026-12-08/gate3-phased/storage_lifecycle_bench_b64.py
+3a9e7e33cd66a20686d2c9f8353078c4fbafb25d	docs/track-b-evidence-2026-12-08/gate5/CORRECTNESS_SWEEP.md
+645679ed24f9c7b4a7c59dfc3e2c851d3c8d8cad	docs/track-b-evidence-2026-12-08/gate5/FULL_REGRESSION.md
+e6d1832c7cc9bb7565ec17f2fd07bd785272621e	docs/track-b-evidence-2026-12-08/gate5/MIGRATION_VERIFICATION.md
+67a8f5e9d88a441758ef9cf7cd6b45b933204c2b	docs/track-b-evidence-2026-12-08/gate5/README.md
+e4eb3ae341c5949ba1737d96fca64f779acc2f01	migrations/versions/0034_poll_anchor.py
+2946c80a695d5b45db4b41de5dd0f9a9fb946a52	migrations/versions/0035_reconcile_sweep.py
+43c990d913ba0b450ae715464e3c1e2f0512c336	src/jobindex/cloud/enrichment.py
+8ab46816137d52cb4a4b434635c4be571aae87d0	src/jobindex/cloud/ratelimit.py
+5fb9061aa89904cec4a0d57d01a26e14d0a2e00b	src/jobindex/cloud/worker.py
+51cc111171afa7db3f4f59227c92b5de4c364b90	src/jobindex/db/dedup_partitioned.py
+4ab215ef856b03f5388fa785da5f259b03f0f5c5	src/jobindex/db/greenhouse_ingestion.py
+5a37a0973f948ad2bd323ffa90bce8b864a1c29c	src/jobindex/db/ingestion.py
+f787a18ddfabecf925e87c6b3e7bf21786bb6ecb	src/jobindex/db/models.py
+b44a15640907a1c3a0336174f6f2ee06da0ae2c0	src/jobindex/db/reconcile_sweep.py
+b3d4a913151afec5d678e4dfcecc64a6cab2195a	src/jobindex/db/staged.py
+2e51914ed8a098c0a96cf648d515d904486f239a	src/jobindex/db/storage_admission.py
+3d083930ad2e188e69e6f21a153f24836a281101	tests/db/README.md
+8e267d657c3205d559497aa26ddf366da3acb8dd	tests/db/test_correctness_sweep_db.py
+bd334d623ef768b2826ba2a4b4cac5401a2598a8	tests/db/test_dedup_opa_db.py
+d988c1c69818ab141efe7f4cb24ca2e6641fd77b	tests/db/test_migration_b63_db.py
+fa756c5f4e39fc5f3d58c441b61815cd0a047074	tests/db/test_partition_reserve_db.py
+3f6e1d924b3beaefa075a358d8554612eb70bfa3	tests/db/test_perf_deadline.py
+c376dc5ba2e9c4e9cf4af3d18c92ceac6703e681	tests/db/test_ratelimit_pollcap_db.py
+3ce7ce89da13f134617d095f7af695fafc9b69fa	tests/db/test_reconcile_sweep_db.py
+7181a2ead51362f84e4bba1818453d6f3a9808a5	tests/db/test_storage_aware_db.py
+dc6423ade93b100c3dd7c72d6a0499068f20c553	tests/db/test_storage_coord_db.py
+e82425da4ea760ec924d8c37f36add840374011b	tests/db/test_storage_lifecycle_db.py
+c0c2cbbf6f91aefb9016fb7d673a85635c08d313	tests/test_ratelimit_provisioning.py
+b9faf17cc789b6419421cb87edc29cf6b64d3b74	tests/test_schema_parity.py

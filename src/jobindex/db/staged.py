@@ -32,6 +32,7 @@ from sqlalchemy import String, cast, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from jobindex.connectors.base import Connector, RawPosting, Tenant
+from jobindex.db.dedup_partitioned import PartitionedComponentTooLarge
 from jobindex.db.enums import ErrorClass, FetchOutcome
 from jobindex.db.ingestion import (
     DEDUP_VERSION,
@@ -396,23 +397,39 @@ async def _reserve_lone_token(
     async def _attempt() -> Any:
         outcome = None
         if existing_reservation_id is not None:
-            stored_token = await session.scalar(
-                text(
-                    "SELECT claim_token FROM storage_admission_reservation "
-                    "WHERE id = :rid"
-                ),
-                {"rid": existing_reservation_id},
-            )
-            if stored_token is not None and str(stored_token) == claim_token:
+            stored = (
+                await session.execute(
+                    text(
+                        "SELECT claim_token, state, "
+                        "expires_at > clock_timestamp() AS live "
+                        "FROM storage_admission_reservation "
+                        "WHERE id = :rid"
+                    ),
+                    {"rid": existing_reservation_id},
+                )
+            ).first()
+            # PERF-2026-12-10-08: revalidate only a live (active,
+            # unexpired) reservation. An expired/released row
+            # revalidates as accounting_stale forever in E's
+            # contract (lost reservation), wedging the board
+            # permanently; reserve fresh instead, exactly like
+            # claim-token rotation.
+            if (
+                stored is not None
+                and str(stored.state) == "active"
+                and bool(stored.live)
+                and str(stored.claim_token) == claim_token
+            ):
                 outcome = await revalidate_lone_board(
                     context,
                     reservation_id=existing_reservation_id,
                     new_peak_bytes=charge_new,
                 )
-            # Claim-token rotation (reclaim) or a vanished row: the
-            # old reservation is unusable for revalidation; reserve
-            # fresh under the current claim. The orphaned row expires
-            # via E's TTL sweep (bounded double-charge window).
+            # Claim-token rotation (reclaim), a vanished row, or an
+            # expired/released reservation: the old reservation is
+            # unusable for revalidation; reserve fresh under the
+            # current claim. The orphaned row expires via E's TTL
+            # sweep (bounded double-charge window).
         if outcome is None:
             outcome = await reserve_lone_board(
                 context,
@@ -846,6 +863,108 @@ def choose_segment_size(
     return None
 
 
+# B53 partitioned-reserve coefficients: FITTED 2026-12-10
+# (partition_reserve_bench_b53.py, PG16, 13 scenarios, 131
+# persisted segments; staged cap 400). Fit basis: segment CPU
+# seconds (bench process + DB backend CPU) -- wall durations
+# were contention-inflated (load1 median 6.46, max 21.19 on a
+# 1.5-CPU cell; wall/cpu median 5.28) and are reported
+# alongside in partition_reserve_results_b53.json. Method:
+# NNLS reserve-form regression of CPU on (base, posting, F, P)
+# [posting merges S and T, collinear in the bench (T=S on all
+# 131 segments); split per_segment:per_touched retained at the
+# approved reserve_s ratio 0.0045:0.005], base 0.5 retained
+# from the joint (S,T,F,P,nodes) fit's fixed-cost term, then a
+# uniform safety multiplier m=3.97 chosen minimal so the
+# reserve bounds measured CPU for >= 99% of segments
+# (130/131; worst uncovered: long-chain-40k segment 11,
+# ratio 2.10 -- an estimator-truncated chain-discovery segment,
+# stable=False, pairs underestimated 18.5x, 614 fetch rounds
+# unpriced by the reserve form; see envelope below). In-sample
+# worst measured/reserve (CPU) per scenario: <= 0.47 for all
+# small-component scenarios, dominant-25k 0.90, long-chain-25k
+# 1.00, long-chain-40k 2.10 (the uncovered segment).
+# Joint regression (CPU, NNLS): base 1.236, posting 0.0192,
+# per_fetched 0.000595, per_pair 0.00698, per_node 0.00532
+# (r2 0.37; residual driven by fetch-round count on chain
+# closures, which the reserve form cannot price). The reserve
+# form has no nodes term: component-apply cost (~0.0053/node)
+# is priced through F and P, which is why the fitted
+# per_fetched/per_pair exceed the joint fit's.
+# Envelope (measured): diverse pools 25k-100k progress (S=1-7
+# at 100k); a same-prefix family at 50% pool multiplicity
+# (12.5k-30k nodes) and chain components of ~2000 nodes/sigs
+# exceed the 12 s ceiling at S=1 and block explicitly
+# (oversized_pool_reserve, or oversized_component via the
+# node cap when the 8-round estimator truncation hides the
+# closure); chain partition RSS delta measured 785-809 MB at
+# 2040 component sigs (memory scales with component sigs^2,
+# ~64 MB at ~550 sigs) -- the F*2.1KB memory estimate does
+# not price this; admission blocks those components on time
+# before partition in the fitted regime.
+_PARTITIONED_RESERVE_BASE = 0.5
+_PARTITIONED_RESERVE_PER_SEGMENT = 0.1651
+_PARTITIONED_RESERVE_PER_FETCHED = 0.002378
+_PARTITIONED_RESERVE_PER_TOUCHED = 0.1834
+_PARTITIONED_RESERVE_PER_PAIR = 0.03387
+# Node-cap factor (fitted 2026-12-10): fetched_rows/est_fetched
+# over 131 persisted segments: median 1.003, p99 1.153, max
+# 1.184; factor 1.5 covers the max with margin (floor 1.5).
+# The blocked giant segment's ratio (102x) is an
+# estimator-truncated lower bound (stable=False), not an
+# estimate error a factor can cover -- covering it would
+# nullify the revalidation the cap exists to perform.
+_PARTITIONED_NODE_CAP_FACTOR = 1.5
+
+
+def partitioned_pairs_est(
+    touched: int, est_fetched: int, seed_token_count: int
+) -> float:
+    """Fallback scored-pairs estimate (B53, fitted 2026-12-10).
+
+    Admission prices P from the frontier-closure estimator's
+    own simulated neighbour scoring (``est_pairs``), which the
+    B53 benchmark measured exact on stable segments (actual/
+    estimated pairs_scored: median 1.0, max 1.0 over 129 stable
+    segments; up to 18.5x under-estimate only on
+    round-cap-truncated chain closures, stable=False). This
+    closed form is only the fallback when the estimator
+    reports no pairs: P_est = T * (F / max(1, seed_token_count)),
+    capped at F*20.
+    """
+    if est_fetched <= 0 or touched <= 0:
+        return 0.0
+    return min(
+        touched * (est_fetched / max(1, seed_token_count)), est_fetched * 20.0
+    )
+
+
+def reserve_partitioned_s(
+    segment: int, touched: int, est_fetched: int, est_pairs: float
+) -> float:
+    """Partitioned-segment reserve (B53, fitted 2026-12-10).
+
+    R = 1.25 * (base + a*S + b*F + c*T + d*P): F (frontier-closure
+    fetched-row estimate) prices index+fetch+signature work, P
+    (estimated scored pairs) prices neighbour scoring. Same 1.25
+    safety factor, 12 s ceiling, 15 s budget and 64 MB bound as
+    the approved reserve. Coefficients fitted on segment CPU
+    seconds (see provenance above the constants): the reserve
+    bounds measured CPU for 130/131 benchmark segments; wall
+    durations under host contention exceed it (wall/cpu median
+    5.28 at load1 median 6.46), so the bound is a work bound,
+    with the wall-clock deadline + subsequent-operations
+    reserve as the contention backstop.
+    """
+    return 1.25 * (
+        _PARTITIONED_RESERVE_BASE
+        + _PARTITIONED_RESERVE_PER_SEGMENT * segment
+        + _PARTITIONED_RESERVE_PER_FETCHED * est_fetched
+        + _PARTITIONED_RESERVE_PER_TOUCHED * touched
+        + _PARTITIONED_RESERVE_PER_PAIR * est_pairs
+    )
+
+
 async def _pool_duplicate_density(session: AsyncSession, generation_id: UUID) -> float:
     """1 - distinct titles / pool jobs over staged companies (B20)."""
     companies = (
@@ -951,6 +1070,10 @@ class SegmentResult:
     retained_bytes: int = 0
     # B36: actual candidate rows materialized by partitioned dedup.
     dedup_fetched: int = 0
+    # B53: full partitioned-dedup instrumentation (fetch/partition
+    # timings, rounds, pairs, component size); populated on the
+    # partitioned path, including oversized-component blocks.
+    dedup_stats: dict[str, Any] = field(default_factory=dict)
     counters: _Counters = field(default_factory=_Counters)
 
 
@@ -1131,10 +1254,35 @@ async def stage_postings(
     charge_new = _estimate_charge(count_est, logical_bytes)
 
     # Phase B: E lone-board token (budget lock, own transaction,
-    # committed) whenever the charge exceeds the B37 envelope.
-    # In-envelope admission needs no token (B37 + E persist seam).
+    # committed) whenever the charge exceeds the B37 envelope, and
+    # whenever an admitted board's growth would push the aggregate
+    # past the envelope (PERF-2026-12-10-07: the oldest-growth
+    # backstop in _admit_staging requires a token for that growth
+    # even when the single charge stays inside the envelope;
+    # without one, several mid-size boards deadlock at full
+    # envelope). Phase C re-verifies oldest status under the
+    # staging lock; a token reserved for a board that turns out
+    # non-oldest is carried by its deferral (B55) and released on
+    # finalize/supersede. In-envelope admission needs no token
+    # (B37 + E persist seam).
     lone_token: tuple[int, int, int] | None = None
-    if charge_new > STAGING_BYTE_BUDGET:
+    needs_token = charge_new > STAGING_BYTE_BUDGET
+    if not needs_token and int(gen_row.reserved_bytes) > 0 \
+            and charge_new > int(gen_row.reserved_bytes):
+        others = int(
+            await session.scalar(
+                text(
+                    "SELECT COALESCE(SUM(reserved_bytes), 0) "
+                    "FROM ingest_generation WHERE id != :g AND ("
+                    " state IN ('staging','persisting')"
+                    " OR drain_until > :now)"
+                ),
+                {"g": generation.id, "now": now},
+            )
+            or 0
+        )
+        needs_token = others + charge_new > STAGING_BYTE_BUDGET
+    if needs_token:
         lone_token = await _reserve_lone_token(
             session,
             gen_id=generation.id,
@@ -1250,6 +1398,29 @@ async def _lock_generation(
         raise GenerationFenced(f"generation state {gen.state}")
     if claim_token is not None and gen.claim_token != claim_token:
         raise GenerationFenced("claim token mismatch")
+    if claim_token is not None:
+        # PERF-2026-12-10-11: the generation token alone cannot see a
+        # task-claim steal (the generation stored the worker's token
+        # at creation). Revalidate the queue claim inside the segment
+        # transaction, locking the running queue rows so a steal
+        # serializes against this commit: steal-first -> fenced and
+        # rolled back; commit-first -> the segment legitimately
+        # landed before the fence moved. Lock order: generation row
+        # -> task-queue rows -> dedup advisory -> job rows. Direct
+        # staged calls without a running queue row skip the check.
+        running_tokens = (
+            await session.scalars(
+                text(
+                    "SELECT claim_token FROM serverless_task_queue "
+                    "WHERE source_id = :sid AND state = 'running' FOR UPDATE"
+                ),
+                {"sid": gen.source_id},
+            )
+        ).all()
+        if running_tokens and str(claim_token) not in {
+            str(t) for t in running_tokens
+        }:
+            raise GenerationFenced("task claim lost")
     latest = await session.scalar(
         select(func.max(IngestGeneration.generation_no)).where(
             IngestGeneration.source_id == gen.source_id
@@ -1359,59 +1530,448 @@ async def persist_next_segment(
     """
     started = time.monotonic()
     result = SegmentResult(state="deferred")
+    partitioned_est: dict[str, Any] | None = None
     async with factory() as session:
-        async with session.begin():
-            try:
-                gen = await _lock_generation(session, generation_id, claim_token)
-            except GenerationFenced as exc:
-                result.state = "fenced"
-                result.detail = str(exc)
-                return result
-            source = await session.get(Source, gen.source_id)
-            run = await session.get(FetchRun, gen.run_id) if gen.run_id else None
-            assert source is not None and run is not None
-            # B36: bounded retry cadence — a structurally blocked
-            # generation returns immediately until next_retry_at,
-            # without re-running admission at scheduler frequency.
-            if (
-                gen.blocked_reason is not None
-                and gen.next_retry_at is not None
-                and datetime.now(UTC) < gen.next_retry_at
-            ):
-                result.state = "blocked"
-                result.detail = (
-                    f"oversized pool blocked ({gen.blocked_reason}); "
-                    f"next retry at {gen.next_retry_at.isoformat()}"
-                )
-                result.n_pool = gen.blocked_pool_size or 0
-                result.n_eff = result.n_pool
-                result.retained_staged, result.retained_bytes = await _retained_staged(
-                    session, gen.id
-                )
-                return result
-            # B36 partitioned mode orders the candidate window by
-            # title so segments are partition-local (few prefix
-            # partitions per segment -> small fetched candidate
-            # sets). Row-state checkpointing makes segment order
-            # within a generation immaterial to correctness.
-            window_order = (
-                (IngestStagedPosting.payload["title"].astext, IngestStagedPosting.seq)
-                if partitioned_dedup
-                else (IngestStagedPosting.seq,)
-            )
-            pending = (
-                await session.scalars(
-                    select(IngestStagedPosting)
-                    .where(
-                        IngestStagedPosting.generation_id == gen.id,
-                        IngestStagedPosting.state == "staged",
+        try:
+            async with session.begin():
+                try:
+                    gen = await _lock_generation(session, generation_id, claim_token)
+                except GenerationFenced as exc:
+                    result.state = "fenced"
+                    result.detail = str(exc)
+                    return result
+                source = await session.get(Source, gen.source_id)
+                run = await session.get(FetchRun, gen.run_id) if gen.run_id else None
+                assert source is not None and run is not None
+                # B36: bounded retry cadence — a structurally blocked
+                # generation returns immediately until next_retry_at,
+                # without re-running admission at scheduler frequency.
+                if (
+                    gen.blocked_reason is not None
+                    and gen.next_retry_at is not None
+                    and datetime.now(UTC) < gen.next_retry_at
+                ):
+                    result.state = "blocked"
+                    result.detail = (
+                        f"oversized pool blocked ({gen.blocked_reason}); "
+                        f"next retry at {gen.next_retry_at.isoformat()}"
                     )
-                    .order_by(*window_order)
-                    .limit(MAX_SEGMENT)
+                    result.n_pool = gen.blocked_pool_size or 0
+                    result.n_eff = result.n_pool
+                    result.retained_staged, result.retained_bytes = await _retained_staged(
+                        session, gen.id
+                    )
+                    return result
+                # B36 partitioned mode orders the candidate window by
+                # title so segments are partition-local (few prefix
+                # partitions per segment -> small fetched candidate
+                # sets). Row-state checkpointing makes segment order
+                # within a generation immaterial to correctness.
+                window_order = (
+                    (IngestStagedPosting.payload["title"].astext, IngestStagedPosting.seq)
+                    if partitioned_dedup
+                    else (IngestStagedPosting.seq,)
                 )
-            ).all()
-            if not pending:
-                if gen.pagination_complete:
+                pending = (
+                    await session.scalars(
+                        select(IngestStagedPosting)
+                        .where(
+                            IngestStagedPosting.generation_id == gen.id,
+                            IngestStagedPosting.state == "staged",
+                        )
+                        .order_by(*window_order)
+                        .limit(MAX_SEGMENT)
+                    )
+                ).all()
+                if not pending:
+                    if gen.pagination_complete:
+                        return await _finalize_locked(
+                            session,
+                            gen=gen,
+                            source=source,
+                            run=run,
+                            result=result,
+                            started=started,
+                            tombstone_lookup=tombstone_lookup,
+                            storage_admission=storage_admission,
+                            defer_finalize=defer_finalize,
+                        )
+                    result.state = "incomplete"
+                    result.detail = "pagination incomplete; nothing staged"
+                    return result
+                n_pool = await _candidate_pool_size(session, gen.id)
+                # Exact touched estimate for the candidate window:
+                # staged hashes differing from existing job hashes.
+                window_ids = [p.external_id for p in pending]
+                existing_hashes = {
+                    row.origin_external_id: row.content_hash
+                    for row in (
+                        await session.scalars(
+                            select(Job).where(
+                                Job.origin_source_id == source.id,
+                                Job.origin_external_id.in_(window_ids),
+                            )
+                        )
+                    ).all()
+                }
+                touched_est = sum(
+                    1
+                    for p in pending
+                    if existing_hashes.get(p.external_id) != p.content_hash
+                )
+                remaining = (deadline - time.monotonic()) if deadline else TASK_BUDGET_S
+                density = await _pool_duplicate_density(session, gen.id)
+                # B53 partitioned admission: price the fetched candidate
+                # set (N_eff = F) with the frontier-closure estimate
+                # (token-co-occurrence fixpoint INCLUDING expansion;
+                # the B36 round-1 COUNT ignored expansion and produced
+                # 1.47x exceedances). Feasibility per candidate size:
+                # reserve_partitioned_s <= min(12, remaining-subsequent)
+                # and memory estimate (F*2.1KB + segment payload)
+                # <= 64MB. The default path prices the whole pool
+                # (N_eff = N) with the approved reserve, unchanged.
+                n_eff = n_pool
+                size: int | None = None
+                partitioned_reserve: float | None = None
+                partitioned_block_reason: str | None = None
+                partitioned_est = None
+                node_cap: int | None = None
+                if partitioned_dedup:
+                    from jobindex.db.dedup_partitioned import estimate_frontier_closure
+                    from jobindex.dedup import prefix_tokens, title_tokens
+
+                    fallback_company = normalize_company(
+                        source.display_name or source.tenant_key
+                    )
+                    window: list[tuple[set[str], int, str, bool, str]] = []
+                    for row in pending:
+                        title = str(row.payload.get("title") or "")
+                        company_raw = row.payload.get("company_raw")
+                        window.append(
+                            (
+                                set(prefix_tokens(title)),
+                                len(title_tokens(title)),
+                                normalize_company(str(company_raw))
+                                if company_raw
+                                else fallback_company,
+                                existing_hashes.get(row.external_id) != row.content_hash,
+                                title,
+                            )
+                        )
+                    cap = min(MAX_SEGMENT, len(window))
+                    candidates = [s for s in (cap, 250, 125, 60, 30, 15, 7, 3, 1) if 0 < s <= cap]
+                    budget = min(RESERVE_CEILING_S, remaining - subsequent_s)
+
+                    def _f_cap(s_try: int, t_s: int) -> int:
+                        # Feasibility cap: F beyond the reserve bound
+                        # is infeasible for any P >= 0, so the
+                        # estimator may stop there (lower bound).
+                        if budget <= 0:
+                            return 200_000
+                        cap = int(
+                            (budget / 1.25 - _PARTITIONED_RESERVE_BASE
+                             - _PARTITIONED_RESERVE_PER_SEGMENT * s_try
+                             - _PARTITIONED_RESERVE_PER_TOUCHED * t_s)
+                            / _PARTITIONED_RESERVE_PER_FETCHED
+                        )
+                        return max(s_try, min(cap, 200_000))
+
+                    async def _admit(
+                        s_try: int,
+                    ) -> tuple[int, int, float, float, dict[str, Any]]:
+                        toks_s: set[str] = set()
+                        companies_s: set[str] = set()
+                        seed_titles: list[tuple[str, str]] = []
+                        t_s = 0
+                        for pfx, _tcount, comp, is_touched, title in window[:s_try]:
+                            toks_s.update(pfx)
+                            companies_s.add(comp)
+                            seed_titles.append((title, comp))
+                            t_s += 1 if is_touched else 0
+                        est = await estimate_frontier_closure(
+                            session, companies_s, seed_titles,
+                            cap=_f_cap(s_try, t_s),
+                            reserve_stop=(
+                                budget, _PARTITIONED_RESERVE_BASE,
+                                _PARTITIONED_RESERVE_PER_SEGMENT,
+                                _PARTITIONED_RESERVE_PER_FETCHED,
+                                _PARTITIONED_RESERVE_PER_TOUCHED,
+                                _PARTITIONED_RESERVE_PER_PAIR, s_try, t_s,
+                            ) if budget > 0 else None,
+                        )
+                        # Touched rows join the fetched set directly
+                        # even when unmatched (company-changed rows),
+                        # so F never prices below the segment itself.
+                        f_s = max(int(est["est_fetched"]), s_try)
+                        # P from the estimator simulation's own
+                        # neighbour scoring (B53 part 2): scored
+                        # pairs are component-driven and cannot be
+                        # priced from (T, F, seed tokens) alone
+                        # (measured: 11,357 pairs at F=6,080 on a
+                        # chain component vs 45 at F=4,800 diverse).
+                        p_s = float(est.get("est_pairs", 0)) or partitioned_pairs_est(
+                            t_s, f_s, len(toks_s)
+                        )
+                        r_s = reserve_partitioned_s(s_try, t_s, f_s, p_s)
+                        est["est_pairs_used"] = p_s
+                        # Payload term mirrors choose_segment_size
+                        # (avg_payload_kb=8.0 -> 8/1024 + 0.004 MB).
+                        mem_mb = f_s * 2.1 / 1024.0 + s_try * (8.0 / 1024.0 + 0.004)
+                        return f_s, t_s, r_s, mem_mb, est
+
+                    # Ascending candidate evaluation (B53 part 2):
+                    # F, T and reserve are non-decreasing in segment
+                    # size, so evaluate cheap small closures first
+                    # and stop at the first infeasible size; the
+                    # chosen size is the largest directly-verified
+                    # feasible candidate. (Descending evaluation
+                    # ran up to 9 full closure simulations per
+                    # segment and blew the 15 s budget on admission
+                    # alone: measured 20-27 s segments.)
+                    est1: tuple[int, int, float, float] | None = None
+                    chosen: tuple[int, float] | None = None
+                    chosen_est: dict[str, Any] | None = None
+                    for s_try in sorted(candidates):
+                        f_s, t_s, r_s, mem_mb, est_s = await _admit(s_try)
+                        if s_try == 1:
+                            est1 = (f_s, t_s, r_s, mem_mb)
+                        if (
+                            budget > 0
+                            and r_s <= budget
+                            and mem_mb <= SEGMENT_MEMORY_BUDGET_MB
+                        ):
+                            size = s_try
+                            chosen = (f_s, r_s)
+                            chosen_est = est_s
+                        else:
+                            break
+                    if size is not None:
+                        # Reuse the chosen candidate's estimate (the
+                        # estimator is deterministic on the same
+                        # window; a re-estimate would repeat it).
+                        assert chosen is not None
+                        f_c, r_c = chosen
+                        n_eff = f_c
+                        partitioned_reserve = r_c
+                        partitioned_est = chosen_est
+                        # B53 fitted node cap: factor covers the
+                        # measured fetched/est ratio max (1.184
+                        # over 131 persisted segments) plus slack.
+                        node_cap = int(f_c * _PARTITIONED_NODE_CAP_FACTOR) + 100
+                    else:
+                        assert est1 is not None
+                        n_eff = est1[0]
+                        partitioned_reserve = est1[2]
+                        if est1[3] > SEGMENT_MEMORY_BUDGET_MB:
+                            partitioned_block_reason = "oversized_pool_memory"
+                        elif est1[2] > RESERVE_CEILING_S:
+                            partitioned_block_reason = "oversized_pool_reserve"
+                else:
+                    size = choose_segment_size(
+                        n_eff,
+                        touched_estimate=touched_est,
+                        remaining_s=remaining,
+                        subsequent_s=subsequent_s,
+                        duplicate_density=density,
+                    )
+                result.n_pool = n_pool
+                result.n_eff = n_eff
+                if size is None:
+                    result.reserve_s = (
+                        partitioned_reserve
+                        if partitioned_reserve is not None
+                        else reserve_s(n_eff, 1, 1)
+                    )
+                    result.retained_staged, result.retained_bytes = await _retained_staged(
+                        session, gen.id
+                    )
+                    # A live worker retrying at bounded cadence (incl.
+                    # B36 oversized-pool blocking) is progress for
+                    # dormant-expiry purposes: its reservation is held
+                    # deliberately, not abandoned (B37).
+                    gen.last_progress_at = datetime.now(UTC)
+                    block_reason = (
+                        partitioned_block_reason
+                        if partitioned_dedup
+                        else _structural_block_reason(
+                            n_eff, density, touched_estimate=touched_est
+                        )
+                    )
+                    if block_reason is not None:
+                        # Structural oversized-pool block: record it,
+                        # bound the retry cadence, keep staged payloads
+                        # accounted, and never finalize (closure
+                        # protection: finalization requires zero staged
+                        # rows, and blocked generations hold theirs).
+                        gen.blocked_attempts += 1
+                        gen.blocked_reason = block_reason
+                        gen.blocked_pool_size = n_pool
+                        gen.next_retry_at = datetime.now(UTC) + timedelta(
+                            seconds=_blocked_backoff_s(gen.blocked_attempts)
+                        )
+                        result.state = "blocked"
+                        result.detail = (
+                            f"oversized pool blocked ({block_reason}); "
+                            f"N={n_pool} N_eff={n_eff}; next retry at "
+                            f"{gen.next_retry_at.isoformat()}"
+                        )
+                    else:
+                        result.state = "deferred"
+                        result.detail = "no feasible segment fits reserve/deadline/memory"
+                    return result
+                segment = pending[:size]
+                seg_touched = sum(
+                    1
+                    for p in segment
+                    if existing_hashes.get(p.external_id) != p.content_hash
+                )
+                result.segment_size = size
+                result.touched = seg_touched
+                result.reserve_s = (
+                    partitioned_reserve
+                    if partitioned_reserve is not None
+                    else reserve_s(n_eff, size, seg_touched, density)
+                )
+                # Storage admission (Gate C): fail-closed defers NEW
+                # postings; updates/closures persist. New = no existing job.
+                new_ids = {
+                    p.external_id for p in segment if p.external_id not in existing_hashes
+                }
+                defer_new = False
+                if storage_admission is not None and new_ids:
+                    defer_new = not await storage_admission(session, source, len(new_ids))
+                seg_ids = [p.external_id for p in segment]
+                # B29: dedup company advisory before segment job locks.
+                from jobindex.db.ingestion import _lock_dedup_companies
+
+                await _lock_dedup_companies(
+                    session,
+                    {
+                        normalize_posting(
+                            _payload_posting(row.payload),
+                            company_fallback=source.display_name or source.tenant_key,
+                        ).company_normalized
+                        for row in segment
+                    },
+                )
+                jobs = {
+                    j.origin_external_id: j
+                    for j in (
+                        await session.scalars(
+                            select(Job)
+                            .where(
+                                Job.origin_source_id == source.id,
+                                Job.origin_external_id.in_(seg_ids),
+                            )
+                            .order_by(Job.id)
+                            .with_for_update()
+                            .execution_options(populate_existing=True)
+                        )
+                    ).all()
+                }
+                occurrences = {
+                    o.external_id: o
+                    for o in (
+                        await session.scalars(
+                            select(JobOccurrence)
+                            .where(
+                                JobOccurrence.source_id == source.id,
+                                JobOccurrence.external_id.in_(seg_ids),
+                            )
+                            .order_by(JobOccurrence.id)
+                            .with_for_update()
+                            .execution_options(populate_existing=True)
+                        )
+                    ).all()
+                }
+                counters = _Counters()
+                pending_events: list[Any] = []
+                observations: list[Any] = []
+                accepted: list[tuple[RawPosting, bool]] = []
+                persisted_rows: list[IngestStagedPosting] = []
+                for row in segment:
+                    if defer_new and row.external_id in new_ids:
+                        continue  # stays staged; retried when admission opens
+                    accepted.append((_payload_posting(row.payload), False))
+                    persisted_rows.append(row)
+                touched, version_check = await _persist_accepted(
+                    session,
+                    source=source,
+                    run=run,
+                    accepted=accepted,
+                    jobs=jobs,
+                    occurrences=occurrences,
+                    counters=counters,
+                    pending_events=pending_events,
+                    enrichment_observations=observations,
+                )
+                if version_check:
+                    stale = set(
+                        await session.scalars(
+                            select(JobCluster.id).where(
+                                JobCluster.id.in_([j.cluster_id for j in version_check]),
+                                JobCluster.dedup_version != DEDUP_VERSION,
+                            )
+                        )
+                    )
+                    touched.extend(j for j in version_check if j.cluster_id in stale)
+                dedup_stats = await _assign_dedup(
+                    session, touched, partitioned=partitioned_dedup, node_cap=node_cap
+                )
+                if dedup_stats:
+                    result.dedup_fetched = int(dedup_stats.get("fetched_rows", 0))
+                    result.dedup_stats = dedup_stats
+                    if partitioned_est is not None:
+                        # Admission estimate alongside actuals (B53
+                        # instrumentation for the reserve fit).
+                        for key in ("est_fetched", "est_nodes", "est_pairs",
+                                    "est_pairs_used", "stable"):
+                            if key in partitioned_est:
+                                result.dedup_stats[key] = partitioned_est[key]
+                from jobindex.cloud.enrichment import observe_listing
+
+                await observe_listing(
+                    session,
+                    source=source,
+                    observations=observations,
+                    closed_job_ids=[],
+                    now=datetime.now(UTC),
+                )
+                seg_no = gen.segments_done + 1
+                for row in persisted_rows:
+                    row.state = "persisted"
+                    row.segment_no = seg_no
+                gen.segments_done = seg_no
+                gen.postings_persisted += len(persisted_rows)
+                gen.state = "persisting"
+                # A feasible segment clears any oversized-pool block.
+                gen.blocked_reason = None
+                gen.blocked_pool_size = None
+                gen.blocked_attempts = 0
+                gen.next_retry_at = None
+                gen.last_progress_at = datetime.now(UTC)
+                run.jobs_new += counters.new
+                run.jobs_updated += counters.updated
+                run.jobs_unchanged += counters.unchanged
+                result.counters = counters
+                result.persisted_total = gen.postings_persisted
+                result.segments_done = gen.segments_done
+                result.state = "persisted"
+                if defer_new and len(persisted_rows) < len(segment):
+                    result.detail = "storage admission deferred new postings"
+                # Finalize in the same invocation when proof is complete.
+                remaining_staged = (
+                    await session.scalar(
+                        select(func.count())
+                        .select_from(IngestStagedPosting)
+                        .where(
+                            IngestStagedPosting.generation_id == gen.id,
+                            IngestStagedPosting.state == "staged",
+                        )
+                    )
+                    or 0
+                )
+                if remaining_staged == 0 and gen.pagination_complete:
                     return await _finalize_locked(
                         session,
                         gen=gen,
@@ -1423,322 +1983,47 @@ async def persist_next_segment(
                         storage_admission=storage_admission,
                         defer_finalize=defer_finalize,
                     )
-                result.state = "incomplete"
-                result.detail = "pagination incomplete; nothing staged"
-                return result
-            n_pool = await _candidate_pool_size(session, gen.id)
-            # Exact touched estimate for the candidate window:
-            # staged hashes differing from existing job hashes.
-            window_ids = [p.external_id for p in pending]
-            existing_hashes = {
-                row.origin_external_id: row.content_hash
-                for row in (
-                    await session.scalars(
-                        select(Job).where(
-                            Job.origin_source_id == source.id,
-                            Job.origin_external_id.in_(window_ids),
-                        )
-                    )
-                ).all()
-            }
-            touched_est = sum(
-                1
-                for p in pending
-                if existing_hashes.get(p.external_id) != p.content_hash
-            )
-            remaining = (deadline - time.monotonic()) if deadline else TASK_BUDGET_S
-            density = await _pool_duplicate_density(session, gen.id)
-            # B36 partitioned admission: the index term prices the
-            # fetched candidate set (N_eff), estimated per candidate
-            # segment size by a GIN-backed COUNT over that segment's
-            # prefix tokens with the exact token-count bound (a
-            # smaller segment touches fewer partitions). The
-            # default path prices the whole pool (N_eff = N).
-            n_eff = n_pool
-            size: int | None = None
-            if partitioned_dedup:
-                from jobindex.db.dedup_partitioned import (
-                    _count_bounds,
-                    estimate_partition_rows,
-                )
-                from jobindex.dedup import prefix_tokens, title_tokens
-
-                fallback_company = normalize_company(
-                    source.display_name or source.tenant_key
-                )
-                window: list[tuple[set[str], int, str, bool]] = []
-                for row in pending:
-                    title = str(row.payload.get("title") or "")
-                    company_raw = row.payload.get("company_raw")
-                    window.append(
-                        (
-                            set(prefix_tokens(title)),
-                            len(title_tokens(title)),
-                            normalize_company(str(company_raw))
-                            if company_raw
-                            else fallback_company,
-                            existing_hashes.get(row.external_id) != row.content_hash,
-                        )
-                    )
-                cap = min(MAX_SEGMENT, len(window))
-                candidates = [s for s in (cap, 250, 125, 60, 30, 15, 7, 3, 1) if 0 < s <= cap]
-
-                async def _estimate(s_try: int) -> tuple[int, int]:
-                    toks_s: set[str] = set()
-                    sizes_s: set[int] = set()
-                    companies_s: set[str] = set()
-                    t_s = 0
-                    for pfx, tcount, comp, is_touched in window[:s_try]:
-                        toks_s.update(pfx)
-                        if tcount:
-                            sizes_s.add(tcount)
-                        companies_s.add(comp)
-                        t_s += 1 if is_touched else 0
-                    bounds_s = _count_bounds(sizes_s, 0.85) if sizes_s else None
-                    n_s = await estimate_partition_rows(
-                        session, companies_s, toks_s, bounds_s
-                    )
-                    return max(n_s, s_try), t_s
-
-                for s_try in candidates:
-                    n_eff_s, t_s = await _estimate(s_try)
-                    chosen = choose_segment_size(
-                        n_eff_s,
-                        touched_estimate=t_s,
-                        remaining_s=remaining,
-                        subsequent_s=subsequent_s,
-                        duplicate_density=density,
-                    )
-                    n_eff = n_eff_s
-                    if chosen is None:
-                        continue
-                    size = min(chosen, s_try)
-                    # Fixed-point refinement: N_eff was priced for
-                    # the coarse window; re-price at the chosen
-                    # size (growing when the refined estimate
-                    # allows) so segments are charged only for
-                    # partitions they actually touch. Growth can
-                    # oscillate (a larger size touches more
-                    # partitions), so the last feasible size is
-                    # retained if a grown size proves infeasible.
-                    feasible_size, feasible_n = size, n_eff_s
-                    for _ in range(4):
-                        n_ref, t_ref = await _estimate(size)
-                        chosen_ref = choose_segment_size(
-                            n_ref,
-                            touched_estimate=t_ref,
-                            remaining_s=remaining,
-                            subsequent_s=subsequent_s,
-                            duplicate_density=density,
-                        )
-                        if chosen_ref is None:
-                            size, n_eff = feasible_size, feasible_n
-                            break
-                        feasible_size, feasible_n = size, n_ref
-                        n_eff = n_ref
-                        if chosen_ref == size:
-                            break
-                        size = min(chosen_ref, cap)
-                    else:
-                        size, n_eff = feasible_size, feasible_n
-                    break
-            else:
-                size = choose_segment_size(
-                    n_eff,
-                    touched_estimate=touched_est,
-                    remaining_s=remaining,
-                    subsequent_s=subsequent_s,
-                    duplicate_density=density,
-                )
-            result.n_pool = n_pool
-            result.n_eff = n_eff
-            if size is None:
-                result.reserve_s = reserve_s(n_eff, 1, 1)
-                result.retained_staged, result.retained_bytes = await _retained_staged(
-                    session, gen.id
-                )
-                # A live worker retrying at bounded cadence (incl.
-                # B36 oversized-pool blocking) is progress for
-                # dormant-expiry purposes: its reservation is held
-                # deliberately, not abandoned (B37).
-                gen.last_progress_at = datetime.now(UTC)
-                block_reason = _structural_block_reason(
-                    n_eff, density, touched_estimate=touched_est
-                )
-                if block_reason is not None:
-                    # Structural oversized-pool block: record it,
-                    # bound the retry cadence, keep staged payloads
-                    # accounted, and never finalize (closure
-                    # protection: finalization requires zero staged
-                    # rows, and blocked generations hold theirs).
+        except PartitionedComponentTooLarge as exc:
+            # B53 mid-segment revalidation: the segment transaction
+            # rolled back (no partial apply). Record the explicit
+            # blocked state in a fresh transaction with the same
+            # bounded retry cadence as oversized-pool blocking.
+            stats = exc.stats
+            result.dedup_stats = stats
+            if partitioned_est is not None:
+                for key in ("est_fetched", "est_nodes", "est_pairs",
+                            "est_pairs_used", "stable"):
+                    if key in partitioned_est:
+                        result.dedup_stats[key] = partitioned_est[key]
+            result.dedup_fetched = int(stats.get("fetched_rows", 0))
+            result.segment_size = 0
+            result.touched = 0
+            async with session.begin():
+                try:
+                    gen = await _lock_generation(session, generation_id, claim_token)
+                except GenerationFenced as fenced:
+                    result.state = "fenced"
+                    result.detail = str(fenced)
+                else:
                     gen.blocked_attempts += 1
-                    gen.blocked_reason = block_reason
-                    gen.blocked_pool_size = n_pool
+                    gen.blocked_reason = "oversized_component"
+                    gen.blocked_pool_size = result.n_pool
                     gen.next_retry_at = datetime.now(UTC) + timedelta(
                         seconds=_blocked_backoff_s(gen.blocked_attempts)
                     )
+                    gen.last_progress_at = datetime.now(UTC)
                     result.state = "blocked"
+                    result.retained_staged, result.retained_bytes = (
+                        await _retained_staged(session, gen.id)
+                    )
                     result.detail = (
-                        f"oversized pool blocked ({block_reason}); "
-                        f"N={n_pool} N_eff={n_eff}; next retry at "
-                        f"{gen.next_retry_at.isoformat()}"
+                        f"oversized component blocked (oversized_component); "
+                        f"component={stats.get('max_component_nodes')} "
+                        f"nodes={stats.get('nodes')} cap={stats.get('node_cap')} "
+                        f"fetched={stats.get('fetched_rows')}; "
+                        f"N={result.n_pool} N_eff={result.n_eff}; "
+                        f"next retry at {gen.next_retry_at.isoformat()}"
                     )
-                else:
-                    result.state = "deferred"
-                    result.detail = "no feasible segment fits reserve/deadline/memory"
-                return result
-            segment = pending[:size]
-            seg_touched = sum(
-                1
-                for p in segment
-                if existing_hashes.get(p.external_id) != p.content_hash
-            )
-            result.segment_size = size
-            result.touched = seg_touched
-            result.reserve_s = reserve_s(n_eff, size, seg_touched, density)
-            # Storage admission (Gate C): fail-closed defers NEW
-            # postings; updates/closures persist. New = no existing job.
-            new_ids = {
-                p.external_id for p in segment if p.external_id not in existing_hashes
-            }
-            defer_new = False
-            if storage_admission is not None and new_ids:
-                defer_new = not await storage_admission(session, source, len(new_ids))
-            seg_ids = [p.external_id for p in segment]
-            # B29: dedup company advisory before segment job locks.
-            from jobindex.db.ingestion import _lock_dedup_companies
-
-            await _lock_dedup_companies(
-                session,
-                {
-                    normalize_posting(
-                        _payload_posting(row.payload),
-                        company_fallback=source.display_name or source.tenant_key,
-                    ).company_normalized
-                    for row in segment
-                },
-            )
-            jobs = {
-                j.origin_external_id: j
-                for j in (
-                    await session.scalars(
-                        select(Job)
-                        .where(
-                            Job.origin_source_id == source.id,
-                            Job.origin_external_id.in_(seg_ids),
-                        )
-                        .order_by(Job.id)
-                        .with_for_update()
-                        .execution_options(populate_existing=True)
-                    )
-                ).all()
-            }
-            occurrences = {
-                o.external_id: o
-                for o in (
-                    await session.scalars(
-                        select(JobOccurrence)
-                        .where(
-                            JobOccurrence.source_id == source.id,
-                            JobOccurrence.external_id.in_(seg_ids),
-                        )
-                        .order_by(JobOccurrence.id)
-                        .with_for_update()
-                        .execution_options(populate_existing=True)
-                    )
-                ).all()
-            }
-            counters = _Counters()
-            pending_events: list[Any] = []
-            observations: list[Any] = []
-            accepted: list[tuple[RawPosting, bool]] = []
-            persisted_rows: list[IngestStagedPosting] = []
-            for row in segment:
-                if defer_new and row.external_id in new_ids:
-                    continue  # stays staged; retried when admission opens
-                accepted.append((_payload_posting(row.payload), False))
-                persisted_rows.append(row)
-            touched, version_check = await _persist_accepted(
-                session,
-                source=source,
-                run=run,
-                accepted=accepted,
-                jobs=jobs,
-                occurrences=occurrences,
-                counters=counters,
-                pending_events=pending_events,
-                enrichment_observations=observations,
-            )
-            if version_check:
-                stale = set(
-                    await session.scalars(
-                        select(JobCluster.id).where(
-                            JobCluster.id.in_([j.cluster_id for j in version_check]),
-                            JobCluster.dedup_version != DEDUP_VERSION,
-                        )
-                    )
-                )
-                touched.extend(j for j in version_check if j.cluster_id in stale)
-            dedup_stats = await _assign_dedup(
-                session, touched, partitioned=partitioned_dedup
-            )
-            if dedup_stats:
-                result.dedup_fetched = int(dedup_stats.get("fetched_rows", 0))
-            from jobindex.cloud.enrichment import observe_listing
-
-            await observe_listing(
-                session,
-                source=source,
-                observations=observations,
-                closed_job_ids=[],
-                now=datetime.now(UTC),
-            )
-            seg_no = gen.segments_done + 1
-            for row in persisted_rows:
-                row.state = "persisted"
-                row.segment_no = seg_no
-            gen.segments_done = seg_no
-            gen.postings_persisted += len(persisted_rows)
-            gen.state = "persisting"
-            # A feasible segment clears any oversized-pool block.
-            gen.blocked_reason = None
-            gen.blocked_pool_size = None
-            gen.blocked_attempts = 0
-            gen.next_retry_at = None
-            gen.last_progress_at = datetime.now(UTC)
-            run.jobs_new += counters.new
-            run.jobs_updated += counters.updated
-            run.jobs_unchanged += counters.unchanged
-            result.counters = counters
-            result.persisted_total = gen.postings_persisted
-            result.segments_done = gen.segments_done
-            result.state = "persisted"
-            if defer_new and len(persisted_rows) < len(segment):
-                result.detail = "storage admission deferred new postings"
-            # Finalize in the same invocation when proof is complete.
-            remaining_staged = (
-                await session.scalar(
-                    select(func.count())
-                    .select_from(IngestStagedPosting)
-                    .where(
-                        IngestStagedPosting.generation_id == gen.id,
-                        IngestStagedPosting.state == "staged",
-                    )
-                )
-                or 0
-            )
-            if remaining_staged == 0 and gen.pagination_complete:
-                return await _finalize_locked(
-                    session,
-                    gen=gen,
-                    source=source,
-                    run=run,
-                    result=result,
-                    started=started,
-                    tombstone_lookup=tombstone_lookup,
-                    storage_admission=storage_admission,
-                    defer_finalize=defer_finalize,
-                )
     result.duration_s = time.monotonic() - started
     result.peak_rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
     await _drain_lone_releases(factory, session)
@@ -2070,6 +2355,16 @@ async def staged_ingest(
         gen = await session.get(IngestGeneration, gen_id)
         next_cursor = gen.next_cursor if gen else None
         seen_ids = frozenset(discovered)
+    # PERF-2026-12-10-12: outcome parity with the non-staged path —
+    # an errored run that fetched no page and found no posting is a
+    # FAILURE, not a PARTIAL (PARTIAL means progress was made).
+    if (
+        outcome is FetchOutcome.PARTIAL
+        and error_class is not ErrorClass.NONE
+        and counters.found == 0
+        and (gen.pages_received if gen else 0) == 0
+    ):
+        outcome = FetchOutcome.FAILURE
     return IngestionResult(
         fetch_run_id=run.id,
         outcome=outcome,

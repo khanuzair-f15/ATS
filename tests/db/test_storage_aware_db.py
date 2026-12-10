@@ -97,7 +97,23 @@ def _posting(i: int, board: str) -> RawPosting:
 
 
 async def _set_budget(session, resident_mib: float, *, age_s: float = 0.0) -> None:
-    """Seed E's S-1 singleton (ledger-consistent: reserved = 0)."""
+    """Seed E's S-1 singleton (ledger-consistent: reserved = 0).
+
+    PERF-2026-12-10-09: E resident excludes the staging relations,
+    so measured_db_bytes is seeded as target resident + current
+    staging-relation sizes; the effective resident the snapshot
+    reports is then exactly resident_mib."""
+    staging = int(
+        await session.scalar(
+            text(
+                "SELECT COALESCE(pg_total_relation_size("
+                "to_regclass('ingest_staged_posting')), 0)"
+                " + COALESCE(pg_total_relation_size("
+                "to_regclass('ingest_generation')), 0)"
+            )
+        )
+        or 0
+    )
     await session.execute(
         text(
             "INSERT INTO storage_budget_state "
@@ -106,9 +122,24 @@ async def _set_budget(session, resident_mib: float, *, age_s: float = 0.0) -> No
             "ON CONFLICT (id) DO UPDATE SET measured_db_bytes = :r, "
             "measured_at = clock_timestamp() - make_interval(secs => :age)"
         ),
-        {"r": int(resident_mib * MIB), "age": age_s},
+        {"r": int(resident_mib * MIB) + staging, "age": age_s},
     )
     await session.commit()
+
+
+async def _expected_supported_max(session, outstanding_mib: float = 0.0) -> int:
+    """E's supported-max arithmetic against the live snapshot.
+
+    PERF-2026-12-10-09: resident excludes staging relations, whose
+    size shifts by pages as test rows are created; deriving the
+    expectation from the snapshot keeps the assertion exact
+    without assuming a frozen staging size."""
+    from jobindex.db.storage_admission import storage_footprint_snapshot
+
+    snap = await storage_footprint_snapshot(session)
+    assert snap is not None
+    headroom = 340 * MIB - snap.resident_bytes - int(outstanding_mib * MIB)
+    return headroom // CHARGE_PER_POSTING
 
 
 async def _add_outstanding(session, source_id, mib: float) -> None:
@@ -241,7 +272,7 @@ async def test_near_capacity_boundary(db_session_commit, board_size, admitted):
         assert deferred is not None
         assert deferred.reason == "oversized_blocked"
         assert await _reserved(db_session_commit, gen) == 0
-        assert deferred.supported_max_postings == (50 * MIB) // CHARGE_PER_POSTING
+        assert deferred.supported_max_postings == await _expected_supported_max(db_session_commit)
         assert await _active_e_reservations(db_session_commit) == 0
 
 
@@ -254,7 +285,7 @@ async def test_outstanding_reservations_counted(db_session_commit):
     await _add_outstanding(db_session_commit, src, 60)
     deferred = await _try_stage(db_session_commit, src, gen, "out40k", 40_000)
     assert deferred is not None and deferred.reason == "storage_headroom"
-    assert deferred.supported_max_postings == (30 * MIB) // CHARGE_PER_POSTING
+    assert deferred.supported_max_postings == await _expected_supported_max(db_session_commit, 60)
 
 
 # --- accounting_stale fail-closed (lone path only) ---
@@ -440,7 +471,9 @@ async def test_oversized_blocked_boundary_report(db_session_commit, db_engine):
     assert status is not None
     assert status["storage_blocked_reason"] == "oversized_blocked"
     assert status["storage_coverage_limited"] is True
-    assert status["storage_supported_max_postings"] == (50 * MIB) // CHARGE_PER_POSTING
+    assert status["storage_supported_max_postings"] == (
+        await _expected_supported_max(db_session_commit)
+    )
     assert len(status["storage_alternatives"]) >= 2
     assert status["next_retry_at"] is not None
     # Bounded cadence: immediate retry returns the deferral
@@ -468,7 +501,9 @@ async def test_storage_headroom_persistent_after_attempts(db_session_commit, db_
     status = await generation_status(db_session_commit, gen)
     assert status is not None
     assert status["storage_blocked_reason"] == "storage_headroom_persistent"
-    assert status["storage_supported_max_postings"] == (30 * MIB) // CHARGE_PER_POSTING
+    assert status["storage_supported_max_postings"] == (
+        await _expected_supported_max(db_session_commit, 60)
+    )
     assert status["next_retry_at"] is not None
 
 

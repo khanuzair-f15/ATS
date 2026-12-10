@@ -218,7 +218,13 @@ DRIFT_REVIEW_BYTES = 8 * _MIB  # >8 MiB or >2%: retention review + recalibration
 ADMISSION_LOCK_TIMEOUT_MS = 2000
 ADMISSION_STATEMENT_TIMEOUT_MS = 5000
 
-_TIMEOUT_SQLSTATES = frozenset({"55P03", "57014"})  # lock_not_available, query_canceled
+# PERF-2026-12-10-13: deadlock_detected (40P01) joins the timeout
+# class — with the server-default deadlock_timeout below the
+# admission lock_timeout, a true lock cycle aborts as 40P01 instead
+# of 55P03; both are transient contention and defer identically.
+_TIMEOUT_SQLSTATES = frozenset(
+    {"55P03", "57014", "40P01"}
+)  # lock_not_available, query_canceled, deadlock_detected
 
 
 def _is_timeout(exc: DBAPIError) -> bool:
@@ -226,7 +232,11 @@ def _is_timeout(exc: DBAPIError) -> bool:
     sqlstate = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
     if sqlstate in _TIMEOUT_SQLSTATES:
         return True
-    return type(orig).__name__ in {"LockNotAvailableError", "QueryCanceledError"}
+    return type(orig).__name__ in {
+        "LockNotAvailableError",
+        "QueryCanceledError",
+        "DeadlockDetectedError",
+    }
 
 
 class AdmissionConfig:
@@ -621,8 +631,26 @@ async def _footprint_from_budget(
         else int(budget.reserved_bytes)
     )
     drift = abs(counter - ledger_expected)
+    # PERF-2026-12-10-09: resident excludes the staging relations
+    # (E S-1 definition). measured_db_bytes is the whole database;
+    # without the exclusion, growth revalidation double-counts a
+    # partially staged lone board (its staged bytes sit in resident
+    # AND in the candidate peak), falsely deferring oversized_blocked
+    # while the actual database total is far below the usable cap.
+    staging_bytes = int(
+        (
+            await session.execute(
+                text(
+                    "SELECT COALESCE(pg_total_relation_size("
+                    "to_regclass('ingest_staged_posting')), 0)"
+                    " + COALESCE(pg_total_relation_size("
+                    "to_regclass('ingest_generation')), 0)"
+                )
+            )
+        ).scalar_one()
+    )
     return StorageFootprintSnapshot(
-        resident_bytes=int(budget.measured_db_bytes),
+        resident_bytes=max(0, int(budget.measured_db_bytes) - staging_bytes),
         outstanding_reservation_bytes=outstanding,
         measured_at=budget.measured_at,
         epoch=epoch,
@@ -1183,10 +1211,13 @@ async def release_lone_board(
 
 
 async def _set_admission_timeouts(session: AsyncSession) -> None:
+    # PERF-2026-12-10-13: deadlock_timeout is a superuser-only GUC
+    # (SUSET); the application role cannot set it on hosted
+    # PostgreSQL/Supabase, so the previous SET LOCAL crashed every
+    # admission call for non-superuser roles. lock_timeout +
+    # statement_timeout (both USERSET) bound admission; a deadlock
+    # abort (40P01) is classified with the timeouts above.
     await session.execute(text(f"SET LOCAL lock_timeout = {ADMISSION_LOCK_TIMEOUT_MS}"))
     await session.execute(
         text(f"SET LOCAL statement_timeout = {ADMISSION_STATEMENT_TIMEOUT_MS}")
-    )
-    await session.execute(
-        text(f"SET LOCAL deadlock_timeout = {ADMISSION_LOCK_TIMEOUT_MS + 3000}")
     )

@@ -18,6 +18,12 @@ re-derived persistence operating point proposed for approval.
   histories + untouched-cluster reconciliation plan (Decision 3).
 - `reconcile_cost_b54.py` + `reconcile_cost_b54_results.json` —
   reconciliation sweep costs at 10k/50k/100k pools (B54).
+- `ADDENDUM_SWEEP_PRICING.md` — B61 bounded-batch checkpointed
+  sweep (`reconcile_sweep.py`, migration 0034): pricing at
+  10k/50k/100k, kill-resume, concurrent ingestion, steady-state
+  backstop costs, integration preparation plan.
+- `sweep_pricing_b61.py` + `sweep_pricing_b61_results_*.json` —
+  B61 sweep pricing bench (phase-split, incremental dumps).
 
 Environment: disposable PG16.16 @55462 (hosted NOT measured).
 Regression tests: `tests/db/test_dedup_opa_db.py`.

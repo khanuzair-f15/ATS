@@ -12,7 +12,12 @@ Admission mathematics (token-bucket form, per domain i):
   eligible_i = earliest t with avail_i(t) >= 1, raised to each floor:
     strict spacing: next_slot_at_i + min_spacing_i and
                     last_dispatch_at_i + min_spacing_i
-    polling floor:  next_slot_at_i + poll_interval_i
+    polling floor:  last_poll_at_i + poll_interval_i — applies ONLY
+                    to poll-initiation admissions (B60): a poll cap
+                    governs how often a listing poll may START, not
+                    the pagination/detail requests of a run already
+                    under way. Non-poll admissions ignore the floor
+                    and never stamp last_poll_at.
     cooldown:       cooldown_until_i
     daily quota:    next UTC midnight when today's quota is exhausted
   T = max_i eligible_i  (the mutually eligible dispatch time)
@@ -108,6 +113,12 @@ WAITER_POLL_S = 0.02
 REVALIDATE_RETRY_SLEEP_S = 0.05
 RESERVATION_RETENTION_S = 600.0
 WAITER_RETENTION_S = 300.0
+# PERF-2026-12-10-01: a dispatched reservation whose worker never
+# finishes (crash between dispatch and _finish) leaks its inflight
+# slot. Dispatches are bounded by the 15 s task budget; 120 s is a
+# generous multiple. Stale dispatched reservations expire and their
+# slots return (prune + the cap-blocked revalidation path).
+DISPATCH_TTL_S = 120.0
 DEFAULT_RATE_RPS = 0.5
 # Persisted-cooldown sanity cap (Decision 3, 2026-12-08): the full
 # upstream Retry-After is persisted on the domain so no worker
@@ -365,6 +376,10 @@ class _Permit:
     stats: LimiterStats = field(default_factory=LimiterStats)
     dispatch_mark: datetime | None = None
     send_margin_s: float = 0.0
+    # DB-derived seconds until dispatch_at when revalidation found
+    # the wake early (PERF-2026-12-10-02); a duration, so app/DB
+    # clock skew cannot distort it.
+    retry_after_s: float | None = None
 
 
 def strict_send_margin_s(max_min_spacing_s: float | None) -> float:
@@ -407,7 +422,9 @@ def _avail(t: datetime, tokens: float, updated_at: datetime, rate: float, burst:
     return min(float(burst), tokens + rate * (t - updated_at).total_seconds())
 
 
-def _eligible(now: datetime, row: dict[str, Any]) -> datetime:
+def _eligible(
+    now: datetime, row: dict[str, Any], *, apply_poll: bool = False
+) -> datetime:
     rate = float(row["rate_rps"])
     burst = int(row["burst"])
     avail = _avail(now, float(row["tokens"]), row["updated_at"], rate, burst)
@@ -418,9 +435,15 @@ def _eligible(now: datetime, row: dict[str, Any]) -> datetime:
             # '-infinity' anchors come back naive from asyncpg; skip them.
             if anchor is not None and anchor.year > 1000:
                 t = max(t, anchor + timedelta(seconds=float(spacing)))
+    # B60: the poll floor binds poll-initiation admissions only,
+    # anchored on the last poll stamp — never on next_slot_at,
+    # which every admission re-stamps (that made the poll cap an
+    # inter-request spacing blocking pagination/detail fetches).
     poll = row["poll_interval_s"]
-    if poll is not None and row["next_slot_at"] is not None and row["next_slot_at"].year > 1000:
-        t = max(t, row["next_slot_at"] + timedelta(seconds=float(poll)))
+    if apply_poll and poll is not None:
+        anchor = row.get("last_poll_at")
+        if anchor is not None and anchor.year > 1000:
+            t = max(t, anchor + timedelta(seconds=float(poll)))
     if row["cooldown_until"] is not None:
         t = max(t, row["cooldown_until"])
     quota = row["daily_quota"]
@@ -437,8 +460,8 @@ _READ_DOMAINS_SQL = text(
     """
     SELECT domain_key, kind, rate_rps, burst, max_concurrency, daily_quota,
            min_spacing_s, poll_interval_s, tokens, updated_at, next_slot_at,
-           last_dispatch_at, cooldown_until, generation, quota_day, quota_used,
-           inflight
+           last_dispatch_at, last_poll_at, cooldown_until, generation,
+           quota_day, quota_used, inflight
     FROM rate_domain
     WHERE domain_key = ANY(CAST(:keys AS text[]))
     ORDER BY domain_key
@@ -490,7 +513,8 @@ _UPDATE_DOMAIN_SQL = text(
     """
     UPDATE rate_domain
     SET tokens = :tokens, updated_at = :t, next_slot_at = :t,
-        quota_day = :qday, quota_used = :qused
+        quota_day = :qday, quota_used = :qused,
+        last_poll_at = CASE WHEN :stamp_poll THEN :t ELSE last_poll_at END
     WHERE domain_key = :key
     """
 )
@@ -500,7 +524,8 @@ _UPDATE_DOMAIN_WITH_COUNTER_SQL = text(
     UPDATE rate_domain
     SET tokens = :tokens, updated_at = :t, next_slot_at = :t,
         quota_day = :qday, quota_used = :qused,
-        admissions_total = admissions_total + 1, last_admitted_at = :now
+        admissions_total = admissions_total + 1, last_admitted_at = :now,
+        last_poll_at = CASE WHEN :stamp_poll THEN :t ELSE last_poll_at END
     WHERE domain_key = :key
     """
 )
@@ -561,6 +586,23 @@ class PgRateLimiter:
         self.claim_token = claim_token
         self.stats = stats or LimiterStats()
         self._ensured: set[str] = set()
+        # B60: poll-initiation token. The worker marks a fresh
+        # listing run; the next acquire() consumes the mark and is
+        # admitted as the poll initiation (poll floor applied +
+        # last_poll_at stamped). Every other acquire — pagination,
+        # detail, enrichment, staged continuations — is a plain
+        # request governed by rate/burst/spacing/quota/cooldown.
+        self._poll_pending = False
+
+    def mark_poll_initiation(self) -> None:
+        """Mark the next acquire() as a listing-poll initiation.
+
+        Called once per fresh extraction run (never for staged
+        continuations or enrichment detail fetches). Per-source
+        claim exclusion (M5) ensures one run per source at a time,
+        so the instance-local token cannot double-stamp a poll.
+        """
+        self._poll_pending = True
 
     # -- domain provisioning -------------------------------------------------
 
@@ -641,7 +683,8 @@ class PgRateLimiter:
     # -- admission -----------------------------------------------------------
 
     async def _precheck(
-        self, keys: list[str], waiter_id: uuid.UUID, remaining_s: float
+        self, keys: list[str], waiter_id: uuid.UUID, remaining_s: float,
+        *, apply_poll: bool = False,
     ) -> str:
         """Unlocked advisory snapshot (C4/C5): 'locked' or 'wait'.
 
@@ -671,7 +714,8 @@ class PgRateLimiter:
             now = (
                 await session.execute(text("SELECT clock_timestamp()"))
             ).scalar_one()
-            if (max(_eligible(now, r) for r in rows) - now).total_seconds() > remaining_s:
+            earliest = max(_eligible(now, r, apply_poll=apply_poll) for r in rows)
+            if (earliest - now).total_seconds() > remaining_s:
                 return "locked"  # locked path confirms the rejection
             for key in keys:
                 head = (
@@ -685,7 +729,7 @@ class PgRateLimiter:
 
     async def _admit_once(
         self, keys: list[str], waiter_id: uuid.UUID, remaining_s: float,
-        *, waiter_queued: bool = False,
+        *, waiter_queued: bool = False, apply_poll: bool = False,
     ) -> _Permit | None:
         """One locked admission attempt. None = not fairness head.
 
@@ -712,7 +756,7 @@ class PgRateLimiter:
             now = (
                 await session.execute(text("SELECT clock_timestamp()"))
             ).scalar_one()
-            dispatch_at = max(_eligible(now, r) for r in rows)
+            dispatch_at = max(_eligible(now, r, apply_poll=apply_poll) for r in rows)
             if (dispatch_at - now).total_seconds() > remaining_s:
                 if waiter_queued:
                     await session.execute(
@@ -763,7 +807,10 @@ class PgRateLimiter:
                 await session.execute(
                     update_sql,
                     {"tokens": new_tokens, "t": dispatch_at, "key": r["domain_key"],
-                     "qday": quota_day, "qused": quota_used, "now": now},
+                     "qday": quota_day, "qused": quota_used, "now": now,
+                     # B60: only a poll-initiation admission stamps
+                     # the poll anchor, and only on poll-capped domains.
+                     "stamp_poll": bool(apply_poll and r["poll_interval_s"] is not None)},
                 )
             max_rate = max(float(r["rate_rps"]) for r in rows)
             reservation_id = uuid.uuid4()
@@ -798,7 +845,9 @@ class PgRateLimiter:
             await self.prune()
         return _Permit(reservation_id, fencing_token, dispatch_at, expires_at, keys, self.stats)
 
-    async def _admit(self, keys: list[str], deadline: float | None) -> _Permit:
+    async def _admit(
+        self, keys: list[str], deadline: float | None, *, apply_poll: bool = False
+    ) -> _Permit:
         waiter_id = uuid.uuid4()
         waiter_queued = False
         try:
@@ -811,12 +860,15 @@ class PgRateLimiter:
                 if waiter_queued:
                     # C4: poll unlocked; enter the locked path only
                     # when head, rejectable, or the waiter vanished.
-                    if await self._precheck(keys, waiter_id, remaining) == "wait":
+                    if await self._precheck(
+                        keys, waiter_id, remaining, apply_poll=apply_poll
+                    ) == "wait":
                         await asyncio.sleep(WAITER_POLL_S)
                         continue
                 try:
                     permit = await self._admit_once(
-                        keys, waiter_id, remaining, waiter_queued=waiter_queued
+                        keys, waiter_id, remaining, waiter_queued=waiter_queued,
+                        apply_poll=apply_poll,
                     )
                 except RateLimitRejected:
                     waiter_queued = False  # deleted inside the locked txn
@@ -878,6 +930,18 @@ class PgRateLimiter:
                 now = (
                     await session.execute(text("SELECT clock_timestamp()"))
                 ).scalar_one()
+                if now < permit.dispatch_at:
+                    # PERF-2026-12-10-02: the caller's sleep runs on
+                    # the app clock; under app/DB skew it can wake
+                    # before the slot. Never dispatch early — the
+                    # slot time is DB-authoritative. The caller
+                    # sleeps the DB-derived remainder (not the fixed
+                    # retry floor, which can overshoot the grace
+                    # window and force expiry churn).
+                    permit.retry_after_s = (
+                        permit.dispatch_at - now
+                    ).total_seconds()
+                    return "retry"
                 if now > res["expires_at"]:
                     # Past grace: dispatching late is still ordered (and
                     # therefore safe) iff no later slot on a shared
@@ -929,6 +993,26 @@ class PgRateLimiter:
                         )
                         self.stats.stale_fences += 1
                         raise StaleWorker("task claim no longer current")
+                if any(
+                    r["max_concurrency"] is not None
+                    and int(r["inflight"]) >= int(r["max_concurrency"])
+                    for r in rows
+                ):
+                    # PERF-2026-12-10-01: reclaim slots leaked by
+                    # workers that crashed after dispatch, then
+                    # re-read so every check below sees fresh rows.
+                    if await self._expire_stale_dispatched(
+                        session, permit.domain_keys, now
+                    ):
+                        rows = [
+                            dict(r2)
+                            for r2 in (
+                                await session.execute(
+                                    _READ_DOMAINS_SQL,
+                                    {"keys": permit.domain_keys},
+                                )
+                            ).mappings()
+                        ]
                 for r in rows:
                     if r["cooldown_until"] is not None and r["cooldown_until"] > now:
                         await session.execute(
@@ -981,6 +1065,92 @@ class PgRateLimiter:
         self.stats.transactions += 1
         self.stats.dispatches += 1
         return "dispatch"
+
+    async def _expire_stale_dispatched(
+        self, session: AsyncSession, keys: list[str] | None, now: datetime
+    ) -> int:
+        """Expire dispatched reservations older than DISPATCH_TTL_S
+        and return their inflight slots (PERF-2026-12-10-01).
+
+        Caller holds the domain advisory locks (lock order:
+        domains → reservation). A worker that is merely slow past
+        the TTL loses its slot accounting only: its _finish floors
+        inflight at 0 and its reservation update no-ops.
+        """
+        expired = (
+            await session.execute(
+                text(
+                    """
+                    UPDATE rate_reservation SET state = 'expired'
+                    WHERE state = 'dispatched'
+                      AND dispatched_at < :cutoff
+                      AND (CAST(:keys AS text[]) IS NULL
+                           OR domain_keys && CAST(:keys AS text[]))
+                    RETURNING domain_keys
+                    """
+                ),
+                {
+                    "cutoff": now - timedelta(seconds=DISPATCH_TTL_S),
+                    "keys": keys,
+                },
+            )
+        ).mappings().all()
+        if not expired:
+            return 0
+        decrements: dict[str, int] = {}
+        for row in expired:
+            for key in row["domain_keys"]:
+                decrements[key] = decrements.get(key, 0) + 1
+        for key, n in decrements.items():
+            await session.execute(
+                text(
+                    "UPDATE rate_domain "
+                    "SET inflight = GREATEST(inflight - :n, 0) "
+                    "WHERE domain_key = :key"
+                ),
+                {"n": n, "key": key},
+            )
+        return len(expired)
+
+    async def _abort_dispatch(self, permit: _Permit) -> None:
+        """Undo a dispatch mark whose send must not happen (a
+        cooldown landed during the margin hold): release the
+        inflight slot and expire the reservation."""
+        async with self._factory() as session:
+            async with session.begin():
+                await lock_domains(session, permit.domain_keys)
+                updated = await session.execute(
+                    text(
+                        "UPDATE rate_reservation SET state = 'expired' "
+                        "WHERE id = :id AND state = 'dispatched'"
+                    ),
+                    {"id": permit.reservation_id},
+                )
+                if (cast("CursorResult[Any]", updated).rowcount or 0) == 1:
+                    await session.execute(
+                        text(
+                            "UPDATE rate_domain "
+                            "SET inflight = GREATEST(inflight - 1, 0) "
+                            "WHERE domain_key = ANY(CAST(:keys AS text[]))"
+                        ),
+                        {"keys": permit.domain_keys},
+                    )
+        self.stats.transactions += 1
+
+    async def _cooldown_active(self, permit: _Permit) -> bool:
+        async with self._factory() as session:
+            row = (
+                await session.execute(
+                    text(
+                        "SELECT bool_or(cooldown_until > clock_timestamp()) "
+                        "FROM rate_domain "
+                        "WHERE domain_key = ANY(CAST(:keys AS text[]))"
+                    ),
+                    {"keys": permit.domain_keys},
+                )
+            ).scalar_one()
+        self.stats.transactions += 1
+        return bool(row)
 
     async def _finish(self, permit: _Permit, *, dispatched: bool) -> None:
         async with self._factory() as session:
@@ -1035,10 +1205,15 @@ class PgRateLimiter:
         configs = self._configs_for(url)
         await self.ensure_domains(configs)
         keys = sorted(c.key for c in configs)
+        # B60: consume the poll-initiation mark once; readmits of
+        # this same acquire keep poll semantics (the stamp lands on
+        # the admission that actually dispatches).
+        apply_poll = self._poll_pending
+        self._poll_pending = False
         readmits = 0
         while True:
             try:
-                permit = await self._admit(keys, deadline)
+                permit = await self._admit(keys, deadline, apply_poll=apply_poll)
             except RateLimitRejected as exc:
                 raise DeadlineExceeded(str(exc)) from exc
             wait = (permit.dispatch_at - datetime.now(UTC)).total_seconds()
@@ -1075,7 +1250,11 @@ class PgRateLimiter:
                     # connection-free pause, bounded by the deadline.
                     if deadline is not None and time.monotonic() >= deadline:
                         break
-                    await asyncio.sleep(REVALIDATE_RETRY_SLEEP_S)
+                    pause = REVALIDATE_RETRY_SLEEP_S
+                    if permit.retry_after_s is not None:
+                        pause = min(pause, max(0.001, permit.retry_after_s))
+                        permit.retry_after_s = None
+                    await asyncio.sleep(pause)
                 if not dispatched:
                     await self._finish(permit, dispatched=False)
                     readmits += 1
@@ -1094,6 +1273,20 @@ class PgRateLimiter:
                     ).total_seconds()
                     if hold > 0:
                         await asyncio.sleep(hold)
+                    # PERF-2026-12-10-03: a 429 cooldown may have
+                    # landed during the hold (another worker's
+                    # response). The send must not proceed inside
+                    # it: abort the dispatch and re-reserve.
+                    if await self._cooldown_active(permit):
+                        await self._abort_dispatch(permit)
+                        dispatched = False
+                        readmits += 1
+                        self.stats.readmits += 1
+                        if deadline is not None and time.monotonic() >= deadline:
+                            raise DeadlineExceeded(
+                                "rate-limit cooldown exceeds deadline"
+                            )
+                        continue
                 yield permit
                 return
             finally:
@@ -1164,6 +1357,14 @@ class PgRateLimiter:
         """Expire stale reservations and delete aged history (storage bound)."""
         async with self._factory() as session:
             async with session.begin():
+                now = (
+                    await session.execute(text("SELECT clock_timestamp()"))
+                ).scalar_one()
+                # PERF-2026-12-10-01: return slots leaked by crashed
+                # dispatched workers (global sweep).
+                stale_dispatched = await self._expire_stale_dispatched(
+                    session, None, now
+                )
                 expired = await session.execute(
                     text(
                         "UPDATE rate_reservation SET state = 'expired' "
@@ -1188,6 +1389,7 @@ class PgRateLimiter:
         self.stats.transactions += 1
         return {
             "expired": cast("CursorResult[Any]", expired).rowcount or 0,
+            "stale_dispatched_expired": stale_dispatched,
             "deleted": cast("CursorResult[Any]", deleted).rowcount or 0,
             "waiters_deleted": cast("CursorResult[Any]", waiters).rowcount or 0,
         }

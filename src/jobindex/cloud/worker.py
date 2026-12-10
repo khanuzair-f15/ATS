@@ -434,6 +434,7 @@ async def _real_connector(
     session: AsyncSession | None = None,
     task_id: int | None = None,
     claim_token: str | None = None,
+    poll_initiation: bool = False,
 ) -> tuple[Any, Any, Any]:
     """Build (connector, exit_stack, tenant) for a source via the registry.
 
@@ -469,6 +470,11 @@ async def _real_connector(
             task_id=task_id,
             claim_token=claim_token,
         )
+        if poll_initiation:
+            # B60: a fresh listing run's first request is the poll
+            # initiation — the only admission the source poll cap
+            # governs. Continuations and enrichment never mark.
+            distributed_limiter.mark_poll_initiation()
     config = ConnectorConfig(
         source.platform_key,
         tenant,
@@ -571,7 +577,14 @@ async def process_task_real(
                 tenant = Tenant(source.tenant_key, source.entry_url, source.discovery_url)
             else:
                 connector, stack, tenant = await _real_connector(
-                    source, session=session, task_id=task_id, claim_token=claim_token
+                    source, session=session, task_id=task_id, claim_token=claim_token,
+                    # B60: only a fresh run (no cursor / seen-id
+                    # checkpoint) initiates a poll; a budget-stop
+                    # continuation resumes the same poll.
+                    poll_initiation=(
+                        payload.get("cursor") is None
+                        and not payload.get("seen_external_ids")
+                    ),
                 )
             result = await ingest_dispatch(
                 session,

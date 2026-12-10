@@ -2822,6 +2822,35 @@ coefficient 0.001 pending approval.
   verified vs flagged-experimental vs integrated/hosted
   requirements separated; handoff updated through B50+.
 
+### 39.54 B53 partitioned reserve re-derivation (2026-12-10)
+
+- Frontier-closure admission estimate (signature-level fetch
+  simulation, stable flag on round-cap truncation) replaces B36
+  round-1 COUNT; dedup_partitioned instrumented (fetched,
+  rounds, round trips, phase times, pairs, sigs, nodes, max
+  component).
+- Fitted reserve (CPU basis, 131 segments, NNLS + 3.97× for
+  ≥99% coverage): R=1.25×(0.5+0.1651S+0.002378F+0.1834T+
+  0.03387P_est); CPU coverage 130/131 (sole miss truncated
+  chain, ratio 2.10); in-envelope 123/123 worst 0.465.
+  node_cap=int(1.5F)+100 (fetched/est max 1.184 stable).
+- Mid-segment revalidation: nodes/max-component > node_cap
+  raises before union writes; segment rolls back;
+  blocked_reason='oversized_component' recorded. Single-posting
+  5001-node chain: blocks at admission 1.08 s under fitted
+  coefficients (provisional paid 553 s wall fetch first).
+  Universal liveness NOT claimed.
+- Validation: diverse-25k converges (83 inv); dominant-60k +
+  long-chain-40k + giant block explicitly; 8 wall>reserve
+  failure rows under contention (all ≤8.31 s, CPU ≤0.39);
+  no 15 s/64 MB breaches. PG17 spot 5/5 + diverse-25k
+  converged. Envelope: F≤3,680 single-seed ceiling;
+  50%-multiplicity families and ~2000-node components outside.
+- Recommendation recorded: reached-node reserve term
+  (per_node 0.0053) to widen envelope ~4×; durable
+  component-cursor continuation design for oversized
+  components (design only). Flag OFF; activation unapproved.
+  Evidence: gate3-phased/ADDENDUM_PARTITION_RESERVE.md.
 ### 39.55 B35 convergence + reconciliation plan (Decision 3, 2026-12-09)
 
 - Convergence verified (`tests/db/test_dedup_convergence_db.py`,
@@ -3040,6 +3069,69 @@ ADDENDUM_STORAGE_COORD.md + prefix_bench_b55.{py,json}.
   convergence 48/48; gate5 ratelimit+staged 14/14.
 - Handoff updated B51–B59, V2 pin.
 
+### 39.62 Poll-cap semantics: defect fixed (B60, 2026-12-10)
+
+- Audit (Uzair closeout item 7): DEFECT — pre-B60 the poll floor
+  anchored on next_slot_at (re-stamped by every admission) and
+  applied to every acquire(), so pagination/detail/enrichment
+  requests on poll-capped sources (personio 900 s, jazzhr-public
+  + hirebridge 86,400 s, teamtailor 28,800 s) deferred by the
+  full poll interval; multi-page listings could not complete.
+- Fix: poll-initiation token semantics. mark_poll_initiation()
+  (worker: fresh runs only — no cursor/seen-id checkpoint;
+  continuations + enrichment never mark) makes the next acquire
+  the poll initiation: floor anchored on new
+  rate_domain.last_poll_at (migration 0035_poll_anchor, down
+  0034_e_s1_contract this lineage; backfill preserves live
+  floors), stamped only by poll admissions on poll-capped
+  domains. All other requests ignore the floor; rate/burst/
+  spacing/quota/cooldown unchanged. Poll-start frequency
+  unchanged (one per interval per source, atomic at admission).
+- Verification (disposable PG16 :55495 chain 0035; PG17 :55501):
+  pollcap 5/5 + provisioning 12/12 PG16; gate5+walopt+connector
+  ratelimit 35/35; enrichment 11/11; PG17 pollcap+gate5 11/11;
+  0035 down/up PASS; ruff/mypy clean on touched files.
+  Evidence gate2b/POLLCAP_SEMANTICS.md.
+- Pre-existing (reproduced on unmodified B57, fresh DB):
+  test_perf_deadline worker crash/fence tests fail in teardown
+  (cross-source merged job blocks job_cluster delete,
+  merged_requires_cluster) — integration-gate item, not B60.
+- Numbering: §39.62 per assignment; §39.59–§39.61 belong to
+  parallel B58/B59 workstreams on other branches — reconcile at
+  merge. Migration renumbering vs B58 corrected head
+  (0033_lone_reservation_token) also reconciles at merge.
+### 39.63 B61 reconciliation sweep pricing (2026-12-10)
+
+- Sweep job implemented: src/jobindex/db/reconcile_sweep.py +
+  migration 0034_reconcile_sweep (provisional; down 0033).
+  Bounded batches (keyset cursor, 500 clusters/txn), durable
+  checkpoint advancing atomically with batch writes, claim-token
+  fencing (stale-heartbeat takeover; SweepFenced), lock order
+  checkpoint -> dedup:<company> advisory -> job -> cluster.
+  Tests 4/4 PG16 + 4/4 PG17; 0034 cycle PASS PG17; regressions
+  sweep+convergence+conflict-free 16/16 PG16.
+- Pricing (disposable PG16 :55496; wall contended, loadavg
+  recorded; WAL/storage load-independent): 10k 296.2 s / 48.9 MB
+  WAL (24.4 KB/cluster); 50k 2,009.8 s / 381.7 MB (38.2 KB);
+  100k 1,939.8 s / 760.3 MB (38.0 KB); batch medians 73.4/101.1/
+  49.3 s (load-dependent; PG17 10k spot 11.1 s median, 45.8 s
+  total, 22.7 KB/cluster). Storage transient <=8.57 MiB
+  (<=3,667 jobs displaced). Sweep-only RSS incremental 25.7 MB
+  (PG17 per-batch sampling); PG16 HWM figures are upper bounds
+  (seed-phase contamination, labelled). Convergence: partition
+  == from-scratch reference at every pool.
+- Kill-resume 50k: SIGKILL after 3 committed batches (300
+  clusters); resume completed 9,700 in 255.2 s; verify PASS;
+  re-run selects 0 (no double effects).
+- Concurrent ingestion 10k: sweep + 40 live touches, both
+  complete, partition == reference, no deadlock.
+- Steady state 50k: 0% 0.089 s/8 KB; 1% 3.775 s/2.12 MB; 10%
+  43.952 s/22.96 MB — cost tracks churn, not corpus.
+- Plan retained: Step 6 one-off + recurring backstop; batch
+  sizing by reserve/pool cardinality (500-cluster batches exceed
+  15 s budget uncontended — size per-company at integration);
+  hosted sweep NOT authorized. Evidence
+  gate3-opa/ADDENDUM_SWEEP_PRICING.md. Hosted NOT measured.
 ### 39.64 Consolidated preservation package B51–B59 (2026-12-10)
 
 - Destination re-verified fresh: track-b/gate2-limiter-2026-12-08
@@ -3063,3 +3155,249 @@ ADDENDUM_STORAGE_COORD.md + prefix_bench_b55.{py,json}.
   0033_lone_reservation_token); a delete-capable write must
   remove both before the remote tree is treated as a runnable
   chain. Manifest verification covers the 32 entries only.
+
+### 39.65 Migration & schema verification (B63, Workstream E, 2026-12-10)
+
+- Full chain matrix on disposable PG16.15 + PG17.12: fresh install
+  (0024 → E 0025 seed → 0033), downgrade to 0024 and to base,
+  re-upgrade, upgrade from every predecessor 0026–0032 — all PASS
+  both engines. Evidence:
+  docs/track-b-evidence-2026-12-08/gate5/MIGRATION_VERIFICATION.md.
+- Index/constraint/trigger/RLS: PASS. 0028 canonical triggers fire
+  (second canonical, canonical removal, non-member canonical all
+  rejected; valid state accepted). RLS enabled on all 6 B tables
+  (0 policies = deny-by-default, intended).
+- Effective privileges PASS under both role orders: no grants for
+  search_reader/search_limiter/anon/authenticated/PUBLIC on B or
+  S-1 tables; pg_default_acl empty; F bootstrap positive grant
+  verified functional (search_reader reads job, denied rate_domain).
+- Schema parity: zero diffs on B-owned ORM tables; exceptions
+  documented (0004 claimed_task_token raw-SQL, rate_* raw-SQL by
+  design, pre-B tables/view). Initial index FAIL resolved as
+  harness error (0029 intentionally drops
+  rate_reservation_source_idx). No product defect; no new PERF id.
+- Regression test tests/db/test_migration_b63_db.py 3/3 PG16+PG17;
+  test_index_parity_db 3/3 PG16.
+- Blocker unchanged (§39.68): remote stale 0033/0034 migration
+  files await deletion approval; local candidate tree verified.
+- Hosted NOT measured. Clusters stopped, 0 test DBs remain.
+
+### 39.66 Storage lifecycle verification vs E S-1 (B64, Workstream C, 2026-12-10)
+
+- Full §7 lifecycle verified on disposable PG16 + PG17 spot
+  (evidence gate3-phased/ADDENDUM_STORAGE_LIFECYCLE.md; tests
+  tests/db/test_storage_lifecycle_db.py 4/4 PG16, lifecycle+coord
+  11/11 PG17): atomic reserve/revalidate/release, initial+growth
+  admission, lone oversized, ≤3-board concurrency, byte-aware and
+  drain-inclusive charging, stale fail-closed, on-demand refresh,
+  120 s bound, 300 s cadence alignment, dormant cleanup, 20/3600
+  reclamation, SIGKILL crash recovery (staged rows == seen_count,
+  whole chunks, reclaim verified), retry storms, competing-worker
+  single reservation, token carry/release exactly-once.
+- Four defects reproduced pre-fix, fixed, regression-tested:
+  PERF-2026-12-10-06 coord suite missing e_s1_tables fixture
+  (suite-order false pass). -07 multi-board growth deadlock:
+  Phase B reserved a lone token only for single-charge envelope
+  breaches; oldest-growth backstop needs one for aggregate growth
+  → Phase B widened (Phase C re-verifies oldest). -08 expired
+  (300 s TTL) lone reservation revalidated as accounting_stale
+  forever → fresh reserve for non-live rows. -09 vendored E
+  snapshot resident = whole measured_db_bytes double-counted
+  staged bytes on growth revalidation (lone 100k wedged at
+  98,000 with DB at 188 MiB) → resident excludes staging
+  relations per E S-1 definition; E must confirm identical
+  semantics in canonical retention.py at integration.
+- Bench (PG16, contended): cycles peak 11.02→12.26 MiB, heap
+  reuse exact, indexes retain 2.42 MiB high-water (stable by
+  cycle 2); lone 100k stages fully post--09 (214.6 s), peak
+  physical 111.0 MiB vs charges 162.42 MiB (ratio 1.46 ≈ 1.47
+  drain factor), ≈47,500 jobs displaced at peak; prefix
+  backfill transient +445.6 B/job, GIN 6.3 B/job post-vacuum,
+  B55 steady 39.3 B/job stands (bench steady delta invalid —
+  insert-bloat confound, stated in addendum).
+- Gate 5 successor contract must record -07/-08/-09 semantics.
+  Hosted NOT measured (TTL/drain/high-water cadence).
+
+### 39.67 Workstream B correctness sweep (B65, 2026-12-10)
+
+- Five defects reproduced, root-caused, fixed, regression-tested
+  (evidence gate5/CORRECTNESS_SWEEP.md; tests
+  tests/db/test_correctness_sweep_db.py 8/8 PG16 + 8/8 PG17):
+  PERF-2026-12-10-01 crash-orphaned dispatched reservation leaked
+  inflight slot permanently → DISPATCH_TTL_S=120 expiry in prune +
+  cap-blocked revalidation. -02 revalidation could dispatch
+  before dispatch_at under app/DB clock skew → DB-authoritative
+  early check + DB-derived retry sleep (fixed-floor overshoot of
+  the grace window observed and corrected). -03 429 cooldown
+  landing inside the strict-spacing margin hold did not stop the
+  send → post-hold cooldown recheck + dispatch abort/re-reserve
+  (sub-ms residual race, M28). -04 Greenhouse closure path lacked
+  the C-4 mass-closure guard (closed 25/30 where generic defers)
+  → identical guard semantics; equivalence tests both directions
+  (closes PERF-04 closure-equivalence remainder locally; G8
+  integrated re-run remains). -05 enrichment aged tier ordered by
+  lifetime admissions → unbounded wait under churn → aged tier
+  FIFO by created_at, fresh tier RR unchanged.
+- Per-area verdicts for all §6 areas recorded in the sweep doc;
+  oversized-pool liveness PARTIAL (B53 gated); note_rate_limited
+  uncapped-return vs 86,400 s persisted cap recorded PARTIAL
+  (policy decision, not taken).
+- Regressions PG16: ratelimit+gate5+walopt+provisioning 49 passed,
+  2 failed — both proven pre-existing load flakes (fail on
+  unmodified code under loadavg ≈18; slot spacing itself
+  preserved); greenhouse+enrichment+staged+ingestion-generic
+  50/50. PG17 spot: sweep 8/8, claim-order + gate5 pass. Ruff
+  clean; mypy only 2 pre-existing Greenhouse union-attr.
+- PERF register updated in TRACK_B_HANDOFF.md (5 new rows;
+  PERF-04 closure condition narrowed to G8).
+- Hosted NOT measured. No threshold/limit changes.
+
+### 39.68 B51–B62 post-push verification PASS; stale-migration deletion BLOCKED on approval (2026-12-10)
+
+- verify_tree @ 734b22b9579f78e09cb8398e5598e19a2e968fb2:
+  manifest=32 matched=32 missing=0 mismatch=0; manifest blob
+  99cce605301e8a0fd9e653b50eca4c411d923d3a confirmed in tree.
+- Stale remote files confirmed present at 734b22b9:
+  migrations/versions/0033_storage_footprint.py (8f41c082…),
+  migrations/versions/0034_e_s1_contract.py (1f470411…);
+  0033_lone_reservation_token.py present (8c9c3135…).
+- Deletion of 0033_storage_footprint.py issued via call-tool
+  delete_file; approval card EXPIRED unanswered (~30 min);
+  action NOT performed; remote HEAD unchanged @734b22b9;
+  no card remains pending. 0034 deletion not attempted.
+- Remaining: re-issue both deletions on fresh approval, then
+  re-run verify_tree on new HEAD (expect 32/32 + files absent).
+
+
+### 39.69 Unified Track B candidate assembly (B67, 2026-12-10)
+
+- Merges into ji-2026-12-08-01-gate5 @ 68673d3 (B64):
+  B60 pollcaps b84d8a2 (ad61d0d), B61 sweep 276c848 (5e39a5c),
+  B53 partition-reserve 4f40c06 (9abde32 = B67). No push.
+- Migration renumbering: B60 0035_poll_anchor ->
+  0034_poll_anchor (down 0033_lone_reservation_token);
+  B61 0034_reconcile_sweep -> 0035_reconcile_sweep
+  (down 0034_poll_anchor). Chain head 0035_reconcile_sweep;
+  E 0025 remains canonical S-1 (seeded in tests).
+- ingestion.py conflict resolved by combining both canonical
+  collision fixes: B54 holder-repoint first, then B53
+  placeholder/deferred-insert fallback when the canonical is
+  still a current pointer; immediate insert when free.
+- staged.py auto-merge verified: B53 R_part coefficients,
+  frontier-closure admission, node_cap + revalidation behind
+  partitioned_dedup=False (flag OFF preserved); B64
+  PERF-2026-12-10-07/-08/-09 and B65 fixes retained.
+- B60 poll-token semantics retained (last_poll_at anchor;
+  pagination/detail never stamp it). B61 sweep lock order
+  retained (checkpoint -> dedup:<company> -> job -> cluster).
+- Cross-suite defect found+fixed: sweep test _reset truncated
+  platform CASCADE, wiping migration-seeded platform rows
+  (0002) and breaking register_board FK inserts in partition
+  reserve + correctness suites. _reset now truncates without
+  platform and deletes only its own 'fakeats' row.
+- Verification (disposable PG16 :55502 + PG17 :55503, workspace
+  disk after /tmp tmpfs exhaustion): full chain
+  0024 -> E-seed -> 0035 up, downgrade 0024, re-up 0035 PASS
+  both engines. Targeted suites (pollcap, sweep,
+  partitioned-reserve, storage lifecycle, convergence,
+  correctness sweep): PG16 33/33; PG17 32/33 in batch +
+  partitioned 25k solo PASS (asyncpg COMMIT TimeoutError
+  under sibling load — same environmental flake class as B42;
+  re-verify at integration gate under controlled load).
+- Checkpoint sections 39.54/39.62/39.63 restored in numeric
+  sequence. Unified candidate = B68 (this record).
+
+### 39.71 Gate 5 V3 supersession + acceptance matrix (B70, 2026-12-10)
+
+- GATE5_CONTRACTS_V3.md published, superseding V2 (30b7a817…,
+  banner-marked, retained): B60 poll-token semantics
+  (0034_poll_anchor), B61 sweep + pricing + batch-sizing
+  requirement, B53 R_part/envelope/revalidation as EXPERIMENTAL
+  flag-OFF contract (adoption gated on Uzair approval — PENDING),
+  B64 -06..-09 + E D-E-37 resident parity, B65 -01..-05,
+  migration allocation 0026-0035, unified candidate B68
+  d7960d77. Five-way separation retained.
+- ACCEPTANCE_MATRIX.md: 42 rows (25 PASS local / 11 PARTIAL /
+  3 BLOCKED / 3 NOT MEASURED hosted; 0 FAIL / 0 NOT RUN).
+  BLOCKED: remote stale-migration deletions (approval expired),
+  B35 controlled-load timing, B69 full regression in flight.
+- TRACK_B_HANDOFF.md reconciled to final-candidate state (V3
+  pin, B53-B70 milestone rows, §10 overnight completion).
+  Permanent PERF register completeness verified: all 16 IDs
+  (07-06/07/08, 08-01..04, 10-01..09) present exactly once with
+  dispositions. Evidence README entry point updated to V3.
+- No push (B70 rides next consolidated batch with B69).
+
+### 39.70 Workstream F repairs (2026-12-10, B69)
+
+- PERF-2026-12-10-10 (harness): test_perf_deadline teardown
+  predated staged generations + cross-source clusters;
+  _cleanup_source now deletes generations/staged rows, clears
+  every touched cluster's memberships and deletes those clusters
+  in one CTE transaction (deferred canonical trigger), covers
+  cross-source occurrences/change-events and E reservations.
+- PERF-2026-12-10-11 (product): staged segment persist never
+  revalidated the task-queue claim — a claim steal during listing
+  still committed jobs (fence_lost reported only at finalize).
+  _lock_generation now locks running queue rows and fences on
+  token mismatch (lock order: generation -> task-queue -> dedup
+  advisory -> job).
+- PERF-2026-12-10-12 (product): staged crash outcome was PARTIAL
+  for zero-page/zero-found errors; now FAILURE, parity with the
+  non-staged path (pages_fetched==0 and found==0).
+- Schema parity: docs/schema.md §17-§20 document
+  ingest_generation, ingest_staged_posting, storage_budget_state,
+  storage_admission_reservation + job dedup_prefix/token_count;
+  POST_S1_TABLES extended. test_schema_parity 16/16.
+- perf_deadline + staged suites 16/16 PG16+PG17 post-fix.
+
+### 39.71 Workstream F repair PERF-2026-12-10-13 (2026-12-10, B72)
+
+- storage_admission._set_admission_timeouts set the SUSET GUC
+  deadlock_timeout: every admission call crashed for
+  non-superuser app roles (hosted-faithful reproduction; prior
+  superuser test roles masked it). Removed the SET (lock_timeout
+  + statement_timeout are USERSET and bound admission);
+  deadlock abort 40P01 classified with the admission timeouts
+  (transient contention -> fail-closed deferral). Vendored E
+  module: E to mirror in retention.py at integration.
+- Storage suites 45/45 PG16 post-fix (non-superuser jobindex
+  role; CREATEROLE+ADMIN mirrors CI operator capability).
+
+### 39.72 Workstream F full regression complete (2026-12-10, B73)
+
+- Collection measured: 1,854 total (1,434 offline + 420 DB).
+- Final candidate B72 513862e: offline 1,434/1,434; DB PG16
+  418/420 + PG17 418/420 (4 timing failures, all solo-pass with
+  mechanisms recorded); ruff clean; strict mypy clean; secret
+  scan clean; migration cycle + parity PASS both engines.
+- Repairs B69-B72: PERF-2026-12-10-10..13 (renumbered §39.73) + schema parity +
+  B63 re-cycle. Evidence: gate5/FULL_REGRESSION.md.
+- Timing suites: controlled-load re-verification at integration
+  gate. S1 guard untouched. Hosted NOT measured.
+
+### 39.73 Final packaging: PERF renumbering + matrix/V3.1 (2026-12-10, B74)
+
+- Workstream F reused PERF-2026-12-10-01..04, already assigned
+  (B65 -01..-05, B64 -06..-09). F's four renumbered everywhere
+  (code comments, tests, FULL_REGRESSION.md, checkpoint, handoff
+  register, acceptance matrix): -10 harness teardown, -11 staged
+  claim revalidation, -12 zero-page crash outcome, -13 SUSET GUC.
+  B64/B65 IDs unchanged. Historical commit messages retain the
+  old labels; this record is the mapping.
+- ACCEPTANCE_MATRIX.md updated for final candidate B73 3492041:
+  B69 regression row PASS-local with timing caveat; -10..-13 rows
+  added; collection 420 DB / 1,854 total. Counts: 46 rows —
+  30 PASS local / 11 PARTIAL / 2 BLOCKED / 3 NOT MEASURED.
+- GATE5_CONTRACTS_V3.md amended to V3.1 (surgical, recorded):
+  candidate SHA 3492041, -10..-13 deltas, matrix counts.
+- Consolidated preservation package B60-B74 prepared vs remote
+  @734b22b9 (re-verified fresh, no drift); manifest
+  PRESERVATION_MANIFEST_B60_B73.txt. Remote stale 0033/0034
+  deletions still pending approval (§39.68) — noted in manifest
+  header. Push NOT issued by B74 (approval card at parent).
+- TRACK_B_FINAL_REPORT.md written (21 sections, §19).
+- Manifest: 53 entries (30 absent remotely, 23 changed, 0
+  matching; + manifest itself = 54 push files); secret scan
+  CLEAN (53 files, 6 pattern classes, 0 hits). Manifest SHA-256
+  in B74 commit message (self-reference avoided).

@@ -843,7 +843,10 @@ class IngestStagedPosting(Base):
     segment_no: Mapped[int | None] = mapped_column(Integer)
 
     __table_args__ = (
-        CheckConstraint("state IN ('staged','persisted')", name="ingest_staged_posting_state_check"),
+        CheckConstraint(
+            "state IN ('staged','persisted')",
+            name="ingest_staged_posting_state_check",
+        ),
         Index(
             "ingest_staged_posting_pending_idx",
             "generation_id",

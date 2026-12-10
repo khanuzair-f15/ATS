@@ -1,0 +1,222 @@
+{
+  "port": "55496",
+  "batch_clusters": 500,
+  "loadavg_start": [
+    5.00830078125,
+    1.66845703125,
+    0.59375
+  ],
+  "10000": {
+    "meta": {
+      "n_companies": 50,
+      "groups_per_company": 40,
+      "per_company": 200,
+      "n_clusters": 2000
+    },
+    "sweep": {
+      "clusters_done": 2000,
+      "batches": 5,
+      "batch_seconds_median": 73.385,
+      "batch_seconds_p95": 77.5954,
+      "batch_seconds_max": 79.0101,
+      "batch_wal_median": 9932276,
+      "total_seconds": 296.218,
+      "total_wal_bytes": 48855528,
+      "wal_per_cluster": 24427.8,
+      "peak_incremental_memory_mb": 27.4,
+      "storage_transient_bytes": 3751936,
+      "storage_delta_final_bytes": 3751936,
+      "jobs_displaced_at_peak": 1530.8,
+      "loadavg": [
+        14.14990234375,
+        8.8203125,
+        4.09814453125
+      ]
+    },
+    "verify": {
+      "partition_matches_reference": true,
+      "conflicting_pairs_remaining": 0,
+      "groups_actual": 6000,
+      "groups_expected": 6000
+    }
+  },
+  "50000": {
+    "meta": {
+      "n_companies": 250,
+      "groups_per_company": 40,
+      "per_company": 200,
+      "n_clusters": 10000
+    },
+    "sweep": {
+      "clusters_done": 10000,
+      "batches": 21,
+      "batch_seconds_median": 101.1047,
+      "batch_seconds_p95": 119.6025,
+      "batch_seconds_max": 120.936,
+      "batch_wal_median": 20420948,
+      "total_seconds": 2009.779,
+      "total_wal_bytes": 381661416,
+      "wal_per_cluster": 38166.1,
+      "peak_incremental_memory_mb": 65.34,
+      "storage_transient_bytes": 4521984,
+      "storage_delta_final_bytes": 4521984,
+      "jobs_displaced_at_peak": 1845.0,
+      "loadavg": [
+        8.16064453125,
+        5.92724609375,
+        6.353515625
+      ]
+    },
+    "verify": {
+      "partition_matches_reference": true,
+      "conflicting_pairs_remaining": 0,
+      "groups_actual": 30000,
+      "groups_expected": 30000
+    }
+  },
+  "100000": {
+    "meta": {
+      "n_companies": 500,
+      "groups_per_company": 40,
+      "per_company": 200,
+      "n_clusters": 20000
+    },
+    "sweep": {
+      "clusters_done": 20000,
+      "batches": 41,
+      "batch_seconds_median": 49.3173,
+      "batch_seconds_p95": 61.9352,
+      "batch_seconds_max": 71.8924,
+      "batch_wal_median": 12611556,
+      "total_seconds": 1939.811,
+      "total_wal_bytes": 760334328,
+      "wal_per_cluster": 38016.7,
+      "peak_incremental_memory_mb": 177.16,
+      "storage_transient_bytes": 8986624,
+      "storage_delta_final_bytes": 8986624,
+      "jobs_displaced_at_peak": 3666.5,
+      "loadavg": [
+        5.7080078125,
+        7.16845703125,
+        5.74267578125
+      ]
+    },
+    "verify": {
+      "partition_matches_reference": true,
+      "conflicting_pairs_remaining": 0,
+      "groups_actual": 60000,
+      "groups_expected": 60000
+    }
+  },
+  "steady_state_50k": {
+    "0.0": {
+      "clusters_done": 0,
+      "batches": 1,
+      "batch_seconds_median": null,
+      "batch_seconds_p95": null,
+      "batch_seconds_max": null,
+      "batch_wal_median": null,
+      "total_seconds": 0.089,
+      "total_wal_bytes": 8040,
+      "wal_per_cluster": 8040.0,
+      "peak_incremental_memory_mb": 16.84,
+      "sweep_rss_incremental_mb": 0.0,
+      "storage_transient_bytes": 0,
+      "storage_delta_final_bytes": 0,
+      "jobs_displaced_at_peak": 0.0,
+      "loadavg": [
+        12.087890625,
+        9.95166015625,
+        7.638671875
+      ],
+      "reforged_clusters": 0
+    },
+    "0.01": {
+      "clusters_done": 100,
+      "batches": 2,
+      "batch_seconds_median": 3.714,
+      "batch_seconds_p95": 3.714,
+      "batch_seconds_max": 3.714,
+      "batch_wal_median": 2113680,
+      "total_seconds": 3.775,
+      "total_wal_bytes": 2115240,
+      "wal_per_cluster": 21152.4,
+      "peak_incremental_memory_mb": 6.88,
+      "sweep_rss_incremental_mb": 6.88,
+      "storage_transient_bytes": 0,
+      "storage_delta_final_bytes": 0,
+      "jobs_displaced_at_peak": 0.0,
+      "loadavg": [
+        9.1875,
+        8.09228515625,
+        7.38134765625
+      ],
+      "reforged_clusters": 100
+    },
+    "0.1": {
+      "clusters_done": 1000,
+      "batches": 3,
+      "batch_seconds_median": 21.8462,
+      "batch_seconds_p95": 19.2238,
+      "batch_seconds_max": 24.4685,
+      "batch_wal_median": 11478316,
+      "total_seconds": 43.952,
+      "total_wal_bytes": 22961144,
+      "wal_per_cluster": 22961.1,
+      "peak_incremental_memory_mb": 17.55,
+      "sweep_rss_incremental_mb": 0.22,
+      "storage_transient_bytes": 491520,
+      "storage_delta_final_bytes": 491520,
+      "jobs_displaced_at_peak": 200.5,
+      "loadavg": [
+        8.177734375,
+        7.728515625,
+        7.22998046875
+      ],
+      "reforged_clusters": 1000
+    }
+  },
+  "loadavg_end": [
+    6.14794921875,
+    6.6142578125,
+    7.02392578125
+  ],
+  "concurrent_10k": {
+    "sweep": {
+      "claimed": true,
+      "done": true,
+      "clusters": 1999,
+      "batches": 5,
+      "seconds": 77.74132311199946
+    },
+    "touches": 40,
+    "seconds": 83.411,
+    "verify": {
+      "partition_matches_reference": true,
+      "conflicting_pairs_remaining": 0,
+      "groups_actual": 6000,
+      "groups_expected": 6000
+    }
+  },
+  "kill_resume_50k": {
+    "at_kill": {
+      "state": "running",
+      "clusters_done": 300,
+      "batches_done": 3
+    },
+    "resume": {
+      "claimed": true,
+      "done": true,
+      "clusters": 9700,
+      "batches": 21,
+      "seconds": 255.16374492700015
+    },
+    "verify": {
+      "partition_matches_reference": true,
+      "conflicting_pairs_remaining": 0,
+      "groups_actual": 30000,
+      "groups_expected": 30000
+    },
+    "rerun_clusters": 0
+  }
+}
