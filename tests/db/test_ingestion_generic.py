@@ -220,6 +220,44 @@ async def test_full_run_persists_normalized_jobs_and_evidence(db_session):
     assert all(e.job_id == engineer.id for e in changed_events)
 
 
+async def test_salary_only_change_emits_salary_events(db_session):
+    """E-R11: a salary-only update on the generic path records
+    salary_min/salary_max change_events, matching Greenhouse semantics
+    (previously the generic path updated salary silently)."""
+    source = await make_source(db_session)
+    await ingest_listing(db_session, source=source, connector=two_page_connector())
+
+    raised = FakeConnector(
+        {
+            None: ListingPage(
+                postings=(
+                    posting("1", salary="$160,000 - $200,000 per year"),
+                    posting("2", title="Product Manager"),
+                ),
+                next_cursor="c2",
+            ),
+            "c2": ListingPage(postings=(posting("3", title="Designer"),), is_last=True),
+        }
+    )
+    changed = await ingest_listing(db_session, source=source, connector=raised)
+    assert (changed.jobs_new, changed.jobs_updated, changed.jobs_unchanged) == (0, 1, 2)
+    events = list(
+        await db_session.scalars(
+            select(ChangeEvent).where(ChangeEvent.fetch_run_id == changed.fetch_run_id)
+        )
+    )
+    assert {e.field for e in events} == {"salary_min", "salary_max"}
+    by_field = {e.field: e for e in events}
+    assert (by_field["salary_min"].old_value, by_field["salary_min"].new_value) == (
+        "120000.00",
+        "160000.00",
+    )
+    assert (by_field["salary_max"].old_value, by_field["salary_max"].new_value) == (
+        "150000.00",
+        "200000.00",
+    )
+
+
 async def test_incomplete_run_closes_nothing(db_session):
     source = await make_source(db_session)
     await ingest_listing(db_session, source=source, connector=two_page_connector())

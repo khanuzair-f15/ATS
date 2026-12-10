@@ -3,7 +3,7 @@
 Requires live PostgreSQL via ``JOBINDEX_DATABASE_URL`` and
 ``JOBINDEX_SEARCH_DATABASE_URL``. Collected but skipped when no database is
 available. Never run against the live staging database; use a disposable
-PostgreSQL 16 only.
+PostgreSQL 16 and 17.
 
 These tests exercise the FastAPI HTTP routes against the real search
 repository, validating end-to-end contract behavior including visibility,
@@ -39,7 +39,6 @@ from jobindex.db.enums import (
     SalaryPeriod as DBSalaryPeriod,
 )
 from jobindex.db.models import Job, JobOccurrence, Platform, Source
-from jobindex.db.publication_policy import PublicationPolicy
 from jobindex.db.search_session import create_test_search_session_factory
 from jobindex.db.url_security import SOURCE_URL_POLICIES, SourceUrlPolicy
 
@@ -220,8 +219,31 @@ async def _seed_source(
     await session.flush()
 
 
-def _approved_policy(*keys: str) -> PublicationPolicy:
-    return PublicationPolicy(approved_source_keys=frozenset(keys))
+async def _record_approval(
+    session: AsyncSession,
+    decision: str = "approve",
+    *,
+    platform_key: str = "greenhouse",
+    tenant_key: str = "acme",
+) -> None:
+    """Record a real publication decision (record-authoritative wiring).
+
+    Routes load the effective policy from the database view per
+    request; tests approve by recording decisions, never by
+    overriding a policy dependency.
+    """
+    from jobindex.db.publication_recording import record_publication_decision
+
+    await record_publication_decision(
+        session,
+        platform_key=platform_key,
+        tenant_key=tenant_key,
+        decision=decision,
+        decided_by="test",
+        evidence_ref="test",
+        rationale="test",
+    )
+    await session.commit()
 
 
 async def _cleanup_source(
@@ -248,15 +270,13 @@ async def _cleanup_source(
 @pytest.mark.asyncio
 async def test_http_jobs_empty_response(
     search_session: AsyncSession,
+    db_session_commit: AsyncSession,
 ):
     """HTTP GET /v1/jobs with no matches returns 200 with empty array."""
     app = create_local_search_app()
     from httpx import ASGITransport, AsyncClient
 
-    policy = _approved_policy("greenhouse-acme")
-    from jobindex.api.search_routes import default_policy
-
-    app.dependency_overrides[default_policy] = lambda: policy
+    await _record_approval(db_session_commit)
 
     from jobindex.settings import get_search_settings
 
@@ -289,6 +309,7 @@ async def test_http_jobs_empty_response(
         assert data["total_returned"] == 0
         assert "X-RateLimit-Limit" in resp.headers
     finally:
+        await _record_approval(db_session_commit, "revoke")
         app.dependency_overrides.clear()
 
 
@@ -318,10 +339,7 @@ async def test_http_jobs_nonempty_response(
     app = create_local_search_app()
     from httpx import ASGITransport, AsyncClient
 
-    policy = _approved_policy("greenhouse-acme")
-    from jobindex.api.search_routes import default_policy
-
-    app.dependency_overrides[default_policy] = lambda: policy
+    await _record_approval(db_session_commit)
 
     from jobindex.settings import get_search_settings
 
@@ -352,6 +370,7 @@ async def test_http_jobs_nonempty_response(
         assert attr["apply_url"] == _VALID_URL
         assert attr["apply_urls"] == [_VALID_URL]
     finally:
+        await _record_approval(db_session_commit, "revoke")
         app.dependency_overrides.clear()
         await _cleanup_source(db_session_commit, source_id)
 
@@ -389,10 +408,7 @@ async def test_http_jobs_salary_precision(
     app = create_local_search_app()
     from httpx import ASGITransport, AsyncClient
 
-    policy = _approved_policy("greenhouse-acme")
-    from jobindex.api.search_routes import default_policy
-
-    app.dependency_overrides[default_policy] = lambda: policy
+    await _record_approval(db_session_commit)
 
     from jobindex.settings import get_search_settings
 
@@ -418,6 +434,7 @@ async def test_http_jobs_salary_precision(
         assert job["salary"]["period"] == "year"
         assert job["salary"]["is_estimated"] is False
     finally:
+        await _record_approval(db_session_commit, "revoke")
         app.dependency_overrides.clear()
         await _cleanup_source(db_session_commit, source_id)
 
@@ -425,14 +442,13 @@ async def test_http_jobs_salary_precision(
 @pytest.mark.asyncio
 async def test_http_jobs_publication_deny_by_default(
     search_session: AsyncSession,
+    db_session_commit: AsyncSession,
 ):
     """HTTP GET /v1/jobs with no approved sources returns empty (deny by default)."""
     app = create_local_search_app()
     from httpx import ASGITransport, AsyncClient
 
-    from jobindex.api.search_routes import default_policy
-
-    app.dependency_overrides[default_policy] = lambda: PublicationPolicy()
+    await _record_approval(db_session_commit, "revoke")
 
     from jobindex.settings import get_search_settings
 
@@ -491,14 +507,13 @@ async def test_http_job_detail_malformed_uuid_400(
 @pytest.mark.asyncio
 async def test_http_job_detail_not_found_404(
     search_session: AsyncSession,
+    db_session_commit: AsyncSession,
 ):
     """HTTP GET /v1/jobs/{id} for unavailable job returns 404."""
     app = create_local_search_app()
     from httpx import ASGITransport, AsyncClient
 
-    from jobindex.api.search_routes import default_policy
-
-    app.dependency_overrides[default_policy] = lambda: _approved_policy("greenhouse-acme")
+    await _record_approval(db_session_commit)
 
     from jobindex.settings import get_search_settings
 
@@ -520,6 +535,7 @@ async def test_http_job_detail_not_found_404(
         assert data["error"] == "not_found"
         assert "request_id" in data
     finally:
+        await _record_approval(db_session_commit, "revoke")
         app.dependency_overrides.clear()
 
 
@@ -558,10 +574,7 @@ async def test_http_job_detail_full_response(
     app = create_local_search_app()
     from httpx import ASGITransport, AsyncClient
 
-    policy = _approved_policy("greenhouse-acme")
-    from jobindex.api.search_routes import default_policy
-
-    app.dependency_overrides[default_policy] = lambda: policy
+    await _record_approval(db_session_commit)
 
     from jobindex.settings import get_search_settings
 
@@ -598,6 +611,7 @@ async def test_http_job_detail_full_response(
         assert historical["apply_url"] is None
         assert historical["apply_urls"] == []
     finally:
+        await _record_approval(db_session_commit, "revoke")
         app.dependency_overrides.clear()
         await _cleanup_source(db_session_commit, source_id)
 
@@ -610,14 +624,13 @@ async def test_http_job_detail_full_response(
 @pytest.mark.asyncio
 async def test_http_sources_empty_response(
     search_session: AsyncSession,
+    db_session_commit: AsyncSession,
 ):
     """HTTP GET /v1/sources with no approved sources returns empty."""
     app = create_local_search_app()
     from httpx import ASGITransport, AsyncClient
 
-    from jobindex.api.search_routes import default_policy
-
-    app.dependency_overrides[default_policy] = lambda: PublicationPolicy()
+    await _record_approval(db_session_commit, "revoke")
 
     from jobindex.settings import get_search_settings
 
@@ -692,14 +705,13 @@ async def test_http_coverage_response(
 @pytest.mark.asyncio
 async def test_http_error_schema_request_id(
     search_session: AsyncSession,
+    db_session_commit: AsyncSession,
 ):
     """All HTTP error responses include request_id."""
     app = create_local_search_app()
     from httpx import ASGITransport, AsyncClient
 
-    from jobindex.api.search_routes import default_policy
-
-    app.dependency_overrides[default_policy] = lambda: _approved_policy("greenhouse-acme")
+    await _record_approval(db_session_commit)
 
     from jobindex.settings import get_search_settings
 
@@ -720,6 +732,7 @@ async def test_http_error_schema_request_id(
         assert data["error"] == "unprocessable"
         UUID(data["request_id"])
     finally:
+        await _record_approval(db_session_commit, "revoke")
         app.dependency_overrides.clear()
 
 

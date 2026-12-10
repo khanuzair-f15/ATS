@@ -1,0 +1,990 @@
+{
+ "scenarios": {
+  "s1_lone_25000": {
+   "size": 25000,
+   "stage_s": 31.5,
+   "deferrals_during_stage": 0,
+   "expected_charge_mib": 24.533,
+   "charge_after_stage": {
+    "active_charge_mib": 24.533,
+    "drain_charge_mib": 0.0,
+    "total_charge_mib": 24.533,
+    "boards": 1
+   },
+   "charge_vs_envelope_mib": -5.467,
+   "lone_admitted_over_envelope": false,
+   "peak_sampled": {
+    "staged_total_mib": 18.438,
+    "db_mib": 28.108,
+    "total_charge_mib": 24.533
+   },
+   "after_stage_physicals": {
+    "staged_total_mib": 18.438,
+    "staged_heap_mib": 15.031,
+    "staged_index_mib": 3.406,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 28.108,
+    "wal_bytes_abs": 95595016
+   },
+   "gen_after_stage": {
+    "state": "staging",
+    "seen_count": 25000,
+    "total_expected": 25000,
+    "reserved_mib": 24.533,
+    "staged_rows": 25000,
+    "postings_persisted": 0,
+    "drain_until": null
+   },
+   "wal_mib_during_stage": 20.665,
+   "persist_attempts": [
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 25000,
+     "reserve_s": 15.969,
+     "segment_size": 0,
+     "persisted_total": 0
+    },
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 25000,
+     "reserve_s": 15.969,
+     "segment_size": 0,
+     "persisted_total": 0
+    },
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 25000,
+     "reserve_s": 15.969,
+     "segment_size": 0,
+     "persisted_total": 0
+    }
+   ],
+   "retry_replay_added": 0,
+   "charge_before_retry_mib": 24.533,
+   "charge_after_retry_mib": 24.533,
+   "retry_storm_outcomes": [
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "charge_after_storm_mib": 24.533,
+   "crash_sweep": {
+    "drains_released": 0,
+    "expired": 1
+   },
+   "gen_after_crash": {
+    "state": "superseded",
+    "seen_count": 25000,
+    "total_expected": 25000,
+    "reserved_mib": 24.533,
+    "staged_rows": 0,
+    "postings_persisted": 0,
+    "drain_until": "2026-12-09 14:16:29.000395+00:00"
+   },
+   "physical_pre_vacuum_after_crash": {
+    "staged_total_mib": 18.445,
+    "staged_heap_mib": 15.031,
+    "staged_index_mib": 3.414,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 28.124,
+    "wal_bytes_abs": 97153632
+   },
+   "charges_after_crash": {
+    "active_charge_mib": 0.0,
+    "drain_charge_mib": 24.533,
+    "total_charge_mib": 24.533,
+    "boards": 0
+   },
+   "drain_release_sweep": {
+    "drains_released": 1,
+    "expired": 0
+   },
+   "gen_after_release": {
+    "state": "superseded",
+    "seen_count": 25000,
+    "total_expected": 25000,
+    "reserved_mib": 0.0,
+    "staged_rows": 0,
+    "postings_persisted": 0,
+    "drain_until": null
+   },
+   "physical_post_vacuum": {
+    "staged_total_mib": 3.398,
+    "staged_heap_mib": 0.0,
+    "staged_index_mib": 3.398,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 13.077,
+    "wal_bytes_abs": 97801152
+   },
+   "db_baseline_mib": 9.585,
+   "db_peak_delta_mib": 18.539,
+   "transient_b_per_posting": 777.6,
+   "staged_b_per_posting": 773.3
+  },
+  "s1_lone_40000": {
+   "size": 40000,
+   "stage_s": 43.9,
+   "deferrals_during_stage": 0,
+   "expected_charge_mib": 39.253,
+   "charge_after_stage": {
+    "active_charge_mib": 39.253,
+    "drain_charge_mib": 0.0,
+    "total_charge_mib": 39.253,
+    "boards": 1
+   },
+   "charge_vs_envelope_mib": 9.253,
+   "lone_admitted_over_envelope": true,
+   "peak_sampled": {
+    "staged_total_mib": 29.406,
+    "db_mib": 39.085,
+    "total_charge_mib": 39.253
+   },
+   "after_stage_physicals": {
+    "staged_total_mib": 29.406,
+    "staged_heap_mib": 24.047,
+    "staged_index_mib": 5.359,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 39.085,
+    "wal_bytes_abs": 132568864
+   },
+   "gen_after_stage": {
+    "state": "staging",
+    "seen_count": 40000,
+    "total_expected": 40000,
+    "reserved_mib": 39.253,
+    "staged_rows": 40000,
+    "postings_persisted": 0,
+    "drain_until": null
+   },
+   "wal_mib_during_stage": 33.103,
+   "persist_attempts": [
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 40000,
+     "reserve_s": 24.793,
+     "segment_size": 0,
+     "persisted_total": 0
+    },
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 40000,
+     "reserve_s": 24.793,
+     "segment_size": 0,
+     "persisted_total": 0
+    },
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 40000,
+     "reserve_s": 24.793,
+     "segment_size": 0,
+     "persisted_total": 0
+    }
+   ],
+   "retry_replay_added": 0,
+   "charge_before_retry_mib": 39.253,
+   "charge_after_retry_mib": 39.253,
+   "retry_storm_outcomes": [
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "charge_after_storm_mib": 39.253,
+   "crash_sweep": {
+    "drains_released": 0,
+    "expired": 1
+   },
+   "gen_after_crash": {
+    "state": "superseded",
+    "seen_count": 40000,
+    "total_expected": 40000,
+    "reserved_mib": 39.253,
+    "staged_rows": 0,
+    "postings_persisted": 0,
+    "drain_until": "2026-12-09 14:17:17.323146+00:00"
+   },
+   "physical_pre_vacuum_after_crash": {
+    "staged_total_mib": 29.406,
+    "staged_heap_mib": 24.047,
+    "staged_index_mib": 5.359,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 39.085,
+    "wal_bytes_abs": 134818056
+   },
+   "charges_after_crash": {
+    "active_charge_mib": 0.0,
+    "drain_charge_mib": 39.253,
+    "total_charge_mib": 39.253,
+    "boards": 0
+   },
+   "drain_release_sweep": {
+    "drains_released": 1,
+    "expired": 0
+   },
+   "gen_after_release": {
+    "state": "superseded",
+    "seen_count": 40000,
+    "total_expected": 40000,
+    "reserved_mib": 0.0,
+    "staged_rows": 0,
+    "postings_persisted": 0,
+    "drain_until": null
+   },
+   "physical_post_vacuum": {
+    "staged_total_mib": 5.352,
+    "staged_heap_mib": 0.0,
+    "staged_index_mib": 5.352,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 15.03,
+    "wal_bytes_abs": 135859208
+   },
+   "db_baseline_mib": 9.593,
+   "db_peak_delta_mib": 29.492,
+   "transient_b_per_posting": 773.1,
+   "staged_b_per_posting": 770.9
+  },
+  "s1_lone_60000": {
+   "size": 60000,
+   "stage_s": 111.4,
+   "deferrals_during_stage": 0,
+   "expected_charge_mib": 58.88,
+   "charge_after_stage": {
+    "active_charge_mib": 58.88,
+    "drain_charge_mib": 0.0,
+    "total_charge_mib": 58.88,
+    "boards": 1
+   },
+   "charge_vs_envelope_mib": 28.88,
+   "lone_admitted_over_envelope": true,
+   "peak_sampled": {
+    "staged_total_mib": 44.102,
+    "db_mib": 53.804,
+    "total_charge_mib": 58.88
+   },
+   "after_stage_physicals": {
+    "staged_total_mib": 44.102,
+    "staged_heap_mib": 36.086,
+    "staged_index_mib": 8.016,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 53.804,
+    "wal_bytes_abs": 188524808
+   },
+   "gen_after_stage": {
+    "state": "staging",
+    "seen_count": 60000,
+    "total_expected": 60000,
+    "reserved_mib": 58.88,
+    "staged_rows": 60000,
+    "postings_persisted": 0,
+    "drain_until": null
+   },
+   "wal_mib_during_stage": 50.171,
+   "persist_attempts": [
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 60000,
+     "reserve_s": 36.558,
+     "segment_size": 0,
+     "persisted_total": 0
+    },
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 60000,
+     "reserve_s": 36.558,
+     "segment_size": 0,
+     "persisted_total": 0
+    },
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 60000,
+     "reserve_s": 36.558,
+     "segment_size": 0,
+     "persisted_total": 0
+    }
+   ],
+   "retry_replay_added": 0,
+   "charge_before_retry_mib": 58.88,
+   "charge_after_retry_mib": 58.88,
+   "retry_storm_outcomes": [
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "charge_after_storm_mib": 58.88,
+   "crash_sweep": {
+    "drains_released": 0,
+    "expired": 1
+   },
+   "gen_after_crash": {
+    "state": "superseded",
+    "seen_count": 60000,
+    "total_expected": 60000,
+    "reserved_mib": 58.88,
+    "staged_rows": 0,
+    "postings_persisted": 0,
+    "drain_until": "2026-12-09 14:19:22.225026+00:00"
+   },
+   "physical_pre_vacuum_after_crash": {
+    "staged_total_mib": 44.102,
+    "staged_heap_mib": 36.086,
+    "staged_index_mib": 8.016,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 53.804,
+    "wal_bytes_abs": 213669832
+   },
+   "charges_after_crash": {
+    "active_charge_mib": 0.0,
+    "drain_charge_mib": 58.88,
+    "total_charge_mib": 58.88,
+    "boards": 0
+   },
+   "drain_release_sweep": {
+    "drains_released": 1,
+    "expired": 0
+   },
+   "gen_after_release": {
+    "state": "superseded",
+    "seen_count": 60000,
+    "total_expected": 60000,
+    "reserved_mib": 0.0,
+    "staged_rows": 0,
+    "postings_persisted": 0,
+    "drain_until": null
+   },
+   "physical_post_vacuum": {
+    "staged_total_mib": 7.992,
+    "staged_heap_mib": 0.0,
+    "staged_index_mib": 7.992,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 17.694,
+    "wal_bytes_abs": 218058328
+   },
+   "db_baseline_mib": 9.601,
+   "db_peak_delta_mib": 44.203,
+   "transient_b_per_posting": 772.5,
+   "staged_b_per_posting": 770.7
+  },
+  "s1_lone_100000": {
+   "size": 100000,
+   "stage_s": 409.4,
+   "deferrals_during_stage": 0,
+   "expected_charge_mib": 98.133,
+   "charge_after_stage": {
+    "active_charge_mib": 98.234,
+    "drain_charge_mib": 0.0,
+    "total_charge_mib": 98.234,
+    "boards": 1
+   },
+   "charge_vs_envelope_mib": 68.234,
+   "lone_admitted_over_envelope": true,
+   "peak_sampled": {
+    "staged_total_mib": 73.328,
+    "db_mib": 83.124,
+    "total_charge_mib": 98.234
+   },
+   "after_stage_physicals": {
+    "staged_total_mib": 73.328,
+    "staged_heap_mib": 60.102,
+    "staged_index_mib": 13.227,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 83.124,
+    "wal_bytes_abs": 380153600
+   },
+   "gen_after_stage": {
+    "state": "staging",
+    "seen_count": 100000,
+    "total_expected": 100000,
+    "reserved_mib": 98.234,
+    "staged_rows": 100000,
+    "postings_persisted": 0,
+    "drain_until": null
+   },
+   "wal_mib_during_stage": 83.656,
+   "persist_attempts": [
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 100000,
+     "reserve_s": 60.088,
+     "segment_size": 0,
+     "persisted_total": 0
+    },
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 100000,
+     "reserve_s": 60.088,
+     "segment_size": 0,
+     "persisted_total": 0
+    },
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 100000,
+     "reserve_s": 60.088,
+     "segment_size": 0,
+     "persisted_total": 0
+    }
+   ],
+   "retry_replay_added": 0,
+   "charge_before_retry_mib": 98.234,
+   "charge_after_retry_mib": 98.256,
+   "retry_storm_outcomes": [
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok"
+   ],
+   "charge_after_storm_mib": 98.256,
+   "crash_sweep": {
+    "drains_released": 0,
+    "expired": 1
+   },
+   "gen_after_crash": {
+    "state": "superseded",
+    "seen_count": 100000,
+    "total_expected": 100000,
+    "reserved_mib": 98.256,
+    "staged_rows": 0,
+    "postings_persisted": 0,
+    "drain_until": "2026-12-09 14:33:23.852901+00:00"
+   },
+   "physical_pre_vacuum_after_crash": {
+    "staged_total_mib": 73.328,
+    "staged_heap_mib": 60.102,
+    "staged_index_mib": 13.227,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 83.124,
+    "wal_bytes_abs": 430109376
+   },
+   "charges_after_crash": {
+    "active_charge_mib": 0.0,
+    "drain_charge_mib": 98.256,
+    "total_charge_mib": 98.256,
+    "boards": 0
+   },
+   "drain_release_sweep": {
+    "drains_released": 1,
+    "expired": 0
+   },
+   "gen_after_release": {
+    "state": "superseded",
+    "seen_count": 100000,
+    "total_expected": 100000,
+    "reserved_mib": 0.0,
+    "staged_rows": 0,
+    "postings_persisted": 0,
+    "drain_until": null
+   },
+   "physical_post_vacuum": {
+    "staged_total_mib": 13.203,
+    "staged_heap_mib": 0.0,
+    "staged_index_mib": 13.203,
+    "generation_mib": 0.094,
+    "job_mib": 0.18,
+    "occurrence_mib": 0.07,
+    "cluster_mib": 0.023,
+    "db_mib": 22.999,
+    "wal_bytes_abs": 438635776
+   },
+   "db_baseline_mib": 9.655,
+   "db_peak_delta_mib": 73.469,
+   "transient_b_per_posting": 770.4,
+   "staged_b_per_posting": 768.9
+  },
+  "s2_drain_overlap": {
+   "a_finalize": {
+    "finalized": true,
+    "segments": 59
+   },
+   "charges_during_a_drain": {
+    "active_charge_mib": 0.0,
+    "drain_charge_mib": 9.813,
+    "total_charge_mib": 9.813,
+    "boards": 0
+   },
+   "physical_during_a_drain": {
+    "staged_total_mib": 9.18,
+    "staged_heap_mib": 7.695,
+    "staged_index_mib": 1.484,
+    "generation_mib": 0.094,
+    "job_mib": 17.305,
+    "occurrence_mib": 6.195,
+    "cluster_mib": 0.023,
+    "db_mib": 46.991,
+    "wal_bytes_abs": 577627112
+   },
+   "b_first_attempt": "deferred:concurrency-deferred",
+   "b_deferrals_after_drain_expiry": 0,
+   "b_physical_pre_vacuum_overlap": {
+    "staged_total_mib": 29.633,
+    "staged_heap_mib": 24.055,
+    "staged_index_mib": 5.578,
+    "generation_mib": 0.094,
+    "job_mib": 17.305,
+    "occurrence_mib": 6.195,
+    "cluster_mib": 0.023,
+    "db_mib": 67.444,
+    "wal_bytes_abs": 613263400
+   },
+   "b_charges": {
+    "active_charge_mib": 39.253,
+    "drain_charge_mib": 0.0,
+    "total_charge_mib": 39.253,
+    "boards": 1
+   },
+   "b_peak_staged_sampled_mib": 29.633,
+   "b_persist_attempts": [
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 40000,
+     "reserve_s": 24.793,
+     "segment_size": 0,
+     "persisted_total": 0
+    },
+    {
+     "state": "deferred",
+     "detail": "no feasible segment fits reserve/deadline/memory",
+     "n_pool": 40000,
+     "reserve_s": 24.793,
+     "segment_size": 0,
+     "persisted_total": 0
+    }
+   ],
+   "charges_b_drain": {
+    "active_charge_mib": 0.0,
+    "drain_charge_mib": 39.253,
+    "total_charge_mib": 39.253,
+    "boards": 0
+   },
+   "c_first_attempt": "deferred:concurrency-deferred",
+   "c_finalize": {
+    "finalized": true,
+    "segments": 13
+   },
+   "physical_end": {
+    "staged_total_mib": 33.422,
+    "staged_heap_mib": 27.062,
+    "staged_index_mib": 6.359,
+    "generation_mib": 0.094,
+    "job_mib": 27.648,
+    "occurrence_mib": 9.234,
+    "cluster_mib": 0.023,
+    "db_mib": 86.718,
+    "wal_bytes_abs": 671775920
+   },
+   "physical_post_vacuum": {
+    "staged_total_mib": 6.344,
+    "staged_heap_mib": 0.0,
+    "staged_index_mib": 6.344,
+    "generation_mib": 0.094,
+    "job_mib": 27.648,
+    "occurrence_mib": 9.234,
+    "cluster_mib": 0.023,
+    "db_mib": 59.64,
+    "wal_bytes_abs": 671921320
+   }
+  },
+  "s3_unknown_size": {
+   "s3a_declared5k_delivers40k_alone": {
+    "staged": 40000,
+    "deferrals": 0,
+    "charge_track": [
+     {
+      "seen": 5000,
+      "reserved_mib": 4.907,
+      "total_charge_mib": 4.907
+     },
+     {
+      "seen": 10000,
+      "reserved_mib": 9.813,
+      "total_charge_mib": 9.813
+     },
+     {
+      "seen": 15000,
+      "reserved_mib": 14.72,
+      "total_charge_mib": 14.72
+     },
+     {
+      "seen": 20000,
+      "reserved_mib": 19.627,
+      "total_charge_mib": 19.627
+     },
+     {
+      "seen": 25000,
+      "reserved_mib": 24.533,
+      "total_charge_mib": 24.533
+     },
+     {
+      "seen": 30000,
+      "reserved_mib": 29.44,
+      "total_charge_mib": 29.44
+     },
+     {
+      "seen": 35000,
+      "reserved_mib": 34.347,
+      "total_charge_mib": 34.347
+     },
+     {
+      "seen": 40000,
+      "reserved_mib": 39.253,
+      "total_charge_mib": 39.253
+     }
+    ],
+    "physicals": {
+     "staged_total_mib": 28.898,
+     "staged_heap_mib": 24.0,
+     "staged_index_mib": 4.898,
+     "generation_mib": 0.094,
+     "job_mib": 0.18,
+     "occurrence_mib": 0.07,
+     "cluster_mib": 0.023,
+     "db_mib": 38.765,
+     "wal_bytes_abs": 706139368
+    },
+    "persist_attempts": [
+     {
+      "state": "deferred",
+      "detail": "no feasible segment fits reserve/deadline/memory",
+      "n_pool": 40000,
+      "reserve_s": 24.793,
+      "segment_size": 0,
+      "persisted_total": 0
+     },
+     {
+      "state": "deferred",
+      "detail": "no feasible segment fits reserve/deadline/memory",
+      "n_pool": 40000,
+      "reserve_s": 24.793,
+      "segment_size": 0,
+      "persisted_total": 0
+     }
+    ],
+    "gen": {
+     "state": "staging",
+     "seen_count": 40000,
+     "total_expected": 5000,
+     "reserved_mib": 39.253,
+     "staged_rows": 40000,
+     "postings_persisted": 0,
+     "drain_until": null
+    },
+    "envelope_exceedance_mib": 9.253
+   },
+   "s3b_underestimated_with_competitor": {
+    "b_initial": {
+     "staged": 5000,
+     "deferrals": 0,
+     "charge_track": [
+      {
+       "seen": 5000,
+       "reserved_mib": 9.813,
+       "total_charge_mib": 14.72
+      }
+     ]
+    },
+    "charges_mid": {
+     "active_charge_mib": 14.72,
+     "drain_charge_mib": 0.0,
+     "total_charge_mib": 14.72,
+     "boards": 2
+    },
+    "a_growth": {
+     "staged": 40000,
+     "deferrals": 0,
+     "charge_track": [
+      {
+       "seen": 10000,
+       "total_charge_mib": 19.627
+      },
+      {
+       "seen": 15000,
+       "total_charge_mib": 24.533
+      },
+      {
+       "seen": 20000,
+       "total_charge_mib": 29.44
+      },
+      {
+       "seen": 25000,
+       "total_charge_mib": 34.347
+      },
+      {
+       "seen": 30000,
+       "total_charge_mib": 39.253
+      },
+      {
+       "seen": 35000,
+       "total_charge_mib": 44.16
+      },
+      {
+       "seen": 40000,
+       "total_charge_mib": 49.067
+      }
+     ]
+    },
+    "charges_after_a_growth": {
+     "active_charge_mib": 49.067,
+     "drain_charge_mib": 0.0,
+     "total_charge_mib": 49.067,
+     "boards": 2
+    },
+    "physical_after_a_growth": {
+     "staged_total_mib": 33.68,
+     "staged_heap_mib": 27.07,
+     "staged_index_mib": 6.609,
+     "generation_mib": 0.094,
+     "job_mib": 0.18,
+     "occurrence_mib": 0.07,
+     "cluster_mib": 0.023,
+     "db_mib": 43.546,
+     "wal_bytes_abs": 745395320
+    },
+    "envelope_exceedance_mib": 19.067,
+    "b_growth_attempt_while_a_oversized": "deferred:concurrency-deferred",
+    "b_finalize_after_a_supersede": {
+     "finalized": true,
+     "segments": 56
+    }
+   },
+   "s3c_unknown_total_delivers25k": {
+    "staged": 25000,
+    "deferrals": 0,
+    "charge_track": [
+     {
+      "seen": 5000,
+      "reserved_mib": 9.813,
+      "total_charge_mib": 9.813
+     },
+     {
+      "seen": 10000,
+      "reserved_mib": 9.813,
+      "total_charge_mib": 9.813
+     },
+     {
+      "seen": 15000,
+      "reserved_mib": 14.72,
+      "total_charge_mib": 14.72
+     },
+     {
+      "seen": 20000,
+      "reserved_mib": 19.627,
+      "total_charge_mib": 19.627
+     },
+     {
+      "seen": 25000,
+      "reserved_mib": 24.533,
+      "total_charge_mib": 24.533
+     }
+    ],
+    "persist_attempts": [
+     {
+      "state": "deferred",
+      "detail": "no feasible segment fits reserve/deadline/memory",
+      "n_pool": 25000,
+      "reserve_s": 15.969,
+      "segment_size": 0,
+      "persisted_total": 0
+     },
+     {
+      "state": "deferred",
+      "detail": "no feasible segment fits reserve/deadline/memory",
+      "n_pool": 25000,
+      "reserve_s": 15.969,
+      "segment_size": 0,
+      "persisted_total": 0
+     }
+    ],
+    "gen": {
+     "state": "staging",
+     "seen_count": 25000,
+     "total_expected": null,
+     "reserved_mib": 24.533,
+     "staged_rows": 25000,
+     "postings_persisted": 0,
+     "drain_until": null
+    },
+    "default_reserve_charge_mib": 9.813
+   }
+  },
+  "s4_corpus_headroom": {
+   "corpus_boards": [
+    {
+     "board": "s4-corpus-1",
+     "finalize": {
+      "finalized": true,
+      "segments": 57
+     },
+     "db_mib": 41.155,
+     "job_mib": 19.008
+    },
+    {
+     "board": "s4-corpus-2",
+     "finalize": {
+      "finalized": true,
+      "segments": 57
+     },
+     "db_mib": 65.812,
+     "job_mib": 32.18
+    },
+    {
+     "board": "s4-corpus-3",
+     "finalize": {
+      "finalized": true,
+      "segments": 56
+     },
+     "db_mib": 87.796,
+     "job_mib": 43.664
+    },
+    {
+     "board": "s4-corpus-4",
+     "finalize": {
+      "finalized": true,
+      "segments": 58
+     },
+     "db_mib": 112.608,
+     "job_mib": 57.617
+    }
+   ],
+   "corpus_baseline": {
+    "staged_total_mib": 2.555,
+    "staged_heap_mib": 0.0,
+    "staged_index_mib": 2.555,
+    "generation_mib": 0.125,
+    "job_mib": 57.617,
+    "occurrence_mib": 24.547,
+    "cluster_mib": 0.023,
+    "db_mib": 112.608,
+    "wal_bytes_abs": 1442308096
+   },
+   "corpus_delta_mib": 102.812,
+   "db_baseline_empty_mib": 9.796,
+   "big100k": {
+    "deferrals": 0,
+    "charges": {
+     "active_charge_mib": 98.626,
+     "drain_charge_mib": 0.0,
+     "total_charge_mib": 98.626,
+     "boards": 1
+    },
+    "peak_staged_mib": 73.398,
+    "peak_db_mib": 183.452,
+    "after_stage": {
+     "staged_total_mib": 73.398,
+     "staged_heap_mib": 60.109,
+     "staged_index_mib": 13.289,
+     "generation_mib": 0.125,
+     "job_mib": 57.617,
+     "occurrence_mib": 24.547,
+     "cluster_mib": 0.023,
+     "db_mib": 183.452,
+     "wal_bytes_abs": 1531333928
+    },
+    "persist_attempts": [
+     {
+      "state": "deferred",
+      "detail": "no feasible segment fits reserve/deadline/memory",
+      "n_pool": 100000,
+      "reserve_s": 60.088,
+      "segment_size": 0,
+      "persisted_total": 0
+     },
+     {
+      "state": "deferred",
+      "detail": "no feasible segment fits reserve/deadline/memory",
+      "n_pool": 100000,
+      "reserve_s": 60.088,
+      "segment_size": 0,
+      "persisted_total": 0
+     }
+    ],
+    "drain_pre_vacuum": {
+     "staged_total_mib": 73.398,
+     "staged_heap_mib": 60.109,
+     "staged_index_mib": 13.289,
+     "generation_mib": 0.125,
+     "job_mib": 57.617,
+     "occurrence_mib": 24.547,
+     "cluster_mib": 0.023,
+     "db_mib": 183.452,
+     "wal_bytes_abs": 1589863472
+    },
+    "post_vacuum": {
+     "staged_total_mib": 13.266,
+     "staged_heap_mib": 0.0,
+     "staged_index_mib": 13.266,
+     "generation_mib": 0.125,
+     "job_mib": 57.617,
+     "occurrence_mib": 24.547,
+     "cluster_mib": 0.023,
+     "db_mib": 123.319,
+     "wal_bytes_abs": 1599553856
+    },
+    "transient_delta_mib": 70.844,
+    "transient_b_per_posting": 742.9,
+    "headroom_vs_400_after_limiter_reservation_mib": 207.268,
+    "within_400": true
+   },
+   "boundary_arithmetic": {
+    "envelope_charge_boundary_postings": 30570,
+    "n_max_at_measured_corpus": 392544,
+    "n_max_at_corpus_320mib": 99818,
+    "n_max_at_e_cap_corpus_362_4mib": 39972,
+    "persist_pool_boundary": 18298,
+    "note": "n_max uses measured transient B/posting; corpus figures are total-DB corpus footprints"
+   }
+  }
+ },
+ "envelope_mib": 30.0,
+ "budget_mib": 400.0,
+ "limiter_reservation_mib": 9.28
+}

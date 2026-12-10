@@ -260,39 +260,108 @@ async def test_greenhouse_enrichment_429_stops(db_session, monkeypatch):
 async def _cleanup_source(session, source_id) -> None:
     await session.rollback()  # clear any aborted transaction first
     sid = str(source_id)
+    # PERF-2026-12-10-10: cleanup must cover staged generations
+    # (ingest_generation.run_id blocks fetch_run deletion) and
+    # cross-source dedup clusters (members/canonicals may belong to
+    # other sources the worker also processed), not only source-local
+    # rows. Deferred canonical triggers re-read state at commit, so
+    # clearing every member ref before deleting the cluster is legal.
     await session.execute(
         text(
             "DELETE FROM change_event WHERE job_id IN "
-            "(SELECT id FROM job WHERE origin_source_id = CAST(:sid AS uuid))"
-        ),
-        {"sid": sid},
-    )
-    await session.execute(
-        text("DELETE FROM job_occurrence WHERE source_id = CAST(:sid AS uuid)"), {"sid": sid}
-    )
-    await session.execute(
-        text(
-            "UPDATE job SET cluster_id = NULL, merged_into_job_id = NULL "
-            "WHERE origin_source_id = CAST(:sid AS uuid)"
+            "(SELECT id FROM job WHERE origin_source_id = CAST(:sid AS uuid)) "
+            "OR fetch_run_id IN "
+            "(SELECT id FROM fetch_run WHERE source_id = CAST(:sid AS uuid))"
         ),
         {"sid": sid},
     )
     await session.execute(
         text(
-            "DELETE FROM job_cluster WHERE canonical_job_id IN "
+            "DELETE FROM ingest_staged_posting WHERE generation_id IN "
+            "(SELECT id FROM ingest_generation WHERE source_id = CAST(:sid AS uuid))"
+        ),
+        {"sid": sid},
+    )
+    await session.execute(
+        text("DELETE FROM ingest_generation WHERE source_id = CAST(:sid AS uuid)"),
+        {"sid": sid},
+    )
+    await session.execute(
+        text(
+            "DELETE FROM job_occurrence WHERE source_id = CAST(:sid AS uuid) "
+            "OR job_id IN "
             "(SELECT id FROM job WHERE origin_source_id = CAST(:sid AS uuid))"
+        ),
+        {"sid": sid},
+    )
+    # Every cluster touched by a source job (as member or canonical)
+    # must be deleted in the same transaction: clearing memberships
+    # while leaving the cluster row makes the deferred canonical
+    # trigger abort the commit (PERF-2026-12-10-10).
+    await session.execute(
+        text(
+            "WITH touched AS ("
+            "  SELECT cluster_id AS id FROM job "
+            "  WHERE origin_source_id = CAST(:sid AS uuid) AND cluster_id IS NOT NULL"
+            "  UNION "
+            "  SELECT id FROM job_cluster WHERE canonical_job_id IN "
+            "  (SELECT id FROM job WHERE origin_source_id = CAST(:sid AS uuid))"
+            "), cleared AS ("
+            "  UPDATE job SET cluster_id = NULL, is_canonical = false, "
+            "  merged_into_job_id = NULL "
+            "  WHERE origin_source_id = CAST(:sid AS uuid) "
+            "  OR cluster_id IN (SELECT id FROM touched) "
+            "  OR merged_into_job_id IN "
+            "  (SELECT id FROM job WHERE origin_source_id = CAST(:sid AS uuid)) "
+            "  RETURNING id"
+            ") DELETE FROM job_cluster WHERE id IN (SELECT id FROM touched)"
         ),
         {"sid": sid},
     )
     await session.execute(
         text("DELETE FROM job WHERE origin_source_id = CAST(:sid AS uuid)"), {"sid": sid}
     )
+    # E S-1 reservations (present only when a sibling suite seeded the
+    # E-shaped tables) hold a RESTRICT FK to source.
+    has_reservation_table = await session.scalar(
+        text("SELECT to_regclass('public.storage_admission_reservation') IS NOT NULL")
+    )
+    if has_reservation_table:
+        await session.execute(
+            text(
+                "DELETE FROM storage_admission_reservation "
+                "WHERE source_id = CAST(:sid AS uuid)"
+            ),
+            {"sid": sid},
+        )
     await session.execute(
         text(
             "DELETE FROM serverless_execution_log WHERE task_id IN "
             "(SELECT id FROM serverless_task_queue WHERE source_id = CAST(:sid AS uuid))"
         ),
         {"sid": sid},
+    )
+    # S-1/S-4 rows reference the source (reservation FK is RESTRICT):
+    # remove them and re-derive reserved_bytes from the remaining
+    # ledger so test cleanup does not leak accounting.
+    await session.execute(
+        text(
+            "DELETE FROM storage_admission_reservation "
+            "WHERE source_id = CAST(:sid AS uuid)"
+        ),
+        {"sid": sid},
+    )
+    await session.execute(
+        text("DELETE FROM job_tombstone WHERE origin_source_id = CAST(:sid AS uuid)"),
+        {"sid": sid},
+    )
+    await session.execute(
+        text(
+            "UPDATE storage_budget_state SET reserved_bytes = ("
+            "SELECT COALESCE(SUM(CASE WHEN state = 'active' THEN est_bytes "
+            "WHEN state = 'committed' THEN COALESCE(actual_bytes, est_bytes) "
+            "ELSE 0 END), 0) FROM storage_admission_reservation) WHERE id = 1"
+        )
     )
     await session.execute(
         text("DELETE FROM fetch_run WHERE source_id = CAST(:sid AS uuid)"), {"sid": sid}
@@ -317,8 +386,16 @@ async def _due_source_commit(session) -> Source:
     source = await make_source(session)
     source.next_due_at = datetime.now(UTC) - timedelta(hours=1)
     await session.commit()
-    await enqueue_due(session)
-    await session.commit()
+    try:
+        await enqueue_due(session)
+        await session.commit()
+    except Exception:
+        # Failure-atomic setup: the source is already committed, so a
+        # failed enqueue must not leak a due source (or the test-owned
+        # 'fakeats' platform) into later tests in full-suite order.
+        await session.rollback()
+        await _cleanup_source(session, source.id)
+        raise
     return source
 
 

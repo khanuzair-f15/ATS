@@ -1,0 +1,180 @@
+Track C milestone 2 manifest (JI-PROMPT-2026-12-08-05)
+branch: track-c/resume-matching-05
+snapshot HEAD: ebeee1eb8a95efe036388047ce4bb84178ab866a
+base: milestone 1 local 4fa4777 (remote 6675d29c5d18d020540052dab0637aaa90a2d669)
+push route: push-files CLI raw bytes -> remote branch track-c/resume-matching-05; per-file blob equality hard stop; fresh-checkout verify
+
+push files: 163 (+ this manifest = 164); total bytes 13195630 (12.58 MiB, ceiling 16 MiB)
+
+EXCLUDED from snapshot (preserved locally, reproducible):
+- data/skill_dictionary/build/dictionary_v1.json — 21.6 MB exceeds 16 MiB snapshot ceiling; reproducible via scripts/skills/build_dictionary.py; manifest SHA-256 pins output
+- data/skill_dictionary/upstream/onet/db_31_0_text.zip — binary upstream archive; pinned re-download, SHA-256 in provenance
+- data/skill_dictionary/upstream/esco/esco_skills_v1.2.1.jsonl.gz — binary upstream harvest; re-download via download_upstream.py, hashes in provenance
+- data/skill_dictionary/upstream/esco/esco_concepts_v1.2.1.jsonl.gz — binary upstream harvest; re-download via download_upstream.py, hashes in provenance
+- data/skill_dictionary/upstream/onet/Software Skills.txt.gz — binary duplicate of included Software Skills.txt
+- .muse-github-snapshot-sync.json — snapshot-sync record excluded by tooling convention (basename); local record
+
+FILES (blob bytes path):
+82b084a13220aa47289d78f83433121c73950578 89349 IMPLEMENTATION_CHECKPOINT.md
+cf3c87888eda4f489276eff60abe95340bbac896 9934 README.md
+539a5b6ca18f803d7cdfdbfa5174861273597efc 4470 THIRD-PARTY-NOTICES.md
+3f6db1f0fa119e79dface36eb53d00a9c32a1e32 765 data/README.md
+792e4ec8250c22af5c115939a9e0edabf263963c 1923 data/skill_dictionary/NORMALIZATION_SPEC.md
+b5b45c3f4738eeb991e211f92a7e433ab58864e4 3444 data/skill_dictionary/README.md
+3ab4dc55dea247f0c3905ae9d7f90dfbb9c0e41e 1723 data/skill_dictionary/build/README.md
+2c228b76fe817289e56899796ed6419c23e99c82 7832 data/skill_dictionary/build/RELEASE_NOTES_v1.md
+fd378de7800f8510ce71180f850cd19173f7076f 3447 data/skill_dictionary/build/build_manifest.json
+061aca4e634f6fd4f3c95f41dab1b7cd6bd26273 2558410 data/skill_dictionary/build/id_registry.json
+f404b391c7dd2d96b09a2b96d78124dde11182f1 1896 data/skill_dictionary/credits/CREDITS.md
+a22e07021064dcaed904d2390cf401bb9bfca29c 1103 data/skill_dictionary/credits/README.md
+ba5228920e086dcaea68e00021434fd87f0bd87d 7793 data/skill_dictionary/curation/PILOT_REPORT.md
+c61a524a88ac3c701717d3dd72feddfab242fcf5 1635 data/skill_dictionary/curation/README.md
+71c354c3da4185a53b96334842f9dbd0192b0a92 714243 data/skill_dictionary/curation/deferred_onet_wave2.json
+4e9d868f387a547541e6bcee62d510bbd7d7936b 21615 data/skill_dictionary/curation/pilot_decisions.json
+eb113896b219e4abfbee6722a8de41a499ce9707 69100 data/skill_dictionary/curation/pilot_queue.json
+83791f04b0ad9b8877b6de5196ef7b4e44e3205f 1081 data/skill_dictionary/curation/pilot_report.json
+fc2bf5ceadf2d3c063ab6486ad2095c52e2ff8d2 1518 data/skill_dictionary/handoffs/README.md
+c8eee6c037247ae5aed56999c5ec1efd0c90e101 2590 data/skill_dictionary/handoffs/ambiguity_dispositions.json
+a10d1d9bd1c88f0c4c2e24a17629496f4636fe94 2658 data/skill_dictionary/handoffs/boilerplate_stoplist.json
+3faae338c24d55fb62c0d42f83899ab76f69968b 2136 data/skill_dictionary/handoffs/context_rules.json
+cdce62c07771d4048053343fced77c84bd5d1694 633 data/skill_dictionary/handoffs/negation_cues.json
+223d4c905597a5a8c363f14eaddf8a797191ff63 1618 data/skill_dictionary/upstream/README.md
+0006ba0cac4a7ce4a9ec0752ec33d6901f625171 3214 data/skill_dictionary/upstream/WIP_PRESERVATION_NOTE_2026-12-08.md
+bea9b3c204d437d8d596de1f5acfb4325404c716 1620 data/skill_dictionary/upstream/esco/README.md
+cff8e0ece174357701e6a0e09f97a973cd6c975d 6208 data/skill_dictionary/upstream/esco/esco_taxonomies_v1.2.1.json
+f83ee2e5816f1f601167c0123254541271d95688 1398 data/skill_dictionary/upstream/onet/README.md
+2d65ae22feefa54177d7a7655071c23700dfc0ba 2464864 data/skill_dictionary/upstream/onet/Software Skills.txt
+f37aa6f0bc8eee458f163d3b7065a0eaae9259ab 4311 data/skill_dictionary/upstream/provenance/ESCO_PROVENANCE.md
+3bb8784fd5b81a8e8ea3d1e5b0b5097951a798f3 3175 data/skill_dictionary/upstream/provenance/ONET_PROVENANCE.md
+99ba0aa40cff078f51b37c5dcf945994586a2c19 1229 data/skill_dictionary/upstream/provenance/README.md
+5a1b678aac9dcd5646db2b023bc4f82f8e500191 4519 data/skill_dictionary/upstream/provenance/download_provenance.json
+bdc442fb71dee8fda5f511febfaef94b505d438c 1174 data/skill_dictionary/upstream/provenance/licence_snapshots/README.md
+8e9e956be17efaaa16a7d9de6606953a84d47285 49500 data/skill_dictionary/upstream/provenance/licence_snapshots/cc_by_4.0_legalcode.html
+e4cde6b3ef270ee5f7bd4a327d64c762e068b6b7 50866 data/skill_dictionary/upstream/provenance/licence_snapshots/esco_copyright_notice.html
+ecdbecb511a78fb7f4ce8a3da12232e80e208218 86737 data/skill_dictionary/upstream/provenance/licence_snapshots/esco_versions.html
+187462d7d5180a40efa4c1d1f04eb79b9ee2327e 40673 data/skill_dictionary/upstream/provenance/licence_snapshots/onet_license_db.html
+b2a6244bc2098f6513c5df3ffc67d2e7088e4d90 2745 plans/track-c-resume-matching/MILESTONE1_MANIFEST.txt
+79dcd7f5316456c30ed0069c50e79d2ef71b575a 15706 plans/track-c-resume-matching/PRESERVATION_CHECKPOINT_2026-12-08.md
+3bda348992d4a5efbcbba62fefde8de2b9487a2e 1678 plans/track-c-resume-matching/README.md
+51c00d1e846f4d86b3ee91f5166445454baa4c20 1356 plans/track-c-resume-matching/docs/README.md
+e48653c3feb7caf251aea7206ba87adc1f7c0fd3 17620 plans/track-c-resume-matching/docs/RM_INVESTIGATION_EXCERPT_2026-12-07.md
+f0582501c53841dfc2026e8ef9ab8e0bca6f3322 42619 plans/track-c-resume-matching/docs/jobindex-cross-track-dependency-register-2026-12-08.md
+4fa8c435e5228bd0b933da6aa48b0807d87fab90 101226 plans/track-c-resume-matching/docs/jobindex-resume-matching-implementation-review-2026-12-08.md
+76d7396464b8110069c7f83c71ab075260a49091 1947 plans/track-c-resume-matching/evidence/README.md
+3dfdee7b41c6fdc728636a7d1f80166d090c841b 4733 plans/track-c-resume-matching/evidence/t1-gate0/GATE0_PASS_RECORD.md
+03290274818dffebca1a78e19b69cd213a233b07 9304 plans/track-c-resume-matching/evidence/t1-gate0/GATE0_VERDICT.md
+98db8534f86787d5e0365668ac34568429c4c5a7 1497 plans/track-c-resume-matching/evidence/t1-gate0/MANIFEST.sha256
+7452b48b9b2fe1e44fdb50331d7dd6dfbbc47a45 2627 plans/track-c-resume-matching/evidence/t1-gate0/README.md
+722692fbf6f5f3cb2b54ad9bbddf79290cbfbbea 2115 plans/track-c-resume-matching/evidence/t1-gate0/raw/01_list_commits_final_backend_integration.json
+03bf3b2d9d7f61c8a5ee319fbf2103922a5df2af 1463 plans/track-c-resume-matching/evidence/t1-gate0/raw/02_list_commits_main.json
+13a5a78f236a5c3557752e87675262f2501f8d66 96 plans/track-c-resume-matching/evidence/t1-gate0/raw/03_list_pull_requests_open.json
+f3b20f9183bba3462b74b82e48d9c72ac0a6e5ff 35094 plans/track-c-resume-matching/evidence/t1-gate0/raw/04_get_s1_workflow_e17b5633.json
+3351624a7dd94eb98603381e59da7aa613d6896f 33718 plans/track-c-resume-matching/evidence/t1-gate0/raw/04_s1_workflow_content_e17b5633.yml
+7acdc148d145fd1edc96e0484cd2737d76d50672 40563 plans/track-c-resume-matching/evidence/t1-gate0/raw/05_get_ingestion_e715be2.json
+fb6ca12a66007fff4d64e873f91c69446ef0d2a8 40563 plans/track-c-resume-matching/evidence/t1-gate0/raw/06_get_ingestion_e17b5633.json
+9fa8bcfd62cf15e2e037a31c736d3fffea3e72ce 18881 plans/track-c-resume-matching/evidence/t1-gate0/raw/07_get_rm19test_e715be2.json
+4de25781e0d917315b66a82776e8a6495c2df5bf 18881 plans/track-c-resume-matching/evidence/t1-gate0/raw/08_get_rm19test_e17b5633.json
+65da77ad0e6ca014668e89edc311b55572f1e1f1 1864 plans/track-c-resume-matching/evidence/t1-gate0/raw/09_list_commits_at_e17b5633_full.json
+90ff34cedc6ee6defe5daec5cb6adfba6c6c5766 779 plans/track-c-resume-matching/evidence/t1-gate0/raw/10_connector_tool_catalog.txt
+dd55bac80fb78fee848fa76e65948f9149299d1c 197 plans/track-c-resume-matching/evidence/t1-gate0/raw/README.md
+51201398d5818d48584fb79aabe6f7415c93924e 3196 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/MANIFEST.sha256
+09d15e4f18945a28a371715dfcc90ecce38ad8e4 5626 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/README.md
+f019f268b9813cb54bfe545bb34e318ab0e6e736 18724 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/RESULTS.md
+c6921c13b4dd0ade28b7142d20eee4e60ccdcb40 21066 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/bench_results.json
+44d6bde511f7cfa2db9b6f16718580a24cb331ff 27804 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/bench_results_naive.json
+e7c36c2eadcd242f21a2dbfd3bc76178b3c45db2 201 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/README.md
+42282611a31f714b5f5c542d46b7b7c070c9a69a 5513 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/common-shapea-deeppage.txt
+7c380477f3862366eb096047b5ee445d77c605b7 4679 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/common-shapea.txt
+73889619289208112756c4e0dd2519cbc2859369 5473 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/common-shapeb.txt
+289b175bab9194b758a9074d4d6688b4c273d3da 4784 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/max200-shapea.txt
+7cd93db759403fa86a07dddc99fda15dfa009734 5559 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/max200-shapeb.txt
+804deacf59b964c98b4c218e4f9e381d489a37b6 4717 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/mixed10-shapea.txt
+6dd00041467e994766fdb3bafa62a80897b8fc08 5504 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/mixed10-shapeb.txt
+a97b0c865d1a78951b9aad01a58334462315e1fb 4609 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/rare-shapea.txt
+062b6384ac0cea70f8965bd4b68f49c344aaacea 5400 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/rare-shapeb.txt
+a6afabcf5350a9ffbec8447165942493902f892e 4677 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/single-shapea.txt
+43d71be43636a235aed49cd4289f47cff907b353 5471 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/explain/single-shapeb.txt
+63d7707cdba4b76dae3dd3ffe7a6fd88ffc369a1 668 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/interference.json
+2c04590caa4b34a835c415b34604094f672bff39 462606 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/load2_heavy.txt
+39dbccdc9af9175fd4c1b85eb36923cb0f55dd21 57655 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/load2_match.txt
+9097eebda565961c277206c53477822cb4f4a905 342981 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/load_heavy.txt
+7a7a0264c2988cb8a3812768fd0bed218a20cfec 93617 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/load_match.txt
+1694e8c8f79c563107f302b5f6ed5e79f137c887 256 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/score_checks.txt
+2f35ff5cce044d534c17c703e3573c7a989a2661 201 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/scripts/README.md
+91fda917f92bad58333bddfc0d66a9dfd24d5476 8170 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/scripts/bench.py
+7ea7593e0c7a502a2a5a3127df6c636e65bfe5ed 8078 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/scripts/bench2.py
+0925889ea2eacedc96bffc6963069e8ac3deaf4c 4068 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/scripts/gen.py
+6c489c65750fe826ef8bc10c4c976480f08f32df 952 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/scripts/match_load.sql
+9670b3f2b3342fe89bed338363fc09e3ddeb2f58 2427 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/scripts/queries.sql
+4458ebaaf7582abf80c269b96aeee00d4920bb42 1275 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/scripts/schema.sql
+e3e2d7518d148dd5b53ff677b98e9f1c058a93d2 182 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/scripts/search_heavy.sql
+2dd843f7f3a1f6aa1bcc85137bc2d35665e133a7 106 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/scripts/search_light.sql
+d4593e34fbeb686c27b73f69ec9d8e18811adb4e 4183 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/scripts/timeout_main.sql
+c3a3a9c1b09ed21ac595c54574e34c56318de678 84 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/timeout_fifo_session.out
+f7a912c9f6362e234c69181a8882c5fe996c1f32 655 plans/track-c-resume-matching/evidence/w1-m21-resource-bounds/timeout_session.out
+74ca440703ea423a8699c5d53f818cb6bd63cad9 20050 plans/track-c-resume-matching/evidence/w2-m26-validation/INVENTORY.md
+3d1912e8ef3b8cbf8fa6c902979076b0f15fc4fb 242 plans/track-c-resume-matching/evidence/w2-m26-validation/MANIFEST.sha256
+129c31004e507ebf80b09a19bc53d34abd33cb48 3084 plans/track-c-resume-matching/evidence/w2-m26-validation/README.md
+aa6986900cd00583f63f7959f9af599adb658b58 32012 plans/track-c-resume-matching/evidence/w2-m26-validation/VALIDATION_DESIGN.md
+b5a43d81cf0d385bd0b414505a6fc378248349ed 383 plans/track-c-resume-matching/evidence/w3-m25-convergence/MANIFEST.sha256
+1a8f8595b5716dd3eaf586d99577e69b6b8aaa41 2541 plans/track-c-resume-matching/evidence/w3-m25-convergence/README.md
+d90c67091a72d528904487760a9c1dff1d5372fd 44057 plans/track-c-resume-matching/evidence/w3-m25-convergence/RESULTS.md
+cede203f37ce9438e7a6708d0ce60822be178ec8 38631 plans/track-c-resume-matching/evidence/w3-m25-convergence/model.py
+8d1c387f18fce6313fadf2cddda0ee71ff17e2af 54053 plans/track-c-resume-matching/evidence/w3-m25-convergence/results.json
+2d996d93267fd6ccbac04f36ba5161d61f562174 5935 plans/track-c-resume-matching/evidence/w3-m25-convergence/tables.md
+4b1e9adb2acdaeee6694b8665839a868e2a08ea9 46286 plans/track-c-resume-matching/evidence/w4-m22-m23-design/M22_EPOCH_DESIGN.md
+1ce5eedfc5693f6c6aea402d547a539f59391482 38307 plans/track-c-resume-matching/evidence/w4-m22-m23-design/M23_PERMISSION_MATRIX.md
+16acb48c89a71a1d6c67b0f49a6990e8d49b9525 253 plans/track-c-resume-matching/evidence/w4-m22-m23-design/MANIFEST.sha256
+5115188bcd571166b98f670c09caac1509d7f25b 4521 plans/track-c-resume-matching/evidence/w4-m22-m23-design/README.md
+c67a49ea42fb552d91d2aea2cf4630b7cf2b4e6d 20681 plans/track-c-resume-matching/evidence/w5-dictionary-prep/CURATION_PLAN.md
+2db3f565f4da1dd9dfa99078a324e6e806dfc30e 14939 plans/track-c-resume-matching/evidence/w5-dictionary-prep/LICENCE_ARTEFACTS.md
+e92265364edf8e5c366938c624969f02d584bc2c 328 plans/track-c-resume-matching/evidence/w5-dictionary-prep/MANIFEST.sha256
+e881669c1f7a12d8d8bea0aec7a27079a642057f 5653 plans/track-c-resume-matching/evidence/w5-dictionary-prep/README.md
+3a7cf496fa4aca64034814543fde6819cfaa7734 26771 plans/track-c-resume-matching/evidence/w5-dictionary-prep/SCHEMA_DRAFT.md
+f7fce3ee6ddf4c366325a8407f3465992b8917ee 1179 scripts/README.md
+9a73dc7be0c788afbe0c88bf3b9338e6edaa1a60 1679 scripts/skills/README.md
+aa1f71f43cfff978240edf12da0b9a9a0f5d8b3b 43933 scripts/skills/build_dictionary.py
+492941ccee7a7f06a688d18dbb2591048eae18a6 18475 scripts/skills/download_upstream.py
+6382be4672953c5aefb9b476f0915b8c76bcdda8 4734 scripts/skills/pilot_curation.py
+23e43359bbc2c2d7700d0b5ac143ae41ef94ca27 1423 src/jobindex/skills/dictionary/README.md
+6415cdc888a3d47d45f6f878a71f0b2bade52aba 332 src/jobindex/skills/dictionary/__init__.py
+5f2e62a702f9652faffbc26d41c1e2e0d1bb3ac0 5052 src/jobindex/skills/dictionary/loader.py
+96d0794d030e2457df0f683ceffa46cdba097ce3 2005 src/jobindex/skills/dictionary/normalize.py
+cf85e1cbebedbc0ffc8005734ae8d6e2304e9d0a 4256 src/jobindex/skills/extraction/README.md
+3e3bbb57a5fd9f198d478e1683a552c062c19a94 699 src/jobindex/skills/extraction/__init__.py
+15cae399c0362c4c024ed8e640c3c0299e98175a 5209 src/jobindex/skills/extraction/dictionary.py
+b34003f3bddc0bc9e3d8045998a6305304cfdae2 17992 src/jobindex/skills/extraction/engine.py
+6083af7eb68d104db365daa0284475c37e5933f2 16744 src/jobindex/skills/extraction/harness.py
+73b994b6e9044eff247d100bf09359439f49db08 4160 src/jobindex/skills/extraction/normalize.py
+dbc34fb812cb9fc59f337c9864609332b8e6c4f4 14570 src/jobindex/skills/extraction/split.py
+066dc24d64fdce81e1b86accc6d972a28d31aaf8 9632 src/jobindex/skills/extraction/state.py
+5b097297437f8829c237a8e148c19b3ada9ee7b0 26447 src/jobindex/skills/extraction/synthetic.py
+9a4b2bdfed7100046da1f1496aa45fe348157eac 7695 tests/README.md
+061b4399c882dcd0111e5b766cad1f11df423991 1539 tests/skills/README.md
+6b678075a66bc9cd25fda8208e9b2a0d175f501a 1203 tests/skills/dictionary/README.md
+ae27663aae6941203b50fafd8460aa6dea1e1bc1 1375 tests/skills/dictionary/test_dictionary_normalize.py
+7b2bf8b78532e28aec2bbdc9ea9add2df294cdde 1619 tests/skills/dictionary/test_id_registry.py
+5287789b7f075df898479fa9c0488874cd390f85 4335 tests/skills/dictionary/test_loader_and_gates.py
+1b42eb343de377f7e654c726d68600a4783defba 2281 tests/skills/extraction/README.md
+3e3988b4bb1f7134626a13429b80e6d7807ad997 4995 tests/skills/extraction/test_engine.py
+19d535e1a2a219a9434bcfa0877b8140d4aa05fd 1912 tests/skills/extraction/test_extraction_normalize.py
+7713d8d78d4d19aa337f35d6d3573042625bf175 4432 tests/skills/extraction/test_harness.py
+bb9164551eff7fecef139066048c390bc008fcfb 5386 tests/skills/extraction/test_state.py
+bad48c61fa27ca10f2634fe3c282d1024917a1d2 1635 tests/skills/fixtures/README.md
+59c2944d929bc156d716e066ad5b3e564eb4a160 3323 tests/skills/fixtures/synthetic_v1/README.md
+95f227691c9b6cb20b3414b37169a2c88a580b1c 1711652 tests/skills/fixtures/synthetic_v1/postings.jsonl
+4bca2089478447c4d4085b79fb3c3f71f7dd9939 615439 tests/skills/fixtures/synthetic_v1/predictions_calibration.jsonl
+a9789de7169df8f1124c6b10d8e63e83f5c76580 614421 tests/skills/fixtures/synthetic_v1/predictions_calibration_run1.jsonl
+5b43b8f3e4019402a0752ea206b8f0d1b3e5bb5b 428528 tests/skills/fixtures/synthetic_v1/predictions_heldout.jsonl
+88b163e7324cd2073763c8af579c737fcf2d2d39 429546 tests/skills/fixtures/synthetic_v1/predictions_heldout_run1.jsonl
+20fd3dafab116d66bd8d0d5b790bce35c034e6b1 505671 tests/skills/fixtures/synthetic_v1/split_manifest.json
+5b6e77dd0e4b933a89bc86edcfaa81264eb7a5a8 505679 tests/skills/fixtures/synthetic_v1/split_manifest_run1.json
+bd042f051dbae67bb5b7dc6dcea825bb1e878ffe 10613 tests/skills/fixtures/synthetic_v1/v1_report_calibration.json
+a00b1594e433df9352f7f8519f2153d4384adbbb 2575 tests/skills/fixtures/synthetic_v1/v1_report_calibration.md
+ed4b00f5a17fb5d99391c9aee65bfa2c5135a89e 10475 tests/skills/fixtures/synthetic_v1/v1_report_calibration_run1.json
+695c843a3793d130575b2ec5d0ca9bb8bf2b25ef 2575 tests/skills/fixtures/synthetic_v1/v1_report_calibration_run1.md
+216807e493c614eaeb34e3dca03828a03f623176 10593 tests/skills/fixtures/synthetic_v1/v1_report_heldout.json
+9a89b4fde52097777a40b229c1f45239fff92a59 2558 tests/skills/fixtures/synthetic_v1/v1_report_heldout.md
+9610b699d230242cab9bf3c7daca6b83f106f879 10453 tests/skills/fixtures/synthetic_v1/v1_report_heldout_run1.json
+2d29c953fea03b7a7421ff39dc95361f6ce7ce42 2554 tests/skills/fixtures/synthetic_v1/v1_report_heldout_run1.md
+0141da0ddbff6d87940679f6a8f8c22b39a5c150 4477 tests/skills/test_dictionary_extraction_integration.py

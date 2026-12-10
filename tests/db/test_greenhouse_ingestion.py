@@ -102,6 +102,10 @@ async def test_http_callback_runs_without_active_session_transaction(db_session_
                 await db_session_commit.commit()
 
     await db_session_commit.execute(delete(FetchRun).where(FetchRun.source_id == source_id))
+    await db_session_commit.execute(
+        text("DELETE FROM serverless_task_queue WHERE source_id = :sid"),
+        {"sid": source_id},
+    )
     await db_session_commit.execute(delete(Source).where(Source.id == source_id))
     await db_session_commit.commit()
 
@@ -297,6 +301,10 @@ async def test_concurrent_source_owner_excludes_second_connection(db_engine):
                 delete(JobOccurrence).where(JobOccurrence.source_id == identity[0])
             )
             await cleanup.execute(delete(Job).where(Job.origin_source_id == identity[0]))
+            await cleanup.execute(
+                text("DELETE FROM serverless_task_queue WHERE source_id = :sid"),
+                {"sid": identity[0]},
+            )
             await cleanup.execute(delete(Source).where(Source.id == identity[0]))
             await cleanup.commit()
 

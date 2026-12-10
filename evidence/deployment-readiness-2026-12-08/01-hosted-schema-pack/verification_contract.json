@@ -1,0 +1,358 @@
+{
+    "assertions": {
+        "post_0024": {
+            "app_level_checks_operator": [
+                "GET /readyz 200 DB-ok",
+                "GET /v1/jobs empty-page contract (deny-by-default, zero approvals)",
+                "GET /v1/sources and /v1/coverage deny-by-default",
+                "POST /api/extract fail-closed while extraction disabled"
+            ],
+            "counts_equal_0021_baseline": true,
+            "coverage_keys": {
+                "greenhouse": "verified",
+                "s7_implemented": 10
+            },
+            "coverage_states": {
+                "implemented": 10,
+                "outstanding": 67,
+                "verified": 1
+            },
+            "deny_by_default": {
+                "enabled_sources": 0
+            },
+            "md5_equal_0021_baseline": true,
+            "md5_note": "0023/0024 update platform.coverage_state/coverage_reason only; the platform MD5 formula hashes keys, so all five MD5s must be unchanged. Any MD5 change after 0022-0024 is data drift, not a migration effect.",
+            "privilege_matrix_reproven": true,
+            "publication_privileges_all_false": true,
+            "publication_rows_at_migration": 0,
+            "publication_table": {
+                "index_exists": 1,
+                "policies": 0,
+                "rls": true,
+                "table_exists": 1,
+                "trigger_exists": 1
+            },
+            "revision": "0024_s7_coverage"
+        },
+        "preflight_0021": {
+            "counts_equal_baseline": true,
+            "integrity": {
+                "apply_links_gt": 0,
+                "counter_mismatches": 0,
+                "fk_orphans": 0,
+                "jobs_with_tsv_gt": 0
+            },
+            "invalid_indexes": 0,
+            "machinery_0018": {
+                "fn_0018": 0,
+                "idx_0018": 0,
+                "idx_0019": 1
+            },
+            "md5_equal_baseline": true,
+            "revision": "0021_search_rate_limit_bucket",
+            "sequences_equal_baseline": true
+        },
+        "privilege_matrix": {
+            "bucket_policies_gte": 1,
+            "bucket_rls": true,
+            "data_api_catalog": 0,
+            "data_api_columns": 0,
+            "data_api_effective_all_false": true,
+            "data_api_sequences_functions": {
+                "fn_grants": 0,
+                "schema_grants_note": "schema USAGE for PUBLIC is a PostgreSQL default on fresh clusters; hosted G5 scope counts table/column/sequence/function ACLs. schema_grants is recorded as a diagnostic and asserted only where the G5b hardening state is claimed.",
+                "seq_grants": 0
+            },
+            "default_privileges_creation_role_scope": 0,
+            "default_privileges_scope_note": "Acceptance scope per g5-v2-2026-12-06: JobIndex creation roles only ({postgres}), global + public defaults, all object types. The unrestricted count (incl. 36 supabase_admin platform defaults hosted) is retained as a non-acceptance diagnostic, never hidden.",
+            "limiter_expect_false": [
+                "job_read",
+                "source_read"
+            ],
+            "limiter_expect_true": [
+                "bucket_insert",
+                "bucket_update"
+            ],
+            "reader_expect_false": [
+                "private_desc_read",
+                "source_config_read",
+                "job_insert",
+                "job_update",
+                "job_delete",
+                "job_truncate",
+                "fetch_run_read",
+                "bucket_read",
+                "schema_create"
+            ],
+            "reader_expect_true": [
+                "tsv_read",
+                "title_read",
+                "links_read",
+                "schema_usage"
+            ],
+            "reader_limits_contains": [
+                "statement_timeout=10s",
+                "idle_in_transaction_session_timeout=60s"
+            ],
+            "reader_policies": 4,
+            "rls_tables_without_rls": 0,
+            "runtime_role_memberships": 0,
+            "runtime_roles_not_superuser_not_bypassrls": [
+                "search_reader",
+                "search_limiter"
+            ]
+        }
+    },
+    "backup": {
+        "archive_verification": "SHA-256 recorded at dump time; pg_restore -l listing inspected; hash re-verified immediately before restore; mismatch is a hard stop",
+        "client_major_required": 17,
+        "connection": "direct connection db.<project_ref>.supabase.co:5432, sslmode=verify-full with bundled CA certs/prod-ca-2021.crt; never the transaction pooler for pg_dump",
+        "dump_scope": "pg_dump -Fc --no-owner --no-privileges --schema=public --extension=pg_trgm --extension=unaccent",
+        "password_rule": "PGPASSFILE (mode 0600, operator machine) or interactive prompt only; never in arguments, scripts, logs, chat or evidence",
+        "retention": "pre-migration backups permanent until the successor migration is verified; cadence per U-05 (weekly idle, daily in batch windows, 7 daily + 4 weekly)"
+    },
+    "contract_version": "hosted-schema-contract-v1-2026-12-08",
+    "evidence_classes": [
+        "simulated",
+        "parse checked",
+        "operator executed",
+        "hosted"
+    ],
+    "expected_hosted_baseline_0021": {
+        "counts": {
+            "change_event": 153,
+            "execution_log": 19,
+            "fetch_run": 10,
+            "job_cluster": 0,
+            "jobs": 152,
+            "occurrences": 152,
+            "open_canonical": 151,
+            "platforms": 78,
+            "queue": 7,
+            "sources": 3
+        },
+        "extensions_required": [
+            "pg_trgm",
+            "unaccent",
+            "pgcrypto"
+        ],
+        "md5": {
+            "job": "efd8b1d9fa46fbddc75a2931ada4c2ee",
+            "occurrence": "aea2828e59f445d31b598a5d84718ae5",
+            "occurrence_apply_urls": "92bedbaa595631fb5f301480fd3c28ca",
+            "platform": "b3a39f2bd4cdfb8ac4c3647ca26ebcb6",
+            "source": "876b52a2a4641aa621df302033cb031f"
+        },
+        "provenance": "G5-verified hosted baseline (acceptance contract g5-v2-2026-12-06) and BACKUP_0021_PROCEDURE.md section 3; re-verify read-only at S0, hard stop on any mismatch",
+        "revision": "0021_search_rate_limit_bucket",
+        "sequences": {
+            "change_event_id_seq": {
+                "is_called": true,
+                "last_value": 153
+            },
+            "serverless_execution_log_id_seq": {
+                "is_called": true,
+                "last_value": 19
+            },
+            "serverless_task_queue_id_seq": {
+                "is_called": true,
+                "last_value": 7
+            }
+        }
+    },
+    "negative_tests_42501": [
+        {
+            "expect_sqlstate": "42501",
+            "name": "reader_insert_job",
+            "role": "search_reader",
+            "sql": "INSERT INTO job (title, company, company_normalized, origin_source_id, origin_external_id, content_hash) VALUES ('x','x','x', (SELECT id FROM source LIMIT 1), 'neg-1', '\\x00')"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "reader_update_job",
+            "role": "search_reader",
+            "sql": "UPDATE job SET title='x' WHERE true"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "reader_delete_job",
+            "role": "search_reader",
+            "sql": "DELETE FROM job WHERE true"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "reader_read_description_hash",
+            "role": "search_reader",
+            "sql": "SELECT description_hash FROM job LIMIT 1"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "reader_read_source_config",
+            "role": "search_reader",
+            "sql": "SELECT config FROM source LIMIT 1"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "reader_read_fetch_run",
+            "role": "search_reader",
+            "sql": "SELECT count(*) FROM fetch_run"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "reader_read_bucket",
+            "role": "search_reader",
+            "sql": "SELECT count(*) FROM search_rate_limit_bucket"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "reader_read_publication_record",
+            "requires_revision_gte": "0022",
+            "role": "search_reader",
+            "sql": "SELECT count(*) FROM publication_approval_record"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "limiter_read_job",
+            "role": "search_limiter",
+            "sql": "SELECT count(*) FROM job"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "limiter_read_publication_record",
+            "requires_revision_gte": "0022",
+            "role": "search_limiter",
+            "sql": "SELECT count(*) FROM publication_approval_record"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "anon_read_job",
+            "role": "anon",
+            "sql": "SELECT count(*) FROM job"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "authenticated_read_job",
+            "role": "authenticated",
+            "sql": "SELECT count(*) FROM job"
+        },
+        {
+            "expect_sqlstate": "42501",
+            "name": "anon_read_publication_record",
+            "requires_revision_gte": "0022",
+            "role": "anon",
+            "sql": "SELECT count(*) FROM publication_approval_record"
+        }
+    ],
+    "positive_controls": [
+        {
+            "expect": "success",
+            "name": "reader_read_title",
+            "role": "search_reader",
+            "sql": "SELECT title FROM job LIMIT 1"
+        },
+        {
+            "expect": "success",
+            "name": "reader_read_tsv",
+            "role": "search_reader",
+            "sql": "SELECT search_tsv_approved FROM job LIMIT 1"
+        },
+        {
+            "expect": "success",
+            "name": "limiter_bucket_write",
+            "note": "Columns confirmed against the 0021 table definition in simulation (key, window_start, count; PK key). Runs inside a rolled-back transaction in the runner.",
+            "role": "search_limiter",
+            "sql": "INSERT INTO search_rate_limit_bucket (key, window_start, count) VALUES ('sim:control', now(), 1) ON CONFLICT (key) DO NOTHING"
+        }
+    ],
+    "prompt": "JI-PROMPT-2026-12-08-04",
+    "purpose": "Single shared verification contract for the hosted 0021 -> 0024 schema gate. Every pack stage and every simulation script reads expected values and SQL from this file; no script restates its own copy. A passing verification against this contract never authorizes the next state-changing stage; each such stage needs its own named approval bound to the reviewed evidence hash.",
+    "queries": {
+        "bucket": "SELECT (SELECT relrowsecurity FROM pg_class WHERE relname='search_rate_limit_bucket') AS bucket_rls, (SELECT count(*) FROM pg_policies WHERE schemaname='public' AND tablename='search_rate_limit_bucket') AS bucket_policies, (SELECT count(*) FROM pg_policies WHERE schemaname='public' AND policyname='search_reader_select') AS reader_policies",
+        "counts": "SELECT (SELECT count(*) FROM job) AS jobs, (SELECT count(*) FROM job WHERE status='open' AND is_canonical) AS open_canonical, (SELECT count(*) FROM job_occurrence) AS occurrences, (SELECT count(*) FROM source) AS sources, (SELECT count(*) FROM platform) AS platforms, (SELECT count(*) FROM fetch_run) AS fetch_run, (SELECT count(*) FROM change_event) AS change_event, (SELECT count(*) FROM job_cluster) AS job_cluster, (SELECT count(*) FROM serverless_task_queue) AS queue, (SELECT count(*) FROM serverless_execution_log) AS execution_log",
+        "coverage_keys": "SELECT (SELECT coverage_state FROM platform WHERE key='greenhouse') AS greenhouse, (SELECT count(*) FROM platform WHERE key IN ('ashby','breezyhr','comeet','leverco','manatal','personio','pinpoint','recruitee','smartrecruiters','workable') AND coverage_state='implemented') AS s7_implemented",
+        "coverage_states": "SELECT coverage_state, count(*) AS n FROM platform GROUP BY coverage_state ORDER BY coverage_state",
+        "data_api_catalog": "SELECT count(*) AS n FROM pg_class c JOIN pg_namespace ns ON ns.oid = c.relnamespace, aclexplode(c.relacl) a WHERE ns.nspname='public' AND (a.grantee = 0 OR a.grantee IN (SELECT oid FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')))",
+        "data_api_columns": "SELECT count(*) AS n FROM pg_attribute at JOIN pg_class c ON c.oid = at.attrelid JOIN pg_namespace ns ON ns.oid = c.relnamespace, aclexplode(at.attacl) a WHERE ns.nspname='public' AND (a.grantee = 0 OR a.grantee IN (SELECT oid FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')))",
+        "data_api_effective": "SELECT has_table_privilege('anon','job','SELECT') AS anon_job_select, has_table_privilege('anon','job','TRUNCATE') AS anon_job_truncate, has_table_privilege('authenticated','job','SELECT') AS auth_job_select, has_table_privilege('service_role','job','TRUNCATE') AS svc_job_truncate, has_table_privilege('public','job','SELECT') AS public_job_select",
+        "data_api_sequences_functions": "SELECT (SELECT count(*) FROM pg_class c JOIN pg_namespace ns ON ns.oid = c.relnamespace, aclexplode(c.relacl) a WHERE ns.nspname='public' AND c.relkind='S' AND (a.grantee = 0 OR a.grantee IN (SELECT oid FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')))) AS seq_grants, (SELECT count(*) FROM pg_proc p JOIN pg_namespace ns ON ns.oid = p.pronamespace, aclexplode(p.proacl) a WHERE ns.nspname='public' AND (a.grantee = 0 OR a.grantee IN (SELECT oid FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')))) AS fn_grants, (SELECT count(*) FROM pg_namespace ns, aclexplode(ns.nspacl) a WHERE ns.nspname='public' AND (a.grantee = 0 OR a.grantee IN (SELECT oid FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')))) AS schema_grants",
+        "default_privileges": "SELECT count(*) AS n FROM pg_default_acl d LEFT JOIN pg_namespace n ON n.oid = d.defaclnamespace, aclexplode(d.defaclacl) a WHERE d.defaclrole IN (SELECT oid FROM pg_roles WHERE rolname IN ('postgres')) AND (d.defaclnamespace = 0 OR n.nspname='public') AND d.defaclobjtype IN ('r','S','f','T','n') AND (a.grantee = 0 OR a.grantee IN (SELECT oid FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')))",
+        "default_privileges_diagnostic": "SELECT (SELECT count(*) FROM pg_default_acl d JOIN pg_namespace n ON n.oid = d.defaclnamespace, aclexplode(d.defaclacl) a WHERE n.nspname='public' AND (a.grantee = 0 OR a.grantee IN (SELECT oid FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')))) AS unrestricted_n",
+        "deny_by_default": "SELECT (SELECT count(*) FROM source WHERE enabled) AS enabled_sources, (SELECT count(*) FROM source) AS sources_total",
+        "extensions": "SELECT string_agg(extname, ',' ORDER BY extname) AS v FROM pg_extension",
+        "integrity": "SELECT (SELECT count(*) FROM job WHERE search_tsv_approved IS NOT NULL) AS jobs_with_tsv, (SELECT count(*) FROM job j WHERE j.live_occurrence_count <> (SELECT count(*) FROM job_occurrence o WHERE o.job_id=j.id AND o.is_live)) AS counter_mismatches, (SELECT count(*) FROM job_occurrence o WHERE NOT EXISTS (SELECT 1 FROM job j WHERE j.id=o.job_id)) AS fk_orphans, (SELECT count(*) FROM job_occurrence WHERE apply_urls IS NOT NULL AND array_length(apply_urls,1) >= 1) AS apply_links",
+        "invalid_indexes": "SELECT count(*) AS n FROM pg_index x JOIN pg_class i ON i.oid = x.indexrelid JOIN pg_class t ON t.oid = x.indrelid JOIN pg_namespace n ON n.oid = t.relnamespace WHERE n.nspname='public' AND NOT (x.indisvalid AND x.indisready AND x.indislive)",
+        "limiter_matrix": "SELECT has_table_privilege('search_limiter','search_rate_limit_bucket','INSERT') AS bucket_insert, has_table_privilege('search_limiter','search_rate_limit_bucket','UPDATE') AS bucket_update, has_table_privilege('search_limiter','job','SELECT') AS job_read, has_table_privilege('search_limiter','source','SELECT') AS source_read",
+        "machinery_0018": "SELECT (SELECT count(*) FROM pg_class WHERE relname='job_eligible_open_canonical') AS idx_0018, (SELECT count(*) FROM pg_proc WHERE proname IN ('compute_job_eligibility','maintain_job_eligibility','maintain_eligibility_on_source_change')) AS fn_0018, (SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname='job_remote_type_sort') AS idx_0019",
+        "md5_job": "SELECT md5(string_agg(id::text || ':' || coalesce(origin_external_id,'') || ':' || status::text, ',' ORDER BY id)) AS v FROM job",
+        "md5_occurrence": "SELECT md5(string_agg(id::text || ':' || job_id::text || ':' || source_id::text, ',' ORDER BY id)) AS v FROM job_occurrence",
+        "md5_occurrence_apply_urls": "SELECT md5(string_agg(id::text || ':' || job_id::text || ':' || coalesce(array_to_string(apply_urls,','),''), ',' ORDER BY id)) AS v FROM job_occurrence",
+        "md5_platform": "SELECT md5(string_agg(key, ',' ORDER BY key)) AS v FROM platform",
+        "md5_source": "SELECT md5(string_agg(id::text || ':' || platform_key || ':' || tenant_key, ',' ORDER BY id)) AS v FROM source",
+        "publication_privileges": "SELECT has_table_privilege('search_reader','publication_approval_record','SELECT') AS reader_select, has_table_privilege('search_limiter','publication_approval_record','SELECT') AS limiter_select, has_table_privilege('anon','publication_approval_record','SELECT') AS anon_select, has_table_privilege('authenticated','publication_approval_record','SELECT') AS auth_select, has_table_privilege('service_role','publication_approval_record','SELECT') AS svc_select, has_table_privilege('public','publication_approval_record','SELECT') AS public_select, has_table_privilege('search_reader','publication_approval_record','INSERT') AS reader_insert, has_table_privilege('anon','publication_approval_record','INSERT') AS anon_insert",
+        "publication_rows": "SELECT count(*) AS n FROM publication_approval_record",
+        "publication_table": "SELECT (SELECT count(*) FROM pg_class WHERE relname='publication_approval_record') AS table_exists, (SELECT relrowsecurity FROM pg_class WHERE relname='publication_approval_record') AS rls, (SELECT count(*) FROM pg_policies WHERE schemaname='public' AND tablename='publication_approval_record') AS policies, (SELECT count(*) FROM pg_trigger WHERE tgname='publication_approval_record_no_update_delete') AS trigger_exists, (SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname='publication_approval_record_source_latest') AS index_exists",
+        "reader_limits": "SELECT rolconfig::text AS cfg FROM pg_roles WHERE rolname='search_reader'",
+        "reader_matrix": "SELECT has_column_privilege('search_reader','job','search_tsv_approved','SELECT') AS tsv_read, has_column_privilege('search_reader','job','title','SELECT') AS title_read, has_column_privilege('search_reader','job_occurrence','apply_urls','SELECT') AS links_read, has_column_privilege('search_reader','job','description_hash','SELECT') AS private_desc_read, has_column_privilege('search_reader','source','config','SELECT') AS source_config_read, has_table_privilege('search_reader','job','INSERT') AS job_insert, has_table_privilege('search_reader','job','UPDATE') AS job_update, has_table_privilege('search_reader','job','DELETE') AS job_delete, has_table_privilege('search_reader','job','TRUNCATE') AS job_truncate, has_table_privilege('search_reader','fetch_run','SELECT') AS fetch_run_read, has_table_privilege('search_reader','search_rate_limit_bucket','SELECT') AS bucket_read, has_schema_privilege('search_reader','public','USAGE') AS schema_usage, has_schema_privilege('search_reader','public','CREATE') AS schema_create",
+        "revision": "SELECT string_agg(version_num, ',') AS v FROM alembic_version",
+        "rls_state": "SELECT count(*) AS tables_without_rls FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND NOT c.relrowsecurity",
+        "role_attributes": "SELECT rolname, rolsuper, rolbypassrls, rolcanlogin FROM pg_roles WHERE rolname IN ('search_reader','search_limiter','anon','authenticated') ORDER BY rolname",
+        "role_memberships": "SELECT count(*) AS n FROM pg_auth_members am JOIN pg_roles m ON m.oid = am.member WHERE m.rolname IN ('search_reader','search_limiter')",
+        "sequences": "SELECT (SELECT last_value FROM change_event_id_seq) AS change_event_last, (SELECT is_called FROM change_event_id_seq) AS change_event_called, (SELECT last_value FROM serverless_task_queue_id_seq) AS queue_last, (SELECT is_called FROM serverless_task_queue_id_seq) AS queue_called, (SELECT last_value FROM serverless_execution_log_id_seq) AS execution_log_last, (SELECT is_called FROM serverless_execution_log_id_seq) AS execution_log_called"
+    },
+    "rollback": {
+        "downgrade_0023_0024_note": "0023/0024 downgrades restore Phase-0 outstanding coverage rows; they do not restore pre-migration coverage_reason text beyond the Phase-0 string. Data-rollback fidelity comes from the backup, not from downgrade.",
+        "downgrade_rule": "Alembic downgrade 0024 -> 0021 is proven only as a disposable/CI schema operation (S1 clean downgrade-base + re-upgrade evidence at 0024). Downgrade of 0022 drops publication_approval_record and destroys any approval rows; downgrade is forbidden once any approval record exists, and is never the hosted rollback route after hosted data exists. Hosted rollback = restore.",
+        "primary_route": "restore the verified pre-migration logical backup (R3 route); roles/grants recreated from the captured grant set + G5b hardening; app SHA and backup run ID paired explicitly"
+    },
+    "rpo_rto": {
+        "rpo": {
+            "basis": "write quiescence measured while extraction is disabled (effectively zero loss at weekly cadence); daily cadence in Phase H bounds loss to <=24h of re-derivable extraction writes",
+            "status": "estimated"
+        },
+        "rto": {
+            "basis": "G2 restore+verify at 152 jobs completed within the operator session (measured at toy scale); 125K-scale logical restore estimated at tens of minutes, full R3 estimated 1-3h operator time; the S2 drill replaces the 0021-scale figure with a measured number",
+            "status": "estimated"
+        }
+    },
+    "run_binding": {
+        "baseline_capture_fields": [
+            "run_id",
+            "captured_at",
+            "revision",
+            "counts",
+            "md5",
+            "sequences",
+            "extensions"
+        ],
+        "rule": "One run ID binds preflight, backup archive hash, restored target, verification output and checkpoint. Verification refuses a baseline whose run_id does not match the current run (stale-checkpoint stop). Never select the newest archive or checkpoint by time alone.",
+        "run_id_pattern": "YYYYMMDDHHMMSS-<8 lowercase hex>"
+    },
+    "session_settings": {
+        "note": "Fixed before any fingerprint or timestamp-bearing capture so fingerprints are deterministic across operator and disposable environments. The five identity MD5 formulas below contain no timestamps; the setting is still applied uniformly.",
+        "setup_sql": "SET timezone = 'UTC'; SET statement_timeout = '60s';",
+        "timezone": "UTC"
+    },
+    "status_words": [
+        "pass",
+        "fail",
+        "partial",
+        "estimated",
+        "not measured",
+        "blocked"
+    ],
+    "target": {
+        "alembic_target_rule": "Always select the explicit revision 0024_s7_coverage. Never run alembic upgrade head: a retired experimental head 0018_task_e_eligibility_flag exists alongside 0024_s7_coverage (measured with alembic heads on the preparation baseline), so head is ambiguous by design.",
+        "hosted_postgres_major": 17,
+        "project_name": "jobindex-staging",
+        "project_ref": "yjfpzhoxseptfvashcci",
+        "revision_after": "0024_s7_coverage",
+        "revision_before": "0021_search_rate_limit_bucket",
+        "revision_chain": [
+            "0021_search_rate_limit_bucket",
+            "0022_publication_approval_record",
+            "0023_greenhouse_coverage",
+            "0024_s7_coverage"
+        ]
+    },
+    "workstream": "Track F Workstream B (hosted-schema gate pack)"
+}

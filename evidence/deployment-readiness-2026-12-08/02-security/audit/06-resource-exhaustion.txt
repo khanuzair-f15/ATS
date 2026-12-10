@@ -1,0 +1,229 @@
+== timeouts ==
+src/jobindex/api/app.py:39:# Database connection timeout from connect_args (3 seconds in production)
+src/jobindex/api/app.py:48:    connect_timeout_seconds: int | None = None,
+src/jobindex/api/app.py:54:    Distinguishes the configured database connection timeout from the
+src/jobindex/api/app.py:63:        "connect_timeout_seconds": connect_timeout_seconds,
+src/jobindex/api/app.py:110:                connect_timeout_seconds=DB_CONNECT_TIMEOUT_SECONDS,
+src/jobindex/api/app.py:123:            connect_timeout_seconds=DB_CONNECT_TIMEOUT_SECONDS,
+src/jobindex/api/errors.py:86:    """HTTP 503 — database unavailable, missing config, timeout, or exhausted budget."""
+src/jobindex/api/monitoring.py:96:    # Use explicit remaining_ms if provided (e.g., timeout handler passes 0),
+src/jobindex/api/monitoring.py:497:        async with asyncio.timeout(SNAPSHOT_DEADLINE_SECONDS):
+src/jobindex/api/monitoring.py:502:            event="timeout",
+src/jobindex/api/rate_limit.py:150:            connect_args={"timeout": 3, "command_timeout": 5},
+src/jobindex/cloud/strategy_worker.py:79:        "limits.execute.lock", session.execute(text("SET LOCAL lock_timeout = '500ms'"))
+src/jobindex/cloud/strategy_worker.py:82:        "limits.execute.statement", session.execute(text("SET LOCAL statement_timeout = '2500ms'"))
+src/jobindex/cloud/strategy_worker.py:86:        session.execute(text("SET LOCAL idle_in_transaction_session_timeout = '8s'")),
+src/jobindex/cloud/strategy_worker.py:266:        caps[PLATFORM][Method.API] = replace(caps[PLATFORM][Method.API], attempts=1, timeout=3)
+src/jobindex/cloud/strategy_worker.py:443:    async with asyncio.timeout(RECORD_SECONDS):
+src/jobindex/cloud/strategy_worker.py:547:    async with asyncio.timeout_at(deadline):
+src/jobindex/cloud/strategy_worker.py:559:            async with asyncio.timeout_at(deadline):
+src/jobindex/cloud/strategy_worker.py:572:                "worker_timeout"
+src/jobindex/cloud/strategy_worker.py:590:                    else "timeout"
+src/jobindex/cloud/worker.py:159:    # the function returns before the platform timeout.
+src/jobindex/cloud/worker.py:168:            timeout=_EXTRACTION_DEADLINE_SECONDS,
+src/jobindex/cloud/worker.py:353:    Runs in a single transaction so a function timeout before commit rolls
+src/jobindex/connectors/strategy.py:46:    TIMEOUT = "timeout"
+src/jobindex/connectors/strategy.py:83:    timeout: float = 20
+src/jobindex/connectors/strategy.py:92:                math.isfinite(v) and v > 0 for v in (self.timeout, self.backoff, self.recovery)
+src/jobindex/connectors/strategy.py:379:                    async with asyncio.timeout(cap.timeout):
+src/jobindex/connectors/context.py:5:  configured timeouts, connection pooling, retry policies, rate limiting, and
+src/jobindex/connectors/context.py:740:    - Transient network errors (timeout, connection error)
+src/jobindex/connectors/context.py:781:    timeout_s: float | None = None
+src/jobindex/connectors/context.py:808:        # and HTTP timeout is bounded by it. None = unbounded (tests,
+src/jobindex/connectors/context.py:841:    def _bounded_timeout(self) -> httpx.Timeout | None:
+src/jobindex/connectors/context.py:842:        """Per-request timeout bounded by the remaining deadline."""
+src/jobindex/connectors/context.py:848:        base = self.config.timeout_s or get_settings().http_timeout_s
+src/jobindex/connectors/context.py:851:            timeout=budget,
+src/jobindex/connectors/context.py:876:        # Configure timeout
+src/jobindex/connectors/context.py:877:        timeout = httpx.Timeout(
+src/jobindex/connectors/context.py:878:            timeout=self.config.timeout_s or settings.http_timeout_s,
+src/jobindex/connectors/context.py:879:            connect=min(10.0, self.config.timeout_s or settings.http_timeout_s),
+src/jobindex/connectors/context.py:880:            read=self.config.timeout_s or settings.http_timeout_s,
+src/jobindex/connectors/context.py:894:            timeout=timeout,
+src/jobindex/connectors/context.py:965:        timeout are all bounded by it and :class:`DeadlineExceeded`
+src/jobindex/connectors/context.py:999:                timeout = self._bounded_timeout()
+src/jobindex/connectors/context.py:1008:                        if timeout is not None:
+src/jobindex/connectors/context.py:1009:                            request.extensions["timeout"] = timeout.as_dict()
+src/jobindex/connectors/context.py:1024:                        if timeout is not None:
+src/jobindex/connectors/context.py:1025:                            request_kwargs = {**kwargs, "timeout": timeout}
+src/jobindex/connectors/context.py:1092:    timeout_s: float | None = None,
+src/jobindex/connectors/context.py:1109:        timeout_s=timeout_s,
+src/jobindex/db/session.py:33:            connect_args={"timeout": 3},
+src/jobindex/db/session.py:76:        connect_args={"timeout": 10},
+src/jobindex/db/search_session.py:25:- Statement timeouts are applied via ``command_timeout`` in connect_args.
+src/jobindex/db/search_session.py:82:                "pool_timeout": settings.search_deadline_budget_s,
+src/jobindex/db/search_session.py:95:                "timeout": settings.search_connect_timeout_s,
+src/jobindex/db/search_session.py:96:                "command_timeout": settings.search_statement_timeout_s,
+src/jobindex/db/search_session.py:144:    Statement timeouts and other query errors are NOT disconnects: retrying
+src/jobindex/db/search_session.py:182:    timeouts, deadline exhaustion, permission/validation failures and
+src/jobindex/db/search_session.py:192:    and the per-statement ``command_timeout`` remains the hard bound
+src/jobindex/db/search_session.py:199:    is bounded by ``command_timeout`` and, after a cancellation, by
+src/jobindex/db/search_session.py:219:            async with asyncio.timeout(remaining):
+src/jobindex/db/search_session.py:225:            # Per-statement timeout or shared-deadline exhaustion.
+src/jobindex/db/search_session.py:264:            "pool_timeout": settings.search_deadline_budget_s,
+src/jobindex/db/search_session.py:274:            "timeout": settings.search_connect_timeout_s,
+src/jobindex/db/search_session.py:275:            "command_timeout": settings.search_statement_timeout_s,
+src/jobindex/settings.py:36:    http_timeout_s: float = 20.0
+src/jobindex/settings.py:93:    # Connection timeout in seconds.
+src/jobindex/settings.py:94:    search_connect_timeout_s: int = Field(default=3, gt=0)
+src/jobindex/settings.py:95:    # Per-statement timeout in seconds (bounds any public query).
+src/jobindex/settings.py:96:    search_statement_timeout_s: int = Field(default=10, gt=0)
+src/jobindex/settings.py:100:    # 0 (default) derives the budget as statement timeout + connect
+src/jobindex/settings.py:101:    # timeout, so one worst-case statement plus connection setup fits
+src/jobindex/settings.py:110:        return float(self.search_statement_timeout_s + self.search_connect_timeout_s)
+
+== size caps ==
+src/jobindex/api/search_cursor.py:42:MAX_ENCODED_CHARS = 2048
+src/jobindex/api/search_cursor.py:44:MAX_DECODED_BYTES = 2048
+src/jobindex/api/search_cursor.py:142:    if len(payload_bytes) > MAX_DECODED_BYTES:
+src/jobindex/api/search_cursor.py:144:            f"cursor payload {len(payload_bytes)} bytes exceeds {MAX_DECODED_BYTES}"
+src/jobindex/api/search_cursor.py:150:    if len(encoded) > MAX_ENCODED_CHARS:
+src/jobindex/api/search_cursor.py:152:            f"cursor {len(encoded)} chars exceeds {MAX_ENCODED_CHARS} limit"
+src/jobindex/api/search_cursor.py:181:    if len(cursor) > MAX_ENCODED_CHARS:
+src/jobindex/api/search_cursor.py:189:    if len(payload_bytes) > MAX_DECODED_BYTES:
+src/jobindex/cli/coverage.py:776:        original = handle.read()
+src/jobindex/cloud/worker.py:36:DEFAULT_MAX_ATTEMPTS = 3
+src/jobindex/connectors/leverco.py:47:MAX_PAGES = 1000
+src/jobindex/connectors/leverco.py:300:        if offset % PAGE or offset > PAGE * MAX_PAGES:
+src/jobindex/connectors/leverco.py:317:        if len(data) >= PAGE and page_number > MAX_PAGES:
+src/jobindex/connectors/smartrecruiters.py:42:MAX_PAGES = 1000
+src/jobindex/connectors/smartrecruiters.py:43:MAX_OFFSET = PAGE_SIZE * MAX_PAGES
+src/jobindex/connectors/smartrecruiters.py:228:        if offset > MAX_OFFSET:
+src/jobindex/connectors/smartrecruiters.py:238:        if total > MAX_OFFSET:
+src/jobindex/connectors/breezyhr.py:40:_MAX_DETAIL_BYTES = 5_000_000
+src/jobindex/connectors/breezyhr.py:395:        if len(response.content) > _MAX_DETAIL_BYTES:
+src/jobindex/connectors/context.py:45:DEFAULT_MAX_CONCURRENCY_PER_HOST = 1
+src/jobindex/connectors/context.py:50:DEFAULT_MAX_ATTEMPTS = 3
+src/jobindex/connectors/context.py:53:DEFAULT_DETAIL_MAX_ATTEMPTS = 1
+src/jobindex/connectors/context.py:488:                return f.read().strip()
+src/jobindex/connectors/context.py:584:MAX_RETRY_AFTER = 300  # 5 minutes
+src/jobindex/connectors/context.py:625:def _get_retry_after_delay(exc: BaseException, max_delay: float = MAX_RETRY_AFTER) -> float | None:
+src/jobindex/connectors/context.py:725:    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+src/jobindex/connectors/context.py:777:    max_attempts: int = DEFAULT_MAX_ATTEMPTS
+src/jobindex/connectors/context.py:780:    detail_max_attempts: int = DEFAULT_DETAIL_MAX_ATTEMPTS
+src/jobindex/connectors/context.py:1018:                            or delay > min(self.config.retry_max_wait, MAX_RETRY_AFTER)
+src/jobindex/connectors/context.py:1091:    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+src/jobindex/db/search.py:61:MAX_PAGINATION_BATCHES = 10
+src/jobindex/db/search.py:1214:    # (MAX_PAGINATION_BATCHES * (limit+1)) is preserved exactly: fetches
+src/jobindex/db/search.py:1218:    candidate_budget = MAX_PAGINATION_BATCHES * (limit + 1)
+src/jobindex/db/search.py:1705:    stream = await session.stream(stmt.execution_options(yield_per=64))
+src/jobindex/normalize/salary.py:21:_MAX_AMOUNT = Decimal("9999999999.99")  # Numeric(12, 2)
+src/jobindex/normalize/salary.py:143:    if value <= 0 or value > _MAX_AMOUNT:
+
+== decompression ==
+
+== regex compile ==
+src/jobindex/connectors/greenhouse.py:30:_BOARD = re.compile(
+src/jobindex/connectors/leverco.py:59:_SITE = re.compile(
+src/jobindex/connectors/leverco.py:64:_CURSOR = re.compile(r"0|[1-9][0-9]*")
+src/jobindex/connectors/workable.py:51:_SUBDOMAIN = re.compile(_SUBDOMAIN_PATTERN)
+src/jobindex/connectors/workable.py:52:_SHORTCODE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+src/jobindex/connectors/workable.py:53:_BOARD = re.compile(
+src/jobindex/connectors/workable.py:57:_LEGACY_BOARD = re.compile(
+src/jobindex/connectors/comeet.py:43:_COMPANY_UID = re.compile(r"[A-Za-z0-9]{1,16}\.[A-Za-z0-9]{1,16}")
+src/jobindex/connectors/comeet.py:44:_POSITION_UID = re.compile(r"[A-Za-z0-9]{1,16}\.[A-Za-z0-9]{1,16}(?:-[A-Za-z0-9]{1,16})?")
+src/jobindex/connectors/comeet.py:45:_COMPANY_URL = re.compile(
+src/jobindex/connectors/comeet.py:50:_TOKEN_PARAM = re.compile(r"([?&]token=)[^&\s\"']+", re.IGNORECASE)
+src/jobindex/connectors/smartrecruiters.py:46:_COMPANY = re.compile(
+src/jobindex/connectors/smartrecruiters.py:50:_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,127}")
+src/jobindex/connectors/smartrecruiters.py:51:_CURSOR = re.compile(r"0|[1-9][0-9]*")
+src/jobindex/connectors/pinpoint.py:59:_BOARD = re.compile(
+src/jobindex/connectors/pinpoint.py:67:_POSTING_UUID = re.compile(rf"/postings/({_UUID})(?:/|$)")
+src/jobindex/connectors/pinpoint.py:68:_RSS_JOB = re.compile(r"/jobs/(\d+)(?:/|$|\?)")
+src/jobindex/connectors/manatal.py:60:_SLUG = re.compile(_SLUG_PATTERN)
+src/jobindex/connectors/manatal.py:61:_HASH = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{2,63}")
+src/jobindex/connectors/manatal.py:62:_BOARD = re.compile(
+src/jobindex/connectors/manatal.py:66:_SUBDOMAIN_BOARD = re.compile(
+src/jobindex/connectors/recruitee.py:31:_SITE = re.compile(rf"https://(?P<company>{_COMPANY})\.recruitee\.com(?:/o/[a-z0-9][a-z0-9-]*)?/?")
+src/jobindex/connectors/recruitee.py:32:_SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
+src/jobindex/connectors/recruitee.py:33:_UTC_SPACE = re.compile(r"(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) UTC")
+src/jobindex/connectors/recruitee.py:34:_AMOUNT = re.compile(r"\d+(?:[.,]\d+)?")
+src/jobindex/connectors/ashby.py:34:_BOARD = re.compile(
+src/jobindex/connectors/breezyhr.py:33:_BOARD = re.compile(
+src/jobindex/connectors/breezyhr.py:37:_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
+src/jobindex/connectors/breezyhr.py:38:_FRIENDLY_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,255}")
+src/jobindex/connectors/breezyhr.py:39:_POSITION_PATH = re.compile(r"/p/(?P<friendly>[a-z0-9][a-z0-9-]{0,255})/?")
+src/jobindex/connectors/personio.py:74:_BOARD = re.compile(
+src/jobindex/connectors/personio.py:78:_ID = re.compile(r"[0-9]+")
+src/jobindex/connectors/context.py:136:SENSITIVE_QUERY_PARAMS = re.compile(
+src/jobindex/connectors/context.py:518:    URL_SECRET_PATTERN = re.compile(
+src/jobindex/connectors/context.py:524:    HEADER_SECRET_PATTERN = re.compile(
+src/jobindex/db/greenhouse_ingestion.py:67:    if re.search(r"(?<!\\)(?:\\\\)*\\u0000", encoded):
+src/jobindex/db/url_security.py:25:_TENANT_LABEL: Final = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+src/jobindex/normalize/__init__.py:73:    text = re.sub(r"['\u2019\u02bc]", "", text)
+src/jobindex/normalize/__init__.py:74:    text = re.sub(r"[^\w\s]", " ", text, flags=re.UNICODE).replace("_", " ")
+src/jobindex/normalize/__init__.py:110:    (EmploymentType.FULL_TIME, re.compile(r"full[-_\s]?time", re.I)),
+src/jobindex/normalize/__init__.py:111:    (EmploymentType.PART_TIME, re.compile(r"part[-_\s]?time", re.I)),
+src/jobindex/normalize/__init__.py:114:        re.compile(r"contractor|contract[-_\s]to[-_\s]hire|freelanc\w*|\bcontract\b", re.I),
+src/jobindex/normalize/__init__.py:118:        re.compile(r"temporary|\btemp\b|seasonal|fixed[-_\s]?term", re.I),
+src/jobindex/normalize/__init__.py:122:        re.compile(r"internship|\bintern\b|co[-_\s]?op\b|coop\b", re.I),
+src/jobindex/normalize/__init__.py:124:    (EmploymentType.VOLUNTEER, re.compile(r"volunteer\w*", re.I)),
+src/jobindex/normalize/__init__.py:125:    (EmploymentType.PER_DIEM, re.compile(r"per[-_\s]?diem", re.I)),
+src/jobindex/normalize/__init__.py:136:    compact = re.sub(r"[-_\s]+", "", value.strip().casefold())
+src/jobindex/normalize/__init__.py:152:    if re.search(r"internship|\bintern\b|co[-_\s]?op\b", title, re.I):
+src/jobindex/normalize/__init__.py:154:    if re.search(r"contractor|\(\s*contract\s*\)", title, re.I):
+src/jobindex/normalize/__init__.py:156:    if re.search(r"part[-_\s]?time", title, re.I):
+src/jobindex/normalize/__init__.py:158:    if re.search(r"full[-_\s]?time", title, re.I):
+src/jobindex/normalize/__init__.py:160:    if re.search(r"\btemporary\b|\bseasonal\b", title, re.I):
+src/jobindex/normalize/__init__.py:162:    if re.search(r"per[-_\s]?diem", title, re.I):
+src/jobindex/normalize/__init__.py:205:_EPOCH_RE = re.compile(r"\d{10}(\.\d+)?|\d{13}(\.\d+)?")
+src/jobindex/normalize/salary.py:57:_CODE_CI_RE = re.compile(
+src/jobindex/normalize/salary.py:60:_CODE_CS_RE = re.compile(r"\b(" + "|".join(sorted(_CODES_CS)) + r")\b")
+src/jobindex/normalize/salary.py:63:    (SalaryPeriod.HOUR, re.compile(r"per\s+hour|hourly|/\s*(?:hr|hour)\b|\bhr\b", re.I)),
+src/jobindex/normalize/salary.py:64:    (SalaryPeriod.DAY, re.compile(r"per\s+day|daily|/\s*day\b", re.I)),
+src/jobindex/normalize/salary.py:65:    (SalaryPeriod.WEEK, re.compile(r"per\s+week|weekly|/\s*(?:wk|week)\b", re.I)),
+src/jobindex/normalize/salary.py:66:    (SalaryPeriod.MONTH, re.compile(r"per\s+month|monthly|/\s*(?:mo|month)\b", re.I)),
+src/jobindex/normalize/salary.py:69:        re.compile(
+src/jobindex/normalize/salary.py:76:_ESTIMATED_RE = re.compile(r"estimat\w*|approx\w*|\best\.|~", re.I)
+src/jobindex/normalize/salary.py:77:_AMOUNT_RE = re.compile(r"(\d[\d.,]*\d|\d)([kKmM])?(?!\d)")
+src/jobindex/normalize/salary.py:78:_RANGE_SEP_RE = re.compile(r"[-\u2013\u2014]|\bto\b", re.I)
+src/jobindex/normalize/salary.py:79:_UP_TO_RE = re.compile(r"up\s+to|maximum|max\.?\b|≤|<=", re.I)
+src/jobindex/normalize/salary.py:80:_FROM_RE = re.compile(r"\bfrom\b|starting|minimum|min\.?\b|at\s+least|≥|>=", re.I)
+src/jobindex/normalize/salary.py:96:        bare_dollar = re.search(r"(?<![A-Z])\$", upper) is not None
+src/jobindex/normalize/location.py:208:_REMOTE_RE = re.compile(r"\bremote\b|\bwork\s+from\s+home\b|\bwfh\b|\btelecommut\w*", re.I)
+src/jobindex/normalize/location.py:209:_HYBRID_RE = re.compile(r"\bhybrid\b", re.I)
+src/jobindex/normalize/location.py:210:_ONSITE_RE = re.compile(r"\bon[-\s]?site\b|\bin[-\s]?office\b|\boffice[-\s]based\b", re.I)
+src/jobindex/normalize/location.py:211:_MARKER_RE = re.compile(
+src/jobindex/normalize/location.py:216:_PAREN_RE = re.compile(r"\(([^()]*)\)")
+src/jobindex/normalize/location.py:242:    compact = re.sub(r"[-_\s]+", "", value.strip().casefold())
+src/jobindex/normalize/location.py:280:    work = re.sub(r"\bonly\b", " ", work, flags=re.I)
+src/jobindex/platforms.py:43:_KEY_STRIP = re.compile(r"[^a-z0-9]")
+
+== rate limiter ==
+src/jobindex/api/rate_limit.py:5:with ``429 Too Many Requests`` and ``Retry-After``. The contract also
+src/jobindex/api/rate_limit.py:75:    def __init__(self, limit: int = 60, window_seconds: int = 60) -> None:
+src/jobindex/api/rate_limit.py:126:    One atomic upsert per request against ``search_rate_limit_bucket``
+src/jobindex/api/rate_limit.py:139:        limit: int = 60,
+src/jobindex/api/rate_limit.py:140:        window_seconds: int = 60,
+src/jobindex/api/rate_limit.py:162:            INSERT INTO search_rate_limit_bucket AS b (key, window_start, count)
+src/jobindex/api/rate_limit.py:194:                            "DELETE FROM search_rate_limit_bucket "
+src/jobindex/api/rate_limit.py:201:                "Shared search rate limiter unavailable.", retry_after=60
+src/jobindex/api/rate_limit.py:235:def get_rate_limiter() -> RateLimiter:
+src/jobindex/api/rate_limit.py:248:        raise ServiceUnavailableError("Shared search rate limiter unavailable.", retry_after=60)
+src/jobindex/api/rate_limit.py:252:            limit=int(getattr(settings, "search_rate_limit", 60)),
+src/jobindex/api/rate_limit.py:253:            window_seconds=int(getattr(settings, "search_rate_window_s", 60)),
+src/jobindex/api/rate_limit.py:258:def get_local_rate_limiter() -> RateLimiter:
+src/jobindex/api/rate_limit.py:266:        raise ServiceUnavailableError("Shared search rate limiter unavailable.", retry_after=60)
+src/jobindex/api/rate_limit.py:276:    "get_rate_limiter",
+src/jobindex/cloud/queue.py:55:              AND s2.max_concurrency >= 1 AND s2.rate_limit_rps > 0 AND s2.expected_min_jobs >= 0
+src/jobindex/cloud/queue.py:94:    """  # noqa: S608
+src/jobindex/cloud/strategy_worker.py:184:        or source.rate_limit_rps <= 0
+src/jobindex/cloud/strategy_worker.py:199:        1 / float(source.rate_limit_rps),
+src/jobindex/cloud/strategy_worker.py:331:    delay = backoff_seconds(task["attempts"], 30, 3600)
+src/jobindex/cloud/strategy_worker.py:521:                queue.retry_task(session, task["id"], backoff_seconds(task["attempts"], 30, 3600)),
+src/jobindex/cloud/verification.py:369:        assert backoff_seconds(1, 30, 3600) == 30
+src/jobindex/cloud/verification.py:370:        assert backoff_seconds(2, 30, 3600) == 60
+src/jobindex/cloud/verification.py:371:        assert backoff_seconds(3, 30, 3600) == 120
+src/jobindex/cloud/verification.py:372:        assert backoff_seconds(4, 30, 3600) == 240
+src/jobindex/cloud/verification.py:373:        assert backoff_seconds(10, 30, 3600) == 3600
+src/jobindex/cloud/verification.py:374:        assert tier_seconds_for("hot") == 6 * 3600
+src/jobindex/cloud/verification.py:375:        assert tier_seconds_for("warm") == 12 * 3600
+src/jobindex/cloud/verification.py:376:        assert tier_seconds_for("cool") == 24 * 3600
+src/jobindex/cloud/verification.py:377:        assert tier_seconds_for("dormant") == 72 * 3600
+src/jobindex/cloud/worker.py:38:DEFAULT_BACKOFF_CAP_SECONDS = 3600  # 1 hour
+src/jobindex/cloud/worker.py:43:    "hot": 6 * 3600,
+src/jobindex/cloud/worker.py:44:    "warm": 12 * 3600,
+src/jobindex/cloud/worker.py:45:    "cool": 24 * 3600,
+src/jobindex/cloud/worker.py:46:    "dormant": 72 * 3600,
+src/jobindex/cloud/worker.py:449:        rate_limit_config=RateLimitConfig(
+src/jobindex/cloud/worker.py:450:            requests_per_second=float(source.rate_limit_rps),

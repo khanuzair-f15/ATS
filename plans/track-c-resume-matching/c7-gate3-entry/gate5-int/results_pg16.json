@@ -1,0 +1,813 @@
+{
+  "engine": 16,
+  "passed": 41,
+  "total": 41,
+  "checks": [
+    {
+      "id": "V1-01-fresh-partition-leakage-zero",
+      "pass": true,
+      "detail": "seed=20261210 groups=1192 leakage={'passed': True, 'straddling_groups': 0, 'cross_split_grouping_violations': 0, 'cluster_overlap': 0, 'description_hash_overlap': 0, 'max_cross_split_similarity': 0.5061728395061729, 'top_cross_split': [{'similarity': 0.5062, 'a': 'syn-1166', 'b': 'syn-1183', 'rule': ''}, {'similarity': 0.4757, 'a': 'syn-0647', 'b': 'syn-0851', 'rule': ''}, {'similarity': 0.4299, 'a': 'syn-0896', 'b': 'syn-1047', 'rule': ''}, {'similarity': 0.419, 'a': 'syn-0322', 'b': 'syn-0980', 'rule': ''}, {'similarity': 0.4141, 'a': 'syn-0121', 'b': 'syn-0766', 'rule': ''}, {'similarity': 0.4124, 'a': 'syn-0008', 'b': 'syn-0323', 'rule': ''}, {'similarity': 0.4078, 'a': 'syn-0106', 'b': 'syn-0114', 'rule': ''}, {'similarity': 0.4, 'a': 'syn-0609', 'b': 'syn-1027', 'rule': ''}, {'similarity': 0.3981, 'a': 'syn-0313', 'b': 'syn-0362', 'rule': ''}, {'similarity': 0.3964, 'a': 'syn-0394', 'b': 'syn-0999', 'rule': ''}]}"
+    },
+    {
+      "id": "V1-02-heldout-simulated-metrics",
+      "pass": true,
+      "detail": "exit=0 P=1.0 R=1.0 heldout=532"
+    },
+    {
+      "id": "V1-03-watchlist-not-measured",
+      "pass": true,
+      "detail": "rust:token_support=10; excel:token_support=11; spring:token_support=9; swift:token_support=10; ruby:token_support=10"
+    },
+    {
+      "id": "V1-04-production-v1-not-measured",
+      "pass": true,
+      "detail": "not measured (no permitted real captures; M23 0 classes)"
+    },
+    {
+      "id": "X3-01-shared-budget-cap",
+      "pass": true,
+      "detail": "max/run=20 runs=38"
+    },
+    {
+      "id": "X3-02-convergence",
+      "pass": true,
+      "detail": "final backlog=1 drains=A35 B26 C6 D27"
+    },
+    {
+      "id": "X3-03-fairness-no-starvation",
+      "pass": true,
+      "detail": "starved=[] max_wait=35 runs"
+    },
+    {
+      "id": "X3-04-restricted-fail-closed-then-grant",
+      "pass": true,
+      "detail": "R drain run=19 enc=40 eligible=40"
+    },
+    {
+      "id": "X3-05-transient-reeligibility",
+      "pass": true,
+      "detail": "poison state=unavailable_retryable att=0; b0000:att=1,run=12,b0001:att=1,run=22,b0002:att=1,run=26"
+    },
+    {
+      "id": "X3-06-deadline-exhaustion-defers",
+      "pass": true,
+      "detail": "run7 fetches=0 backlog 567->572"
+    },
+    {
+      "id": "X3-07-repeated-refresh-skips",
+      "pass": true,
+      "detail": "refresh detail_calls=0 skipped_current=43"
+    },
+    {
+      "id": "X3-08-va-extraction-content",
+      "pass": true,
+      "detail": "a0000:[1326, 1967, 5534];a0005:[1326, 1967, 5534];a0010:[1326, 1967, 5534];a0015:[1326, 1967, 5534]"
+    },
+    {
+      "id": "X3-09-segment-sizing-v31",
+      "pass": true,
+      "detail": "backlog=200 segments=1 starved_reason=budget_deferred S=[500] max_elapsed=5.14s max_reserve=5.82s"
+    },
+    {
+      "id": "X3-10-oversized-pool-blocking",
+      "pass": true,
+      "detail": "pool=19000 blocked=oversized_pool_reserve retry_at=2026-12-10 08:56:49.109228+00:00 eligible=False"
+    },
+    {
+      "id": "X3-11-tier-initial-cohort",
+      "pass": true,
+      "detail": "A:T7 W=None drain=35 S_eff=10.0; B:T4 W=108 drain=26 S_eff=6.27; C:T1 W=6 drain=6 S_eff=5.0; D:T5 W=188 drain=27 S_eff=5.56"
+    },
+    {
+      "id": "X3-12-tier-steady-state-freshness",
+      "pass": true,
+      "detail": "max_staleness={'A': 1, 'B': 1, 'C': 1, 'D': 1} W={'B':108,'C':6,'D':188} demand/run=12<=13.3 claims"
+    },
+    {
+      "id": "X3-13-overload-unbounded-lag-labelled",
+      "pass": true,
+      "detail": "unserved/run=[8, 8, 8, 8, 8] (demand 28 > boundary 19; backlog grows, no partial writes \u2014 correctness retained)"
+    },
+    {
+      "id": "X4-00-limiter-tables-from-chain",
+      "pass": true,
+      "detail": "tables=['job_enrichment', 'rate_domain', 'rate_reservation', 'rate_waiter', 'search_rate_limit_bucket']"
+    },
+    {
+      "id": "X4-01-limiter-rejection-consumes-nothing",
+      "pass": true,
+      "detail": "rejected=True reservations 1->1"
+    },
+    {
+      "id": "X4-02-cooldown-blocks-then-admits",
+      "pass": true,
+      "detail": "inside_cooldown_rejected=True after=True"
+    },
+    {
+      "id": "X4-03-limiter-concurrency-cap-across-instances",
+      "pass": true,
+      "detail": "second_rejected=True inflight={'during': 1, 'after': 0}"
+    },
+    {
+      "id": "X4-04-extraction-admission-deferral",
+      "pass": true,
+      "detail": "deferred=3 after=[('unavailable_retryable', 0), ('unavailable_retryable', 0), ('unavailable_retryable', 0)] final=['success', 'success', 'success']"
+    },
+    {
+      "id": "X4-05-no-double-admission",
+      "pass": true,
+      "detail": "standard admitted=2/6 slots=[0, 1] quota admitted=1/4 quota_full_reason=True"
+    },
+    {
+      "id": "X4-06-quota-within-total-saturation",
+      "pass": true,
+      "detail": "q=True s=True s3=False q4=False s3_after_release=True"
+    },
+    {
+      "id": "X4-07-c-admission-zero-b-per-job",
+      "pass": true,
+      "detail": "rows delta=0 sizes 172032->172032 WAL/admission=82B vs limiter=3845024B"
+    },
+    {
+      "id": "E2E-01-va-occurrence-and-canonical-union",
+      "pass": true,
+      "detail": "union=[633, 1286, 1326, 1967, 2006, 5534, 11118] canonical=[633, 1286, 1326, 1967, 2006, 5534, 11118]; e1-000:[1326, 1967, 5534];e1-001:[633, 1967, 5534, 11118];e1-002:[1326, 1967, 5534]"
+    },
+    {
+      "id": "E2E-02-http-keyset-walk-exact",
+      "pass": true,
+      "detail": "py_k8s:walk=274/ref=274; mixed:walk=817/ref=817; single_sql:walk=467/ref=467; docker_pg:walk=239/ref=239"
+    },
+    {
+      "id": "E2E-03-b2g-frozen-floors",
+      "pass": true,
+      "detail": "py_k8s:R20=1.000 R100=1.000 R500=1.000 ov=1.000 E=274; mixed:R20=1.000 R100=1.000 R500=1.000 ov=1.000 E=817; single_sql:R20=1.000 R100=1.000 R500=1.000 ov=1.000 E=467; docker_pg:R20=1.000 R100=1.000 R500=1.000 ov=1.000 E=239"
+    },
+    {
+      "id": "E2E-04-a-pruned-exact-or-labelled",
+      "pass": true,
+      "detail": "forms={('a_pruned', True)} walk=817"
+    },
+    {
+      "id": "E2E-05-timeout-503-and-recovery",
+      "pass": true,
+      "detail": "timeout_code=MATCH_TIMEOUT after=200"
+    },
+    {
+      "id": "X4-08-http-saturation-deferral",
+      "pass": true,
+      "detail": "sat=503 retry_after=1 free=200 epoch_unchanged=True"
+    },
+    {
+      "id": "E2E-06-midwalk-epoch-publish-pinned",
+      "pass": true,
+      "detail": "page1=20 cont=877 expected=877 epochs={1} ew2_eligible=897"
+    },
+    {
+      "id": "E2E-07-revocation-same-tx-close-and-rollback",
+      "pass": true,
+      "detail": "in-tx epoch=suspect e2_eligible=0 stale=90/90; rollback epoch=current eligible=90"
+    },
+    {
+      "id": "E2E-08-revocation-serving-closes",
+      "pass": true,
+      "detail": "page1=503/MATCH_EPOCH_RECOMPUTING cursor=400/MATCH_CURSOR_EPOCH_UNSAFE"
+    },
+    {
+      "id": "E2E-09-revocation-recompute-and-republish",
+      "pass": true,
+      "detail": "e2 eligible 90->0 current=90 df_docker 239->149 (e2 contribution 90) walk=149 e2_in_walk=0"
+    },
+    {
+      "id": "E2E-10-dict-flip-closes-serving",
+      "pass": true,
+      "detail": "eligible_after_flip=0 page1=200 we=0 cursor_results=0"
+    },
+    {
+      "id": "E2E-10b-artefact-missing-defers-fail-closed",
+      "pass": true,
+      "detail": "extracted=0 dv2_occs=0 e2_dv1_success=90"
+    },
+    {
+      "id": "E2E-11-dict-bump-reextract-converges",
+      "pass": true,
+      "detail": "v2_success=1164 extracted=1164 v1_eligible_remaining=0 sql_in_v2_jobs=0"
+    },
+    {
+      "id": "E2E-12-retired-id-write-fenced",
+      "pass": true,
+      "detail": "registry trigger rejects retired skill id under dv2"
+    },
+    {
+      "id": "E2E-13-v2-serving-and-cursor-retirement",
+      "pass": true,
+      "detail": "v2 walk=403/403 sql_query=400 old_cursor_v2rt=503 retired=400/MATCH_CURSOR_DICT_RETIRED"
+    },
+    {
+      "id": "E2E-14-picker-v2",
+      "pass": true,
+      "detail": "status=200 hits=2"
+    }
+  ],
+  "measurements": {
+    "pin": {
+      "v31_sha256": "9747214c309f498817e72c2d64baba13b0dff94f61f91b53cef85b711a6ddc03",
+      "sec2_bytes": 15011,
+      "sec2_identical": true,
+      "sec2a_bytes_incl_heading": 8365,
+      "sec2a_identical": true
+    },
+    "x3_refresh_skipped_current": 43,
+    "x3_refresh_detail_calls": 0,
+    "x3_runs": [
+      {
+        "run": 1,
+        "fetches": {
+          "A": 5,
+          "B": 5,
+          "C": 5,
+          "D": 5
+        },
+        "total_fetches": 20,
+        "backlog": 629
+      },
+      {
+        "run": 2,
+        "fetches": {
+          "B": 5,
+          "C": 5,
+          "D": 5,
+          "A": 5
+        },
+        "total_fetches": 20,
+        "backlog": 618
+      },
+      {
+        "run": 3,
+        "fetches": {
+          "C": 5,
+          "D": 5,
+          "A": 5,
+          "B": 5
+        },
+        "total_fetches": 20,
+        "backlog": 606
+      },
+      {
+        "run": 4,
+        "fetches": {
+          "D": 5,
+          "A": 5,
+          "B": 5,
+          "C": 5
+        },
+        "total_fetches": 20,
+        "backlog": 594
+      },
+      {
+        "run": 5,
+        "fetches": {
+          "A": 5,
+          "B": 5,
+          "C": 5,
+          "D": 5
+        },
+        "total_fetches": 20,
+        "backlog": 582
+      },
+      {
+        "run": 6,
+        "fetches": {
+          "B": 5,
+          "C": 5,
+          "D": 5,
+          "A": 5
+        },
+        "total_fetches": 20,
+        "backlog": 567
+      },
+      {
+        "run": 7,
+        "fetches": {},
+        "total_fetches": 0,
+        "backlog": 572
+      },
+      {
+        "run": 8,
+        "fetches": {
+          "B": 7,
+          "D": 7,
+          "A": 6
+        },
+        "total_fetches": 20,
+        "backlog": 557
+      },
+      {
+        "run": 9,
+        "fetches": {
+          "D": 7,
+          "A": 7,
+          "B": 6
+        },
+        "total_fetches": 20,
+        "backlog": 542
+      },
+      {
+        "run": 10,
+        "fetches": {
+          "A": 7,
+          "B": 7,
+          "D": 6
+        },
+        "total_fetches": 20,
+        "backlog": 529
+      },
+      {
+        "run": 11,
+        "fetches": {
+          "B": 7,
+          "D": 7,
+          "A": 6
+        },
+        "total_fetches": 20,
+        "backlog": 512
+      },
+      {
+        "run": 12,
+        "fetches": {
+          "R": 5,
+          "A": 5,
+          "B": 5,
+          "D": 5
+        },
+        "total_fetches": 20,
+        "backlog": 493
+      },
+      {
+        "run": 13,
+        "fetches": {
+          "A": 5,
+          "B": 5,
+          "D": 5,
+          "R": 5
+        },
+        "total_fetches": 20,
+        "backlog": 473
+      },
+      {
+        "run": 14,
+        "fetches": {
+          "B": 5,
+          "D": 5,
+          "R": 5,
+          "A": 5
+        },
+        "total_fetches": 20,
+        "backlog": 453
+      },
+      {
+        "run": 15,
+        "fetches": {
+          "D": 5,
+          "R": 5,
+          "A": 5,
+          "B": 5
+        },
+        "total_fetches": 20,
+        "backlog": 433
+      },
+      {
+        "run": 16,
+        "fetches": {
+          "R": 5,
+          "A": 5,
+          "B": 5,
+          "D": 5
+        },
+        "total_fetches": 20,
+        "backlog": 413
+      },
+      {
+        "run": 17,
+        "fetches": {
+          "A": 5,
+          "B": 5,
+          "D": 5,
+          "R": 5
+        },
+        "total_fetches": 20,
+        "backlog": 394
+      },
+      {
+        "run": 18,
+        "fetches": {
+          "B": 5,
+          "D": 5,
+          "R": 5,
+          "A": 5
+        },
+        "total_fetches": 20,
+        "backlog": 375
+      },
+      {
+        "run": 19,
+        "fetches": {
+          "D": 5,
+          "R": 5,
+          "A": 5,
+          "B": 5
+        },
+        "total_fetches": 20,
+        "backlog": 355
+      },
+      {
+        "run": 20,
+        "fetches": {
+          "B": 7,
+          "D": 7,
+          "A": 6
+        },
+        "total_fetches": 20,
+        "backlog": 337
+      },
+      {
+        "run": 21,
+        "fetches": {
+          "D": 7,
+          "A": 7,
+          "B": 6
+        },
+        "total_fetches": 20,
+        "backlog": 319
+      },
+      {
+        "run": 22,
+        "fetches": {
+          "A": 7,
+          "B": 7,
+          "D": 6
+        },
+        "total_fetches": 20,
+        "backlog": 299
+      },
+      {
+        "run": 23,
+        "fetches": {
+          "B": 7,
+          "D": 7,
+          "A": 6
+        },
+        "total_fetches": 20,
+        "backlog": 279
+      },
+      {
+        "run": 24,
+        "fetches": {
+          "D": 7,
+          "A": 7,
+          "B": 6
+        },
+        "total_fetches": 20,
+        "backlog": 260
+      },
+      {
+        "run": 25,
+        "fetches": {
+          "A": 7,
+          "B": 7,
+          "D": 6
+        },
+        "total_fetches": 20,
+        "backlog": 241
+      },
+      {
+        "run": 26,
+        "fetches": {
+          "B": 7,
+          "D": 7,
+          "A": 6
+        },
+        "total_fetches": 20,
+        "backlog": 222
+      },
+      {
+        "run": 27,
+        "fetches": {
+          "B": 7,
+          "A": 7,
+          "D": 6
+        },
+        "total_fetches": 20,
+        "backlog": 203
+      },
+      {
+        "run": 28,
+        "fetches": {
+          "B": 2,
+          "A": 18
+        },
+        "total_fetches": 20,
+        "backlog": 184
+      },
+      {
+        "run": 29,
+        "fetches": {
+          "A": 19,
+          "B": 1
+        },
+        "total_fetches": 20,
+        "backlog": 165
+      },
+      {
+        "run": 30,
+        "fetches": {
+          "B": 1,
+          "A": 19
+        },
+        "total_fetches": 20,
+        "backlog": 146
+      },
+      {
+        "run": 31,
+        "fetches": {
+          "A": 19,
+          "B": 1
+        },
+        "total_fetches": 20,
+        "backlog": 127
+      },
+      {
+        "run": 32,
+        "fetches": {
+          "B": 1,
+          "A": 19
+        },
+        "total_fetches": 20,
+        "backlog": 108
+      },
+      {
+        "run": 33,
+        "fetches": {
+          "A": 19,
+          "B": 1
+        },
+        "total_fetches": 20,
+        "backlog": 89
+      },
+      {
+        "run": 34,
+        "fetches": {
+          "B": 1,
+          "A": 19
+        },
+        "total_fetches": 20,
+        "backlog": 70
+      },
+      {
+        "run": 35,
+        "fetches": {
+          "A": 19,
+          "B": 1
+        },
+        "total_fetches": 20,
+        "backlog": 51
+      },
+      {
+        "run": 36,
+        "fetches": {
+          "A": 19,
+          "B": 1
+        },
+        "total_fetches": 20,
+        "backlog": 32
+      },
+      {
+        "run": 37,
+        "fetches": {
+          "B": 1,
+          "A": 19
+        },
+        "total_fetches": 20,
+        "backlog": 13
+      },
+      {
+        "run": 38,
+        "fetches": {
+          "A": 12,
+          "B": 1
+        },
+        "total_fetches": 13,
+        "backlog": 1
+      }
+    ],
+    "x3_final_run": 38,
+    "x3_states": {
+      "A": {
+        "success": 350
+      },
+      "B": {
+        "unavailable_retryable": 1,
+        "success": 130
+      },
+      "C": {
+        "success": 30
+      },
+      "D": {
+        "success": 150
+      },
+      "R": {
+        "success": 40
+      }
+    },
+    "x3_max_wait_runs": 35,
+    "x3_segment_backlog": 200,
+    "x3_segments": [
+      {
+        "admitted": true,
+        "segment_size": 500,
+        "pool_size": 350,
+        "touched": 200,
+        "density": 0.0,
+        "reserve_s": 5.820625,
+        "elapsed_s": 5.135721741999987,
+        "recomputed": 200,
+        "remaining_stale": 0
+      }
+    ],
+    "x3_segment_wall_s": 5.199298110000086,
+    "x3_oversized": {
+      "classify_20000": "oversized_pool_reserve",
+      "classify_40000": "oversized_pool_memory",
+      "choose_20000": null,
+      "blocked_reason": "oversized_pool_reserve",
+      "pool_size": 19000,
+      "next_retry_at": "2026-12-10 08:56:49.109228+00:00"
+    },
+    "x3_tiers": {
+      "A": {
+        "N": 300,
+        "tier": "T7",
+        "W_frozen": null,
+        "drain_run": 35,
+        "effective_service_per_run": 10.0,
+        "W_recomputed_claims": null,
+        "initial_cohort_inside_frozen_W": false
+      },
+      "B": {
+        "N": 120,
+        "tier": "T4",
+        "W_frozen": 108,
+        "drain_run": 26,
+        "effective_service_per_run": 6.27,
+        "W_recomputed_claims": null,
+        "initial_cohort_inside_frozen_W": true
+      },
+      "C": {
+        "N": 30,
+        "tier": "T1",
+        "W_frozen": 6,
+        "drain_run": 6,
+        "effective_service_per_run": 5.0,
+        "W_recomputed_claims": 17,
+        "initial_cohort_inside_frozen_W": true
+      },
+      "D": {
+        "N": 150,
+        "tier": "T5",
+        "W_frozen": 188,
+        "drain_run": 27,
+        "effective_service_per_run": 5.56,
+        "W_recomputed_claims": null,
+        "initial_cohort_inside_frozen_W": true
+      }
+    },
+    "x3_churn": {
+      "log": [
+        {
+          "run": 1,
+          "served": 12,
+          "demand": 12
+        },
+        {
+          "run": 2,
+          "served": 12,
+          "demand": 12
+        },
+        {
+          "run": 3,
+          "served": 12,
+          "demand": 12
+        },
+        {
+          "run": 4,
+          "served": 12,
+          "demand": 12
+        },
+        {
+          "run": 5,
+          "served": 12,
+          "demand": 12
+        },
+        {
+          "run": 6,
+          "served": 10,
+          "demand": 10
+        },
+        {
+          "run": 7,
+          "served": 10,
+          "demand": 10
+        },
+        {
+          "run": 8,
+          "served": 10,
+          "demand": 10
+        },
+        {
+          "run": 9,
+          "served": 10,
+          "demand": 10
+        },
+        {
+          "run": 10,
+          "served": 10,
+          "demand": 10
+        },
+        {
+          "run": 11,
+          "served": 10,
+          "demand": 10
+        },
+        {
+          "run": 12,
+          "served": 10,
+          "demand": 10
+        },
+        {
+          "run": 13,
+          "served": 10,
+          "demand": 10
+        },
+        {
+          "run": 14,
+          "served": 10,
+          "demand": 10
+        },
+        {
+          "run": 15,
+          "served": 10,
+          "demand": 10
+        }
+      ],
+      "max_staleness_runs": {
+        "A": 1,
+        "B": 1,
+        "C": 1,
+        "D": 1
+      }
+    },
+    "x3_overload_unserved_per_run": [
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "x4_zero_b": {
+      "counts_before": {
+        "rate_domain": 3,
+        "rate_reservation": 3,
+        "rate_waiter": 0,
+        "job_enrichment": 0
+      },
+      "counts_after_100_admissions": {
+        "rate_domain": 3,
+        "rate_reservation": 3,
+        "rate_waiter": 0,
+        "job_enrichment": 0
+      },
+      "sizes_before": 172032,
+      "sizes_after": 172032,
+      "wal_100_match_admissions_bytes": 8192.0,
+      "wal_3_limiter_admissions_bytes": 11535072.0
+    },
+    "e2e_epoch1": {
+      "eligible": 817,
+      "df_python": 274,
+      "df_docker": 239
+    },
+    "e2e_floors": [
+      "py_k8s:R20=1.000 R100=1.000 R500=1.000 ov=1.000 E=274",
+      "mixed:R20=1.000 R100=1.000 R500=1.000 ov=1.000 E=817",
+      "single_sql:R20=1.000 R100=1.000 R500=1.000 ov=1.000 E=467",
+      "docker_pg:R20=1.000 R100=1.000 R500=1.000 ov=1.000 E=239"
+    ],
+    "e2e_epoch3": {
+      "eligible": 807,
+      "df_docker": 149
+    },
+    "e2e_epoch21": {
+      "eligible": 1049
+    }
+  }
+}

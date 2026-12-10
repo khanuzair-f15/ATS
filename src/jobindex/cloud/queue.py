@@ -43,7 +43,13 @@ STRATEGY_KIND = "strategy_refresh"
 
 def _claim_sql(*, strategy: bool = False) -> str:
     joins = ""
-    condition = "AND q2.task_kind <> 'strategy_refresh'"
+    # Enrichment follow-ups claim through their own fairness-ordered
+    # claim (cloud/enrichment.py); the listing claim must not take
+    # them, and must not claim a source with any running task (the
+    # one-running-per-source index arbitrates M5 across kinds).
+    condition = """AND q2.task_kind NOT IN ('strategy_refresh', 'enrichment_followup')
+              AND NOT EXISTS (SELECT 1 FROM serverless_task_queue r
+                              WHERE r.source_id = q2.source_id AND r.state = 'running')"""
     locks = "FOR UPDATE OF q2 SKIP LOCKED"
     if strategy:
         joins = "JOIN source s2 ON s2.id=q2.source_id JOIN platform p ON p.key=s2.platform_key"
@@ -586,7 +592,8 @@ INSERT_PENDING_TASK_IDEMPOTENT_SQL = text(
     """
     INSERT INTO serverless_task_queue (source_id, run_id, task_kind, payload, next_claim_at)
     VALUES (:source_id, :run_id, 'refresh', :payload, now())
-    ON CONFLICT (source_id) WHERE state IN ('pending', 'running') DO NOTHING
+    ON CONFLICT (source_id) WHERE state IN ('pending', 'running')
+        AND task_kind = 'refresh' DO NOTHING
     RETURNING id
     """
 )
@@ -598,11 +605,14 @@ async def insert_pending_task_idempotent(
     run_id: str,
     payload: dict[str, Any],
 ) -> int | None:
-    """Insert one pending task unless the source already has a live task.
+    """Insert one pending refresh task unless the source already has one live.
 
-    Returns the new task id, or None when a pending/running task already
-    exists for the source (the one-live-per-source index arbitrates).
-    Used for resumable-extraction follow-ups and scheduler enqueue.
+    Returns the new task id, or None when a pending/running refresh task
+    already exists for the source (B 0027's
+    ``serverless_task_one_live_refresh_per_source`` index arbitrates; the
+    ON CONFLICT predicate matches it exactly). Pending non-refresh tasks
+    (e.g. enrichment follow-ups) do not block a refresh enqueue. Used for
+    resumable-extraction follow-ups and scheduler enqueue.
     """
     result = await session.execute(
         INSERT_PENDING_TASK_IDEMPOTENT_SQL,

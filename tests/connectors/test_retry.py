@@ -220,10 +220,15 @@ class TestConnectorContextRetryIntegration:
     async def test_retries_on_timeout_then_succeeds(self, config: ConnectorConfig) -> None:
         """Test that transient errors are retried and eventually succeed."""
         async with ConnectorContext(config) as ctx:
+            # MockTransport: no socket to pin; A24 destination pinning
+            # applies only to the real network transport.
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
             # First two calls raise timeout, third succeeds
-            mock_response = MagicMock(spec=httpx.Response)
-            mock_response.status_code = 200
-            mock_response.is_success = True
+            mock_response = httpx.Response(
+                200, content=b"ok", request=httpx.Request("GET", "https://example.com")
+            )
 
             call_count = 0
 
@@ -234,7 +239,7 @@ class TestConnectorContextRetryIntegration:
                     raise httpx.TimeoutException("timeout")
                 return mock_response
 
-            ctx.client.request = mock_request
+            ctx.client.send = mock_request
 
             response = await ctx.get("https://example.com", operation="test")
             assert response.status_code == 200
@@ -244,52 +249,72 @@ class TestConnectorContextRetryIntegration:
     async def test_retries_exhausted_raises_last_exception(self, config: ConnectorConfig) -> None:
         """Test that after max retries, the last exception is raised."""
         async with ConnectorContext(config) as ctx:
-            ctx.client.request = AsyncMock(side_effect=httpx.TimeoutException("persistent timeout"))
+            # MockTransport: no socket to pin; A24 destination pinning
+            # applies only to the real network transport.
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
+            ctx.client.send = AsyncMock(side_effect=httpx.TimeoutException("persistent timeout"))
 
             with pytest.raises(httpx.TimeoutException):
                 await ctx.get("https://example.com", operation="test")
 
             # Should have been called max_attempts times (3)
-            assert ctx.client.request.call_count == 3
+            assert ctx.client.send.call_count == 3
 
     @pytest.mark.asyncio
     async def test_no_retry_on_404(self, config: ConnectorConfig) -> None:
         """Test that 404 errors are not retried."""
         async with ConnectorContext(config) as ctx:
+            # MockTransport: no socket to pin; A24 destination pinning
+            # applies only to the real network transport.
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
             response = MagicMock(spec=httpx.Response)
             response.status_code = 404
             response.is_success = False
             exc = httpx.HTTPStatusError("Not found", request=MagicMock(), response=response)
-            ctx.client.request = AsyncMock(side_effect=exc)
+            ctx.client.send = AsyncMock(side_effect=exc)
 
             with pytest.raises(httpx.HTTPStatusError):
                 await ctx.get("https://example.com", operation="test")
 
             # Should only be called once (no retry)
-            assert ctx.client.request.call_count == 1
+            assert ctx.client.send.call_count == 1
 
     @pytest.mark.asyncio
     async def test_no_retry_on_400(self, config: ConnectorConfig) -> None:
         """Test that 400 errors are not retried."""
         async with ConnectorContext(config) as ctx:
+            # MockTransport: no socket to pin; A24 destination pinning
+            # applies only to the real network transport.
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
             response = MagicMock(spec=httpx.Response)
             response.status_code = 400
             response.is_success = False
             exc = httpx.HTTPStatusError("Bad request", request=MagicMock(), response=response)
-            ctx.client.request = AsyncMock(side_effect=exc)
+            ctx.client.send = AsyncMock(side_effect=exc)
 
             with pytest.raises(httpx.HTTPStatusError):
                 await ctx.get("https://example.com", operation="test")
 
-            assert ctx.client.request.call_count == 1
+            assert ctx.client.send.call_count == 1
 
     @pytest.mark.asyncio
     async def test_retry_on_429(self, config: ConnectorConfig) -> None:
         """Test that 429 errors are retried."""
         async with ConnectorContext(config) as ctx:
-            mock_response = MagicMock(spec=httpx.Response)
-            mock_response.status_code = 200
-            mock_response.is_success = True
+            # MockTransport: no socket to pin; A24 destination pinning
+            # applies only to the real network transport.
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
+            mock_response = httpx.Response(
+                200, content=b"ok", request=httpx.Request("GET", "https://example.com")
+            )
 
             call_count = 0
 
@@ -307,7 +332,7 @@ class TestConnectorContextRetryIntegration:
                     raise exc
                 return mock_response
 
-            ctx.client.request = mock_request
+            ctx.client.send = mock_request
 
             response = await ctx.get("https://example.com", operation="test")
             assert response.status_code == 200
@@ -462,6 +487,11 @@ class TestRetryAfterIntegration:
     async def test_429_with_retry_after_seconds_respected(self, config: ConnectorConfig) -> None:
         """Test that 429 with Retry-After header uses server-specified delay."""
         async with ConnectorContext(config) as ctx:
+            # MockTransport: no socket to pin; A24 destination pinning
+            # applies only to the real network transport.
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
             call_times = []
 
             async def mock_request(*args, **kwargs):
@@ -476,12 +506,11 @@ class TestRetryAfterIntegration:
                     )
                     raise exc
                 # Second call: success
-                mock_resp = MagicMock(spec=httpx.Response)
-                mock_resp.status_code = 200
-                mock_resp.is_success = True
-                return mock_resp
+                return httpx.Response(
+                    200, content=b"ok", request=httpx.Request("GET", "https://example.com")
+                )
 
-            ctx.client.request = mock_request
+            ctx.client.send = mock_request
 
             start = time.monotonic()
             response = await ctx.get("https://example.com", operation="test")
@@ -498,6 +527,11 @@ class TestRetryAfterIntegration:
     ) -> None:
         """Test that 429 without Retry-After falls back to exponential backoff."""
         async with ConnectorContext(config) as ctx:
+            # MockTransport: no socket to pin; A24 destination pinning
+            # applies only to the real network transport.
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
             call_count = 0
 
             async def mock_request(*args, **kwargs):
@@ -511,12 +545,11 @@ class TestRetryAfterIntegration:
                         "Rate limited", request=MagicMock(), response=response_429
                     )
                     raise exc
-                mock_resp = MagicMock(spec=httpx.Response)
-                mock_resp.status_code = 200
-                mock_resp.is_success = True
-                return mock_resp
+                return httpx.Response(
+                    200, content=b"ok", request=httpx.Request("GET", "https://example.com")
+                )
 
-            ctx.client.request = mock_request
+            ctx.client.send = mock_request
 
             response = await ctx.get("https://example.com", operation="test")
             assert response.status_code == 200
@@ -528,6 +561,11 @@ class TestRetryAfterIntegration:
         config.retry_max_wait = 2.0  # 2 seconds max
 
         async with ConnectorContext(config) as ctx:
+            # MockTransport: no socket to pin; A24 destination pinning
+            # applies only to the real network transport.
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
             async def mock_request(*args, **kwargs):
                 response_429 = MagicMock(spec=httpx.Response)
                 response_429.status_code = 429
@@ -537,7 +575,7 @@ class TestRetryAfterIntegration:
                 )
                 raise exc
 
-            ctx.client.request = mock_request
+            ctx.client.send = mock_request
 
             start = time.monotonic()
             with pytest.raises(httpx.HTTPStatusError):

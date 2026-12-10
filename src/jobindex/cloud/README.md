@@ -216,6 +216,47 @@ Invoke-RestMethod -Method Post -Uri "$base/api/maintenance/strategy/4/recover?${
 
 - **Budgets**: overall time budget (default 20s, API-clamped to 25s) and per-task budget (default 15s); at least one page is always fetched per task so progress is guaranteed. A budget stop mid-pagination marks the task succeeded and enqueues an idempotent follow-up task whose payload carries `cursor`, `seen_external_ids`, and `rejected_before`, so the next invocation resumes instead of restarting.
 - **Transaction boundaries** (PERF-02 Track C, JI-PROMPT-2026-12-07-06): the claim batch commits before any task runs; per task, the fenced fetch-run start commits before HTTP, ingestion performs network I/O with no open database transaction, and persist + fenced finalize commit together. A crash between the two transactions leaves an outcome-NULL fetch run that the stale reclaim abandons.
+- **S-1 admission** (Track E Phase 3): the real worker builds an `AdmissionContext` after the fetch-run start commits, reconciles once if accounting is stale (`ensure_fresh_accounting`), and passes the context into ingestion; the reservation commits before persist locks, the persist true-up is fenced by the claim token, and `finalize_admission` applies/releases the delta after transaction (2) resolves. Admission counts (`admission_deferred`, `deferred_admitted`, `deferred_expired`, `accounting_stale`) ride the task result and log events. The strategy worker reserves inside a savepoint of its execution transaction after inventory validation and finalizes after the execution transaction resolves. A reservation whose plan handle is lost to an ingestion raise is recovered by TTL expiry + reconciliation. The real dispatch also runs cadence-gated storage maintenance once per dispatch after the claim commit (`run_storage_maintenance`: reconcile/shed/prune/evict, bounded by the remaining dispatch budget, never fatal; summary rides the dispatch result as `storage_maintenance`).
 - **Fencing**: every completion write (`finalize_fetch_run`, `mark_task_*`, `update_source_after_run`, fenced `retry_task`) matches the claim token and now reports whether it landed; a lost fence rolls back only that task and the dispatch continues with the remaining tasks (the fenced finalize already prevents publishing under a dead lease; the stale reclaim abandons the fenced-out fetch run). Ingestion defects (`ingestion_error:*`) retry the task with backoff; permanent eligibility/connector failures do not. `finalize_fetch_run` also records `jobs_unchanged`/`jobs_rejected`, and the execution-log detail carries the detail-enrichment counters.
 - **Rate limits**: the connector context is built from `source.rate_limit_rps` + `source.max_concurrency`; a 429's `Retry-After` is folded into the source backoff (`backoff_until`) and the retry delay.
 - **Scheduling**: `jobindex.scheduler.enqueue_due` inserts one pending task per due validated source (tier-ordered), idempotently via the one-live-per-source index. Enqueueing does not enable extraction; see `../scheduler/README.md`.
+
+## Enrichment follow-ups (Gate 4, JI-PROMPT-2026-12-08-01)
+
+`enrichment.py` implements CONTRACT_V1 (gate4 evidence): listing
+persist (generic + Greenhouse) observes every posting into the
+`job_enrichment` state machine and immediately enqueues an
+`enrichment_followup` task per eligible posting, idempotent on
+(job_id, detail_revision). Freshness triggers (detail-only change,
+configurable expiry — 7-day default, per-platform registry override —
+authorized reprocessing, source re-activation) stale-ify enriched
+postings with a new revision; closure cancels pending follow-ups.
+Follow-ups claim in aging + round-robin order (one in-flight per
+source), fetch detail through the existing connector detail path
+under the distributed limiter (no separate quota or priority), and
+persist fenced by the claim token. Budgets are claim-time: at most
+20 fetches claimed per source per dispatch run; transient failures
+retry with jittered exponential backoff up to 4 attempts per
+revision, permanent failures terminate the revision, and
+budget/deadline stops consume no attempt. Schema: migration
+`0027_enrichment` (provisional number; one-running-per-source +
+one-live-refresh indexes preserve M5 and listing semantics).
+Conformance: `tests/db/test_enrichment_db.py` (§9.1-§9.11, B-side).
+Hosted behaviour is not measured.
+
+## Distributed rate limiter (Gate 2, JI-PROMPT-2026-12-08-01)
+
+`ratelimit.py` implements the Gate 1B Option 1A selection: per-request
+PostgreSQL reservations with atomic multi-domain admission (source /
+host / platform / shared quota domains; distinct rate, burst,
+concurrency, daily-quota, strict-spacing and polling-floor semantics).
+Pacing state persists across invocations; waits hold no connection;
+dispatch revalidates pacing, cooldowns, concurrency and the task
+claim fence (M19) before sending. Round-robin + aging fairness gates
+admission across sources sharing a domain. Schema: migration
+`0026_limiter` (final number/down_revision set at integration
+reservation; landing order after Track E 0025). The real-extraction
+worker builds the limiter per task; the strategy path keeps its
+platform-lease pacing. Slot leasing is not implemented (fallback
+requires separate selection). Hosted behaviour is not measured;
+Gate 2B evidence is disposable local PostgreSQL 16 + 17.
