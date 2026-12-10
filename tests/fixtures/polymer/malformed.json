@@ -1,0 +1,41 @@
+{
+  "items": [
+    {
+      "id": 36077,
+      "job_id": 36077,
+      "hash_id": "synthetic36077",
+      "title": "Autonomy Engineer",
+      "country": "US",
+      "state_region": "MA",
+      "city": "Charlestown",
+      "organization_name": "Fleet Robotics Inc.",
+      "kind_pretty": "Full-time",
+      "created_at": "2025-09-23T14:03:36.181Z",
+      "published_at": "2025-09-23T18:35:14.139Z",
+      "created_at_timestamp": 1758636216,
+      "published_at_timestamp": 1758652514,
+      "published_at_time_ago_short": "1Y",
+      "show_published_at_times": true,
+      "display_location": "Charlestown, MA",
+      "remoteness_pretty": "Hybrid",
+      "job_category_name": "Software",
+      "salary_pretty": null,
+      "remote_restriction_country_residency_is_required": false,
+      "remote_restriction_country_list": [],
+      "remote_restriction_overlap_hours_is_required": false,
+      "remote_restriction_overlap_hours": null,
+      "remote_restriction_city": null,
+      "remote_restriction_city_google_place_id": null,
+      "remote_restriction_timezone_utc_offset_seconds": null
+    }
+  ],
+  "meta": {
+    "total": 1,
+    "is_last": true,
+    "is_first": true,
+    "page": 1,
+    "next_page": null,
+    "count": 1,
+    "organization_name": "Fleet Robotics Inc."
+  }
+}

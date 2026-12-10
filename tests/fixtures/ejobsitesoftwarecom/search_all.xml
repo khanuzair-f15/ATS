@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<jobs>
+<title>ejobsitesoftware.com - Job Board Software Search  Result</title>
+<status>success</status>
+<total>3</total>
+<start>1</start>
+<end>3</end>
+<job>
+<jobID>8138</jobID>
+<title>PHP developer</title>
+<company>IT/Software</company>
+<reference>PHP developer</reference>
+<country>United States</country>
+<state>New York</state>
+<location>New York</location>
+<salary>4000</salary>
+<industry>IT/Software</industry>
+<description>Synthetic description for the PHP developer job.</description>
+<experience>1 year - 3 years </experience>
+<industry>IT/Software</industry>
+<inserted>Tue, 30 Nov 1999 00:00:00 +0000</inserted>
+<expired>Tue, 30 Nov 1999 00:00:00 +0000</expired>
+<apply_allow>Yes</apply_allow>
+<apply_url>https://ejobsitesoftware.com/jobboard_demo/mobile/apply_now.php?query_string=SANITIZED</apply_url>
+<featured>No</featured>
+<url>https://ejobsitesoftware.com/jobboard_demo/mobile/8138/PHP-developer.html</url>
+</job>
+<job>
+<jobID>8139</jobID>
+<title>fda</title>
+<company>Automotive</company>
+<reference>fda</reference>
+<country>United States</country>
+<state></state>
+<location></location>
+<salary></salary>
+<industry>Automotive</industry>
+<description>Synthetic description for job 8139.</description>
+<experience>1 year - 3 years </experience>
+<industry>Automotive</industry>
+<inserted>Tue, 30 Nov 1999 00:00:00 +0000</inserted>
+<expired>Tue, 30 Nov 1999 00:00:00 +0000</expired>
+<apply_allow>Yes</apply_allow>
+<apply_url>https://ejobsitesoftware.com/jobboard_demo/mobile/apply_now.php?query_string=SANITIZED</apply_url>
+<featured>No</featured>
+<url>https://ejobsitesoftware.com/jobboard_demo/mobile/8139/fda.html</url>
+</job>
+<job>
+<jobID>8142</jobID>
+<title>GP Tuition</title>
+<company>Education/Training</company>
+<reference>GP Tuition</reference>
+<country>Singapore</country>
+<state></state>
+<location>Singapore</location>
+<salary>20000</salary>
+<industry>Education/Training</industry>
+<description>Synthetic description for the GP Tuition job.</description>
+<experience>1 year - 3 years </experience>
+<industry>Education/Training</industry>
+<inserted>Tue, 30 Nov 1999 00:00:00 +0000</inserted>
+<expired>Tue, 30 Nov 1999 00:00:00 +0000</expired>
+<apply_allow>Yes</apply_allow>
+<apply_url>https://ejobsitesoftware.com/jobboard_demo/mobile/apply_now.php?query_string=SANITIZED</apply_url>
+<featured>No</featured>
+<url>https://ejobsitesoftware.com/jobboard_demo/mobile/8142/GP-Tuition.html</url>
+</job>
+</jobs>

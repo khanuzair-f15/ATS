@@ -1,0 +1,8 @@
+{
+ "tokens_preserved": true,
+ "next_slot_preserved": true,
+ "reservation_state_after_restart": "reserved",
+ "new_slot_not_before_prev": true,
+ "new_dispatch_at": "2026-12-08T11:02:03.658950+00:00",
+ "pass": true
+}

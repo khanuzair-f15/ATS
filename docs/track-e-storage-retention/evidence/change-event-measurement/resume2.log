@@ -1,0 +1,15 @@
+backdated stale_since_at for 800 jobs (simulated)
+wave 8: events=36039 total=16498688 status={'closed': 800, 'open': 7200}
+wave 9: events=37517 total=16883712 status={'closed': 800, 'open': 7200}
+wave 10: events=37896 total=16924672 status={'open': 7200, 'closed': 800}
+wave 11: events=38696 total=17031168 status={'open': 6400, 'stale': 800, 'closed': 800}
+  backdated stale_since_at for 800 jobs
+wave 12: events=39496 total=17154048 status={'open': 6400, 'closed': 1600}
+wave 13: events=39496 total=17154048 status={'closed': 1600, 'open': 6400}
+wave 14: events=39496 total=17154048 status={'closed': 1600, 'open': 6400}
+maintained final: {'heap': 7135232, 'total': 14172160, 'idx': 6995968, 'toast': 0, 'events': 39496, 'jobs': 8000, 'db_bytes': 73341975}
+P2: {'rows_selected': 1600, 'rows_locked': 1600, 'skipped_locked': 0, 'skipped_reopened': 0, 'pruned': 1600, 'change_events_unlinked': 9524, 'lock_timeouts': 0, 'est_bytes_reclaimed': 1233600, 'batches': 11, 'scan_complete': True, 'stop_reason': None} occ 8000->6400
+backdated eligible closure_evidence_at for 800 jobs
+P1: {'rows_selected': 800, 'rows_locked': 800, 'skipped_locked': 0, 'skipped_reopened': 0, 'evicted': 800, 'promotions': 0, 'tombstones_written': 800, 'clusters_deleted': 0, 'change_events_deleted': 4000, 'lock_timeouts': 0, 'est_bytes_reclaimed': 801600, 'batches': 9, 'scan_complete': True, 'blocked': False, 'blocked_reason': None, 'pressure_band': 'normal'} tombstones=800
+GH side sample: {'seed_300': 300, 'salary_update_300': 600, 'title_update_300': 900, 'description_update_300': 600}
+done

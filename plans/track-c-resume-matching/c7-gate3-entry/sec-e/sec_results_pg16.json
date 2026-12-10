@@ -1,0 +1,10 @@
+{
+  "engine": 16,
+  "server_version": "16.16 (Ubuntu 16.16-1.pgdg24.04+1)",
+  "port": 55561,
+  "tests": 20,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "pytest_tail": "....................                                                     [100%]\n20 passed in 45.90s"
+}

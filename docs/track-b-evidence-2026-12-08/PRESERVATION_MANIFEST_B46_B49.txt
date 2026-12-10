@@ -1,0 +1,16 @@
+#Track-B-preservation-manifest-B46-B49-(JI-PROMPT-2026-12-08-01)
+#Destination:-track-b/gate2-limiter-2026-12-08-@-227dd2be229b3b91bee51875491597caa7e79eb6
+#Carried:-B46-2e0e48e+a99236d-B47-6ca818e-B48-f29e8b3-B49-6cb9e30-B50-this-package
+#Cumulative-supersession:-checkpoint-blob-=-final-cumulative-39.51-state
+#Method:-milestone-range-736c1dd..6cb9e30-cross-verified-vs-remote-tree-227dd2be;-5-absent-4-changed-0-matching-0-deletions
+#Entries-SHA256-(8-non-checkpoint-lines):-755bb210c149193fddd7b1702f6ccbfa2714a422eec0594bbf3d0cd56ba07b0f
+#Format:-blob_sha<TAB>path-(verify_tree.py)
+2f374480c5285ac9e4b4f96341b9ee3e1d0fec42	IMPLEMENTATION_CHECKPOINT.md
+b6805f90212d72e61f7e4a68c7baa0302a422ae7	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_STORAGE_AWARE.md
+8f41c082982b9ab975b5e40bd6cd1c53022255a5	migrations/versions/0033_storage_footprint.py
+1f4704116783ad9b5edafd09066485807c832d07	migrations/versions/0034_e_s1_contract.py
+a8d83a55c8b081f6fd279d4727642bb3891778bc	src/jobindex/db/models.py
+0f5ad477219fb31fe4e2a7ea960953c497426316	src/jobindex/db/staged.py
+2c70e3c2f328efbc5bbaab2fb17710586c782f89	src/jobindex/db/storage_admission.py
+4b120999940f5fdaa378b583ccaf213b25ea2219	tests/db/test_staging_bound_db.py
+b2b8e8a1e8876c22ffaaa12eabfa4db685f2f79f	tests/db/test_storage_aware_db.py

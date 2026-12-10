@@ -1,0 +1,35 @@
+{
+  "meta": {
+    "offset": 2,
+    "limit": 2,
+    "total": 5
+  },
+  "objects": [
+    {
+      "id": "synth003",
+      "title": "Synthetic Remote Analyst",
+      "client_name": "demoaccount",
+      "description": "<p>Synthetic analyst role.</p><ul><li>Synthetic duty.</li></ul>",
+      "location": "Remote - India",
+      "tags": [],
+      "hosted_url": "https://demoaccount.hire.trakstar.com/jobs/synth003/",
+      "allows_remote": true,
+      "position_type": "contract",
+      "team": null,
+      "close_date": null
+    },
+    {
+      "id": "synth004",
+      "title": "Synthetic Designer",
+      "client_name": "demoaccount",
+      "description": null,
+      "location": null,
+      "tags": [],
+      "hosted_url": "https://demoaccount.hire.trakstar.com/jobs/synth004/",
+      "allows_remote": true,
+      "position_type": "part_time",
+      "team": null,
+      "close_date": "2027-01-31"
+    }
+  ]
+}

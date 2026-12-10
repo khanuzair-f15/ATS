@@ -1,0 +1,8 @@
+[2026-12-07T20:37:02.574221+00:00] cloned jobindex_retention_phase1_u09m from jobindex_benchmark_disposable
+[2026-12-07T20:37:02.581446+00:00] == A_maintained_clone: pre sizes on jobindex_retention_phase1_u09m
+[2026-12-07T20:37:23.517527+00:00] == A_maintained_clone: prune (budget 600s, default controller)
+[2026-12-07T20:41:14.177663+00:00] == A_maintained_clone: post-DELETE sizes
+[2026-12-07T20:41:53.069329+00:00] == A_maintained_clone: VACUUM (ANALYZE) job_occurrence
+[2026-12-07T20:42:15.522995+00:00] == A_maintained_clone: VACUUM FULL job_occurrence
+[2026-12-07T20:43:13.288453+00:00] == A_maintained_clone: done
+[2026-12-07T20:43:13.382462+00:00] rehearsal complete

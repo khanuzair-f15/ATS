@@ -1,0 +1,35 @@
+[
+ {
+  "scenario": "initial",
+  "size": 1500,
+  "segments": 3,
+  "segment_sizes": [
+   500,
+   500,
+   500
+  ],
+  "durations_s": [
+   3.8790219739994427,
+   2.8536960809997254,
+   2.755547841000407
+  ],
+  "median_s": 2.8536960809997254,
+  "p95_s": 2.8536960809997254,
+  "max_s": 3.8790219739994427,
+  "reserves_s": [
+   9.25625,
+   9.25625,
+   9.25625
+  ],
+  "n_pool": 1500,
+  "peak_rss_mb": 90.15234375,
+  "deferrals": 0,
+  "final_state": "finalized",
+  "jobs": 1500,
+  "total_s": 17.85018241800026,
+  "staging_bytes_peak": 1122304.0,
+  "staging_bytes_after": 1744896.0,
+  "job_table_bytes": 4300800.0,
+  "gen_state": "finalized"
+ }
+]

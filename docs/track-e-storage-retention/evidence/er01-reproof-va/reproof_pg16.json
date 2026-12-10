@@ -1,0 +1,97 @@
+{
+  "engine": "pg16",
+  "server_version": "PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+  "alembic_revision": "0026_fetch_run_deferred_overflow",
+  "loadavg_at_start": [
+    2.80126953125,
+    3.38818359375,
+    3.55419921875
+  ],
+  "registry_relation_bytes_6309_rows": 417792,
+  "phase_a_slopes": {
+    "base_no_skills": {
+      "insert_shape_slopes": {
+        "10": 27033.6,
+        "100": 6389.76,
+        "1000": 5226.5,
+        "5000": 5021.7
+      },
+      "slope_raw_5000": 5021.7,
+      "slope_retained_full_5000": 1844.84
+    },
+    "w1_8.494": {
+      "total_slope_raw": 5870.39,
+      "total_slope_retained_full": -560.33,
+      "skill_delta_retained_b_per_job": -2405.17,
+      "c_measured_s1": 188.42,
+      "skill_delta_vs_c_pct": -1276.5,
+      "estimate_per_posting": 7934,
+      "coverage_retained": -14.159,
+      "coverage_raw": 1.352,
+      "coverage_vs_phase3_bulk_plus_va": 1.551,
+      "coverage_vs_realpath_plus_va": 1.935
+    },
+    "d_5.911": {
+      "total_slope_raw": 7584.15,
+      "total_slope_retained_full": 3958.37,
+      "skill_delta_retained_b_per_job": 2113.54,
+      "c_measured_s1": 159.42,
+      "skill_delta_vs_c_pct": 1325.8,
+      "estimate_per_posting": 7934,
+      "coverage_retained": 2.004,
+      "coverage_raw": 1.046,
+      "coverage_vs_phase3_bulk_plus_va": 1.56,
+      "coverage_vs_realpath_plus_va": 1.949
+    }
+  },
+  "phase_b_concurrent": {
+    "workers": 6,
+    "batches_per_worker": 5,
+    "batch_size": 100,
+    "jobs_admitted": 3000,
+    "sum_est_bytes": 23799300,
+    "realized_retained_growth": 17719296,
+    "coverage_raw": 1.343,
+    "realized_retained_growth_full": 6242304,
+    "coverage_retained": 3.813,
+    "lock_timeout_batches": 0,
+    "finalize_timeouts": 0,
+    "fenced_retries": 0,
+    "retries": 0,
+    "reserved_counter_after_finalize": 23799300,
+    "active_reservations_after_finalize": 0,
+    "reconcile_attempts": 1,
+    "reconcile_lock_diag": [],
+    "reconcile_drift_bytes": -5614588,
+    "counter_disagreement_bytes": 0,
+    "reserved_after_bytes": 0,
+    "accounted_before_bytes": 34416659,
+    "measured_db_bytes": 28802071,
+    "drift_within_1mib": false
+  },
+  "phase_c_timeout_cap": {
+    "seeded_deferred": 1,
+    "timeout_reservation_id": null,
+    "timeout_brand_overflow": [
+      true,
+      true
+    ],
+    "timeout_unknown_overflow": true,
+    "deferred_rows_after_timeout": [
+      "known"
+    ],
+    "cap_rows_recorded": 2,
+    "cap_plan_overflow": 8,
+    "cap_deferred_admission_count": 2,
+    "cap_rows_after_retry": 2,
+    "cap_retry_overflow": 8
+  },
+  "phase_d_churn": {
+    "updates": 500,
+    "update_charge_per_job": 1546,
+    "growth_raw": 548864,
+    "growth_post_vacuum": 581632,
+    "coverage_raw": 1.408,
+    "coverage_post_vacuum": 1.329
+  }
+}

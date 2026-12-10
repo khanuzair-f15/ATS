@@ -1,0 +1,34 @@
+== workflow uses pinning ==
+.github/workflows/s1-postgresql-verification.yml:51:        uses: actions/checkout@v4
+.github/workflows/s1-postgresql-verification.yml:54:        uses: actions/setup-python@v5
+.github/workflows/s4-search-benchmark.yml:87:        uses: actions/checkout@v4
+.github/workflows/s4-search-benchmark.yml:90:        uses: actions/setup-python@v5
+.github/workflows/s4-search-benchmark.yml:466:        uses: actions/upload-artifact@v4
+.github/workflows/s4-search-benchmark.yml:571:        uses: actions/upload-artifact@v4
+.github/workflows/s4-search-benchmark.yml:707:        uses: actions/upload-artifact@v4
+
+== permissions blocks ==
+
+== workflow secrets ==
+
+== vercel.json ==
+{
+  "version": 2,
+  "framework": "fastapi",
+  "regions": ["syd1"],
+  "functions": {
+    "app.py": { "maxDuration": 30, "includeFiles": "certs/prod-ca-2021.crt" }
+  }
+}
+
+== certs ==
+total 8
+drwxrwx---+ 1 root root   50 Dec  6 17:13 .
+drwxrwx---+ 1 root root 2536 Dec  6 20:43 ..
+-rw-rw----+ 1 root root 3079 Dec  6 17:13 README.md
+-rw-rw----+ 1 root root 1367 Dec  6 17:13 prod-ca-2021.crt
+subject=C = US, ST = Delware, L = New Castle, O = Supabase Inc, CN = Supabase Root 2021 CA
+issuer=C = US, ST = Delware, L = New Castle, O = Supabase Inc, CN = Supabase Root 2021 CA
+notBefore=Apr 28 10:56:53 2021 GMT
+notAfter=Apr 26 10:56:53 2031 GMT
+sha256 Fingerprint=80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA

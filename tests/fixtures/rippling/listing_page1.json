@@ -1,0 +1,29 @@
+{
+ "items": [
+  {
+   "id": "6c0acabf-2ffd-42c4-beb1-0bd1c72f30bf",
+   "name": "Product Strategy and Operations Lead",
+   "url": "https://ats.rippling.com/rippling/jobs/6c0acabf-2ffd-42c4-beb1-0bd1c72f30bf",
+   "department": {
+    "name": "Bizops",
+    "displayName": "Bizops"
+   },
+   "locations": [
+    {
+     "name": "San Francisco, CA",
+     "country": "United States",
+     "countryCode": "US",
+     "state": "California",
+     "stateCode": "CA",
+     "city": "San Francisco",
+     "workplaceType": "ON_SITE"
+    }
+   ],
+   "language": "en-US"
+  }
+ ],
+ "page": 1,
+ "pageSize": 2,
+ "totalItems": 3,
+ "totalPages": 2
+}

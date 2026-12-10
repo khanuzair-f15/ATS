@@ -1,0 +1,18 @@
+{
+  "id": "fk0xngn",
+  "title": "Test from API",
+  "client_name": "demoaccount",
+  "description": null,
+  "location": {
+    "city": null,
+    "state": null,
+    "country": null,
+    "zipcode": null
+  },
+  "tags": [],
+  "hosted_url": "https://demoaccount.hire.trakstar.com/jobs/fk0xngn/",
+  "allows_remote": false,
+  "position_type": "full_time",
+  "team": null,
+  "close_date": null
+}

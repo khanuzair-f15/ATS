@@ -1,0 +1,95 @@
+{
+  "meta": {
+    "page_size": 2,
+    "page": 1,
+    "total_items": 5,
+    "total_pages": 3,
+    "has_next_page": true,
+    "has_previous_page": false
+  },
+  "links": {
+    "first": "/api/v2/jobs?page=1&page_size=2",
+    "last": "/api/v2/jobs?page=3&page_size=2",
+    "next": "/api/v2/jobs?page=2&page_size=2",
+    "previous": null
+  },
+  "items": [
+    {
+      "id": "job_QxZUlo",
+      "title": "Human Resources Assistant",
+      "location": "San Francisco",
+      "state_code": "CA",
+      "country": {
+        "name": "United States",
+        "code": "US"
+      },
+      "salary": null,
+      "description": {
+        "html": "<p>Synthetic description for Human Resources Assistant.</p><ul><li>Synthetic duty one.</li><li>Synthetic duty two.</li></ul>",
+        "text": "Synthetic description for Human Resources Assistant. Synthetic duty one. Synthetic duty two."
+      },
+      "category": {
+        "id": "cat_AAAA11",
+        "name": "Synthetic"
+      },
+      "type": {
+        "type": "FullTime",
+        "name": "Full Time"
+      },
+      "experience": {
+        "type": "EntryLevel",
+        "name": "Entry Level"
+      },
+      "language": {
+        "name": "English",
+        "code": "en-US"
+      },
+      "published_date": "2018-05-16T10:36:01.3Z",
+      "created_date": "2018-05-16T10:35:50.67Z",
+      "hosted_url": "https://hirehive-testing-account.hirehive.com/human-resources-assistant-san-francisco-QxZUlo",
+      "compensation_tiers": []
+    },
+    {
+      "id": "job_OD0NgX",
+      "title": "Executive Assistant",
+      "location": "Dublin",
+      "state_code": null,
+      "country": {
+        "name": "Ireland",
+        "code": "IE"
+      },
+      "salary": null,
+      "description": {
+        "html": "<p>Synthetic description for Executive Assistant.</p><ul><li>Synthetic duty one.</li><li>Synthetic duty two.</li></ul>",
+        "text": "Synthetic description for Executive Assistant. Synthetic duty one. Synthetic duty two."
+      },
+      "category": {
+        "id": "cat_AAAA11",
+        "name": "Synthetic"
+      },
+      "type": {
+        "type": "FullTime",
+        "name": "Full Time"
+      },
+      "experience": {
+        "type": "EntryLevel",
+        "name": "Entry Level"
+      },
+      "language": {
+        "name": "English",
+        "code": "en-US"
+      },
+      "published_date": "2026-11-20T09:00:00Z",
+      "created_date": "2026-11-01T09:00:00Z",
+      "hosted_url": "https://hirehive-testing-account.hirehive.com/executive-assistant-dublin-OD0NgX",
+      "compensation_tiers": [
+        {
+          "min_value": 60000,
+          "max_value": 75000,
+          "currency_code": "EUR",
+          "interval": "year"
+        }
+      ]
+    }
+  ]
+}

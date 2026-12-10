@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "page_size": 2,
+    "page": 1,
+    "total_items": 1,
+    "total_pages": 1,
+    "has_next_page": false,
+    "has_previous_page": false
+  },
+  "links": {
+    "first": "/api/v2/jobs?page=1&page_size=2",
+    "last": "/api/v2/jobs?page=3&page_size=2",
+    "next": null,
+    "previous": null
+  },
+  "items": [
+    {
+      "title": "Human Resources Assistant",
+      "location": "San Francisco",
+      "state_code": "CA",
+      "country": {
+        "name": "United States",
+        "code": "US"
+      },
+      "salary": null,
+      "description": {
+        "html": "<p>Synthetic description for Human Resources Assistant.</p><ul><li>Synthetic duty one.</li><li>Synthetic duty two.</li></ul>",
+        "text": "Synthetic description for Human Resources Assistant. Synthetic duty one. Synthetic duty two."
+      },
+      "category": {
+        "id": "cat_AAAA11",
+        "name": "Synthetic"
+      },
+      "type": {
+        "type": "FullTime",
+        "name": "Full Time"
+      },
+      "experience": {
+        "type": "EntryLevel",
+        "name": "Entry Level"
+      },
+      "language": {
+        "name": "English",
+        "code": "en-US"
+      },
+      "published_date": "2018-05-16T10:36:01.3Z",
+      "created_date": "2018-05-16T10:35:50.67Z",
+      "hosted_url": "https://hirehive-testing-account.hirehive.com/human-resources-assistant-san-francisco-QxZUlo",
+      "compensation_tiers": []
+    }
+  ]
+}

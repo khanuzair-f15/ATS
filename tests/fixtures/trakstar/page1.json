@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "offset": 0,
+    "limit": 2,
+    "total": 5
+  },
+  "objects": [
+    {
+      "id": "fk0xngn",
+      "title": "Test from API",
+      "client_name": "demoaccount",
+      "description": null,
+      "location": {
+        "city": null,
+        "state": null,
+        "country": null,
+        "zipcode": null
+      },
+      "tags": [],
+      "hosted_url": "https://demoaccount.hire.trakstar.com/jobs/fk0xngn/",
+      "allows_remote": false,
+      "position_type": "full_time",
+      "team": null,
+      "close_date": null
+    },
+    {
+      "id": "fk0xza5",
+      "title": "Synthetic Welder",
+      "client_name": "demoaccount",
+      "description": "<p>Synthetic welding role.</p>",
+      "location": {
+        "city": "Tijuana",
+        "state": "Baja California",
+        "country": "Mexico",
+        "zipcode": "22000"
+      },
+      "tags": [],
+      "hosted_url": "https://demoaccount.hire.trakstar.com/jobs/fk0xza5/",
+      "allows_remote": false,
+      "position_type": "full_time",
+      "team": null,
+      "close_date": null
+    }
+  ]
+}

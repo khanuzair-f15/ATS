@@ -1,0 +1,8 @@
+# Synthetic test fixture: robots variant that allows the public JSON
+# route. The captured tenant robots.txt (robots_disallow.txt) disallows
+# it; this file exists only so fixture tests can exercise the allowed
+# path without a live request.
+User-agent: *
+Allow: /jobs/*
+Allow: /recruit/v2/public/
+Disallow: /

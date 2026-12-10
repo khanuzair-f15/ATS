@@ -1,0 +1,26 @@
+{
+  "stage": "generating",
+  "target_jobs": 125000,
+  "diagnostic_only": true,
+  "seed": 20261128,
+  "committed": false,
+  "partial": true,
+  "elapsed_s": 157.724,
+  "copied_batches": {
+    "job": 3,
+    "job_occurrence": 3
+  },
+  "copied_rows": {
+    "job": 18763,
+    "job_occurrence": 30000
+  },
+  "generated_jobs": 20000,
+  "copy_seconds": {
+    "job_copy": 23.594608211999912,
+    "job_occurrence_copy": 106.54147072700016
+  },
+  "phase_seconds": {
+    "job_copy": 23.594608211999912,
+    "job_occurrence_copy": 106.54147072700016
+  }
+}

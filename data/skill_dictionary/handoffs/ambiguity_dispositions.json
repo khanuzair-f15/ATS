@@ -1,0 +1,127 @@
+{
+ "qualified_forms": {
+  "access": [
+   "microsoft access",
+   "ms access"
+  ],
+  "angular": [
+   "angularjs",
+   "angular framework"
+  ],
+  "dart": [
+   "dart programming",
+   "dart language"
+  ],
+  "excel": [
+   "microsoft excel",
+   "ms excel"
+  ],
+  "kafka": [
+   "apache kafka"
+  ],
+  "node": [
+   "node.js",
+   "nodejs"
+  ],
+  "outlook": [
+   "microsoft outlook"
+  ],
+  "python": [
+   "python programming",
+   "python language"
+  ],
+  "react": [
+   "react.js",
+   "reactjs"
+  ],
+  "ruby": [
+   "ruby programming",
+   "ruby on rails"
+  ],
+  "rust": [
+   "rust programming",
+   "rust language"
+  ],
+  "spark": [
+   "apache spark",
+   "pyspark"
+  ],
+  "spring": [
+   "spring boot",
+   "spring framework"
+  ],
+  "swift": [
+   "swift programming",
+   "swift language"
+  ],
+  "teams": [
+   "microsoft teams",
+   "ms teams"
+  ],
+  "word": [
+   "microsoft word",
+   "ms word"
+  ]
+ },
+ "stoplist": [
+  {
+   "form": "c",
+   "reason": "single letter; use 'c programming' / 'c language' / 'C/C++'"
+  },
+  {
+   "form": "go",
+   "reason": "lowercase 'go' is a verb/noun, never the language (section 3.2); 'Go' is exact_case_sensitive"
+  },
+  {
+   "form": "hr",
+   "reason": "initialism collision in non-HR senses; spelled-out forms only"
+  },
+  {
+   "form": "it",
+   "reason": "initialism collision (pronoun); spelled-out forms only"
+  },
+  {
+   "form": "pm",
+   "reason": "initialism collision (time/role); spelled-out forms only"
+  },
+  {
+   "form": "r",
+   "reason": "single letter; use 'r programming' / 'rstudio'; 'R' is exact_case_sensitive"
+  },
+  {
+   "form": "us",
+   "reason": "initialism collision (pronoun/country); spelled-out forms only"
+  }
+ ],
+ "version": 1,
+ "watchlist_context": {
+  "access": "product-context",
+  "angular": "tech-neighbour",
+  "apache kafka": "tech-neighbour",
+  "apache spark": "tech-neighbour",
+  "bash": "tech-neighbour",
+  "dart": "tech-neighbour",
+  "excel": "product-context",
+  "kafka": "tech-neighbour",
+  "microsoft access": "product-context",
+  "microsoft excel": "product-context",
+  "microsoft outlook": "product-context",
+  "microsoft teams": "product-context",
+  "microsoft word": "product-context",
+  "node": "tech-neighbour",
+  "node.js": "tech-neighbour",
+  "notion": "product-context",
+  "outlook": "product-context",
+  "python": "tech-neighbour",
+  "react": "tech-neighbour",
+  "ruby": "tech-neighbour",
+  "rust": "tech-neighbour",
+  "shell": "tech-neighbour",
+  "slack": "product-context",
+  "spark": "tech-neighbour",
+  "spring": "tech-neighbour",
+  "swift": "tech-neighbour",
+  "teams": "product-context",
+  "word": "product-context"
+ }
+}

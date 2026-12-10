@@ -1,0 +1,78 @@
+{
+ "opportunities": [
+  {
+   "Id": "1e8df350-babc-43fa-85e5-eb975d8317e1",
+   "Featured": false,
+   "Title": "Shipping Manager",
+   "RequisitionNumber": "SHIPP001334",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 2,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-0000000003ea",
+   "Featured": false,
+   "Title": "Remote Process Analyst",
+   "RequisitionNumber": "SYNTH000002",
+   "FullTime": false,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    null
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-0000000003eb",
+   "Featured": false,
+   "Title": "Mechanical Project Engineer",
+   "RequisitionNumber": "SYNTH000003",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 0,
+   "OpportunityType": 0
+  }
+ ],
+ "totalCount": 3
+}

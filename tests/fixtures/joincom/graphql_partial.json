@@ -1,0 +1,34 @@
+{
+ "data": {
+  "publicJobs": {
+   "items": [
+    {
+     "id": 101,
+     "idParam": "101-alpha-role",
+     "title": "Alpha Role",
+     "createdAt": "2026-12-01T09:00:00.000Z",
+     "closedAt": null,
+     "status": "ONLINE",
+     "workplaceType": "ONSITE",
+     "remoteType": null,
+     "city": {
+      "cityName": "Berlin",
+      "countryName": "Germany"
+     },
+     "country": {
+      "name": "Germany"
+     }
+    }
+   ],
+   "pageInfo": {
+    "pageCount": 1,
+    "rowCount": 1
+   }
+  }
+ },
+ "errors": [
+  {
+   "message": "partial failure"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+#PRESERVATION_MANIFEST_B35
+#base_remote=ebc1db70a0eef856258345ad35b5521491103f3b
+#branch=track-b/gate2-limiter-2026-12-08
+#carried=B35:8134543,merge:6079add,B40:this-package
+#cumulative_supersession=checkpoint-final-39.41
+#entries_sha256_minus_checkpoint_line=60f7e168890c13b51a81ccc5a9b1d3d43f507097c6c70dc3b1b50bcaa8bf2a83
+#secret_scan=CLEAN
+e8e762f946031459b784688d11cc05d02a6dcf73	IMPLEMENTATION_CHECKPOINT.md
+ad900677fe6f4b372c2ebb388cc4e0ce8516dc65	docs/track-b-evidence-2026-12-08/gate3-opa/ADDENDUM_CONFLICT_FREE.md
+ec3a25009586a52762e9c34f40500b251c01cc6f	docs/track-b-evidence-2026-12-08/gate3-opa/conflict_recall.py
+7e2d6eb8d4dcad518603fdf3eec5ec6c80c2de55	docs/track-b-evidence-2026-12-08/gate3-opa/conflict_recall_results.json
+e88b55caabeb5b52bbe2eb196f4f087bbdc3a9a7	src/jobindex/db/ingestion.py
+f67754eda457b3427240973f178b43fd93149ec2	src/jobindex/dedup/README.md
+22328bbcb3d04c5d61d1819701db61caf37654f4	src/jobindex/dedup/__init__.py
+d2a4a3fb99620e0594702fc39c6d1ecd70053d05	tests/db/test_dedup_adversarial_db.py
+70cd548b6da3c14b125d3d4cb97e02d8e2c956d3	tests/db/test_dedup_conflict_free_db.py
+c46784fdd57a8cc25ad0fd558c3a5eaa6f66c845	tests/db/test_dedup_opa_db.py
+3099802968af5e62d411f6e37ed24d7ed40bdebe	tests/test_dedup_partition.py

@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /*/job-details/*/application
+
+# Per-org sitemaps are available at /<orgSlug>/sitemap.xml
+# e.g. https://jobs.deel.com/klarna/sitemap.xml
+# (The Sitemap: directive doesn't support wildcards, so customers should
+#  submit their org's sitemap directly to Google Search Console.)

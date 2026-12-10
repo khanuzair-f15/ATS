@@ -1,0 +1,14 @@
+{
+  "database": "wsf_lifecycle16",
+  "port": 55571,
+  "diffs": [],
+  "notes": [
+    "skill_dictionary_version: unique ('status',) in DB, not an ORM UniqueConstraint (may be a unique index)",
+    "skill_weights_epoch: unique ('dict_version',) in DB, not an ORM UniqueConstraint (may be a unique index)",
+    "skill_approval_record.recorded_seq: DB identity/generated column",
+    "skill_approval_record: index uq_skill_approval_record_seq in DB, not in ORM metadata",
+    "job.job_skill_count: DB identity/generated column",
+    "publication_approval_record.record_seq: DB identity/generated column"
+  ],
+  "verdict": "PASS"
+}

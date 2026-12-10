@@ -1,0 +1,7 @@
+{
+ "name": "PPDG",
+ "routes": {
+  "/wp/v2/posts": {},
+  "/wp/v2/pages": {}
+ }
+}

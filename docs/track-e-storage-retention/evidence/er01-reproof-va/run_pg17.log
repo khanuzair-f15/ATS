@@ -1,0 +1,97 @@
+phase_a_slopes done
+phase_b_concurrent done
+phase_c_timeout_cap done
+phase_d_churn done
+{
+  "engine": "pg17",
+  "server_version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+  "alembic_revision": "0026_fetch_run_deferred_overflow",
+  "loadavg_at_start": [
+    3.74462890625,
+    2.85693359375,
+    3.67919921875
+  ],
+  "registry_relation_bytes_6309_rows": 417792,
+  "phase_a_slopes": {
+    "base_no_skills": {
+      "insert_shape_slopes": {
+        "10": 27033.6,
+        "100": 6389.76,
+        "1000": 5177.34,
+        "5000": 5021.7
+      },
+      "slope_raw_5000": 5021.7,
+      "slope_retained_full_5000": 1844.84
+    },
+    "w1_8.494": {
+      "total_slope_raw": 7654.6,
+      "total_slope_retained_full": 2085.68,
+      "skill_delta_retained_b_per_job": 240.84,
+      "c_measured_s1": 188.42,
+      "skill_delta_vs_c_pct": 127.8,
+      "estimate_per_posting": 5530,
+      "coverage_retained": 2.651,
+      "coverage_raw": 0.722,
+      "coverage_vs_phase3_bulk_plus_va": 1.081,
+      "coverage_vs_realpath_plus_va": 1.349
+    },
+    "d_5.911": {
+      "total_slope_raw": 6815.74,
+      "total_slope_retained_full": 2049.64,
+      "skill_delta_retained_b_per_job": 204.8,
+      "c_measured_s1": 159.42,
+      "skill_delta_vs_c_pct": 128.5,
+      "estimate_per_posting": 5530,
+      "coverage_retained": 2.698,
+      "coverage_raw": 0.811,
+      "coverage_vs_phase3_bulk_plus_va": 1.087,
+      "coverage_vs_realpath_plus_va": 1.358
+    }
+  },
+  "phase_b_concurrent": {
+    "workers": 6,
+    "batches_per_worker": 5,
+    "batch_size": 100,
+    "jobs_admitted": 3000,
+    "sum_est_bytes": 16587300,
+    "realized_retained_growth": 16203776,
+    "coverage_raw": 1.024,
+    "realized_retained_growth_full": 6242304,
+    "coverage_retained": 2.657,
+    "lock_timeout_batches": 4,
+    "finalize_timeouts": 0,
+    "fenced_retries": 0,
+    "retries": 4,
+    "reserved_counter_after_finalize": 16587300,
+    "active_reservations_after_finalize": 0,
+    "reconcile_attempts": 1,
+    "reconcile_lock_diag": [],
+    "reconcile_drift_bytes": -9984548,
+    "drift_within_1mib": false
+  },
+  "phase_c_timeout_cap": {
+    "seeded_deferred": 1,
+    "timeout_reservation_id": null,
+    "timeout_brand_overflow": [
+      true,
+      true
+    ],
+    "timeout_unknown_overflow": true,
+    "deferred_rows_after_timeout": [
+      "known"
+    ],
+    "cap_rows_recorded": 2,
+    "cap_plan_overflow": 8,
+    "cap_deferred_admission_count": 2,
+    "cap_rows_after_retry": 2,
+    "cap_retry_overflow": 8
+  },
+  "phase_d_churn": {
+    "updates": 500,
+    "update_charge_per_job": 1546,
+    "growth_raw": 524288,
+    "growth_post_vacuum": 557056,
+    "coverage_raw": 1.474,
+    "coverage_post_vacuum": 1.388
+  }
+}

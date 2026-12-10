@@ -1,0 +1,27 @@
+{
+  "engine": 17,
+  "port": 55592,
+  "segments": {
+    "A": {
+      "label": "canonical db suite",
+      "db": "merged_db",
+      "summary": "264 passed, 1896 deselected",
+      "exit": 1,
+      "tail": "gin_source_id == source_id)\n            )\n            == POSTINGS\n        )\n    \n        start = time.perf_counter()\n        repeat = await ingest_greenhouse(\n            db_session, source_id, connector, allow_caller_transaction=True\n        )\n        repeat_s = time.perf_counter() - start\n        assert (repeat.jobs_new, repeat.jobs_updated, repeat.jobs_unchanged) == (\n            0,\n            0,\n            POSTINGS,\n        )\n    \n        print(\n            f\"\\nD11 scale: postings={POSTINGS} parse={parse_s:.2f}s \"\n            f\"ingest_new={ingest_s:.2f}s ingest_unchanged={repeat_s:.2f}s\"\n        )\n        # Ceilings at ~7-10x the 2026-12-07 local measurement (parse 0.83 s,\n        # first ingest 8.60 s, unchanged refresh 5.93 s on disposable PG16):\n        # catch pathological regressions, not machine noise.\n        assert parse_s < 10, f\"parse took {parse_s:.1f}s\"\n>       assert ingest_s < 60, f\"first ingest took {ingest_s:.1f}s\"\nE       AssertionError: first ingest took 63.0s\nE       assert 62.98013356199999 < 60\n\ntests/db/test_greenhouse_scale.py:135: AssertionError\n----------------------------- Captured stdout call -----------------------------\n\nD11 scale: postings=1500 parse=1.67s ingest_new=62.98s ingest_unchanged=50.20s\n=============================== warnings summary ===============================\ntests/db/test_search.py::test_source_key_uniqueness_no_collisions\n  /home/hatch/workspace/jobindex-q22/worktrees/track-c-gate5int/tests/db/test_search.py:871: SADeprecationWarning: The Result.tuples() method is deprecated, Row now behaves like a tuple and can unpack types directly. (deprecated since: 2.1.0)\n    assert dict(rows.tuples().all()) == expected\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/db/test_greenhouse_scale.py::test_1500_posting_parse_and_ingest_bounds\n1 failed, 264 passed, 1896 deselected, 1 warning in 407.75s (0:06:47)\n"
+    },
+    "B": {
+      "label": "gate4 db suite",
+      "db": "gate4_db",
+      "summary": "17 passed",
+      "exit": 0,
+      "tail": ".................                                                        [100%]\n17 passed in 762.53s (0:12:42)\n"
+    },
+    "C": {
+      "label": "sec pg battery",
+      "db": "sec_db",
+      "summary": "21 passed",
+      "exit": 0,
+      "tail": ".....................                                                    [100%]\n21 passed in 8.58s\n"
+    }
+  }
+}

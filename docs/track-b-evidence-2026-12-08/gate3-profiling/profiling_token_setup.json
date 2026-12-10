@@ -1,0 +1,23 @@
+{
+  "B1500": {
+    "rows": 1500,
+    "tokenize_all_s": 0.0215,
+    "tokenize_per_job_ms": 0.0143,
+    "setup_total_s": 0.1889,
+    "table_plus_index_bytes": 311296
+  },
+  "B5000": {
+    "rows": 5000,
+    "tokenize_all_s": 0.0667,
+    "tokenize_per_job_ms": 0.0133,
+    "setup_total_s": 0.2566,
+    "table_plus_index_bytes": 868352
+  },
+  "B10000": {
+    "rows": 10000,
+    "tokenize_all_s": 0.5474,
+    "tokenize_per_job_ms": 0.0547,
+    "setup_total_s": 0.8384,
+    "table_plus_index_bytes": 1630208
+  }
+}

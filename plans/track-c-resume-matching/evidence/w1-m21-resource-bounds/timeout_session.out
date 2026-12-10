@@ -1,0 +1,30 @@
+ PID=16859
+
+ BASELINE_COUNT=31622
+
+Time: 734.367 ms
+psql:/tmp/trackc-w1/timeout_main.sql:29: ERROR:  canceling statement due to statement timeout
+ AFTER_ROLLBACK_SELECT1=1
+
+ TIMEOUT_SETTING=0
+
+ XACT_ID_ASSIGNED=NULL
+
+ NORMAL_QUERY=31622
+
+ 
+
+ TWOS_COUNT=31622
+
+Time: 960.086 ms
+psql:/tmp/trackc-w1/timeout_main.sql:55: ERROR:  canceling statement due to statement timeout
+ CYCLE1_REUSE=42 timeout=0
+
+psql:/tmp/trackc-w1/timeout_main.sql:58: ERROR:  canceling statement due to statement timeout
+ CYCLE2_REUSE=42 timeout=0
+
+psql:/tmp/trackc-w1/timeout_main.sql:61: ERROR:  canceling statement due to statement timeout
+ CYCLE3_REUSE=42 timeout=0
+
+ MAIN_DONE
+

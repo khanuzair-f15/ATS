@@ -1,0 +1,58 @@
+{
+ "jobRequisitions": [
+  {
+   "itemID": "9202031111111_1",
+   "postingInstructions": [],
+   "links": [],
+   "clientRequisitionID": "1149",
+   "customFieldGroup": {
+    "stringFields": [
+     {
+      "nameCode": {
+       "codeValue": "ExternalJobID"
+      },
+      "stringValue": "757660"
+     },
+     {
+      "nameCode": {
+       "codeValue": "SalaryRange"
+      },
+      "stringValue": "25 to 30 (USD) Hourly"
+     }
+    ]
+   },
+   "payGradeRange": {
+    "minimumRate": {
+     "amountValue": 25.0,
+     "currencyCode": "USD"
+    },
+    "maximumRate": {
+     "amountValue": 30.0,
+     "currencyCode": "USD"
+    }
+   },
+   "postDate": "2026-11-30T10:00:00",
+   "requisitionLocations": [
+    {
+     "address": {
+      "cityName": "Los Angeles",
+      "countrySubdivisionLevel1": {
+       "codeValue": "CA"
+      }
+     },
+     "nameCode": {
+      "shortName": "Los Angeles, CA, US"
+     }
+    }
+   ],
+   "requisitionTitle": "Program Coordinator",
+   "workLevelCode": {
+    "shortName": "Full Time"
+   }
+  }
+ ],
+ "meta": {
+  "startSequence": 2,
+  "totalNumber": 3
+ }
+}

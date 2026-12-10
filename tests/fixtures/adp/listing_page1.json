@@ -1,0 +1,108 @@
+{
+ "jobRequisitions": [
+  {
+   "itemID": "9202038194572_2",
+   "postingInstructions": [],
+   "links": [],
+   "clientRequisitionID": "1149",
+   "customFieldGroup": {
+    "stringFields": [
+     {
+      "nameCode": {
+       "codeValue": "ExternalJobID"
+      },
+      "stringValue": "757658"
+     },
+     {
+      "nameCode": {
+       "codeValue": "SalaryRange"
+      },
+      "stringValue": "25 to 30 (USD) Hourly"
+     }
+    ]
+   },
+   "payGradeRange": {
+    "minimumRate": {
+     "amountValue": 25.0,
+     "currencyCode": "USD"
+    },
+    "maximumRate": {
+     "amountValue": 30.0,
+     "currencyCode": "USD"
+    }
+   },
+   "postDate": "2026-12-05T05:32:00",
+   "requisitionLocations": [
+    {
+     "address": {
+      "cityName": "Newark",
+      "countrySubdivisionLevel1": {
+       "codeValue": "NJ"
+      }
+     },
+     "nameCode": {
+      "shortName": "Newark, NJ, US"
+     }
+    }
+   ],
+   "requisitionTitle": "Optometric Technician",
+   "workLevelCode": {
+    "shortName": "Full Time"
+   }
+  },
+  {
+   "itemID": "9202030024063_8",
+   "postingInstructions": [],
+   "links": [],
+   "clientRequisitionID": "1149",
+   "customFieldGroup": {
+    "stringFields": [
+     {
+      "nameCode": {
+       "codeValue": "ExternalJobID"
+      },
+      "stringValue": "757659"
+     },
+     {
+      "nameCode": {
+       "codeValue": "SalaryRange"
+      },
+      "stringValue": "25 to 30 (USD) Hourly"
+     }
+    ]
+   },
+   "payGradeRange": {
+    "minimumRate": {
+     "amountValue": 25.0,
+     "currencyCode": "USD"
+    },
+    "maximumRate": {
+     "amountValue": 30.0,
+     "currencyCode": "USD"
+    }
+   },
+   "postDate": "2026-12-01T20:21:00",
+   "requisitionLocations": [
+    {
+     "address": {
+      "cityName": "Atlanta",
+      "countrySubdivisionLevel1": {
+       "codeValue": "GA"
+      }
+     },
+     "nameCode": {
+      "shortName": "Atlanta, GA, US"
+     }
+    }
+   ],
+   "requisitionTitle": "Vision Assistant",
+   "workLevelCode": {
+    "shortName": "Full Time"
+   }
+  }
+ ],
+ "meta": {
+  "startSequence": 0,
+  "totalNumber": 3
+ }
+}

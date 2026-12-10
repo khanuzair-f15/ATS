@@ -1,0 +1,198 @@
+{
+ "loadavg_start": [
+  3.515625,
+  3.8837890625,
+  4.07958984375
+ ],
+ "runs": {
+  "140": {
+   "initial": {
+    "elapsed_s": 2.38,
+    "jobs_new": 140,
+    "jobs_updated": 0,
+    "jobs_unchanged": 0,
+    "clusters": 9,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 4.56,
+    "rss_delta_mb": 12.89
+   },
+   "identical": {
+    "elapsed_s": 0.65,
+    "jobs_new": 0,
+    "jobs_updated": 0,
+    "jobs_unchanged": 140,
+    "clusters": 9,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 1.85,
+    "rss_delta_mb": 0.0
+   },
+   "churn10": {
+    "elapsed_s": 1.223,
+    "jobs_new": 0,
+    "jobs_updated": 12,
+    "jobs_unchanged": 128,
+    "clusters": 9,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 1.72,
+    "rss_delta_mb": 0.0
+   },
+   "index_cost_1_touched": {
+    "pool_index_s": 0.0975,
+    "tracemalloc_peak_mb": 0.36
+   },
+   "loadavg": [
+    3.8310546875,
+    3.9375,
+    4.09521484375
+   ]
+  },
+  "1500": {
+   "initial": {
+    "elapsed_s": 24.527,
+    "jobs_new": 1500,
+    "jobs_updated": 0,
+    "jobs_unchanged": 0,
+    "clusters": 89,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 19.62,
+    "rss_delta_mb": 35.43
+   },
+   "identical": {
+    "elapsed_s": 6.726,
+    "jobs_new": 0,
+    "jobs_updated": 0,
+    "jobs_unchanged": 1500,
+    "clusters": 89,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 16.0,
+    "rss_delta_mb": 0.0
+   },
+   "churn10": {
+    "elapsed_s": 9.597,
+    "jobs_new": 0,
+    "jobs_updated": 149,
+    "jobs_unchanged": 1351,
+    "clusters": 89,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 14.66,
+    "rss_delta_mb": 1.45
+   },
+   "index_cost_1_touched": {
+    "pool_index_s": 0.8045,
+    "tracemalloc_peak_mb": 3.51
+   },
+   "loadavg": [
+    6.04345703125,
+    4.47021484375,
+    4.26708984375
+   ]
+  },
+  "5000": {
+   "initial": {
+    "elapsed_s": 81.798,
+    "jobs_new": 5000,
+    "jobs_updated": 0,
+    "jobs_unchanged": 0,
+    "clusters": 402,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 64.2,
+    "rss_delta_mb": 96.21
+   },
+   "identical": {
+    "elapsed_s": 21.289,
+    "jobs_new": 0,
+    "jobs_updated": 0,
+    "jobs_unchanged": 5000,
+    "clusters": 402,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 49.21,
+    "rss_delta_mb": 0.0
+   },
+   "churn10": {
+    "elapsed_s": 41.494,
+    "jobs_new": 0,
+    "jobs_updated": 473,
+    "jobs_unchanged": 4527,
+    "clusters": 402,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 46.05,
+    "rss_delta_mb": 0.0
+   },
+   "index_cost_1_touched": {
+    "pool_index_s": 2.668,
+    "tracemalloc_peak_mb": 10.68
+   },
+   "loadavg": [
+    6.77685546875,
+    5.302734375,
+    4.60888671875
+   ]
+  },
+  "10000": {
+   "initial": {
+    "elapsed_s": 179.563,
+    "jobs_new": 10000,
+    "jobs_updated": 0,
+    "jobs_unchanged": 0,
+    "clusters": 1186,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 126.78,
+    "rss_delta_mb": 124.6
+   },
+   "identical": {
+    "elapsed_s": 29.9,
+    "jobs_new": 0,
+    "jobs_updated": 0,
+    "jobs_unchanged": 10000,
+    "clusters": 1186,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 97.96,
+    "rss_delta_mb": 0.0
+   },
+   "churn10": {
+    "elapsed_s": 52.503,
+    "jobs_new": 0,
+    "jobs_updated": 973,
+    "jobs_unchanged": 9027,
+    "clusters": 1186,
+    "canonical_violations": 0,
+    "tracemalloc_peak_mb": 91.25,
+    "rss_delta_mb": 0.0
+   },
+   "index_cost_1_touched": {
+    "pool_index_s": 4.6488,
+    "tracemalloc_peak_mb": 21.26
+   },
+   "loadavg": [
+    2.89404296875,
+    4.39404296875,
+    4.46142578125
+   ]
+  }
+ },
+ "desc20kb_1500": {
+  "elapsed_s": 20.232,
+  "jobs_new": 1500,
+  "jobs_updated": 0,
+  "jobs_unchanged": 0,
+  "clusters": 89,
+  "canonical_violations": 0,
+  "tracemalloc_peak_mb": 19.41,
+  "rss_delta_mb": 0.0
+ },
+ "dup30_1500": {
+  "elapsed_s": 34.94,
+  "jobs_new": 1500,
+  "jobs_updated": 0,
+  "jobs_unchanged": 0,
+  "clusters": 329,
+  "canonical_violations": 0,
+  "tracemalloc_peak_mb": 19.39,
+  "rss_delta_mb": 0.0
+ },
+ "loadavg_end": [
+  3.35498046875,
+  4.22216796875,
+  4.39501953125
+ ]
+}

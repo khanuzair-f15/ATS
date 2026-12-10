@@ -1,0 +1,142 @@
+{
+  "loadavg_start": [
+    1.646484375,
+    3.85009765625,
+    3.2666015625
+  ],
+  "10000": {
+    "meta": {
+      "n_companies": 50,
+      "groups_per_company": 40,
+      "per_company": 200,
+      "n_clusters": 2000
+    },
+    "loadavg": [
+      0.98681640625,
+      3.25439453125,
+      3.09619140625
+    ],
+    "touch_one": {
+      "seconds": 0.4388,
+      "wal_bytes": 224576,
+      "pool_rows_scanned": 200
+    },
+    "sweep_batched_500": {
+      "clusters_reconciled": 1999,
+      "dedup_calls": 4,
+      "pool_rows_scanned": 40000,
+      "seconds": 125.665,
+      "wal_bytes": 44916328
+    },
+    "verify": {
+      "partition_matches_reference": true,
+      "conflicting_pairs_remaining": 0,
+      "groups_actual": 6000,
+      "groups_expected": 6000
+    },
+    "sweep_naive_1": {
+      "clusters_reconciled": 2000,
+      "dedup_calls": 2000,
+      "pool_rows_scanned": 400000,
+      "seconds": 344.515,
+      "wal_bytes": 52600832
+    },
+    "verify_naive": {
+      "partition_matches_reference": true,
+      "conflicting_pairs_remaining": 0,
+      "groups_actual": 6000,
+      "groups_expected": 6000
+    },
+    "dominant_employer_meta": {
+      "n_companies": 1,
+      "groups_per_company": 2000,
+      "per_company": 10000,
+      "n_clusters": 2000
+    },
+    "dominant_touch_one": {
+      "seconds": 1.6624,
+      "wal_bytes": 198704,
+      "pool_rows_scanned": 10000
+    },
+    "dominant_sweep_batched_500": {
+      "clusters_reconciled": 1999,
+      "dedup_calls": 4,
+      "pool_rows_scanned": 40000,
+      "seconds": 97.397,
+      "wal_bytes": 45779280
+    },
+    "dominant_verify": {
+      "partition_matches_reference": true,
+      "conflicting_pairs_remaining": 0,
+      "groups_actual": 6000,
+      "groups_expected": 6000
+    }
+  },
+  "50000": {
+    "meta": {
+      "n_companies": 250,
+      "groups_per_company": 40,
+      "per_company": 200,
+      "n_clusters": 10000
+    },
+    "loadavg": [
+      2.16259765625,
+      4.662109375,
+      4.412109375
+    ],
+    "touch_one": {
+      "seconds": 0.3817,
+      "wal_bytes": 270672,
+      "pool_rows_scanned": 200
+    },
+    "sweep_batched_500": {
+      "clusters_reconciled": 9999,
+      "dedup_calls": 20,
+      "pool_rows_scanned": 876000,
+      "seconds": 524.94,
+      "wal_bytes": 258190016
+    },
+    "verify": {
+      "partition_matches_reference": true,
+      "conflicting_pairs_remaining": 0,
+      "groups_actual": 30000,
+      "groups_expected": 30000
+    }
+  },
+  "100000": {
+    "meta": {
+      "n_companies": 500,
+      "groups_per_company": 40,
+      "per_company": 200,
+      "n_clusters": 20000
+    },
+    "loadavg": [
+      2.2744140625,
+      3.88818359375,
+      4.3447265625
+    ],
+    "touch_one": {
+      "seconds": 0.7027,
+      "wal_bytes": 315648,
+      "pool_rows_scanned": 200
+    },
+    "sweep_batched_500": {
+      "clusters_reconciled": 19999,
+      "dedup_calls": 40,
+      "pool_rows_scanned": 2544200,
+      "seconds": 1341.084,
+      "wal_bytes": 659945960
+    },
+    "verify": {
+      "partition_matches_reference": true,
+      "conflicting_pairs_remaining": 0,
+      "groups_actual": 60000,
+      "groups_expected": 60000
+    }
+  },
+  "loadavg_end": [
+    3.2158203125,
+    3.3935546875,
+    4.09326171875
+  ]
+}

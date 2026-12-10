@@ -1,0 +1,46 @@
+{
+ "data": {
+  "publicJobs": {
+   "items": [
+    {
+     "id": 101,
+     "idParam": "101-alpha-role",
+     "title": "Alpha Role",
+     "createdAt": "2026-12-01T09:00:00.000Z",
+     "closedAt": null,
+     "status": "ONLINE",
+     "workplaceType": "ONSITE",
+     "remoteType": null,
+     "city": {
+      "cityName": "Berlin",
+      "countryName": "Germany"
+     },
+     "country": {
+      "name": "Germany"
+     }
+    },
+    {
+     "id": 102,
+     "idParam": "102-beta-role",
+     "title": "Beta Role",
+     "createdAt": "2026-12-01T09:00:00.000Z",
+     "closedAt": null,
+     "status": "ONLINE",
+     "workplaceType": "HYBRID",
+     "remoteType": null,
+     "city": {
+      "cityName": "Munich",
+      "countryName": "Germany"
+     },
+     "country": {
+      "name": "Germany"
+     }
+    }
+   ],
+   "pageInfo": {
+    "pageCount": 3,
+    "rowCount": 5
+   }
+  }
+ }
+}

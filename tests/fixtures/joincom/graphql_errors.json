@@ -1,0 +1,11 @@
+{
+ "data": null,
+ "errors": [
+  {
+   "message": "Cannot query field",
+   "path": [
+    "publicJobs"
+   ]
+  }
+ ]
+}

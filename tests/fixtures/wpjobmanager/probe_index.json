@@ -1,0 +1,8 @@
+{
+ "name": "Land8",
+ "routes": {
+  "/wp/v2/posts": {},
+  "/wp/v2/job-listings": {},
+  "/wp/v2/job-types": {}
+ }
+}

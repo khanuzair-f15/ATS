@@ -1,0 +1,123 @@
+{
+  "checks": [
+    {
+      "name": "upgrade to 0024 explicit-revision",
+      "ok": true,
+      "detail": "0024_s7_coverage"
+    },
+    {
+      "name": "0018 never applied",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "upgrade to 0034",
+      "ok": true,
+      "detail": "0034_c_skill_evidence"
+    },
+    {
+      "name": "probe rows preserved 0024->0034",
+      "ok": true,
+      "detail": "f787ea3bcf650f42"
+    },
+    {
+      "name": "skill rows seeded at 0034",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "downgrade R-b",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R-b columns dropped",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "R-a tables survive R-b downgrade",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "probe preserved after R-b downgrade",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "downgrade R-a",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R-a tables dropped",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "probe preserved after R-a downgrade",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "re-upgrade to 0034",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "probe preserved after re-upgrade",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "skill evidence discarded by downgrade (by design)",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "applied": [
+    "0001_baseline",
+    "0002_seed_platforms",
+    "0003_occurrence_fetch_run",
+    "0004_serverless_execution",
+    "0005_fetch_run_attempt",
+    "0006_greenhouse_ingestion",
+    "0007_strategy_coordination",
+    "0008_optimize_liveness_triggers",
+    "0009_dispatcher_insert_conflict",
+    "0010_search_approved_vector",
+    "0011_live_occurrence_counter",
+    "0012_hydration_indexes",
+    "0013_source_directory_indexes",
+    "0014_keyword_trgm_indexes",
+    "0015_dead_column_removal",
+    "0016_transient_descriptions",
+    "0017_search_performance_indexes",
+    "0019_combined_filter_index",
+    "0020_retire_0018",
+    "0021_search_rate_limit_bucket",
+    "0022_publication_approval_record",
+    "0023_greenhouse_coverage",
+    "0024_s7_coverage",
+    "0025_storage_retention",
+    "0026_limiter",
+    "0027_enrichment",
+    "0028_cluster_canonical_fix",
+    "0029_limiter_wal_opt",
+    "0030_staged_ingestion",
+    "0031_partitioned_dedup_proto",
+    "0032_staging_bound",
+    "0033_lone_reservation_token",
+    "f06_mf2_privilege_hardening",
+    "f06_mf4_operational_roles",
+    "0026_scheduler_secret",
+    "f06_mf1_publication_policy",
+    "0033_c_skill_dictionary",
+    "0034_c_skill_evidence"
+  ],
+  "engine": 16,
+  "database": "wsf_lifecycle16",
+  "probe_hash_at_0024": "f787ea3bcf650f42d8c2949b723f2b149026c7bb194e0e334210463b9c2a0610",
+  "probe_hash_final": "f787ea3bcf650f42d8c2949b723f2b149026c7bb194e0e334210463b9c2a0610"
+}

@@ -1,0 +1,187 @@
+{
+ "meta": {
+  "totalCount": 10
+ },
+ "result": [
+  {
+   "id": "35",
+   "jobOpeningName": "Infrastructure Ops Engineer",
+   "departmentId": "18593",
+   "departmentLabel": "Infrastructure Operations",
+   "employmentStatusLabel": "US Employee",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "1"
+  },
+  {
+   "id": "36",
+   "jobOpeningName": "Developer Relations Engineer",
+   "departmentId": "18579",
+   "departmentLabel": "Engineering",
+   "employmentStatusLabel": "US Employee",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "1"
+  },
+  {
+   "id": "37",
+   "jobOpeningName": "Solutions Architect ",
+   "departmentId": "18637",
+   "departmentLabel": "Sales",
+   "employmentStatusLabel": "US Employee",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "1"
+  },
+  {
+   "id": "38",
+   "jobOpeningName": "Technical Writer - Developer Docs",
+   "departmentId": "18579",
+   "departmentLabel": "Engineering",
+   "employmentStatusLabel": "US Employee",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "1"
+  },
+  {
+   "id": "53",
+   "jobOpeningName": "Field Marketer ",
+   "departmentId": "18627",
+   "departmentLabel": "Marketing",
+   "employmentStatusLabel": "US Employee",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "1"
+  },
+  {
+   "id": "60",
+   "jobOpeningName": "Executive Assistant to the CEO ",
+   "departmentId": "18580",
+   "departmentLabel": "G&A",
+   "employmentStatusLabel": "US Employee",
+   "employmentType": null,
+   "location": {
+    "city": "chicago",
+    "state": "Illinois"
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "2"
+  },
+  {
+   "id": "61",
+   "jobOpeningName": "Ecosystem Manager",
+   "departmentId": "18637",
+   "departmentLabel": "Sales",
+   "employmentStatusLabel": "US Employee",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "1"
+  },
+  {
+   "id": "62",
+   "jobOpeningName": "Account Director, AI Workloads-JD",
+   "departmentId": "18637",
+   "departmentLabel": "Sales",
+   "employmentStatusLabel": "US Employee",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "1"
+  },
+  {
+   "id": "63",
+   "jobOpeningName": "VP Finance",
+   "departmentId": "18580",
+   "departmentLabel": "G&A",
+   "employmentStatusLabel": "US Employee",
+   "employmentType": null,
+   "location": {
+    "city": null,
+    "state": null
+   },
+   "atsLocation": {
+    "country": null,
+    "state": null,
+    "province": null,
+    "city": null
+   },
+   "isRemote": null,
+   "locationType": "1"
+  }
+ ]
+}

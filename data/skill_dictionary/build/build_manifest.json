@@ -1,0 +1,107 @@
+{
+ "activation": {
+  "activatable": false,
+  "pending_review_aliases": 32361,
+  "reason": "pending-review aliases remain in included skills",
+  "verdict": "DO NOT ACTIVATE"
+ },
+ "artefacts": {
+  "../handoffs/ambiguity_dispositions.json": {
+   "sha256": "6719f602b58568cf875a20d99a070268aebbd68e19c41e153dc159c801c8f401"
+  },
+  "../handoffs/boilerplate_stoplist.json": {
+   "sha256": "8300d14affc44a98f4e5a9e7134515990702f3b9acf33316397e508783acad3d"
+  },
+  "../handoffs/context_rules.json": {
+   "sha256": "5a837a0e1f77a474d76a8307e09c96caf06832e9ac4205aa5da272fa6c7b0bd5"
+  },
+  "../handoffs/negation_cues.json": {
+   "sha256": "b1ad81cdca67e05d2f9f3dfe965970fc5e70227a7e8f245eba95b9884a47d398"
+  },
+  "dictionary_v1.json": {
+   "bytes": 21661302,
+   "sha256": "3b9f3598b26131d1867cc2ff2f173c69904670f088a8e206e3c7f94af9dc984e"
+  },
+  "id_registry.json": {
+   "bytes": 2558410,
+   "sha256": "dabc05461676b589e5b17bcb6d7aa774d0c972a4392c6eca6b1098536e6f8d8e"
+  }
+ },
+ "build_elapsed_seconds_measured": 6.09,
+ "built_utc": "2026-12-08 00:15 UTC",
+ "counts": {
+  "aliases_by_match_mode": {
+   "context_required": 227,
+   "exact_case_sensitive": 2,
+   "ngram": 31674,
+   "token": 673
+  },
+  "aliases_double_reviewed": 0,
+  "aliases_pending_review": 32361,
+  "aliases_single_reviewed": 215,
+  "aliases_total": 32576,
+  "ambiguous_merges_not_merged": 1,
+  "coined_skills": 20,
+  "cross_source_merges": 51,
+  "esco_candidates": 12958,
+  "esco_ict_branch_candidates": 553,
+  "esco_isco_screen_flagged": 14,
+  "esco_skills_harvested": 13485,
+  "esco_transversal_excluded": 454,
+  "esco_wave1_included": 4091,
+  "onet_deferred_wave2": 6101,
+  "onet_distinct_technologies": 8753,
+  "onet_excluded_generic": 403,
+  "onet_wave1_included": 2652,
+  "skills_by_source_class": {
+   "cc_by_4_0": 4040,
+   "cc_by_4_0+onet_cc_by_4_0": 51,
+   "jobindex_original": 20,
+   "onet_cc_by_4_0": 2198
+  },
+  "skills_total": 6309
+ },
+ "dict_version": 1,
+ "esco_version": "1.2.1",
+ "frequency_basis": "dictionary-internal + seeded synthetic corpus (M23: no permitted real calibration captures yet); synthetic frequencies are not real-corpus evidence",
+ "gates": {
+  "Q1": 0,
+  "Q2": 0,
+  "Q3": 0,
+  "Q4": 454,
+  "Q5": 0,
+  "Q6": 0
+ },
+ "gates_pass": true,
+ "ict_branch_concept_uris": [
+  "http://data.europa.eu/esco/isced-f/06",
+  "http://data.europa.eu/esco/isced-f/061",
+  "http://data.europa.eu/esco/isced-f/0610",
+  "http://data.europa.eu/esco/isced-f/0611",
+  "http://data.europa.eu/esco/isced-f/0612",
+  "http://data.europa.eu/esco/isced-f/0613",
+  "http://data.europa.eu/esco/isced-f/0619",
+  "http://data.europa.eu/esco/isced-f/068",
+  "http://data.europa.eu/esco/isced-f/0688",
+  "http://data.europa.eu/esco/skill/S5",
+  "http://data.europa.eu/esco/skill/S5.0",
+  "http://data.europa.eu/esco/skill/S5.0.0",
+  "http://data.europa.eu/esco/skill/S5.1",
+  "http://data.europa.eu/esco/skill/S5.1.0",
+  "http://data.europa.eu/esco/skill/S5.2",
+  "http://data.europa.eu/esco/skill/S5.2.0",
+  "http://data.europa.eu/esco/skill/S5.2.1",
+  "http://data.europa.eu/esco/skill/S5.2.3",
+  "http://data.europa.eu/esco/skill/S5.6.3"
+ ],
+ "normalization_version": 1,
+ "onet_version": "31.0",
+ "synthetic_corpus": {
+  "cross_domain_df_threshold": 5,
+  "ict_inclusion": "ICT branch membership (no synthetic df gate)",
+  "onet_min_occupations_or_hot_or_in_demand": 2,
+  "postings": 3000,
+  "seed": 20261208
+ },
+ "upstream_provenance": "../upstream/provenance/download_provenance.json"
+}

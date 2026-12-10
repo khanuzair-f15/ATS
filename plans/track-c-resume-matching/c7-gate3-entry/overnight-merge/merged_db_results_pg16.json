@@ -1,0 +1,27 @@
+{
+  "engine": 16,
+  "port": 55581,
+  "segments": {
+    "A": {
+      "label": "canonical db suite",
+      "db": "merged_db",
+      "summary": "265 passed, 1895 deselected",
+      "exit": 0,
+      "tail": "........................................................................ [ 27%]\n........................................................................ [ 54%]\n........................................................................ [ 81%]\n.................................................                        [100%]\n=============================== warnings summary ===============================\ntests/db/test_search.py::test_source_key_uniqueness_no_collisions\n  /home/hatch/workspace/jobindex-q22/worktrees/track-c-resume-matching-05/tests/db/test_search.py:871: SADeprecationWarning: The Result.tuples() method is deprecated, Row now behaves like a tuple and can unpack types directly. (deprecated since: 2.1.0)\n    assert dict(rows.tuples().all()) == expected\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n265 passed, 1895 deselected, 1 warning in 347.00s (0:05:46)\n"
+    },
+    "B": {
+      "label": "gate4 db suite",
+      "db": "gate4_db",
+      "summary": "17 passed",
+      "exit": 0,
+      "tail": ".................                                                        [100%]\n17 passed in 452.74s (0:07:32)\n"
+    },
+    "C": {
+      "label": "sec pg battery",
+      "db": "sec_db",
+      "summary": "21 passed",
+      "exit": 0,
+      "tail": ".....................                                                    [100%]\n21 passed in 7.08s\n"
+    }
+  }
+}

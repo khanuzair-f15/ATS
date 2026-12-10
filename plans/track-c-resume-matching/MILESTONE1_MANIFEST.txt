@@ -1,0 +1,33 @@
+# Milestone 1 manifest — Track C (JI-PROMPT-2026-12-08-05)
+# Base (pin-tree-equal): dc7ae80 (pin e17b5633cc5d720f7e91a4737274c40c62271520)
+# Milestone HEAD: 4fa477763d5846d160fac17d7434fd034f476280
+# Files changed vs base: 29 (path + blob SHA at milestone HEAD)
+00892f11b4b24fd481f52bf36a20d9c9c1b8a91b  IMPLEMENTATION_CHECKPOINT.md
+66f493baa4d4bb512b13c0ed0d9ad66fdcf6335f  plans/track-c-resume-matching/D2_REVISED_DECISION_PACKAGE_2026-12-08.md
+a66fb9923a26f496f4932e835093f25cb3402708  plans/track-c-resume-matching/GATE1_ARCHITECTURE_FREEZE.md
+a86073c761575dc9fae7b64326f4ee30d8d353e1  plans/track-c-resume-matching/PRESERVATION_CHECKPOINT_2026-12-08.md
+b452d5b7353594a5dee6ecffe41fd0906204ccd2  plans/track-c-resume-matching/README.md
+3c131ab4db216c7a9b343343eafb1face9983a26  plans/track-c-resume-matching/gate2-t3/ADMISSION_DESIGN.md
+18694942191d936a580206f6eac20c78c7b9975f  plans/track-c-resume-matching/gate2-t3/CURSOR_KEYSET_IDF_DESIGN.md
+d85edfb916c16fd4254c387ba6205ab41e0ff6e9  plans/track-c-resume-matching/gate2-t3/M21_REMEASUREMENT.md
+55343e7bd10f48c17bbeead026602e915dff4944  plans/track-c-resume-matching/gate2-t3/README.md
+88b0356c8391c9e57e5ac6185f966658654b1bc7  plans/track-c-resume-matching/gate2-t3/bench_m21.py
+f3273b9f39e13a2c03fe5ee9ad73760cd99942e0  plans/track-c-resume-matching/gate2-t3/bench_results_t3.json
+cbe23587a176cf43a0ec865076ed1d6adcb2f8e4  src/jobindex/skills/README.md
+cb3063e161d64eaeee84c1d72b0f30574a976a18  src/jobindex/skills/__init__.py
+4118044424f2923874b5ea90123f75d5b1a582b7  src/jobindex/skills/matching/README.md
+935eae7bb9b1f32c163d87d7749fd7bf0506dff6  src/jobindex/skills/matching/__init__.py
+6338a72696edb8ce3ba77d0fd22a961fb27d07fa  src/jobindex/skills/matching/admission.py
+aeb09c992cf1e616127adf0837f3bbd4ddfecd6e  src/jobindex/skills/matching/cursor.py
+134d5b28df18b4c18ad2814e971a40f53f0bb37c  src/jobindex/skills/matching/idf.py
+77df058541dbbc36dac6e791b07431b50be98a63  src/jobindex/skills/matching/keyset.py
+bfd6b0eaa4508ea6075c9174f4b70c21a55a7230  src/jobindex/skills/matching/shapes.py
+e8319d3c3146eb1585571cd8f3729c92e682004a  tests/skills/README.md
+6127e20b06d77c244403d0594f38ab6a56e6ff8b  tests/skills/matching/README.md
+e69de29bb2d1d6434b8b29ae775ad8c2e48c5391  tests/skills/matching/__init__.py
+191485d688b0e0283f233ca9f922d9812afd20c1  tests/skills/matching/test_admission.py
+458f989c2ebe58f8ddc570abcd5b709ed40210c7  tests/skills/matching/test_cursor.py
+3ad657fd643329d9bd43a4127a443300b388d826  tests/skills/matching/test_db_pg.py
+d28d2bbb9437072a7343b6324920e5b7a52fe810  tests/skills/matching/test_idf.py
+e0694b2db63518735d5ae0bb455c93dbae45927e  tests/skills/matching/test_keyset.py
+fea874624c9dde7cbdc4318332ca32cae1ef244e  tests/skills/matching/test_shapes.py

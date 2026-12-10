@@ -1,0 +1,41 @@
+{
+  "results": [
+    {
+      "scenario": "prof-full-1500/identical-refresh-committed-board",
+      "postings": 1500,
+      "fetch_validate_s": 0.1612,
+      "list_page_s": 0.0,
+      "validate_s": 0.1552,
+      "persist_loop_s": 1.7912,
+      "load_existing_s": 0.0268,
+      "normalize_hash_s": 0.8942,
+      "normalize_s": 0.7124,
+      "content_hash_s": 0.1818,
+      "db_write_s": 0.4211,
+      "loop_python_s": 0.449,
+      "closure_s": 0.0072,
+      "closure_stmt_s": 0.0041,
+      "dedup_s": 47.3767,
+      "dedup_candidate_stmt_s": 10.8533,
+      "dedup_stmt_s": 11.6657,
+      "dedup_python_s": 35.711,
+      "finalize_s": 0.0001,
+      "commit_s": 0.0345,
+      "total_s": 49.3709,
+      "stmt_count": 984,
+      "persist_plus_closure_dedup_commit_s": 49.2097,
+      "counts": {
+        "jobs": 1500,
+        "live_occurrences": 1500,
+        "clusters": 0
+      },
+      "ingest_error": "IntegrityError: (sqlalchemy.dialects.postgresql.asyncpg.UniqueViolationError) duplicate key value violates unique constraint \"job_cluster_canonical_job_id_key\"\n[SQL: UPDATE job_cluster SET canonical_job_id=$1::UUID, updated_at=now() WHERE job_cluster.id = $2::UUID]\n[parameters: (UUID('3395cda7-af46-4aed-a367-4fabf071e224'), UUID('b874b4ee-6fa6-4d58-bf2a-a416b944cbbb'))]\n(Background on this error at: https://sqlal | commit: This Session's transaction has been rolled back due to a previous exception during flush. To begin a new transaction with this Session, first issue Session.rollback(). Original exception was: (sqlalch",
+      "load": [
+        1.53,
+        2.0,
+        2.85
+      ],
+      "dedup": "real (board seeded dedup-free, disclosed)"
+    }
+  ]
+}

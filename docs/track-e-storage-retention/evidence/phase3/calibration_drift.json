@@ -1,0 +1,13 @@
+{
+  "sync_epoch": 3,
+  "injected_relation_bytes": 3547136,
+  "drift_bytes": 3547136,
+  "drift_level": "review",
+  "error_pct": 0.0,
+  "count_cost_index_forced": {
+    "exec_ms": 6.607,
+    "index_scan": true,
+    "plan": "Result (actual time=6.570..6.572 rows=1 loops=1)\n  InitPlan 1 (returns $0)\n    ->  Aggregate (actual time=4.396..4.397 rows=1 loops=1)\n          ->  Index Only Scan using job_origin_identity on job (actual time=0.026..3.745 rows=10000 loops=1)\n                Index Cond: (origin_source_id = '1748ce9f-5e4d-47ad-9ea2-0c41f609e696'::uuid)\n                Heap Fetches: 6008\n  InitPlan 2 (returns $1)\n    ->  Aggregate (actual time=2.168..2.168 rows=1 loops=1)\n          ->  Index Only Scan using occurrence_next_check on job_occurrence (actual time=0.014..1.482 rows=10000 loops=1)\n                Index Cond: (source_id = '1748ce9f-5e4d-47ad-9ea2-0c41f609e696'::uuid)\n                Heap Fetches: 3004\nPlanning Time: 0.244 ms\nExecution Time: 6.607 ms"
+  },
+  "measured_at": "2026-12-08T09:46:03.884536+00:00"
+}

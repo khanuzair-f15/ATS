@@ -1,0 +1,20 @@
+{
+ "id": 44868,
+ "title": "Senior Software Engineer ",
+ "slug": "senior-software-engineer-doximity",
+ "company": "Doximity",
+ "location": "United States",
+ "description": "Synthetic description for job 44868.",
+ "arrangement": "remote",
+ "term": {
+  "id": 1,
+  "name": "Full-time"
+ },
+ "application_type": "url",
+ "application_url": "https://example.com/apply/44868",
+ "created_at": "2026-12-02T10:00:00Z",
+ "plan": "standard",
+ "salary": "165,000 - $227,000",
+ "salary_currency": "USD",
+ "salary_period": "yearly"
+}

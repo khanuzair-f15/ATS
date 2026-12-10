@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=69,<82"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "jobindex"
 version = "0.1.0"
 description = "Deduplicated, current, auditable index of job postings from ATS platforms and job-board software platforms"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
 license = "LicenseRef-Proprietary"
 
 dependencies = [
@@ -32,6 +32,7 @@ dev = [
   "ruff>=0.8",
   "mypy>=1.14",
   "lxml-stubs==0.5.1",
+  "pip-audit>=2.7",
 ]
 
 [project.scripts]

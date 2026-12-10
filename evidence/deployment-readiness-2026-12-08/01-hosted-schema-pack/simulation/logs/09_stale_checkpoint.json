@@ -1,0 +1,21 @@
+{
+ "mode": "verify",
+ "stage": "preflight",
+ "run_id": "19990101000000-deadbeef",
+ "db": "sim_0021",
+ "evidence_class": "simulated",
+ "contract_version": "hosted-schema-contract-v1-2026-12-08",
+ "checks": [
+  {
+   "check": "run_binding",
+   "status": "fail",
+   "observed": "baseline run_id='20261207200402-ce5dffa7' != current run_id='19990101000000-deadbeef'",
+   "expected": "matching run_id (stale-checkpoint stop)"
+  }
+ ],
+ "summary": {
+  "pass": 0,
+  "fail": 1
+ },
+ "status": "fail"
+}

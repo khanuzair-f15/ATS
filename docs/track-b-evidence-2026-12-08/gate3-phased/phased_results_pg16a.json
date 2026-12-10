@@ -1,0 +1,62 @@
+[
+ {
+  "scenario": "initial",
+  "size": 140,
+  "segments": 1,
+  "segment_sizes": [
+   500
+  ],
+  "durations_s": [
+   1.4645179899999903
+  ],
+  "median_s": 1.4645179899999903,
+  "p95_s": 1.4645179899999903,
+  "max_s": 1.4645179899999903,
+  "reserves_s": [
+   5.03445
+  ],
+  "n_pool": 140,
+  "peak_rss_mb": 76.78125,
+  "deferrals": 0,
+  "final_state": "finalized",
+  "jobs": 140,
+  "total_s": 4.270313079999994,
+  "staging_bytes_peak": 147456.0,
+  "staging_bytes_after": 229376.0,
+  "job_table_bytes": 729088.0,
+  "gen_state": "finalized"
+ },
+ {
+  "scenario": "initial",
+  "size": 1500,
+  "segments": 3,
+  "segment_sizes": [
+   500,
+   500,
+   500
+  ],
+  "durations_s": [
+   5.3866828859999885,
+   4.265713492000003,
+   6.1000480269999855
+  ],
+  "median_s": 5.3866828859999885,
+  "p95_s": 5.3866828859999885,
+  "max_s": 6.1000480269999855,
+  "reserves_s": [
+   8.63125,
+   8.63125,
+   8.63125
+  ],
+  "n_pool": 1500,
+  "peak_rss_mb": 89.83203125,
+  "deferrals": 0,
+  "final_state": "finalized",
+  "jobs": 1500,
+  "total_s": 25.79848525,
+  "staging_bytes_peak": 1122304.0,
+  "staging_bytes_after": 2031616.0,
+  "job_table_bytes": 5308416.0,
+  "gen_state": "finalized"
+ }
+]

@@ -1,0 +1,40 @@
+{
+  "n": 2000,
+  "insert_raw_b_per_job": 5042.18,
+  "skill_population_raw_b_per_job": 2592.77,
+  "skill_population_retained_full_b_per_job": -2842.62,
+  "skill_transient_dead_b_per_job": 5435.39,
+  "stale_transition_raw_b_per_job": 3923.97,
+  "sizes": {
+    "base": {
+      "change_event": 40960,
+      "job_occurrence": 73728,
+      "job_tombstone": 49152,
+      "job": 212992
+    },
+    "insert": {
+      "change_event": 647168,
+      "job_occurrence": 1351680,
+      "job_tombstone": 49152,
+      "job": 8413184
+    },
+    "skill_raw": {
+      "change_event": 647168,
+      "job_occurrence": 2416640,
+      "job_tombstone": 49152,
+      "job": 12533760
+    },
+    "skill_full": {
+      "change_event": 581632,
+      "job_occurrence": 1302528,
+      "job_tombstone": 49152,
+      "job": 2842624
+    },
+    "stale_raw": {
+      "change_event": 581632,
+      "job_occurrence": 1302528,
+      "job_tombstone": 49152,
+      "job": 10690560
+    }
+  }
+}

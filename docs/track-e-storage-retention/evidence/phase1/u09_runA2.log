@@ -1,0 +1,10 @@
+[2026-12-07T21:58:00.919932+00:00] cluster gate: 55442 /home/hatch/workspace/jobindex-q22/integration/evidence/storage-retention-2026-12-08/harness/pg16-fresh 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+[2026-12-07T21:58:01.484351+00:00] p0backup jobs/occurrences = 125000/199991
+[2026-12-07T21:58:11.141505+00:00] cloned jobindex_retention_phase1_u09m2 from jobindex_retention_phase1_p0backup
+[2026-12-07T21:58:11.142199+00:00] == A2_maintained_clone: pre sizes on jobindex_retention_phase1_u09m2
+[2026-12-07T21:58:19.373889+00:00] == A2_maintained_clone: prune (budget 600s, default controller)
+[2026-12-07T21:58:35.627931+00:00] == A2_maintained_clone: post-DELETE sizes
+[2026-12-07T21:58:39.356080+00:00] == A2_maintained_clone: VACUUM (ANALYZE) job_occurrence
+[2026-12-07T21:58:42.775148+00:00] == A2_maintained_clone: VACUUM FULL job_occurrence
+[2026-12-07T21:58:50.296248+00:00] == A2_maintained_clone: done -> runA2_results.json
+[2026-12-07T21:58:50.296384+00:00] rehearsal complete

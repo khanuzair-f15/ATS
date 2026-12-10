@@ -1,0 +1,90 @@
+{
+ "owner": "T1 supplies dispositions and neighbour lists; T2 owns rule implementation",
+ "rules": {
+  "ambiguous-form": {
+   "description": "Form maps to multiple skills; emit only the skill(s) with an unambiguous co-occurring technology skill in the same segment.",
+   "neighbour_tokens": [],
+   "window_tokens": 12
+  },
+  "go-language": {
+   "description": "Original-text token exactly 'Go' plus a programming neighbour in the same segment.",
+   "neighbour_tokens": [
+    "golang",
+    "goroutine",
+    "programming",
+    "developer",
+    "backend",
+    "microservices",
+    "concurrency"
+   ],
+   "window_tokens": 12
+  },
+  "js-abbrev": {
+   "description": "Abbreviation 'js' emits JavaScript only with a technology neighbour in the same segment.",
+   "neighbour_tokens": [
+    "javascript",
+    "frontend",
+    "web",
+    "node",
+    "react",
+    "typescript",
+    "developer"
+   ],
+   "window_tokens": 12
+  },
+  "product-context": {
+   "description": "Emit only with an office/product neighbour token in the same segment, or original-text capitalisation matching the product name.",
+   "neighbour_tokens": [
+    "microsoft",
+    "office",
+    "spreadsheet",
+    "document",
+    "email",
+    "calendar",
+    "workspace",
+    "365",
+    "suite",
+    "application",
+    "software"
+   ],
+   "window_tokens": 12
+  },
+  "r-language": {
+   "description": "Original-text token exactly 'R' plus a statistics/data neighbour in the same segment.",
+   "neighbour_tokens": [
+    "statistics",
+    "statistical",
+    "rstudio",
+    "data",
+    "analysis",
+    "programming",
+    "modelling",
+    "modeling"
+   ],
+   "window_tokens": 12
+  },
+  "tech-neighbour": {
+   "description": "Emit only with a technology neighbour token in the same segment, or co-occurrence with an unambiguous technology skill in the same segment.",
+   "neighbour_tokens": [
+    "programming",
+    "developer",
+    "software",
+    "code",
+    "coding",
+    "framework",
+    "library",
+    "backend",
+    "frontend",
+    "api",
+    "engineer",
+    "development",
+    "script",
+    "runtime",
+    "compiler",
+    "sdk"
+   ],
+   "window_tokens": 12
+  }
+ },
+ "version": 1
+}

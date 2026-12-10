@@ -1,0 +1,47 @@
+{
+ "uuid": "84d388b6-7656-434c-8862-0312eb6b97ac",
+ "name": "Business Operations Manager",
+ "description": {
+  "company": "<p>Synthetic fixture company text.</p>",
+  "role": "<p>Synthetic fixture role text.</p>"
+ },
+ "workLocations": [
+  {
+   "name": "San Francisco, CA",
+   "country": "United States",
+   "countryCode": "US",
+   "state": "California",
+   "stateCode": "CA",
+   "city": "San Francisco",
+   "workplaceType": "ON_SITE"
+  },
+  {
+   "name": "New York, NY",
+   "country": "United States",
+   "countryCode": "US",
+   "state": "New York",
+   "stateCode": "NY",
+   "city": "New York",
+   "workplaceType": "ON_SITE"
+  }
+ ],
+ "department": {
+  "name": "Bizops",
+  "displayName": "Bizops"
+ },
+ "employmentType": "Full-Time",
+ "createdOn": "2026-11-15T09:30:00.000000+00:00",
+ "url": "https://ats.rippling.com/rippling/jobs/84d388b6-7656-434c-8862-0312eb6b97ac",
+ "board": {
+  "slug": "rippling"
+ },
+ "payRangeDetails": [
+  {
+   "currency": "USD",
+   "frequency": "YEAR",
+   "rangeStart": 120000,
+   "rangeEnd": 160000
+  }
+ ],
+ "companyName": "Rippling"
+}

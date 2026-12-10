@@ -1,0 +1,32 @@
+{
+ "pilot_size": 200,
+ "automated_check_elapsed_seconds_measured": 0.453,
+ "stats": {
+  "aliases:ngram": 202,
+  "skills": 200,
+  "aliases": 220,
+  "aliases:token": 16,
+  "aliases:context_required": 2,
+  "context_skills": 2
+ },
+ "flagged_skills": 16,
+ "generic_candidates": [
+  "3D graphics software",
+  "Access management software",
+  "Account management software",
+  "Accounts payable software",
+  "Accounts receivable software",
+  "Active directory software",
+  "ADP software",
+  "Air dispersion modeling software",
+  "Allscripts healthcare automation software",
+  "Alteryx software",
+  "Annuities analysis software",
+  "Ansible software",
+  "ANSYS simulation software",
+  "Anti-spyware software",
+  "Antivirus software"
+ ],
+ "queue_file": "pilot_queue.json",
+ "method": "Automated pre-curation checks over the first 200 wave-1 skills by skill_id; agent adjudication of flagged exceptions plus sample inspection recorded in pilot_decisions.json. Double review (second independent reviewer) outstanding: context_required/exact_case_sensitive/merge/coined aliases stay pending."
+}

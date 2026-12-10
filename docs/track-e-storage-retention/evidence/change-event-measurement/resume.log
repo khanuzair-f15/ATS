@@ -1,0 +1,2 @@
+maintained mid: {'heap': 5357568, 'total': 10690560, 'idx': 5292032, 'toast': 0, 'events': 29909, 'jobs': 8000, 'db_bytes': 68639767}
+wave 7: events=32586 total=12664832 status={'open': 7200, 'stale': 800}

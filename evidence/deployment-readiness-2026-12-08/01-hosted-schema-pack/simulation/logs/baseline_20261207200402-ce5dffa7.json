@@ -1,0 +1,64 @@
+{
+ "mode": "capture",
+ "stage": "preflight",
+ "run_id": "20261207200402-ce5dffa7",
+ "db": "sim_0021",
+ "evidence_class": "simulated",
+ "contract_version": "hosted-schema-contract-v1-2026-12-08",
+ "baseline": {
+  "run_id": "20261207200402-ce5dffa7",
+  "captured_at": "2026-12-07T20:04:21.078762+00:00",
+  "evidence_class": "simulated",
+  "revision": "0021_search_rate_limit_bucket",
+  "counts": {
+   "jobs": 152,
+   "open_canonical": 151,
+   "occurrences": 152,
+   "sources": 3,
+   "platforms": 78,
+   "fetch_run": 0,
+   "change_event": 0,
+   "job_cluster": 0,
+   "queue": 0,
+   "execution_log": 0
+  },
+  "md5": {
+   "job": "c267e5cee8d02d8074e090e043943c80",
+   "occurrence": "cabcd79a36698517555677722da1c498",
+   "occurrence_apply_urls": "e19e0d806794f144a65fa88bb2bddd77",
+   "source": "58c4da40dd8e785aaf5c3cc9c2e3097c",
+   "platform": "b3a39f2bd4cdfb8ac4c3647ca26ebcb6"
+  },
+  "sequences": {
+   "change_event_id_seq": {
+    "last_value": 1,
+    "is_called": false
+   },
+   "serverless_task_queue_id_seq": {
+    "last_value": 1,
+    "is_called": false
+   },
+   "serverless_execution_log_id_seq": {
+    "last_value": 1,
+    "is_called": false
+   }
+  },
+  "extensions_required": [
+   "pg_trgm",
+   "unaccent",
+   "pgcrypto"
+  ],
+  "extensions_observed": [
+   "pg_trgm",
+   "pgcrypto",
+   "plpgsql",
+   "unaccent"
+  ]
+ },
+ "checks": [],
+ "summary": {
+  "pass": 0,
+  "fail": 0
+ },
+ "status": "pass"
+}

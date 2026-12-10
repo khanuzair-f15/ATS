@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "offset": 0,
+    "limit": 2,
+    "total": 1
+  },
+  "objects": [
+    {
+      "id": "fk0xngn",
+      "title": "Test from API",
+      "client_name": "demoaccount",
+      "description": null,
+      "location": {
+        "city": null,
+        "state": null,
+        "country": null,
+        "zipcode": null
+      },
+      "tags": [],
+      "allows_remote": false,
+      "position_type": "full_time",
+      "team": null,
+      "close_date": null
+    }
+  ]
+}

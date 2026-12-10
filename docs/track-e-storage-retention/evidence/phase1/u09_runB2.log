@@ -1,0 +1,32 @@
+[2026-12-07T20:49:42.616061+00:00] run: /home/hatch/workspace/jobindex-q22/venv/bin/python scripts/benchmark/generate_dataset.py
+Traceback (most recent call last):
+  File "/home/hatch/workspace/jobindex-q22/integration/evidence/storage-retention-2026-12-08/phase1/u09_rehearsal.py", line 351, in <module>
+    asyncio.run(main())
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/home/hatch/workspace/jobindex-q22/integration/evidence/storage-retention-2026-12-08/phase1/u09_rehearsal.py", line 330, in main
+    run_cmd([py, "scripts/benchmark/generate_dataset.py"], env,
+  File "/home/hatch/workspace/jobindex-q22/integration/evidence/storage-retention-2026-12-08/phase1/u09_rehearsal.py", line 264, in run_cmd
+    proc = subprocess.run(cmd, cwd=REPO, env=env, stdout=fh, stderr=subprocess.STDOUT,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2141, in _communicate
+    self.wait(timeout=self._remaining_time(endtime))
+  File "/usr/lib/python3.12/subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2045, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['/home/hatch/workspace/jobindex-q22/venv/bin/python', 'scripts/benchmark/generate_dataset.py']' timed out after 3599.999975509 seconds

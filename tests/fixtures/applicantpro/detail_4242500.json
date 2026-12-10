@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "message": "",
+  "data": {
+    "id": 4242500,
+    "title": "Synthetic Fallback Role",
+    "city": "Park City",
+    "benefits": "<p>Synthetic benefits.</p>",
+    "description": "<p>Synthetic fallback description.</p>"
+  }
+}
