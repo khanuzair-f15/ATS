@@ -6,14 +6,11 @@ Status: prepared (operator gate; Uzair dispatches S1).
 
 - Branch: `integration-candidate-2026-12-10` (local candidate
   worktree `repo-integration-candidate`).
-- Assembly head: `c742d41`; verification commits `67cbb0f`
-  (fixes), `c73e12f` (checkpoint/docs), `134e69a` (ruff+mypy
-  clean), `2f9bbbd` (dedup skip-unchanged),
-  `bb3a57ee3bf921cb9e72859a09de508324ac1ff7` (integrated-schema
-  test adaptations; local candidate head at package update).
-  S1 must run against the exact preserved SHA, never a moving
-  branch — re-record here if further verified commits land
-  before preservation.
+- Preserved remote head: `cb674a5409e7e4c2702df5317ace060dddbf1a1e`
+  on branch `integration-candidate-2026-12-10` (local head
+  `414d8c9`; remote tree verified equal to local tree minus
+  5 reproducible dictionary exclusions, zero mismatches).
+  S1 must run against this exact SHA, never a moving branch.
 - Migration head: `0045_c_epoch_suspect_atomicity` (explicit
   revision; bare `upgrade head` forbidden — retired terminal
   `0018_task_e_eligibility_flag` remains in the raw graph).
