@@ -103,12 +103,25 @@ def _board(calls, *, sitemap="sitemap_1.xml", listing="listing_page1.html", gzip
     return handle
 
 
+async def _walk(connector, tenant):
+    """Walk cursor segments to completion; return (postings, final page)."""
+    postings = []
+    cursor = None
+    while True:
+        page = await connector.list_page(tenant, cursor)
+        postings.extend(page.postings)
+        if page.is_last:
+            return postings, page
+        assert page.next_cursor is not None
+        cursor = page.next_cursor
+
+
 async def test_full_walk_sitemap_agreement(transport):
     calls = []
     connector, tenant, client = transport(_board(calls))
     async with client:
-        page = await connector.list_page(tenant)
-    assert sorted(p.external_id for p in page.postings) == ["1001", "1002"]
+        postings, page = await _walk(connector, tenant)
+    assert sorted(p.external_id for p in postings) == ["1001", "1002"]
     assert page.is_last and page.total_expected == 2
     assert connector.completeness.value == "full"
     assert closure_eligible(connector.completeness)
@@ -119,8 +132,8 @@ async def test_full_walk_sitemap_agreement(transport):
 async def test_sitemap_mismatch_reports_incomplete_total(transport):
     connector, tenant, client = transport(_board([], sitemap="sitemap_1_mismatch.xml"))
     async with client:
-        page = await connector.list_page(tenant)
-    assert len(page.postings) == 2
+        postings, page = await _walk(connector, tenant)
+    assert len(postings) == 2
     assert page.total_expected == 3  # discovered != total -> closes nothing
 
 
@@ -128,28 +141,28 @@ async def test_wrong_board_canonical_fails_closed(transport):
     connector, tenant, client = transport(_board([], listing="listing_wrong_board.html"))
     async with client:
         with pytest.raises(ConnectorParseError):
-            await connector.list_page(tenant)
+            await _walk(connector, tenant)
 
 
 async def test_empty_board_with_sitemap_jobs_is_incomplete(transport):
     connector, tenant, client = transport(_board([], listing="listing_empty.html"))
     async with client:
         with pytest.raises(ConnectorParseError):
-            await connector.list_page(tenant)
+            await _walk(connector, tenant)
 
 
 async def test_gzip_listing_round_trips(transport):
     connector, tenant, client = transport(_board([], gzip_body=True))
     async with client:
-        page = await connector.list_page(tenant)
-    assert len(page.postings) == 2
+        postings, _page = await _walk(connector, tenant)
+    assert len(postings) == 2
 
 
 async def test_detail_jsonld(transport):
     connector, tenant, client = transport(_board([]))
     async with client:
-        page = await connector.list_page(tenant)
-        target = next(p for p in page.postings if p.external_id == "1001")
+        postings, _page = await _walk(connector, tenant)
+        target = next(p for p in postings if p.external_id == "1001")
         detail = await connector.fetch_detail(tenant, target)
     assert detail.title == "Registered Nurse"
     assert "Provide patient care" in detail.description_html

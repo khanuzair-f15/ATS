@@ -77,7 +77,7 @@ import html as html_lib
 import re
 from dataclasses import dataclass, replace
 from typing import Any
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, unquote_plus, urlsplit
 
 import httpx
 
@@ -132,10 +132,13 @@ DEP_C_16: dict[str, str] = {
         "parse/schema drift -> permanent-for-run (A15)"
     ),
     "description_languages": "lang query param (en verified; per-tenant section language)",
-    "description_stability": "sha256 of decoded initialHistory description HTML",
+    "description_stability": (
+        "sha256 of decoded initialHistory description HTML after "
+        "session-token canonicalization (jsessionid stripped); "
+        "downstream hashes normalized text"
+    ),
     "permission_basis": (
-        "M23 class pending Track F acknowledgement "
-        "(0 classes permitted; no derivation claim)"
+        "M23 class pending Track F acknowledgement (0 classes permitted; no derivation claim)"
     ),
     "coverage_claim_basis": (
         "sitemap-union proof (sitemap set stable across walk, search "
@@ -261,9 +264,7 @@ class _Walk:
             and 0 <= overlaps <= MAX_TOTAL
         ):
             raise ValueError("Invalid Taleo cursor")
-        return _Walk(
-            page, stale_streak, max_total, count, overlaps, xor_digest, sum_digest
-        )
+        return _Walk(page, stale_streak, max_total, count, overlaps, xor_digest, sum_digest)
 
 
 def _id_hash(external_id: str) -> int:
@@ -360,6 +361,24 @@ def _configured_profile(configured: dict[str, Any], width: int) -> _ColumnProfil
     )
 
 
+# Session-varying fragments measured live (Wave 1b slice 3): the same
+# posting decoded to equal length but a different sha256 across
+# sessions. Java-stack session ids ride in description links as
+# ``;jsessionid=`` path params or ``jsessionid``/``sessionid`` query
+# params; they are not job content, so canonicalization strips them
+# before the description is hashed or stored.
+_JSESSIONID_PATH = re.compile(r";jsessionid=[^\"'&?#<>\s]+", re.IGNORECASE)
+_SESSION_QUERY_FIRST = re.compile(r"\?(?:jsessionid|sessionid)=[^\"'&<>\s]*&", re.IGNORECASE)
+_SESSION_QUERY = re.compile(r"[?&](?:jsessionid|sessionid)=[^\"'&<>\s]*", re.IGNORECASE)
+
+
+def _canonicalize_description(description: str) -> str:
+    """Strip session-varying tokens so identical jobs hash identically."""
+    description = _JSESSIONID_PATH.sub("", description)
+    description = _SESSION_QUERY_FIRST.sub("?", description)
+    return _SESSION_QUERY.sub("", description)
+
+
 def _decode_initial_history(html_text: str) -> str:
     """Decode the description HTML from the hidden initialHistory input.
 
@@ -367,7 +386,11 @@ def _decode_initial_history(html_text: str) -> str:
     (DOCUMENTED; carrier VERIFIED 2026-12-07). Extraction is a regex
     over the A21 byte-bounded body — no HTML tree is materialized, so
     A22 tree bounds do not apply here; A22 remains partial overall
-    (D08-04) and this path adds no unbounded parse.
+    (D08-04) and this path adds no unbounded parse. Decoding uses
+    form semantics (``unquote_plus``): a conformant encoder never
+    emits a raw ``+`` for a literal plus, so ``+`` is a space and
+    ``%2B`` stays a plus. The decoded HTML is canonicalized to strip
+    session-varying tokens (see ``_canonicalize_description``).
     """
     match = _INITIAL_HISTORY.search(html_text)
     if not match:
@@ -376,7 +399,7 @@ def _decode_initial_history(html_text: str) -> str:
     separator = value.find("!*!")
     if separator < 0:
         raise ConnectorParseError("Taleo detail initialHistory separator missing")
-    description = unquote(value[separator + 3 :]).strip()
+    description = _canonicalize_description(unquote_plus(value[separator + 3 :])).strip()
     if not description:
         raise ConnectorParseError("Taleo detail description empty")
     return description
@@ -445,9 +468,7 @@ class TaleoConnector:
             if exc.response.status_code == 404:
                 self._robots_checked = True
                 return  # No robots restrictions are published.
-            raise ConnectorParseError(
-                "Taleo robots state unreadable: routes fail closed"
-            ) from exc
+            raise ConnectorParseError("Taleo robots state unreadable: routes fail closed") from exc
         if response.status_code != 200:
             raise ConnectorParseError("Taleo robots state unreadable: routes fail closed")
         text = response.content.decode("utf-8", errors="replace")
@@ -498,9 +519,7 @@ class TaleoConnector:
             f"https://{tenant_label}.taleo.net/careersection/sitemap.jss"
             f"?portalCode={section}&lang=en"
         )
-        response = await self.context.get(
-            url, operation="taleo.sitemap", public_read=True
-        )
+        response = await self.context.get(url, operation="taleo.sitemap", public_read=True)
         root = parse_xml_bounded(response.content)
         if _localname(root.tag) != "urlset":
             raise ConnectorParseError("Taleo sitemap is not a urlset")
@@ -528,9 +547,7 @@ class TaleoConnector:
 
     # -- search -----------------------------------------------------------
 
-    def _profile_columns(
-        self, tenant: Tenant, rows: list[dict[str, Any]]
-    ) -> _ColumnProfile:
+    def _profile_columns(self, tenant: Tenant, rows: list[dict[str, Any]]) -> _ColumnProfile:
         """Profile the section's column layout from the first page.
 
         ``linkedColumn`` names the title column and ``locationsColumns``
@@ -566,9 +583,7 @@ class TaleoConnector:
                     for row in rows
                     if isinstance(row.get("column"), list) and len(row["column"]) == width
                 ]
-                if values and all(
-                    isinstance(v, str) and _DATE_VALUE.search(v) for v in values
-                ):
+                if values and all(isinstance(v, str) and _DATE_VALUE.search(v) for v in values):
                     date_idx = idx
                     break
             profile = _ColumnProfile(
@@ -672,20 +687,14 @@ class TaleoConnector:
                 continue
             if text.startswith("["):
                 parsed = parse_json_bounded(text)
-                if not isinstance(parsed, list) or not all(
-                    isinstance(v, str) for v in parsed
-                ):
+                if not isinstance(parsed, list) or not all(isinstance(v, str) for v in parsed):
                     raise ConnectorParseError("Invalid Taleo location array")
                 location_parts.extend(v.strip() for v in parsed if v.strip())
             else:
                 location_parts.append(text)
-        posted = (
-            _text(columns[profile.date_idx]) if profile.date_idx is not None else None
-        )
+        posted = _text(columns[profile.date_idx]) if profile.date_idx is not None else None
         employment = (
-            _text(columns[profile.employment_idx])
-            if profile.employment_idx is not None
-            else None
+            _text(columns[profile.employment_idx]) if profile.employment_idx is not None else None
         )
         detail_url = (
             f"https://{tenant_label}.taleo.net/careersection/{section}"
@@ -709,9 +718,7 @@ class TaleoConnector:
 
     # -- detail -----------------------------------------------------------
 
-    async def _fetch_detail_html(
-        self, tenant: Tenant, contest_no: str
-    ) -> tuple[str, int]:
+    async def _fetch_detail_html(self, tenant: Tenant, contest_no: str) -> tuple[str, int]:
         tenant_label, section = self._identity(tenant)
         if self._portal_no is None:
             await self._bootstrap_session(tenant)
@@ -733,9 +740,7 @@ class TaleoConnector:
             raise ConnectorParseError("Taleo detail identity mismatch")
         return page, response.status_code
 
-    async def _resolve_sitemap_only(
-        self, tenant: Tenant, contest_no: str
-    ) -> TaleoPosting:
+    async def _resolve_sitemap_only(self, tenant: Tenant, contest_no: str) -> TaleoPosting:
         """Detail-resolve a sitemap id the search walk never served."""
         tenant_label, section = self._identity(tenant)
         page, _status = await self._fetch_detail_html(tenant, contest_no)
@@ -799,9 +804,7 @@ class TaleoConnector:
                     or prior.location_raw != posting.location_raw
                     or prior.posted_at_raw != posting.posted_at_raw
                 ):
-                    raise ConnectorParseError(
-                        "Taleo contestNo reappeared with conflicting fields"
-                    )
+                    raise ConnectorParseError("Taleo contestNo reappeared with conflicting fields")
                 overlaps += 1
                 continue
             self._seen_ids.add(posting.external_id)
@@ -837,14 +840,10 @@ class TaleoConnector:
         # Walk terminated: prove the sitemap-union or fail incomplete.
         sitemap_end = await self._sitemap_ids_fetch(tenant_label, section)
         if sitemap_end != self._sitemap_ids:
-            raise ConnectorParseError(
-                "Taleo sitemap set drifted during walk; listing incomplete"
-            )
+            raise ConnectorParseError("Taleo sitemap set drifted during walk; listing incomplete")
         missing = sorted(self._sitemap_ids - self._seen_ids)
         if len(missing) > MAX_SITEMAP_ONLY_RESOLUTIONS:
-            raise ConnectorParseError(
-                "Taleo sitemap/search mismatch exceeds resolution bound"
-            )
+            raise ConnectorParseError("Taleo sitemap/search mismatch exceeds resolution bound")
         for contest_no in missing:
             resolved = await self._resolve_sitemap_only(tenant, contest_no)
             self._seen_ids.add(contest_no)

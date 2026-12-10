@@ -222,6 +222,21 @@ async def test_conflicting_duplicate_fails_closed(transport):
             await connector.list_page(tenant, cursor=page1.next_cursor)
 
 
+async def test_item_bound_fails_closed(transport, monkeypatch):
+    """ERR-D-2026-033: cursor id set bound fails closed incomplete."""
+    import jobindex.connectors.teamtailor as teamtailor
+
+    monkeypatch.setattr(teamtailor, "MAX_ITEMS", 1)
+
+    def handle(request):
+        return httpx.Response(200, content=_fixture("feed_page1.json"))
+
+    connector, tenant, client = transport(handle)
+    async with client:
+        with pytest.raises(ConnectorParseError, match="item bound"):
+            await connector.list_page(tenant)
+
+
 async def test_next_url_off_host_rejected(transport):
     def handle(request):
         payload = json.loads(_fixture("feed_page1.json"))

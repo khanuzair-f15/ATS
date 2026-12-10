@@ -429,6 +429,47 @@ async def test_fetch_detail_missing_history_fails(transport):
             await connector.fetch_detail(tenant, posting)
 
 
+async def test_description_session_tokens_canonicalized(transport):
+    """ERR-D-2026-013: session-varying tokens never churn the hash."""
+    base = _page("detail_101.html").text
+    encoded_a = "%3Ca%20href%3D%22https%3A%2F%2Facme.taleo.net%2Fx%3Bjsessionid%3DAAAA1111%3Fy%3D1%22%3Eapply%3C%2Fa%3E"
+    encoded_b = "%3Ca%20href%3D%22https%3A%2F%2Facme.taleo.net%2Fx%3Bjsessionid%3DBBBB2222%3Fsessionid%3DCCCC%26y%3D1%22%3Eapply%3C%2Fa%3E"
+    variant_a = base.replace("%3C%2Fp%3E", encoded_a + "%3C%2Fp%3E", 1)
+    variant_b = base.replace("%3C%2Fp%3E", encoded_b + "%3C%2Fp%3E", 1)
+    assert variant_a != variant_b and variant_a != base
+
+    def make_handler(body):
+        def handle(request):
+            path = request.url.path
+            if path == "/robots.txt":
+                return httpx.Response(404, text="not found")
+            if path.endswith("jobsearch.ftl"):
+                return _page("jobsearch.html")
+            if path.endswith("jobdetail.ftl"):
+                return httpx.Response(200, text=body)
+            raise AssertionError(request.url)
+
+        return handle
+
+    descriptions = []
+    for body in (variant_a, variant_b):
+        connector, tenant, client = transport(make_handler(body))
+        async with client:
+            posting = TaleoPosting(
+                external_id="101",
+                title="Senior Planner",
+                source_url="https://acme.taleo.net/careersection/ex/jobdetail.ftl?job=101&lang=en",
+                apply_urls=(),
+                tenant_key=tenant.tenant_key,
+                source_id="source-acme",
+            )
+            detail = await connector.fetch_detail(tenant, posting)
+            descriptions.append(detail.description_html)
+    assert descriptions[0] == descriptions[1]
+    assert "jsessionid" not in descriptions[0].lower()
+    assert "sessionid" not in descriptions[0].lower()
+
+
 async def test_detail_identity_mismatch_fails(transport):
     def handle(request):
         path = request.url.path

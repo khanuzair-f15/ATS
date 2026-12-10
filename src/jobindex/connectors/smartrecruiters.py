@@ -216,6 +216,18 @@ class SmartRecruitersConnector:
         title = _text(fields.get("name"))
         if not title:
             raise ConnectorParseError("Invalid SmartRecruiters posting title")
+        # Wrong-identifier trap (ERR-D-2026-022): a posting whose
+        # company identifier is not this tenant's must never be
+        # attributed to the tenant, however plausible its shape.
+        company_obj = fields.get("company")
+        if company_obj is not None:
+            if not isinstance(company_obj, dict):
+                raise ConnectorParseError("Invalid SmartRecruiters company")
+            identifier = company_obj.get("identifier")
+            if identifier is not None and identifier != company:
+                raise ConnectorParseError(
+                    "SmartRecruiters posting belongs to another company"
+                )
         location_raw, remote_raw = _location(fields.get("location"))
         return SmartRecruitersPosting(
             external_id=external_id,

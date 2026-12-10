@@ -42,6 +42,20 @@ INDEX = (
 )
 
 
+def test_entry_bounds_fail_closed(monkeypatch):
+    """ERR-D-2026-064: MAX_ENTRIES bounds parse and walk, fail-closed."""
+    import jobindex.connectors.sitemap_engine as engine
+
+    monkeypatch.setattr(engine, "MAX_ENTRIES", 2)
+    with pytest.raises(ConnectorParseError, match="entry bound"):
+        parse_sitemap_document(URLSET.replace(b"</urlset>", b"<url><loc>https://board.example.com/job/3-c</loc></url></urlset>"))
+    walk = SitemapWalk()
+    assert walk.observe("1", SitemapEntry(url="https://board.example.com/job/1-a", lastmod=None))
+    assert walk.observe("2", SitemapEntry(url="https://board.example.com/job/2-b", lastmod=None))
+    with pytest.raises(ConnectorParseError, match="exceeds bound"):
+        walk.observe("3", SitemapEntry(url="https://board.example.com/job/3-c", lastmod=None))
+
+
 def test_parse_urlset_and_index():
     kind, entries = parse_sitemap_document(URLSET)
     assert kind == "urlset" and len(entries) == 2

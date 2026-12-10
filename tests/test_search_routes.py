@@ -990,13 +990,10 @@ async def test_deployment_entrypoint_rejects_local_opt_in(monkeypatch):
     for key in ("VERCEL", "VERCEL_ENV", "VERCEL_URL", "VERCEL_TARGET_ENV", "NODE_ENV"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("JOBINDEX_SEARCH_LIMITER_MODE", "local")
-    # The hosted entrypoint presupposes a configured search deployment:
-    # production settings resolve lazily (require_* raise at use), so
-    # the limiter dependency reaches its own fail-closed check. The
-    # conftest settings mock raises eagerly when these are absent,
-    # which would mask the limiter contract behind a 500.
-    monkeypatch.setenv("JOBINDEX_SEARCH_DATABASE_URL", "postgresql+asyncpg://u:p@localhost:5432/db")
-    monkeypatch.setenv("JOBINDEX_SEARCH_CURSOR_SECRET", "test-secret")
+    # Production settings resolve lazily (require_* raise at use), so
+    # the limiter dependency reaches its own fail-closed check even
+    # with no search env configured. The conftest mock mirrors that
+    # laziness (ERR-D-2026-185); no search env is set here on purpose.
     async with AsyncClient(transport=ASGITransport(app=hosted_app), base_url="http://test") as c:
         for path in ("/v1/jobs", f"/v1/jobs/{uuid4()}", "/v1/sources", "/v1/coverage"):
             response = await c.get(path)

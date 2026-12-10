@@ -1380,3 +1380,59 @@ state untouched (revision 0021, extraction off).
   D-5 patch, Uzair dispatches S1). Wave 4 unblocks and onboarding
   gates each need their own decision. Hosted state untouched
   (revision 0021, extraction off).
+
+## Track D overnight state (2026-12-10, JI-PROMPT-2026-12-10-01)
+
+- **Workstreams complete locally:** D-O1/O7 (§7 recount 16/20
+  D-side halves; node-ID baselines frozen; skip ledger — 7
+  integrated-only + M15 executed PG16/PG17 pass; §7.2 traces
+  10 pass / 55 partial / 1 not-measured over 66, 66/66 not
+  claimed), D-O2 (194-entry audit; ERR-188 Trakstar FIXED D-side;
+  6 closures ERR-005…009/184; 7 defects fixed incl. SmartRecruiters
+  foreign-identifier gap), D-O3 (WeRecruit conditional proof +
+  resumable enumeration; iCIMS/Hireology/Exenzo cursor walks;
+  CSOD spacing verified; 10-connector runtime table pass),
+  D-O4/O5 (ERR-195 A22 raw_decode bypass fixed; ERR-196 redaction
+  leaks fixed; ERR-197 Taleo churn fixed; 42 audit tests),
+  D-O6 (ERR-183 controlled benchmark; ERR-202 prescan fix),
+  D-O6 landing (this section).
+- **HEAD:** `97fd708` + landing docs commit (prescan cherry-pick
+  of `acc490b` onto `0f54a33`; remote still `5f3a0ae7` — overnight
+  batch preservation pending coordinator milestone push).
+- **Register:** 206 entries (47 high / 90 medium / 69 low;
+  VERIFIED 75, CLOSED 6, FIXED 18, TRIAGED 22, INVESTIGATING 2,
+  DEFERRED 7, BLOCKED 11, EXTERNAL_RESTRICTION 16,
+  NOT_MEASURED 45, NOT_REPRODUCIBLE 4; open 42; external
+  blockers 27). ERR-183 occurrences 25.
+- **ERR-183 verdict (measured):** mixed — contention-dominated
+  wall-clock plus one genuine inefficiency (A22 prescan,
+  ERR-202, fixed: prescan CPU 1.385s → 0.175s). Landing
+  regression: PG16 ingest 77.4s, PG17 64.6s vs 60s ceiling under
+  load 6–8 (parse ceiling passed); uncontended pass is
+  **estimated** (~30–40s ingest), not measured. ERR-183 stays
+  open pending integrated CI; assertion never weakened.
+- **Baselines (stop rule binds):** connectors **3,249**
+  (`97ab8e3d…`), broad **3,865** (`844cc603…`), shared-security
+  core **306** (`edfe879c…`) — purely additive vs prior freeze
+  (+2 prescan tests, 0 removed).
+- **Consolidated regression at `97fd708`:** connectors 3,240
+  passed / 9 skipped; broad (`tests --ignore=tests/db`) 3,911
+  passed / 9 skipped; tests/db PG16 382/1/0, PG17 382/1/0
+  (sole failure ERR-183 scale ceilings); migrate cycle OK both
+  engines (78 platforms); Ruff check clean, Mypy --strict clean
+  on touched files (test_shared_security.py format drift is
+  pre-existing at base, untouched).
+- **D-5:** findings F1–F6 recorded (ERR-205, handoff corrected:
+  9× `0024` literals incl. S4, S4 bare `upgrade head`,
+  perf_repro hardcodes, guard basis 383 D-only, tenant_status
+  GRANT verified rides D-5). Runbook sequencing flaw ERR-206
+  (migrate cycle drops search-role grants; corrected sequence
+  verified).
+- **Remaining coordinator-gated:** Step 6 landing (A→B→E queue,
+  integrated candidate), §7 admission halves + M16–M19 +
+  integrated traces (ERR-192/194/195/202 closure), PERF/C-3
+  integrated runs (G6–G8), guard re-measure on landed tree,
+  D-5 finalization + Uzair S1 dispatch, ERR-183 integrated CI
+  disposition, overnight preservation push. Hosted state
+  untouched (revision 0021, extraction off); `main` and
+  `final-backend-integration` untouched by Track D.

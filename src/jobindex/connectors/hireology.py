@@ -38,6 +38,7 @@ gate.
 from __future__ import annotations
 
 import html as html_lib
+import json
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -223,6 +224,46 @@ def _child_text(element: Any, name: str) -> str | None:
     return None
 
 
+@dataclass(frozen=True, slots=True)
+class _WalkState:
+    """Resumable Hireology walk progress carried in the page cursor."""
+
+    page: int
+    keys: tuple[tuple[str, str], ...]
+
+
+_MAX_WALK_KEYS = 100_000
+
+
+def _encode_cursor(state: _WalkState) -> str:
+    return json.dumps(
+        {"v": 1, "page": state.page, "keys": [f"{org}:{job_id}" for org, job_id in state.keys]},
+        separators=(",", ":"),
+    )
+
+
+def _decode_cursor(cursor: str) -> _WalkState:
+    try:
+        data = parse_json_bounded(cursor)
+        page = int(data["page"])
+        raw_keys = data["keys"]
+        keys = tuple((org, job_id) for org, _, job_id in (str(k).partition(":") for k in raw_keys))
+    except (ValueError, KeyError, TypeError, ConnectorParseError) as exc:
+        raise ValueError("Invalid Hireology page cursor") from exc
+    if (
+        page < 2
+        or page > MAX_PAGES
+        or len(keys) > _MAX_WALK_KEYS
+        or len(set(keys)) != len(keys)
+        or any(
+            not re.fullmatch(r"[a-z0-9][a-z0-9-]*", org) or not re.fullmatch(r"[1-9][0-9]*", job_id)
+            for org, job_id in keys
+        )
+    ):
+        raise ValueError("Invalid Hireology page cursor")
+    return _WalkState(page=page, keys=keys)
+
+
 class HireologyConnector:
     platform_key = PLATFORM
     transport = TransportClass.HTML
@@ -291,9 +332,7 @@ class HireologyConnector:
             if url in seen:
                 continue
             seen.add(url)
-            response = await self.context.get(
-                url, operation="hireology.sitemap", public_read=True
-            )
+            response = await self.context.get(url, operation="hireology.sitemap", public_read=True)
             root = parse_xml_bounded(response.content)
             kind = _localname(root.tag)
             if kind == "sitemapindex":
@@ -330,50 +369,61 @@ class HireologyConnector:
 
     async def list_page(self, tenant: Tenant, cursor: str | None = None) -> ListingPage:
         board = self._tenant(tenant)
-        if cursor is not None:
-            raise ValueError("Hireology listings walk in one call; no cursor")
-        seen: dict[tuple[str, str], dict[str, object]] = {}
-        status = 200
-        for page in range(1, MAX_PAGES + 1):
-            try:
-                response = await self.context.get(
-                    f"https://{HOST}/{board}?page={page}",
-                    operation="hireology.list",
-                    public_read=True,
-                )
-            except httpx.HTTPStatusError as exc:
-                # Measured live 2026-12-09: an out-of-range page
-                # answers 404, not an empty 200. On page > 1 with
-                # cards already collected that is the walk's
-                # termination signal; the sitemap cross-check below
-                # still decides FULL vs incomplete. Page-1 404 is
-                # an unknown board and propagates.
-                if exc.response.status_code == 404 and page > 1 and seen:
-                    break
-                raise
-            status = response.status_code
-            if page == 1:
-                self._validate_board_page(response.content, board)
-            cards = self._cards(response.content)
-            if not cards:
-                break
-            new = {key: card for key, card in cards.items() if key not in seen}
-            seen.update(cards)
+        # Cursor-paginated walk (D-O3): one upstream page per call so
+        # a large board makes resumable progress inside the worker
+        # deadline. The cursor carries the next page and the
+        # (org, jobId) keys collected so far; the sitemap cross-check
+        # on the terminal page remains the FULL proof, and incomplete
+        # segments never carry total_expected.
+        state = _decode_cursor(cursor) if cursor is not None else None
+        page = state.page if state is not None else 1
+        seen_keys: set[tuple[str, str]] = set(state.keys) if state is not None else set()
+        if page > MAX_PAGES:
+            raise ConnectorParseError("Hireology walk exceeded page bound; listing incomplete")
+        try:
+            response = await self.context.get(
+                f"https://{HOST}/{board}?page={page}",
+                operation="hireology.list",
+                public_read=True,
+            )
+        except httpx.HTTPStatusError as exc:
+            # Measured live 2026-12-09: an out-of-range page answers
+            # 404, not an empty 200. On page > 1 with cards already
+            # collected that is the walk's termination signal; the
+            # sitemap cross-check still decides FULL vs incomplete.
+            # Page-1 404 is an unknown board and propagates.
+            if exc.response.status_code == 404 and page > 1 and seen_keys:
+                return await self._terminal_page(board, seen_keys, {}, 404)
+            raise
+        status = response.status_code
+        if page == 1:
+            self._validate_board_page(response.content, board)
+        cards = self._cards(response.content)
+        if cards:
+            new = {key: card for key, card in cards.items() if key not in seen_keys}
             if not new:
                 raise ConnectorParseError(
                     "Hireology walk repeated a page without progress; listing incomplete"
                 )
-        else:
+            seen_keys |= set(cards)
+            if page < MAX_PAGES:
+                return ListingPage(
+                    self._postings(board, new),
+                    next_cursor=_encode_cursor(
+                        _WalkState(page=page + 1, keys=tuple(sorted(seen_keys)))
+                    ),
+                    is_last=False,
+                    http_status=status,
+                )
             raise ConnectorParseError("Hireology walk exceeded page bound; listing incomplete")
-        orgs = {board} | {org for org, _ in seen}
-        sitemap_ids = await self._sitemap_ids(orgs)
-        if not seen and sitemap_ids:
-            raise ConnectorParseError(
-                "Hireology board shows no cards but the sitemap lists jobs; listing incomplete"
-            )
+        return await self._terminal_page(board, seen_keys, cards, status)
+
+    def _postings(
+        self, board: str, cards: dict[tuple[str, str], dict[str, object]]
+    ) -> tuple[HireologyPosting, ...]:
         postings = []
-        for org, job_id in sorted(seen, key=lambda k: (k[0], int(k[1]))):
-            card = seen[(org, job_id)]
+        for org, job_id in sorted(cards, key=lambda k: (k[0], int(k[1]))):
+            card = cards[(org, job_id)]
             title = card.get("title")
             if not isinstance(title, str) or not title:
                 raise ConnectorParseError("Hireology listing card has no title")
@@ -390,11 +440,26 @@ class HireologyConnector:
                     org=org,
                 )
             )
+        return tuple(postings)
+
+    async def _terminal_page(
+        self,
+        board: str,
+        seen_keys: set[tuple[str, str]],
+        final_cards: dict[tuple[str, str], dict[str, object]],
+        status: int,
+    ) -> ListingPage:
+        orgs = {board} | {org for org, _ in seen_keys}
+        sitemap_ids = await self._sitemap_ids(orgs)
+        if not seen_keys and sitemap_ids:
+            raise ConnectorParseError(
+                "Hireology board shows no cards but the sitemap lists jobs; listing incomplete"
+            )
         # FULL only on identity-set equality; a mismatch reports the
         # sitemap total so ingestion records the run incomplete.
-        total = len(sitemap_ids) if set(seen) != sitemap_ids else len(seen)
+        total = len(sitemap_ids) if seen_keys != sitemap_ids else len(seen_keys)
         return ListingPage(
-            tuple(postings),
+            self._postings(board, final_cards),
             is_last=True,
             total_expected=total,
             http_status=status,

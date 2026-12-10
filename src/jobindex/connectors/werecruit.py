@@ -30,6 +30,18 @@ the window completes. The sitemap is fetched once per enumeration
 the stable-set proof; parse cost is measured in the slice evidence
 (the slice acceptance risk).
 
+Runtime (D-O3, JI-PROMPT-2026-12-10-01): enumeration streams the
+platform sitemap and filters to the board during parse (peak
+memory is one entry subtree, not the 22k-entry document); the
+stable-set proof re-fetch is conditional on the enumeration's
+strong ETag — a 304 reuses the prior document copy (byte-identical
+by strong-ETag semantics) while a 200 is re-parsed and compared,
+so the proof strength is unchanged and 304 alone never authorizes
+closures. Enumeration itself is resumable: a deadline stop
+mid-enumeration returns an enumeration cursor carrying completed
+documents, and the next run continues the walk; only a completed
+enumeration plus the stable-set proof can carry ``total_expected``.
+
 Tenant rule (W2-M5): board slug in path. T1: a board whose path
 prefix never appears in the sitemap is an invalid tenant. T2: a
 board whose landing URL appears with zero offers is a valid empty
@@ -45,7 +57,9 @@ page. GET-only route (W2-M8).
 
 from __future__ import annotations
 
+import json
 import re
+import time
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
@@ -53,15 +67,22 @@ from urllib.parse import urlsplit
 from lxml import etree
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
-from jobindex.connectors.context import ConnectorContext, ConnectorParseError
+from jobindex.connectors.context import (
+    ConnectorContext,
+    ConnectorParseError,
+    DeadlineExceeded,
+)
 from jobindex.connectors.feeds import InvalidTenantError, inert_html_text
-from jobindex.connectors.parsing import parse_html_bounded
+from jobindex.connectors.parsing import parse_html_bounded, parse_json_bounded
 from jobindex.connectors.sitemap_engine import (
     Enumeration,
     SitemapEntry,
+    SitemapFetch,
+    SitemapValidators,
     SitemapWalk,
     fetch_detail_page,
     fetch_sitemap_document,
+    iter_sitemap_entries,
     localname,
     page_slice,
     require_stable_set,
@@ -123,8 +144,7 @@ DEP_C_16: dict[str, str] = {
     "description_languages": "fr (per-board language prefix; text as posted)",
     "description_stability": "sitemap lastmod + sha256 of description text",
     "permission_basis": (
-        "M23 class pending Track F acknowledgement "
-        "(0 classes permitted; no derivation claim)"
+        "M23 class pending Track F acknowledgement (0 classes permitted; no derivation claim)"
     ),
     "coverage_claim_basis": (
         "sitemap enumeration proof (full parse + per-board accounting "
@@ -203,6 +223,91 @@ def _parse_title_tag(title: str) -> tuple[str, str, str | None, str | None]:
     return job_title, contract, city or None, employer.strip()
 
 
+@dataclass(frozen=True, slots=True)
+class _DocRecord:
+    """One completed sitemap document's board-filtered contribution."""
+
+    url: str
+    kind: str
+    validators: SitemapValidators
+    board_seen: bool
+    offers: tuple[tuple[str, SitemapEntry], ...]
+    children: tuple[str, ...]
+    status: int
+
+
+@dataclass(slots=True)
+class _EnumState:
+    """Resumable enumeration progress (cursor-carried across runs)."""
+
+    pending: list[str]
+    docs: dict[str, _DocRecord]
+    docs_done: int = 0
+
+
+class _EnumerationDeadline(Exception):
+    """Deadline stop mid-enumeration; carries resumable state."""
+
+    def __init__(self, state: _EnumState):
+        super().__init__("enumeration deadline")
+        self.state = state
+
+
+def _encode_enum_cursor(state: _EnumState) -> str:
+    docs = {
+        url: {
+            "kind": doc.kind,
+            "etag": doc.validators.etag,
+            "lm": doc.validators.last_modified,
+            "board_seen": doc.board_seen,
+            "offers": [[oid, e.url, e.lastmod] for oid, e in doc.offers],
+            "children": list(doc.children),
+            "status": doc.status,
+        }
+        for url, doc in state.docs.items()
+    }
+    return json.dumps(
+        {"kind": "enum", "pending": state.pending, "docs": docs, "docs_done": state.docs_done},
+        separators=(",", ":"),
+    )
+
+
+def _decode_enum_cursor(cursor: str) -> _EnumState | None:
+    """Enumeration state from a cursor, or None for a page cursor."""
+    try:
+        data = parse_json_bounded(cursor)
+    except (ValueError, ConnectorParseError):
+        return None
+    if not isinstance(data, dict) or data.get("kind") != "enum":
+        return None
+    try:
+        pending = [validate_host_url(u, HOST, what="sitemap loc") for u in data["pending"]]
+        docs: dict[str, _DocRecord] = {}
+        for url, raw in data["docs"].items():
+            validate_host_url(url, HOST, what="sitemap loc")
+            offers = tuple(
+                (
+                    str(oid),
+                    SitemapEntry(url=validate_host_url(u, HOST, what="sitemap loc"), lastmod=lm),
+                )
+                for oid, u, lm in raw["offers"]
+            )
+            docs[url] = _DocRecord(
+                url=url,
+                kind=str(raw["kind"]),
+                validators=SitemapValidators(etag=raw.get("etag"), last_modified=raw.get("lm")),
+                board_seen=bool(raw["board_seen"]),
+                offers=offers,
+                children=tuple(
+                    validate_host_url(u, HOST, what="child sitemap loc") for u in raw["children"]
+                ),
+                status=int(raw["status"]),
+            )
+        return _EnumState(pending=pending, docs=docs, docs_done=int(data["docs_done"]))
+    except (KeyError, TypeError, ValueError, ConnectorParseError) as exc:
+        raise ValueError("Invalid WeRecruit enumeration cursor") from exc
+
+
 class WeRecruitConnector:
     platform_key = PLATFORM
     transport = TransportClass.BOARD_API
@@ -211,6 +316,7 @@ class WeRecruitConnector:
     def __init__(self, context: ConnectorContext):
         self.context = context
         self._enumeration: Enumeration | None = None
+        self._documents: dict[str, _DocRecord] = {}
         self._board_seen = False
 
     def _board(self, tenant: Tenant) -> str:
@@ -225,41 +331,101 @@ class WeRecruitConnector:
             raise ValueError("WeRecruit source and board do not match")
         return tenant.tenant_key
 
-    async def _enumerate(self, board: str, *, fresh: bool = False) -> Enumeration:
-        if self._enumeration is not None and not fresh:
-            return self._enumeration
-        walk = SitemapWalk()
-        pending = [SITEMAP_URL]
-        seen_sitemaps: set[str] = set()
-        status = 200
+    def _deadline_hit(self) -> bool:
+        deadline = self.context.deadline
+        return deadline is not None and time.monotonic() >= deadline
+
+    async def _fetch_document(self, board: str, url: str, prior: _DocRecord | None) -> _DocRecord:
+        """Fetch one sitemap document, streaming-filtered to the board.
+
+        With a prior record carrying a strong ETag the fetch is
+        conditional: a 304 reuses the prior record (byte-identical
+        representation), a 200 is parsed fresh.
+        """
+        result = await fetch_sitemap_document(
+            self.context,
+            url,
+            operation="werecruit.sitemap",
+            validators=prior.validators if prior is not None else None,
+            stream=True,
+        )
+        assert isinstance(result, SitemapFetch)
+        if result.not_modified:
+            assert prior is not None
+            return prior
+        offers: list[tuple[str, SitemapEntry]] = []
+        children: list[str] = []
         board_seen = False
-        while pending:
+        kind = ""
+        checked = 0
+        for entry_kind, entry in iter_sitemap_entries(result.content):
+            kind = entry_kind
+            if entry is None:
+                continue
+            checked += 1
+            if checked % 512 == 0 and self._deadline_hit():
+                raise DeadlineExceeded("enumeration deadline")
+            entry_url = validate_host_url(entry.url, HOST, what="sitemap loc")
+            if kind == "sitemapindex":
+                children.append(entry_url)
+                continue
+            path = urlsplit(entry_url).path
+            if _board_present(path, board):
+                board_seen = True
+            offer = _offer_match(path, board)
+            if offer is None:
+                continue
+            offers.append((offer[1], SitemapEntry(url=entry_url, lastmod=entry.lastmod)))
+        return _DocRecord(
+            url=url,
+            kind=kind,
+            validators=result.validators,
+            board_seen=board_seen,
+            offers=tuple(offers),
+            children=tuple(children),
+            status=result.status,
+        )
+
+    async def _enumerate(
+        self,
+        board: str,
+        *,
+        fresh: bool = False,
+        state: _EnumState | None = None,
+    ) -> Enumeration:
+        if self._enumeration is not None and not fresh and state is None:
+            return self._enumeration
+        if state is None:
+            state = _EnumState(pending=[SITEMAP_URL], docs={})
+        prior_docs = self._documents if fresh else state.docs
+        seen_sitemaps = set(state.docs)
+        while state.pending:
+            if self._deadline_hit():
+                raise _EnumerationDeadline(state)
             if len(seen_sitemaps) >= MAX_SITEMAPS:
                 raise ConnectorParseError("WeRecruit sitemap index exceeds bound")
-            sitemap_url = pending.pop()
+            sitemap_url = state.pending.pop()
             if sitemap_url in seen_sitemaps:
                 continue
             seen_sitemaps.add(sitemap_url)
-            kind, entries, status = await fetch_sitemap_document(
-                self.context, sitemap_url, operation="werecruit.sitemap"
-            )
+            try:
+                doc = await self._fetch_document(board, sitemap_url, prior_docs.get(sitemap_url))
+            except DeadlineExceeded:
+                state.pending.append(sitemap_url)
+                raise _EnumerationDeadline(state) from None
+            state.docs[sitemap_url] = doc
+            state.docs_done += 1
+            if doc.kind == "sitemapindex":
+                state.pending.extend(doc.children)
+        walk = SitemapWalk()
+        board_seen = False
+        status = 200
+        for doc in state.docs.values():
             walk.sitemaps_fetched += 1
-            if kind == "sitemapindex":
-                for entry in entries:
-                    pending.append(
-                        validate_host_url(entry.url, HOST, what="child sitemap loc")
-                    )
-                continue
-            for entry in entries:
-                url = validate_host_url(entry.url, HOST, what="sitemap loc")
-                path = urlsplit(url).path
-                if _board_present(path, board):
-                    board_seen = True
-                offer = _offer_match(path, board)
-                if offer is None:
-                    continue
-                _, offer_id = offer
-                walk.observe(offer_id, SitemapEntry(url=url, lastmod=entry.lastmod))
+            board_seen = board_seen or doc.board_seen
+            status = doc.status
+            for offer_id, entry in doc.offers:
+                walk.observe(offer_id, entry)
         walk.reconcile()
         self._board_seen = board_seen
         enumeration = Enumeration(
@@ -269,6 +435,9 @@ class WeRecruitConnector:
         )
         if not fresh:
             self._enumeration = enumeration
+            self._documents = dict(state.docs)
+        else:
+            self._documents = dict(state.docs)
         return enumeration
 
     def _posting(self, board: str, external_id: str, entry: SitemapEntry) -> WeRecruitPosting:
@@ -294,15 +463,29 @@ class WeRecruitConnector:
 
     async def list_page(self, tenant: Tenant, cursor: str | None = None) -> ListingPage:
         board = self._board(tenant)
-        enumeration = await self._enumerate(board)
-        if not self._board_seen:
-            raise InvalidTenantError(
-                "WeRecruit board does not appear in the platform sitemap"
+        state = _decode_enum_cursor(cursor) if cursor is not None else None
+        docs_before = state.docs_done if state is not None else 0
+        try:
+            enumeration = await self._enumerate(board, state=state)
+        except _EnumerationDeadline as stop:
+            if stop.state.docs_done <= docs_before:
+                # No enumeration progress this call: surface the budget
+                # stop; ingestion preserves the input cursor.
+                raise DeadlineExceeded("enumeration deadline") from None
+            # Resumable enumeration segment: no postings, no total,
+            # closes nothing; the next run continues the walk.
+            return ListingPage(
+                (),
+                next_cursor=_encode_enum_cursor(stop.state),
+                is_last=False,
+                http_status=200,
             )
-        page, next_cursor, is_last = page_slice(enumeration, cursor)
-        postings = tuple(
-            self._posting(board, external_id, entry) for external_id, entry in page
-        )
+        if not self._board_seen:
+            raise InvalidTenantError("WeRecruit board does not appear in the platform sitemap")
+        # An enumeration cursor carries no page offset: enumeration
+        # segments emit no postings, so paging starts at offset 0.
+        page, next_cursor, is_last = page_slice(enumeration, None if state is not None else cursor)
+        postings = tuple(self._posting(board, external_id, entry) for external_id, entry in page)
         if not is_last:
             # Incomplete convergence window: upserts only, no total,
             # nothing may close on this page (U-D12).
@@ -312,7 +495,12 @@ class WeRecruitConnector:
                 is_last=False,
                 http_status=enumeration.http_status,
             )
-        fresh = await self._enumerate(board, fresh=True)
+        try:
+            fresh = await self._enumerate(board, fresh=True)
+        except _EnumerationDeadline:
+            # Proof incomplete: never claim FULL on a partial proof;
+            # ingestion resumes this terminal page next run.
+            raise DeadlineExceeded("stable-set proof deadline") from None
         require_stable_set(enumeration.ids, fresh.ids, platform="WeRecruit")
         return ListingPage(
             postings,
@@ -334,9 +522,7 @@ class WeRecruitConnector:
         offer = _offer_match(urlsplit(url).path, board)
         if offer is None or offer[1] != posting.external_id:
             raise ValueError("WeRecruit detail URL does not match the posting")
-        response = await fetch_detail_page(
-            self.context, url, operation="werecruit.detail"
-        )
+        response = await fetch_detail_page(self.context, url, operation="werecruit.detail")
         final_offer = _offer_match(urlsplit(str(response.url)).path, board)
         if final_offer is None or final_offer[1] != posting.external_id:
             raise ConnectorParseError("WeRecruit detail redirect left the offer")
@@ -350,13 +536,9 @@ class WeRecruitConnector:
         for el in tree.iter():
             name = localname(el.tag)
             if name == "title" and title_text is None:
-                title_text = "".join(
-                    t for t in el.itertext() if isinstance(t, str)
-                ).strip()
+                title_text = "".join(t for t in el.itertext() if isinstance(t, str)).strip()
             elif name == "h1" and h1_text is None:
-                h1_text = "".join(
-                    t for t in el.itertext() if isinstance(t, str)
-                ).strip()
+                h1_text = "".join(t for t in el.itertext() if isinstance(t, str)).strip()
             elif name == "div" and description_html is None:
                 classes = (el.get("class") or "").split()
                 if "description" in classes and "rich-text" in classes:

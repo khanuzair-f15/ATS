@@ -28,7 +28,6 @@ under the shared 20/run budget.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -37,7 +36,11 @@ import httpx
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
-from jobindex.connectors.parsing import parse_html_bounded, parse_json_bounded
+from jobindex.connectors.parsing import (
+    parse_html_bounded,
+    parse_json_bounded,
+    parse_json_value_bounded,
+)
 from jobindex.db.enums import TransportClass
 
 PLATFORM = "paylocity"
@@ -204,15 +207,11 @@ class PaylocityConnector:
         offset = text.find(_PAGEDATA)
         if offset < 0:
             raise ConnectorParseError("Paylocity board missing window.pageData")
-        try:
-            data, _end = json.JSONDecoder().raw_decode(text[offset + len(_PAGEDATA) :])
-        except (json.JSONDecodeError, RecursionError) as exc:
-            raise ConnectorParseError("Paylocity pageData is not valid JSON") from exc
+        # Bounded embedded-value parse: depth/node caps bind before any
+        # object is materialized (A22); raw_decode would build first.
+        data, _end = parse_json_value_bounded(text, offset + len(_PAGEDATA))
         if not isinstance(data, dict) or not isinstance(data.get("Jobs"), list):
             raise ConnectorParseError("Paylocity pageData missing Jobs array")
-        # Re-validate the decoded payload through the bounded JSON path
-        # (A21/A22 accounting on the extracted document).
-        parse_json_bounded(json.dumps(data).encode())
         postings: list[PaylocityPosting] = []
         seen: set[str] = set()
         for job in data["Jobs"]:

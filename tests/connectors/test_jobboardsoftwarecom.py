@@ -107,6 +107,19 @@ def _board(calls, *, drift=False, shell_page=False, empty=False):
     return handle
 
 
+async def _walk(connector, tenant):
+    """Walk cursor segments to completion; return (postings, final page)."""
+    postings = []
+    cursor = None
+    while True:
+        page = await connector.list_page(tenant, cursor)
+        postings.extend(page.postings)
+        if page.is_last:
+            return postings, page
+        assert page.next_cursor is not None
+        cursor = page.next_cursor
+
+
 async def test_pagination_exhaustion_partial_oracle(transport):
     calls = []
     connector, tenant, client = transport(_board(calls))
@@ -115,17 +128,17 @@ async def test_pagination_exhaustion_partial_oracle(transport):
         assert connector.transport is TransportClass.HTML
         # PARTIAL oracle: closures are never authorized (D5 §3.6).
         assert not closure_eligible(connector.completeness)
-        page = await connector.list_page(tenant)
+        postings, page = await _walk(connector, tenant)
         assert page.is_last and page.next_cursor is None
         assert page.total_expected is None
-        assert [p.external_id for p in page.postings] == [
+        assert [p.external_id for p in postings] == [
             "ai-engineer-l-young-talent-program-uc",
             "solar-installer-ab",
             "wind-turbine-technician-cd",
         ]
-        assert page.postings[0].title == "AI Engineer l Young Talent Program"
+        assert postings[0].title == "AI Engineer l Young Talent Program"
         expected = f"https://{HOST}/en/job/ai-engineer-l-young-talent-program-uc"
-        assert page.postings[0].source_url == expected
+        assert postings[0].source_url == expected
     # pages 1,2,3,4 (two consecutive empties) + page-1 drift re-fetch
     assert len(calls) == 5
 
@@ -134,8 +147,8 @@ async def test_drift_refetch_joins_new_slugs(transport):
     calls = []
     connector, tenant, client = transport(_board(calls, drift=True))
     async with client:
-        page = await connector.list_page(tenant)
-        ids = {p.external_id for p in page.postings}
+        postings, page = await _walk(connector, tenant)
+        ids = {p.external_id for p in postings}
         assert ids == {
             "ai-engineer-l-young-talent-program-uc",
             "solar-installer-ab",
@@ -148,8 +161,8 @@ async def test_legit_empty_board(transport):
     calls = []
     connector, tenant, client = transport(_board(calls, empty=True))
     async with client:
-        page = await connector.list_page(tenant)
-        assert page.postings == () and page.is_last
+        postings, page = await _walk(connector, tenant)
+        assert postings == [] and page.is_last
         assert page.total_expected is None
 
 
@@ -158,15 +171,15 @@ async def test_wrong_host_shell_is_not_empty(transport):
     connector, tenant, client = transport(_board(calls, shell_page=True))
     async with client:
         with pytest.raises(ConnectorParseError):
-            await connector.list_page(tenant)
+            await _walk(connector, tenant)
 
 
 async def test_detail_mapping_and_identity(transport):
     calls = []
     connector, tenant, client = transport(_board(calls))
     async with client:
-        page = await connector.list_page(tenant)
-        posting = page.postings[0]
+        postings, _page = await _walk(connector, tenant)
+        posting = postings[0]
         assert isinstance(posting, ExenzoPosting)
         detail = await connector.fetch_detail(tenant, posting)
         assert detail.title == "AI Engineer l Young Talent Program"

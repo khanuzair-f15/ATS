@@ -25,16 +25,26 @@ class _TestSearchSettings:
 
     Values are derived from the supplied environment, not fixed defaults: a test
     that overrides JOBINDEX_SEARCH_* variables must observe those values, while
-    missing/empty variables fail closed exactly like the production class.
+    missing/empty variables fail closed exactly like the production class:
+    construction succeeds and require_* raise at use (ERR-D-2026-185).
     """
     search_database_url: str
     search_cursor_secret: str
 
     def require_search_database_url(self) -> str:
-        return self.search_database_url
+        if not self.search_database_url or not self.search_database_url.strip():
+            raise ValueError(
+                "JOBINDEX_SEARCH_DATABASE_URL is required for the search path "
+                "and has no fallback to the operational database"
+            )
+        return self.search_database_url.strip()
 
     def require_search_cursor_secret(self) -> str:
-        return self.search_cursor_secret
+        if not self.search_cursor_secret or not self.search_cursor_secret.strip():
+            raise ValueError(
+                "JOBINDEX_SEARCH_CURSOR_SECRET is required for signed search cursors"
+            )
+        return self.search_cursor_secret.strip()
 
 
 @pytest.fixture(autouse=True)
@@ -53,19 +63,16 @@ def mock_search_settings(monkeypatch):
     """Provide an env-faithful mock SearchSettings for tests.
 
     Reads JOBINDEX_SEARCH_DATABASE_URL and JOBINDEX_SEARCH_CURSOR_SECRET from
-    the environment and returns settings built from those actual values. Missing
-    or empty variables raise ValueError, exercising the production fail-closed
-    contract instead of hiding it behind fixed defaults.
+    the environment and returns settings built from those actual values.
+    Construction never raises: like production, missing or empty variables
+    fail closed at require_* use, so paths that never resolve search
+    settings (e.g. the deployment entrypoint limiter check) reach their
+    own contracts instead of being masked by an eager mock failure
+    (ERR-D-2026-185).
     """
     def _mock_search_settings():
         db_url = os.getenv("JOBINDEX_SEARCH_DATABASE_URL", "").strip()
         cursor_secret = os.getenv("JOBINDEX_SEARCH_CURSOR_SECRET", "").strip()
-
-        if not db_url or not cursor_secret:
-            raise ValueError(
-                "JOBINDEX_SEARCH_DATABASE_URL and "
-                "JOBINDEX_SEARCH_CURSOR_SECRET are required"
-            )
 
         return _TestSearchSettings(
             search_database_url=db_url,

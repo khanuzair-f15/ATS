@@ -301,6 +301,43 @@ async def test_tenant_isolation(transport) -> None:
             await connector.fetch_detail(other_tenant, post)
 
 
+async def test_wrong_identifier_trap_t1_t2(transport) -> None:
+    """ERR-D-2026-022 T1/T2: foreign-company postings never attribute."""
+    page = _load("page1.json")
+    foreign_page = {
+        **page,
+        "content": [
+            {**item, "company": {"identifier": "otherco", "name": "Other Co"}}
+            for item in page["content"]
+        ],
+    }
+    connector, tenant, client = transport(
+        lambda r: httpx.Response(200, json=foreign_page)
+    )
+    async with client:
+        with pytest.raises(ConnectorParseError, match="another company"):
+            await connector.list_page(tenant)
+
+    detail = _load("detail.json")
+    replies = iter(
+        [
+            httpx.Response(200, json=page),
+            httpx.Response(
+                200,
+                json={
+                    **detail,
+                    "company": {"identifier": "otherco", "name": "Other Co"},
+                },
+            ),
+        ]
+    )
+    connector, tenant, client = transport(lambda r: next(replies))
+    async with client:
+        post = (await connector.list_page(tenant)).postings[0]
+        with pytest.raises(ConnectorParseError, match="another company"):
+            await connector.fetch_detail(tenant, post)
+
+
 async def test_detail_id_mismatch_and_bad_apply_url(transport) -> None:
     detail = _load("detail.json")
     replies = iter(

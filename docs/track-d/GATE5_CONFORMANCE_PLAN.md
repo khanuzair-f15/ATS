@@ -48,10 +48,51 @@ coordinator directs); **I** = integrated-only (no D-side analogue).
 | M19 fairness | Round-robin + 30 s aging under multi-source contention | B waiter queue; proof by contention (§7.3.3) — integrated | I | both |
 | M20 crawl-delay floor | `crawl_delay_s` floors spacing, caps rate 1/delay (admission-side) | D-side: `robots_crawl_delay` parse + RobotsGate (`test_html_engine.py::test_robots_other_groups_ignored_and_crawl_delay`), csod `CRAWL_DELAY_S = 10.0` declaration — pass (local, parse half); admission floor is B G3 — integrated | W | both |
 
-**Counts: C = 9 (M1, M2, M5, M6, M9, M10, M11, M12, M13);
-W = 7 (M3, M4, M7, M8, M14, M15, M20); I = 4 (M16–M19).**
+**Counts at plan time: C = 9 (M1, M2, M5, M6, M9, M10, M11, M12,
+M13); W = 7 (M3, M4, M7, M8, M14, M15, M20); I = 4 (M16–M19).**
 Every cell additionally requires its admission-trace assertion on
 the integrated candidate; a C classification never closes a cell.
+
+### Reconciliation 2026-12-10 (JI-PROMPT-2026-12-10-01 D-O1)
+
+**Correction (visible supersession):** the coordinator summary
+reported "15/20 D-side cells proven". That count was wrong. The
+seven W cells were written and run D-side on 2026-12-09
+(`tests/connectors/test_gate5_conformance.py`, commit `d4fc36f`;
+M8 defect fixed `20b91c5`, ERR-D-2026-194), so the D-side halves
+proven are **16/20**: the 9 C cells plus M3, M4, M7, M8, M14, M15,
+M20. The earlier "15" apparently excluded one of the seven
+(6/7 passing was reported before the M8 fix landed; with M8 green
+the count is 7/7). Per-cell evidence:
+
+| Cell | D-side verdict | Evidence (test node) |
+|---|---|---|
+| M1 | pass (send-path) | `test_shared_security.py::test_oversized_body_rejected` |
+| M2 | pass (send-path) | `test_decompression_bomb_rejected` + A22 streaming suite |
+| M3 | pass (send-path) | `test_gate5_conformance.py::test_m3_overdeclared_length_fails_closed`, `test_m3_underdeclared_length_never_materializes_extra_bytes`, `test_m3_malformed_length_fails_closed_on_wire`, `test_m3_malformed_length_streaming_cap_binds_actual_bytes` |
+| M4 | pass (send-path) | `test_m4_live_gzip_content_length`, `test_m4_live_gzip_chunked`, `test_m4_live_gzip_behind_302`, `test_m4_double_encoded_decodes_exactly_once`, `test_m4_known_bad_rehearsal_fails_with_decoding_error` (real-socket server) |
+| M5 | pass (send-path) | `test_redirect_chain_bounded` |
+| M6 | pass (send-path) | `test_cross_origin_redirect_strips_credentials` |
+| M7 | pass (send-path) | `test_m7_cross_origin_308_refused_hop_not_dispatched`, `test_m7_cross_origin_308_get_refused_fail_closed`, `test_m7_same_origin_308_preserves_method_and_body` (+ 307 in shared-security) |
+| M8 | pass (send-path) | `test_m8_post_converted_to_bodyless_get` (301/302/303), `test_m8_post_303_cross_origin_also_strips_credentials`, `test_m8_post_303_real_wire_hop_headers` — green after ERR-D-2026-194 fix `20b91c5` |
+| M9 | pass (send-path) | `test_public_read_does_not_follow_redirect` |
+| M10 | pass (send-path) | `test_dns_rebinding_answer_blocked` |
+| M11 | pass (send-path) | `test_destination_pinned_to_validated_ip` |
+| M12 | pass (send-path) | `test_ip_literal_private_destination_blocked` + 12-case parametrization |
+| M13 | pass (send-path) | `test_post_not_retried_without_read_only_verification` |
+| M14 | pass (D-side halves) | `test_m14_retry_consumes_fresh_token_each_attempt`, `test_m14_readonly_post_retry_honors_retry_after`, `test_m14_non_readonly_post_never_retries_even_on_429` |
+| M15 | pass (D-side halves) | `test_m15_retry_after_seconds_wait_applied`, `test_m15_retry_after_http_date_wait_applied`, `test_m15_persisted_cooldown_blocks_claim_until_expiry` (disposable PG16+PG17) |
+| M16 | not measured (integrated-only) | B state assertion; no D analogue |
+| M17 | not measured (integrated-only) | B spacing harness re-run on integrated candidate |
+| M18 | not measured (integrated-only) | B/E fencing surface |
+| M19 | not measured (integrated-only) | B fairness contention proof |
+| M20 | pass (D-side halves) | `test_m20_robots_crawl_delay_group_scoped`, `test_m20_robots_gate_exposes_crawl_delay`, `test_m20_csod_declaration_matches_floor`, `test_m20_bucket_spacing_floor_mechanism` |
+
+Reconciled classification: **16 D-side-proven (M1–M15, M20),
+4 integrated-only (M16–M19), 0 to-write remaining.** Every cell's
+admission half remains integrated-only; no cell is closed by
+D-side evidence. The W rows in the table above describe plan-time
+state and are superseded by this table.
 
 ### §7.2 admission traces (per connector family)
 
@@ -68,6 +109,38 @@ ERR-D-2026-192; the 26-count is superseded), with the D7 §2.2 host-attribution
 checklist extended to Wave 2/3 families (feed hosts, sitemap
 hosts, board-engine canonical hosts, html_engine adapters).
 Self-hosted source+host-only sets and shared domains per §4 below.
+
+**Trace preparation executed 2026-12-10 (D-O1):**
+`tests/connectors/test_gate5_traces.py` (265 passed, 1
+integrated-only skip, run on pristine `c6a1fb6` + this file)
+drives every connector's listing route through a recording
+transport seam and asserts, per request: domain derivation from
+the actual destination host (route-aware platform keys; JazzHR
+`api.resumatorapi.com` → `platform:jazzhr:api`, all other hosts
+public; Jobvite `api.jobvite.com` → `platform:jobvite:api`, public
+route otherwise — observed live in-trace: jobvite drove
+`app.jobvite.com`, public derivation); the 9 self-hosted platforms
+derive source+host only (no phantom platform domain); shared
+cores for applicantpro/isolvedhire/comeet; no dispatch to
+non-public IP literals; D-side limiter buckets exist only for
+recorded hosts (entry host charged per `request()` call; redirect
+hops do not re-charge D-side — per-hop re-admission is the merged
+context's M5 admission half). Context-seam probes per connector:
+rejected destination (A24 pinning seam) dispatches nothing;
+redirect hop re-derives the destination host; retry attempts each
+recorded. Per-connector verdicts (evidence
+`integration/evidence/overnight-2026-12-10/d-o1-o7/`):
+**10 pass** (listing completed on stub bodies: ashby, careerplug,
+eightfoldai, gohire, manatal, paycom, pinpoint, talenetic,
+teamtailor, workable), **55 partial** (requests recorded, all
+trace assertions green, connector failed closed on the generic
+stub body — routes past the first response not exercised; parse
+correctness itself is proven by the per-connector suites),
+**1 not-measured** (comeet — publisher-token-blocked,
+`MissingTokenError` before dispatch, by design). 66/66 trace
+completion is **not** claimed: the distributed-admission half
+(exactly-one PostgreSQL reservation per attempt) remains
+integrated-only (ERR-D-2026-192 closure condition unchanged).
 
 ## 2. M4 live-gzip cell — test design (implement at Step 6)
 
@@ -130,6 +203,35 @@ Recounted on the current D candidate (2026-12-09, collect-only,
 must be proven, not assumed) stops the matrix. Growth from
 merged-context tests is expected. Counts from different scopes
 are never compared.
+
+**Baseline supersession 2026-12-10 (D-O7):** the 2,883 count is
+superseded by the frozen node-ID baseline at `c6a1fb6`:
+`tests/connectors` **2,917** nodes (SHA-256 `e1bd3fc6…`), shared-
+security core **304** (`efb949ae…`), broad scope (tests − db −
+benchmarks) **3,533** (`5ededb08…`). Delta 2,883 → 2,917 is purely
+additive (+34: the `test_gate5_conformance.py` file, 26 passed +
+8 integrated-only/env-gated skips; zero removals — verified by
+node-ID set comparison, not by totals). Frozen sets and the
+diff-classification procedure (added / renamed / removed /
+parametrization / consolidated / deselected / skipped; unexplained
+loss = stop) live in `node-id-baselines/` beside this plan. The
+stop rule now binds against the 2,917-node set.
+
+**Baseline refresh 2026-12-10 (D-O3 integration):** the frozen
+sets were refreshed on the integrated tree (`1ca7b36`):
+connectors **3,247** (`ec266bac…`), broad **3,863**
+(`917825aa…`), shared-security core **304** byte-identical
+(`efb949ae…`). Delta vs the 2,917 freeze is purely additive
+(0 removed / +330 added: 266 gate5 traces, 42 o4_o5 audit, 15
+runtime-compat, 7 D-O2). The stop rule then bound against the
+3,247-node set.
+
+**Baseline refresh 2026-12-10 (D-O6 landing):** refreshed again
+at `97fd708` (prescan fix): connectors **3,249** (`97ab8e3d…`),
+broad **3,865** (`844cc603…`), shared-security core **306**
+(`edfe879c…`; prior 304 preserved as subset). Delta purely
+additive (0 removed / +2 prescan regression tests in every
+scope). The stop rule now binds against the 3,249-node set.
 
 ## 4. Caps verification — §1 encoded vs D declarations
 
@@ -218,10 +320,32 @@ integrated candidate (see each entry's closure justification).
 
 ## 6. What this plan does not do
 
-No test was written or run beyond collection counts; no caps were
-encoded; the M4 test is designed, not implemented. Integrated, CI
-and hosted verdicts for every cell remain **not measured**.
+At plan time no test had been written or run beyond collection
+counts and the M4 test was designed, not implemented. Superseded
+2026-12-09/10: the seven W-cell tests were written and run
+(`test_gate5_conformance.py`), M4 implemented with the real-socket
+design, the M8 defect found and fixed (ERR-D-2026-194), and the
+§7.2 trace harness prepared (`test_gate5_traces.py`, D-O1).
+Integrated, CI and hosted verdicts for every cell remain
+**not measured**.
 Update 2026-12-09: coordinator dispositions for R1–R5 + pending
 encodings recorded (§4 table) and filed as register entries
 ERR-D-2026-188…193 (all TRIAGED); the §7.2 scope correction to 66
 is binding (ERR-D-2026-192). No §7 execution has occurred yet.
+
+## Contract pin update 2026-12-10 — V2
+
+GATE5_CONTRACTS_V3.md (B59 `88c38d7`, SHA-256
+`9688ee2920ef62353aed343fdaf33830279ab4b4cfb403501d18ea73b1a7f1ab`)
+supersedes V1 (`e2c78dae…`) as the §7 execution pin. Verified by D:
+§7 is byte-identical between V1 and V2 (6,185 chars; cells M1–M20
+unchanged), so all cell mappings, test verdicts and the M4 design in
+this plan carry over without change. §1 now carries the B57
+route-aware caps in-body (JazzHR host-derived split, Jobvite
+API-scoped quota, 9-member self-hosted set, iCIMS/Taleo/SAP/
+Teamtailor/Freshteam encodings) — spot-checked present; full D
+cross-check remains the §7 integrated-candidate step (ERR-189/190/
+191/193 closure conditions unchanged).
+
+## 9. Contract V3 pin (2026-12-10, B70 dd1ce47)
+GATE5_CONTRACTS_V3 (SHA-256 9688ee29...) supersedes V2. D-verified: SHA matches; §7 byte-identical V2->V3 (6,186 chars) — the 16/20 D-side results and trace harness remain valid against V3. §1 adds B60 poll-token semantics (poll caps gate poll initiation only; pagination/detail are rate-governed, not poll-capped) and B65 limiter fixes. Trace implication: §7.2 admission expectations must charge pagination/detail attempts to rate domains only, never to poll-cap buckets; D-side trace assertions already model per-attempt rate accounting (poll-cap charging was never asserted D-side), so no trace change is required — the integrated trace run must assert the poll-token rule explicitly.

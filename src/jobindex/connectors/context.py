@@ -148,6 +148,7 @@ def derive_detail_budget(
         count += 1
     return count
 
+
 # Secret patterns to redact from URLs and headers
 SENSITIVE_QUERY_PARAMS = re.compile(
     r"(token|key|secret|api_key|auth|password|access_token|refresh_token)",
@@ -170,6 +171,7 @@ SENSITIVE_HEADERS = {
 @dataclass
 class RateLimitConfig:
     """Rate limit configuration for a specific host or connector."""
+
     requests_per_second: float = 0.5  # Default from source.rate_limit_rps
     max_concurrency: int = 1
     burst_allowance: int = 1  # Token bucket burst capacity
@@ -436,10 +438,18 @@ def check_access_restriction(response: httpx.Response) -> None:
     """Recognize challenge responses before treating their HTML as a parser failure."""
     prefix = response.content[:65536].strip().lower()
     if response.headers.get("cf-mitigated", "").lower() == "challenge" or (
-        prefix.startswith(b"<") and any(marker in prefix for marker in (
-            b"captcha", b"/cdn-cgi/challenge-platform/", b"verify you are human",
-            b"access denied", b"just a moment...", b"sign in to continue",
-        ))
+        prefix.startswith(b"<")
+        and any(
+            marker in prefix
+            for marker in (
+                b"captcha",
+                b"/cdn-cgi/challenge-platform/",
+                b"verify you are human",
+                b"access denied",
+                b"just a moment...",
+                b"sign in to continue",
+            )
+        )
     ):
         raise AccessRestricted("Public access restricted")
 
@@ -520,6 +530,7 @@ def classify_error(exc: BaseException | None, response: httpx.Response | None = 
     # json.JSONDecodeError is a subclass of ValueError, but check explicitly
     try:
         import json
+
         if isinstance(exc, json.JSONDecodeError):
             return ErrorClass.PARSE
     except ImportError:
@@ -598,7 +609,8 @@ class RedactingFilter(logging.Filter):
     # Matches sensitive query parameters: token=value, api_key=value, etc.
     # Handles both ?param=value and &param=value, and also bare param=value at start
     URL_SECRET_PATTERN = re.compile(
-        r"([?&]?)(token|key|secret|api_key|auth|password|access_token|refresh_token)=([^&\s]+)",
+        r"([?&]?)(token|key|secret|api_key|auth|password|access_token|refresh_token"
+        r"|auth_token|session|sid|jsessionid|signature|sig)=([^&\s]+)",
         re.IGNORECASE,
     )
     # Matches sensitive headers: Authorization: value, Cookie: value, etc.
@@ -611,7 +623,8 @@ class RedactingFilter(logging.Filter):
     # "key": "value" secrets, and URL userinfo (scheme://user:pass@host).
     BEARER_PATTERN = re.compile(r"\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE)
     JSON_SECRET_PATTERN = re.compile(
-        r'("(?:token|key|secret|api_key|auth|password|access_token|refresh_token)"\s*:\s*")([^"]*)(")',
+        r'("(?:token|key|secret|api_key|auth|password|access_token|refresh_token'
+        r'|auth_token|session|sid|jsessionid|signature|sig)"\s*:\s*")([^"]*)(")',
         re.IGNORECASE,
     )
     URL_USERINFO_PATTERN = re.compile(r"(://)[^/@\s:]+:[^/@\s]+@")
@@ -642,6 +655,16 @@ class RedactingFilter(logging.Filter):
                 new_args.append(arg)
             record.args = tuple(new_args)
 
+        # Tracebacks are rendered by the formatter after filters run, so
+        # pre-render a redacted exc_text/stack_info here; otherwise a
+        # secret inside an exception message leaks verbatim (A24).
+        if record.exc_info and record.exc_info[0] is not None and not record.exc_text:
+            import traceback
+
+            record.exc_text = self.redact("".join(traceback.format_exception(*record.exc_info)))
+        if record.stack_info:
+            record.stack_info = self.redact(record.stack_info)
+
         return True
 
 
@@ -651,16 +674,24 @@ def redact_text(text: str) -> str:
 
 
 def setup_connector_logging(logger_name: str = "jobindex.connectors") -> logging.Logger:
-    """Set up a logger with redaction filter for connector operations."""
+    """Set up a logger with redaction filter for connector operations.
+
+    Logger filters do not inherit through propagation, so the filter is
+    also attached to the retry child logger whose records carry
+    exception text (tenacity ``before_sleep_log``) — without it those
+    records would bypass redaction entirely.
+    """
     logger = logging.getLogger(logger_name)
-    if not any(isinstance(f, RedactingFilter) for f in logger.filters):
-        logger.addFilter(RedactingFilter())
+    for target in (logger, logging.getLogger(f"{logger_name}.retry")):
+        if not any(isinstance(f, RedactingFilter) for f in target.filters):
+            target.addFilter(RedactingFilter())
     return logger
 
 
 @dataclass
 class LogContext:
     """Structured logging context for a connector operation."""
+
     correlation_id: str = field(default_factory=lambda: str(uuid.uuid4())[:8])
     platform_key: str = ""
     tenant_key: str = ""
@@ -714,6 +745,7 @@ def parse_retry_after(value: str, *, now: datetime | None = None) -> float | Non
     # Try HTTP-date format
     try:
         from email.utils import parsedate_to_datetime
+
         retry_date = parsedate_to_datetime(value)
         if retry_date is not None:
             now = now or datetime.now(UTC)
@@ -766,6 +798,7 @@ def create_retry_wait_strategy(
     When a deadline getter is supplied, the wait is additionally capped
     at the remaining deadline so a retry never sleeps past it.
     """
+
     def wait_fn(retry_state: tenacity.RetryCallState) -> float:
         exc = retry_state.outcome.exception() if retry_state.outcome else None
 
@@ -784,9 +817,7 @@ def create_retry_wait_strategy(
     return wait_fn
 
 
-def _cap_wait_at_deadline(
-    wait: float, deadline_getter: Callable[[], float | None] | None
-) -> float:
+def _cap_wait_at_deadline(wait: float, deadline_getter: Callable[[], float | None] | None) -> float:
     if deadline_getter is None:
         return wait
     deadline = deadline_getter()
@@ -830,11 +861,7 @@ def create_connector_retry_policy(
     max_wait: float = 30.0,
     jitter: float = 0.5,
     deadline_getter: Callable[[], float | None] | None = None,
-    sleep: (
-        Callable[[int | float], Awaitable[None]]
-        | Callable[[int | float], None]
-        | None
-    ) = None,
+    sleep: (Callable[[int | float], Awaitable[None]] | Callable[[int | float], None] | None) = None,
 ) -> tenacity.AsyncRetrying:
     """Create a configured tenacity AsyncRetrying object for connector operations.
 
@@ -920,6 +947,7 @@ def _registered_transport(platform_key: str) -> TransportClass | None:
 @dataclass
 class ConnectorConfig:
     """Configuration for a ConnectorContext instance."""
+
     platform_key: str
     tenant: Tenant
     source_id: str
@@ -1160,7 +1188,10 @@ class ConnectorContext:
                     if name.lower() in SENSITIVE_HEADERS:
                         headers.pop(name, None)
             current = httpx.Request(
-                method, next_url, headers=headers, content=content,
+                method,
+                next_url,
+                headers=headers,
+                content=content,
                 extensions=dict(current.extensions),
             )
         raise DestinationBlockedError("redirect chain exceeds bound")  # pragma: no cover
@@ -1231,8 +1262,7 @@ class ConnectorContext:
         """Get the HTTP client, raising if not initialized."""
         if self._client is None:
             raise RuntimeError(
-                "ConnectorContext not initialized. "
-                "Use 'async with' or call __aenter__."
+                "ConnectorContext not initialized. Use 'async with' or call __aenter__."
             )
         return self._client
 
@@ -1264,6 +1294,8 @@ class ConnectorContext:
         post_read_only: bool = False,
         follow_redirects: bool | None = None,
         accept: str | None = None,
+        if_none_match: str | None = None,
+        if_modified_since: str | None = None,
         **kwargs: Any,
     ) -> httpx.Response:
         """Execute an HTTP request with rate limiting, retries, and logging.
@@ -1335,10 +1367,18 @@ class ConnectorContext:
                         if method != "GET" or kwargs:
                             raise ValueError("Public reads accept a GET URL only")
                         # Do not forward source credentials, cookies or custom headers.
-                        request = httpx.Request("GET", url, headers={
+                        # Cache validators are not credentials: a conditional
+                        # public read may carry them (304 = byte-identical
+                        # representation under a strong ETag).
+                        public_headers = {
                             "User-Agent": client.headers["User-Agent"],
                             "Accept": effective_accept,
-                        })
+                        }
+                        if if_none_match:
+                            public_headers["If-None-Match"] = if_none_match
+                        if if_modified_since:
+                            public_headers["If-Modified-Since"] = if_modified_since
+                        request = httpx.Request("GET", url, headers=public_headers)
                         if timeout is not None:
                             request.extensions["timeout"] = timeout.as_dict()
                         with diag.span("upstream.http"):
@@ -1349,9 +1389,13 @@ class ConnectorContext:
                         if self.config.detect_access_challenges and response.status_code != 429:
                             check_access_restriction(response)
                         delay = parse_retry_after(response.headers.get("Retry-After", ""))
-                        if response.is_error and delay is not None and (
-                            (response.status_code != 429 and delay > 0)
-                            or delay > min(self.config.retry_max_wait, MAX_RETRY_AFTER)
+                        if (
+                            response.is_error
+                            and delay is not None
+                            and (
+                                (response.status_code != 429 and delay > 0)
+                                or delay > min(self.config.retry_max_wait, MAX_RETRY_AFTER)
+                            )
                         ):
                             return response  # Caller handles deferral beyond the retry budget.
                         # 3xx is returned unfollowed: the connector decides
@@ -1363,12 +1407,17 @@ class ConnectorContext:
                         request_kwargs = kwargs
                         if timeout is not None:
                             request_kwargs = {**kwargs, "timeout": timeout}
-                        if accept is not None:
+                        if accept is not None or if_none_match or if_modified_since:
                             # Per-request Accept override; an explicit
-                            # Accept in headers= takes precedence.
+                            # Accept in headers= takes precedence. Cache
+                            # validators merge the same way.
                             merged = httpx.Headers(request_kwargs.get("headers") or {})
-                            if "accept" not in merged:
+                            if accept is not None and "accept" not in merged:
                                 merged["Accept"] = accept
+                            if if_none_match and "if-none-match" not in merged:
+                                merged["If-None-Match"] = if_none_match
+                            if if_modified_since and "if-modified-since" not in merged:
+                                merged["If-Modified-Since"] = if_modified_since
                             request_kwargs = {**request_kwargs, "headers": merged}
                         built = client.build_request(method, url, **request_kwargs)
                         response = await self._send_with_redirect_policy(

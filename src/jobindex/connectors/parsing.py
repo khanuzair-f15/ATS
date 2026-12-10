@@ -34,6 +34,7 @@ decompressed) remains the outer bound on input size.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from jobindex.connectors.context import ConnectorParseError
@@ -51,63 +52,63 @@ MAX_TREE_DEPTH = 200
 MAX_TREE_TEXT_BYTES = 32 * 1024 * 1024
 
 
+# Tokenizer for the JSON pre-scan. Alternatives, in order: a complete
+# string (possessive runs keep unterminated/backslash-heavy strings
+# linear — no backtracking blowup), a lone quote (unterminated string:
+# the rest of the input is string content), one structural character,
+# whitespace, or a literal run (numbers/true/false/null and any other
+# non-delimiter run, mirroring the per-character state machine).
+_JSON_TOKEN = re.compile(
+    r'"(?:[^"\\]++|\\[\s\S])*"'  # complete string
+    r'|"'  # lone quote: unterminated string begins
+    r"|[{\[\]},:]"  # structural
+    r"|\s+"  # whitespace
+    r"|[^,\]}\s]+"  # literal run
+)
+
+
 def _json_prescan(text: str) -> None:
     """Reject over-deep / over-large JSON before ``json.loads`` runs.
 
-    String-aware single pass counting depth and nodes. A node is a
-    container or a scalar *value*; dict keys are tracked (so their
-    strings are not miscounted as values) but not counted, matching
-    the materialized node count. Raises ConnectorParseError past
-    either cap — before any object is built.
+    Tokenizer pass counting depth and nodes with the same semantics
+    as a per-character scan. A node is a container or a scalar
+    *value*; dict keys are tracked (so their strings are not
+    miscounted as values) but not counted, matching the materialized
+    node count. Raises ConnectorParseError past either cap — before
+    any object is built.
     """
     depth = 0
     nodes = 0
+    max_nodes = MAX_JSON_NODES
+    max_depth = MAX_JSON_DEPTH
     # Open containers: True for objects (next string may be a key),
     # False for arrays. ``expect_key`` mirrors the innermost object.
     containers: list[bool] = []
     expect_key = False
-    in_string = False
-    escaped = False
-    string_is_key = False
-    in_literal = False
 
-    def count_node() -> None:
-        nonlocal nodes
-        nodes += 1
-        if nodes > MAX_JSON_NODES:
-            raise ConnectorParseError("JSON node count exceeds bound")
-
-    for ch in text:
-        if in_string:
-            if escaped:
-                escaped = False
-            elif ch == "\\":
-                escaped = True
-            elif ch == '"':
-                in_string = False
-                if not string_is_key:
-                    count_node()
-            continue
-        if in_literal:
-            if ch in ",}] \t\r\n":
-                in_literal = False
-                count_node()
-                # Fall through: the delimiter is structural and must
-                # still be processed below.
-            else:
-                continue
-        if ch == '"':
-            in_string = True
-            string_is_key = expect_key
+    for token in _JSON_TOKEN.findall(text):
+        first = token[0]
+        if first == '"':
+            if len(token) == 1:
+                # Unterminated string: remaining input is string
+                # content; json.loads rejects it downstream.
+                break
+            if not expect_key:
+                nodes += 1
+                if nodes > max_nodes:
+                    raise ConnectorParseError("JSON node count exceeds bound")
             expect_key = False
-        elif ch in "[{":
+        elif first == "{" or first == "[":
             depth += 1
-            if depth > MAX_JSON_DEPTH:
+            if depth > max_depth:
                 raise ConnectorParseError("JSON nesting depth exceeds bound")
-            count_node()
-            containers.append(ch == "{")
-            expect_key = ch == "{"
-        elif ch in "]}":
+            nodes += 1
+            if nodes > max_nodes:
+                raise ConnectorParseError("JSON node count exceeds bound")
+            is_object = first == "{"
+            containers.append(is_object)
+            expect_key = is_object
+        elif first == "}" or first == "]":
             depth -= 1
             if containers:
                 containers.pop()
@@ -115,14 +116,15 @@ def _json_prescan(text: str) -> None:
             # string can only be a key after a comma, which re-arms
             # expect_key below.
             expect_key = False
-        elif ch == ",":
+        elif first == ",":
             expect_key = bool(containers and containers[-1])
-        elif ch in ": \t\r\n":
+        elif first == ":" or first.isspace():
             continue
         else:
-            in_literal = True
-    if in_literal:
-        count_node()
+            # Literal run: one scalar value node.
+            nodes += 1
+            if nodes > max_nodes:
+                raise ConnectorParseError("JSON node count exceeds bound")
 
 
 def _json_node_count(value: Any) -> int:
@@ -157,6 +159,106 @@ def parse_json_bounded(data: bytes | str) -> Any:
         raise ConnectorParseError("Malformed JSON payload") from exc
     _json_node_count(value)
     return value
+
+
+def _json_value_end(text: str, start: int) -> int:
+    """End index (exclusive) of the JSON value at ``start``, caps enforced.
+
+    Same string-aware accounting as :func:`_json_prescan`, but the scan
+    stops when the first value closes so an embedded object can be
+    bounded *before* any of it is materialized. Raises
+    ConnectorParseError past the depth/node caps or when no complete
+    value is present.
+    """
+    depth = 0
+    nodes = 0
+    containers: list[bool] = []
+    expect_key = False
+    in_string = False
+    escaped = False
+    string_is_key = False
+    in_literal = False
+    root_is_container = False
+
+    def count_node() -> None:
+        nonlocal nodes
+        nodes += 1
+        if nodes > MAX_JSON_NODES:
+            raise ConnectorParseError("JSON node count exceeds bound")
+
+    idx = start
+    while idx < len(text):
+        ch = text[idx]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+                if not string_is_key:
+                    count_node()
+                    if not root_is_container:
+                        return idx + 1
+            idx += 1
+            continue
+        if in_literal:
+            if ch in ",}] \t\r\n":
+                in_literal = False
+                count_node()
+                if not root_is_container:
+                    return idx
+                # Fall through: the delimiter is structural.
+            else:
+                idx += 1
+                continue
+        if ch == '"':
+            in_string = True
+            string_is_key = expect_key
+            expect_key = False
+        elif ch in "[{":
+            root_is_container = True
+            depth += 1
+            if depth > MAX_JSON_DEPTH:
+                raise ConnectorParseError("JSON nesting depth exceeds bound")
+            count_node()
+            containers.append(ch == "{")
+            expect_key = ch == "{"
+        elif ch in "]}":
+            depth -= 1
+            if containers:
+                containers.pop()
+            expect_key = False
+            if root_is_container and depth == 0:
+                return idx + 1
+        elif ch == ",":
+            expect_key = bool(containers and containers[-1])
+        elif ch in ": \t\r\n":
+            pass
+        else:
+            in_literal = True
+        idx += 1
+    if in_literal:
+        count_node()
+        return idx
+    raise ConnectorParseError("Embedded JSON value is incomplete")
+
+
+def parse_json_value_bounded(text: str, start: int = 0) -> tuple[Any, int]:
+    """Parse one embedded JSON value with pre-materialization bounds.
+
+    Replacement for ``json.JSONDecoder().raw_decode`` on untrusted
+    text: the value's extent is located under the depth/node caps
+    first, then ``json.loads`` runs only on the bounded slice.
+    Returns ``(value, end_index)``; trailing content is untouched.
+    """
+    end = _json_value_end(text, start)
+    try:
+        value = json.loads(text[start:end])
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise ConnectorParseError("Malformed embedded JSON value") from exc
+    _json_node_count(value)
+    return value, end
 
 
 def _text_len(part: str | None) -> int:
@@ -244,6 +346,88 @@ def parse_xml_bounded(content: bytes) -> Any:
     ):
         raise ConnectorParseError("XML payload with DTD entities rejected")
     return root
+
+
+def iter_xml_subtrees(content: bytes, names: frozenset[str]) -> Any:
+    """Yield ``("root", localname)`` then ``("subtree", element)`` events.
+
+    Streaming counterpart of :func:`parse_xml_bounded` for documents
+    whose consumers process one repeated subtree at a time (sitemaps):
+    the same in-parse caps (nodes, depth, text bytes) and DTD
+    rejections apply, but each yielded subtree is cleared and pruned
+    before the next is built, so peak memory is one subtree plus the
+    root shell instead of the whole tree. A yielded element is only
+    valid until the iterator advances — consumers must extract what
+    they need immediately. The DTD docinfo check runs at exhaustion:
+    a violating document raises after the last yield, so consumers
+    must treat yields as provisional until the iterator completes.
+    """
+    from lxml import etree
+
+    if b"<!ENTITY" in content.upper():
+        raise ConnectorParseError("XML payload with DTD entities rejected")
+    parser = etree.XMLPullParser(
+        events=("start", "end"),
+        resolve_entities=False,
+        no_network=True,
+        load_dtd=False,
+        dtd_validation=False,
+        recover=False,
+        huge_tree=False,
+    )
+    count = 0
+    depth = 0
+    text_bytes = 0
+    root_seen = False
+
+    def drain() -> Any:
+        nonlocal count, depth, text_bytes, root_seen
+        for event, elem in parser.read_events():
+            node: Any = elem
+            if event == "start":
+                count += 1
+                if count > MAX_TREE_NODES:
+                    raise ConnectorParseError("Parsed tree node count exceeds bound")
+                depth += 1
+                if depth > MAX_TREE_DEPTH:
+                    raise ConnectorParseError("Parsed tree depth exceeds bound")
+                if not root_seen:
+                    root_seen = True
+                    yield ("root", node.tag.rsplit("}", 1)[-1] if isinstance(node.tag, str) else "")
+            else:
+                depth -= 1
+                text_bytes += _text_len(node.text) + _text_len(node.tail)
+                if text_bytes > MAX_TREE_TEXT_BYTES:
+                    raise ConnectorParseError("Parsed tree text exceeds bound")
+                name = node.tag.rsplit("}", 1)[-1] if isinstance(node.tag, str) else ""
+                if name in names and depth >= 1:
+                    yield ("subtree", node)
+                    node.clear()
+                    parent = node.getparent()
+                    if parent is not None:
+                        while node.getprevious() is not None:
+                            del parent[0]
+
+    try:
+        for offset in range(0, len(content), 65_536):
+            parser.feed(content[offset : offset + 65_536])
+            yield from drain()
+        root = parser.close()
+        yield from drain()
+    except etree.XMLSyntaxError as exc:
+        raise ConnectorParseError("Malformed XML payload") from exc
+    if root is None or not root_seen:
+        raise ConnectorParseError("Malformed XML payload")
+    docinfo = root.getroottree().docinfo
+    dtd = getattr(docinfo, "internalDTD", None)
+    entities_fn = getattr(dtd, "entities", None) if dtd is not None else None
+    if (
+        getattr(docinfo, "system_url", None)
+        or getattr(docinfo, "public_id", None)
+        or (entities_fn is not None and list(entities_fn()))
+        or "<!ENTITY" in (getattr(docinfo, "doctype", "") or "").upper()
+    ):
+        raise ConnectorParseError("XML payload with DTD entities rejected")
 
 
 def _html_pull_parse(content: bytes) -> Any:

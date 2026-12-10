@@ -124,12 +124,41 @@ async def test_listing_full_proof_and_mapping(transport):
         assert first.remote_raw == "onsite"
         assert first.employment_type_raw == "Full-time"
         assert first.location_raw and "London" in first.location_raw
-        assert first.posted_at_raw == "2026-10-13T15:42:34.149Z"
+        # ERR-D-2026-115: posted time is the publication timestamp
+        # (== detail datePosted), not record creation createdAt.
+        assert first.posted_at_raw == "2026-10-13T15:44:33.777Z"
         assert first.description_html.startswith("<p>")
         assert first.salary_raw and '"periodSlug":"annually"' in first.salary_raw
         # Robots fetched before enumeration; /api/ never touched.
         assert calls[0].endswith("/robots.txt")
         assert not any("/api/" in c for c in calls)
+
+
+async def test_remote_work_arrangement_mapping_fixture_verified(transport):
+    """ERR-D-2026-114: REMOTE enum mapping pinned fixture-side.
+
+    The value was not observed live; this proves only the mapping
+    path, labelled fixture-verified — live observation stays open.
+    """
+    board = (FIX / "board.html").read_bytes().replace(
+        b'\\"workArrangementEnum\\":\\"ON_SITE\\"',
+        b'\\"workArrangementEnum\\":\\"REMOTE\\"',
+        1,
+    )
+    assert b'\\"workArrangementEnum\\":\\"REMOTE\\"' in board
+
+    def handle(request):
+        url = str(request.url)
+        if url.endswith("/robots.txt"):
+            return httpx.Response(200, content=(FIX / "robots.txt").read_bytes())
+        if url.endswith("/sitemap.xml"):
+            return httpx.Response(200, content=(FIX / "sitemap.xml").read_bytes())
+        return httpx.Response(200, content=board)
+
+    connector, tenant, client = transport(handle)
+    async with client:
+        page = await connector.list_page(tenant)
+        assert page.postings[0].remote_raw == "remote"
 
 
 async def test_sitemap_mismatch_fails_closed(transport):

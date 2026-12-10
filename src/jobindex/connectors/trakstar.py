@@ -67,6 +67,57 @@ def _bounded_fragment(content: str, create_parent: str = "div") -> html.HtmlElem
 PLATFORM = "trakstar"
 API = "https://jsapi.recruiterbox.com/v1/openings"
 PAGE_SIZE = 100
+
+# Conditional vendor cap (B4 quota research): 100 requests per 300 s
+# per egress IP. Applicability of that cap to this jsapi frontend
+# route is unconfirmed (the researched surface may be a different
+# API); it is declared conservatively as an activation-time limiter
+# ceiling and only ever tightens the 0.5 rps default (100/300 < 0.5).
+# Track B encodes the same ceiling (B57 rate_rps=100/300); the Gate 5
+# §7 cross-check on the integrated candidate is the closure evidence
+# (ERR-D-2026-188).
+CAP_REQUESTS_PER_WINDOW = 100
+CAP_WINDOW_S = 300
+
+# Frozen extraction contract v1 declaration (DEP-C-16).
+DEP_C_16: dict[str, str] = {
+    "description_availability": "listing-inline (detail is a confirmation route)",
+    "description_format": "html (inert escaped text and breaks emitted)",
+    "detail_fetch_route": "GET /v1/openings/{id}/?client_name= (confirmation only)",
+    "detail_budget_class": (
+        "zero for descriptions (inline); confirmation fetches share "
+        "the 20/run detail budget"
+    ),
+    "rate_domain": (
+        "source+host+platform (Gate 1B multi-domain; "
+        "jsapi.recruiterbox.com platform-shared API host; strict "
+        "spacing 0.5 rps initial; conditional cap 100 requests/300 s "
+        "per egress IP — jsapi applicability unconfirmed, encoded "
+        "conservatively as an activation-time ceiling that only "
+        "tightens)"
+    ),
+    "extraction_state_mapping": (
+        "HTTP failure -> run error (incomplete, closes nothing); "
+        "page/total mismatch -> incomplete; unknown client_name "
+        "shape uncaptured — onboarding slug validation guards "
+        "against a synthetic empty answer; 429 -> rate-limited "
+        "(run stops); 5xx/network -> transient"
+    ),
+    "description_languages": "per-tenant (description text as posted)",
+    "description_stability": (
+        "sha256 of (id, title, description); no posted/updated "
+        "field exists upstream"
+    ),
+    "permission_basis": (
+        "M23 class pending Track F acknowledgement "
+        "(0 classes permitted; no derivation claim)"
+    ),
+    "coverage_claim_basis": (
+        "meta.total oracle reconciliation proven page by page "
+        "(echoed offset, bounds, no empty page before total); "
+        "empty board only on total == 0"
+    ),
+}
 # Runaway guard: at most 100k postings per board (largest verified board: 365).
 MAX_PAGES = 1000
 MAX_OFFSET = PAGE_SIZE * MAX_PAGES

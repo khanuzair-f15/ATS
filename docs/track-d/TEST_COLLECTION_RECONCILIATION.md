@@ -98,6 +98,52 @@ conftest PG-unavailable skip (fails hard under CI env instead).
 None affects acceptance; all are environment gates, not coverage
 gaps.
 
+## Broad-suite skip ledger (8, measured 2026-12-10, D-O7)
+
+Broad scope = `tests --ignore=tests/db --ignore=tests/benchmarks`,
+collected **3,533** at `c6a1fb6` (frozen node-ID baseline:
+`node-id-baselines/broad-3533.txt`, SHA-256 `5ededb08…`). Run on a
+pristine `c6a1fb6` checkout: **3,524 passed, 1 failed, 8 skipped**
+(26:20, shared VM under parallel overnight load). The one failure,
+`tests/test_search_routes.py::test_zero_retry_search_bounded_by_deadline`
+(elapsed 1.0095 s vs `< 1.0` bound), is a wall-clock timing
+assertion; the identical test passes solo on the same tree
+(1 passed). Recorded as an ERR-D-2026-183-class contention
+occurrence (proposed register addendum in
+`integration/evidence/overnight-2026-12-10/d-o1-o7/`); the assertion
+was not weakened. The earlier reported 3,525/0/8 stands for its own
+run conditions; both runs are retained.
+
+All 8 skips are in `tests/connectors/test_gate5_conformance.py`:
+
+| Node ID | Skip condition | Required env | Integrated-only | Equivalent coverage | Acceptance impact | Execution prerequisite |
+|---|---|---|---|---|---|---|
+| `test_m3_admission_trace_intact` | unconditional `@pytest.mark.skip` (admission half) | merged ConnectorContext + B distributed limiter | yes | send-path half passes (`test_m3_*` ×4) | none locally; cell closes only at §7 integrated run | Step 6 integrated candidate |
+| `test_m4_admission_charged_once` | unconditional skip (admission half) | merged context + limiter | yes | real-socket decode cases pass (×5) | none locally | Step 6 integrated candidate |
+| `test_m7_refused_hop_not_admitted` | unconditional skip (admission half) | merged context + limiter | yes | refusal send-path passes (×3) | none locally | Step 6 integrated candidate |
+| `test_m8_hop_admitted_against_destination` | unconditional skip (admission half) | merged context + limiter | yes | bodyless-conversion send-path passes (×5, ERR-194 fix) | none locally | Step 6 integrated candidate |
+| `test_m14_distributed_reservation_and_shared_cooldown` | unconditional skip (distributed half) | merged context + limiter | yes | in-process fresh-token/cooldown halves pass (×3) | none locally | Step 6 integrated candidate |
+| `test_m15_persisted_cooldown_blocks_claim_until_expiry` | `skipif` — no disposable loopback DSN in env | `JOBINDEX_DATABASE_URL` at disposable loopback PG (DSN must contain `disposable` + `127.0.0.1`), schema @0026 | no | in-process Retry-After halves pass (×2) | none — executed (below) | disposable PG16/PG17 — **executed 2026-12-10: pass on both engines** |
+| `test_m15_distributed_cooldown_persistence` | unconditional skip (B `note_rate_limited` half) | merged context + B limiter | yes | D-side persistence half executed (row above) | none locally | Step 6 integrated candidate |
+| `test_m20_admission_floor` | unconditional skip (admission floor) | merged context + limiter | yes | parse/declaration/spacing-mechanism halves pass (×4) | none locally | Step 6 integrated candidate |
+
+Execution of the one locally-executable skip (2026-12-10, D-O7):
+`test_m15_persisted_cooldown_blocks_claim_until_expiry` run against
+disposable loopback clusters (initdb → alembic `0026_wave1a_coverage`
+→ roles/grants → pytest → cluster dropped): **PG16 pass** (28.18 s)
+and **PG17 pass** (25.53 s). Evidence:
+`integration/evidence/overnight-2026-12-10/d-o1-o7/m15-pg{16,17}-pytest.txt`.
+The 7 integrated-only skips cannot execute before the Step 6 merged
+candidate exists; they are not classified as locally verified. The
+new trace suite adds one further integrated-only skip
+(`test_gate5_traces.py::test_distributed_admission_accounting`),
+outside the broad 3,533 baseline scope frozen above; it joins the
+baseline at the next freeze.
+
+S1 zero-skip requirement: unaffected — these skips are in
+`tests/connectors`, not `tests/db`; the DB suite remains 383
+collected / 0 skipped post-correction.
+
 ## Stale remote paths — duplicate-collection effect
 
 The preservation push is additive; the 8 renamed-away paths
@@ -158,3 +204,9 @@ broad offline scope). Never sum suite totals.
   `BOARD_CASES` filter; D-candidate collection re-measured **383**,
   0 skips on PG16+PG17 @0026; guard section updated. Evidence:
   `integration/evidence/comprehensive-2026-12-09/skip-correction/`.
+- 2026-12-10 (D-O7): broad-suite skip ledger added (8 skips, all
+  Gate 5 conformance; M15 PG skip executed pass PG16+PG17);
+  node-ID baselines frozen at `c6a1fb6` (`node-id-baselines/`);
+  broad run 3,524/1/8 with the one timing failure solo-verified
+  pass (ERR-183 class). Evidence:
+  `integration/evidence/overnight-2026-12-10/d-o1-o7/`.

@@ -23,10 +23,23 @@ empty board requires Page 1 of 1 with zero cards AND a sitemap with
 no job locations. Detail is required (cards carry no date or full
 description) under the shared 20/run per-fetch budget; sitemap
 lastmod supports change detection.
+
+Runtime (D-O3, JI-PROMPT-2026-12-10-01): the walk is cursor-paginated
+— one upstream page per ``list_page`` call — so a large portal
+(2,043 postings / 41 pages measured live; ≥84 s at strict 0.5 rps
+spacing) makes resumable progress inside the worker deadline
+instead of restarting from page 0 every run. The cursor carries
+the next page index, the pinned page total and the ids collected
+so far (identity dedupe across segments); the sitemap
+reconciliation on the terminal page remains the completeness
+proof, and an incomplete segment never carries ``total_expected``
+and closes nothing. A page-total change mid-walk fails closed;
+the next fresh run restarts the walk.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -73,8 +86,7 @@ DEP_C_16: dict[str, str] = {
     "description_languages": "per-tenant (detail text as posted)",
     "description_stability": "sha256 of (jobId, title, description, datePosted)",
     "permission_basis": (
-        "M23 class pending Track F acknowledgement "
-        "(0 classes permitted; no derivation claim)"
+        "M23 class pending Track F acknowledgement (0 classes permitted; no derivation claim)"
     ),
     "coverage_claim_basis": (
         "page walk (pages fetched == Page 1 of N) + sitemap identity "
@@ -111,6 +123,47 @@ class IcimsPosting(RawPosting):
     source_id: str
 
 
+@dataclass(frozen=True, slots=True)
+class _WalkState:
+    """Resumable iCIMS walk progress carried in the page cursor."""
+
+    page: int
+    total_pages: int
+    ids: tuple[str, ...]
+
+
+_MAX_WALK_IDS = 100_000
+
+
+def _encode_cursor(state: _WalkState) -> str:
+    return json.dumps(
+        {"v": 1, "page": state.page, "total_pages": state.total_pages, "ids": ",".join(state.ids)},
+        separators=(",", ":"),
+    )
+
+
+def _decode_cursor(cursor: str) -> _WalkState:
+    try:
+        data = parse_json_bounded(cursor)
+        page = int(data["page"])
+        total_pages = int(data["total_pages"])
+        raw_ids = str(data["ids"])
+    except (ValueError, KeyError, TypeError, ConnectorParseError) as exc:
+        raise ValueError("Invalid iCIMS page cursor") from exc
+    ids = tuple(raw_ids.split(",")) if raw_ids else ()
+    if (
+        page < 1
+        or total_pages < 1
+        or total_pages > _MAX_PAGES
+        or page >= total_pages
+        or len(ids) > _MAX_WALK_IDS
+        or len(set(ids)) != len(ids)
+        or any(not _JOB_ID.fullmatch(i) for i in ids)
+    ):
+        raise ValueError("Invalid iCIMS page cursor")
+    return _WalkState(page=page, total_pages=total_pages, ids=ids)
+
+
 def _text_of(element: etree._Element) -> str | None:
     return "".join(t for t in element.itertext() if isinstance(t, str)).strip() or None
 
@@ -143,9 +196,7 @@ class IcimsConnector:
     def _host(self, slug: str) -> str:
         return f"careers-{slug}.icims.com"
 
-    def _parse_cards(
-        self, content: bytes, slug: str
-    ) -> tuple[dict[str, IcimsPosting], int]:
+    def _parse_cards(self, content: bytes, slug: str) -> tuple[dict[str, IcimsPosting], int]:
         tree = parse_html_bounded(content)
         text = "".join(tree.itertext())
         page_match = _PAGE_OF.search(text)
@@ -228,51 +279,57 @@ class IcimsConnector:
             response = await self.context.get(url, operation=operation, public_read=True)
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code in {403, 404, 410}:
-                raise ConnectorParseError(
-                    "iCIMS portal not found (invalid tenant slug)"
-                ) from exc
+                raise ConnectorParseError("iCIMS portal not found (invalid tenant slug)") from exc
             raise
         response.raise_for_status()
         return response
 
     async def list_page(self, tenant: Tenant, cursor: str | None = None) -> ListingPage:
         slug = self._slug(tenant)
-        if cursor is not None:
-            raise ValueError("iCIMS listings walk internally; no cursor")
         host = self._host(slug)
+        # Cursor-paginated walk (D-O3): one upstream page per call.
         # Live churn shifts rows across page boundaries mid-walk
         # (measured 2026-12-09: duplicate ids across pages on a
-        # 41-page portal). Overlaps are deduped by identity and
-        # counted; one re-walk is attempted, and the sitemap
-        # reconciliation below remains the completeness proof.
-        collected: dict[str, IcimsPosting] = {}
-        total_pages = 0
-        first_status = 0
-        for _attempt in range(2):
-            collected = {}
-            overlaps = 0
-            first = await self._get(
-                f"https://{host}/jobs/search?ss=1&pr=0&in_iframe=1", "icims.list"
+        # 41-page portal); overlaps are deduped by identity against
+        # the cursor-carried collected set, and the sitemap
+        # reconciliation on the terminal page remains the
+        # completeness proof. A page-total change mid-walk fails
+        # closed (incomplete; closes nothing).
+        state = _decode_cursor(cursor) if cursor is not None else None
+        page_index = state.page if state is not None else 0
+        collected_ids: set[str] = set(state.ids) if state is not None else set()
+        response = await self._get(
+            f"https://{host}/jobs/search?ss=1&pr={page_index}&in_iframe=1",
+            "icims.list",
+        )
+        cards, total_pages = self._parse_cards(response.content, slug)
+        if state is not None and total_pages != state.total_pages:
+            raise ConnectorParseError("iCIMS page count changed mid-walk")
+        fresh = tuple(
+            posting
+            for job_id, posting in sorted(cards.items(), key=lambda kv: int(kv[0]))
+            if job_id not in collected_ids
+        )
+        collected_ids |= set(cards)
+        if page_index + 1 < total_pages:
+            return ListingPage(
+                fresh,
+                next_cursor=_encode_cursor(
+                    _WalkState(
+                        page=page_index + 1,
+                        total_pages=total_pages,
+                        ids=tuple(sorted(collected_ids, key=int)),
+                    )
+                ),
+                is_last=False,
+                http_status=response.status_code,
             )
-            first_status = first.status_code
-            collected, total_pages = self._parse_cards(first.content, slug)
-            for page in range(1, total_pages):
-                response = await self._get(
-                    f"https://{host}/jobs/search?ss=1&pr={page}&in_iframe=1",
-                    "icims.list",
-                )
-                cards, seen_total = self._parse_cards(response.content, slug)
-                if seen_total != total_pages:
-                    raise ConnectorParseError("iCIMS page count changed mid-walk")
-                overlaps += len(set(cards) & set(collected))
-                for job_id, posting in cards.items():
-                    collected.setdefault(job_id, posting)
-            if overlaps == 0:
-                break
+        # Terminal page: sitemap reconciliation is the proof.
         sitemap = await self._get(f"https://{host}/sitemap.xml", "icims.sitemap")
         sitemap_ids = self._parse_sitemap(sitemap.content, slug)
-        missing = set(sitemap_ids) - set(collected)
-        for job_id in sorted(missing):
+        resolved: list[IcimsPosting] = []
+        missing = set(sitemap_ids) - collected_ids
+        for job_id in sorted(missing, key=int):
             # Resolve sitemap-only ids by direct detail fetch; an
             # unresolvable id makes the run incomplete (closes nothing).
             stub = IcimsPosting(
@@ -284,24 +341,19 @@ class IcimsConnector:
                 source_id=self.context.config.source_id,
             )
             try:
-                resolved = await self.fetch_detail(tenant, stub)
+                resolved.append(await self.fetch_detail(tenant, stub))
             except Exception as exc:
                 raise ConnectorParseError(
                     f"iCIMS sitemap id {job_id} unresolvable; listing incomplete"
                 ) from exc
-            collected[job_id] = resolved
-        extra = set(collected) - set(sitemap_ids)
-        if sitemap_ids and extra:
-            # Cards not yet in the sitemap are legitimate (sitemap lag);
-            # completeness rests on the completed page walk. Recorded,
-            # not fatal — but only when the walk itself completed.
-            pass
-        postings = tuple(collected[job_id] for job_id in sorted(collected, key=int))
+        # Cards not yet in the sitemap are legitimate (sitemap lag);
+        # completeness rests on the completed page walk.
+        postings = fresh + tuple(resolved)
         return ListingPage(
             postings,
             is_last=True,
-            total_expected=len(postings),
-            http_status=first_status,
+            total_expected=len(collected_ids) + len(resolved),
+            http_status=response.status_code,
         )
 
     async def fetch_detail(self, tenant: Tenant, posting: RawPosting) -> IcimsPosting:

@@ -37,7 +37,6 @@ pre-parse by ``parse_json_bounded``; HTML tree bounds are post-parse.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass, replace
 from typing import Any
@@ -46,7 +45,7 @@ import httpx
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
-from jobindex.connectors.parsing import parse_json_bounded
+from jobindex.connectors.parsing import parse_json_bounded, parse_json_value_bounded
 from jobindex.db.enums import TransportClass
 
 PLATFORM = "ultipro"
@@ -448,15 +447,11 @@ class UltiProConnector:
             # Closed jobs return 200 without the embedded object (INFERRED):
             # incomplete detail, never board incompleteness.
             raise ConnectorParseError("UltiPro detail page carries no embedded job object")
-        try:
-            detail, _ = json.JSONDecoder().raw_decode(text[marker_at + len(_DETAIL_MARKER) :])
-        except (json.JSONDecodeError, RecursionError) as exc:
-            raise ConnectorParseError("UltiPro embedded job object is not parseable") from exc
+        # Bounded embedded-value parse: depth/node caps bind before any
+        # object is materialized (A22); raw_decode would build first.
+        detail, _ = parse_json_value_bounded(text, marker_at + len(_DETAIL_MARKER))
         if not isinstance(detail, dict):
             raise ConnectorParseError("UltiPro embedded job object is not an object")
-        # Re-run the shared bounded parser over the extracted object so
-        # depth/node caps bind the detail payload too (A21/A22 partial).
-        parse_json_bounded(json.dumps(detail))
         detail_id = _text(detail.get("Id"))
         if detail_id is not None and detail_id.lower() != posting.external_id.lower():
             raise ConnectorParseError("UltiPro detail Id does not name this posting")

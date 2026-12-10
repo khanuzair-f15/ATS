@@ -124,18 +124,36 @@ verification:
 
 1. `EXPECTED_DB_TEST_COUNT` := integrated re-measured collection
    (step 6 above), with provenance comment. Confirm junit total
-   == guard and skipped == 0.
-2. Replace the four `0024_s7_coverage` workflow hardcodes (two
-   upgrade steps, the re-upgrade `test "$applied" = …` assertion,
-   one schema comment) with the integrated head; verify no `0024`
-   literals remain (`grep -n 0024 .github/workflows/`).
-3. Add the narrowly scoped grant (no broader privileges):
+   == guard and skipped == 0. (D-O6 F1: the draft's 277@25aed6d
+   basis is stale; D-candidate basis is 383 — D basis only, the
+   integrated guard is still the re-measured landed-tree count,
+   never 247/277/395.)
+2. Replace **all nine** `0024` workflow literals with the
+   integrated head (D-O6 F2 census, point-in-time — re-census at
+   finalization: S1 lines 105, 110, 190, 607, 612, 626, 629; S4
+   lines 207, 211; the earlier draft listed four and omitted S4);
+   verify no `0024` literals remain
+   (`grep -n 0024 .github/workflows/`).
+3. Replace the S4 bare `alembic upgrade head` (S4 line 185,
+   D-O6 F5) with the explicit integrated revision — bare
+   `upgrade head` is forbidden while multiple terminals exist.
+4. Parameterize `perf_repro.py` hardcodes (port 55471, baseline
+   `25aed6d`; D-O6 F6) before any integrated PERF run.
+5. Add the narrowly scoped grant (no broader privileges):
    `GRANT SELECT (tenant_status) ON source TO search_reader;`
-4. Confirm workflow files were **not** pushed by Muse (the D-5
+   (D-O6 F3 verified: present uncommitted at S1:144/S4:258,
+   SELECT-only, single column/table/role, required by
+   `search.py:238`; rides D-5 via Uzair.)
+6. Confirm workflow files were **not** pushed by Muse (the D-5
    grant lines stay out of every preservation push; Uzair applies
    the patch).
-5. **Uzair dispatches S1 once** (PG16 + PG17 legs). Muse never
+7. **Uzair dispatches S1 once** (PG16 + PG17 legs). Muse never
    dispatches S1 and never pushes workflow files.
+
+D-O6 findings F1–F6 are recorded as ERR-D-2026-205; F4 (node-ID
+decomposition 2,917 = 2,883 + 34 gate5 nodes) is resolved.
+D-5 finalize remains blocked on the integrated head + guard
+re-measure (coordinator landing).
 
 ## Cross-track dependencies (D-side view)
 

@@ -293,6 +293,42 @@ def test_json_node_prescan_counts_values_not_keys():
     assert len(parse_json_bounded(payload)) == 1000
 
 
+def test_json_prescan_tokenizer_equivalence_cases():
+    # Tokenizer pre-scan must keep the per-character counting semantics:
+    # escapes (incl. escaped newline, invalid JSON rejected downstream),
+    # structural chars inside strings, literals, cap boundary exactness.
+    assert parse_json_bounded('{"a":"x\\"y\\\\z"}') == {"a": 'x"y\\z'}
+    assert parse_json_bounded('{"a":"[[[{{{,,,:::]]]"}') == {"a": "[[[{{{,,,:::]]]"}
+    assert parse_json_bounded("[true,false,null,-1.5e10]") == [True, False, None, -1.5e10]
+    with pytest.raises(ConnectorParseError):
+        parse_json_bounded('{"a":"esc\\\n"}')
+    with pytest.raises(ConnectorParseError):
+        parse_json_bounded('{"a":"unterminated}')
+    # Node cap boundary: 500k values + 1 container passes at exactly
+    # the cap only when total nodes <= MAX_JSON_NODES.
+    at_cap = "[" + ",".join(["0"] * 499_999) + "]"
+    assert len(parse_json_bounded(at_cap)) == 499_999
+    over_cap = "[" + ",".join(["0"] * 500_000) + "]"
+    with pytest.raises(ConnectorParseError):
+        parse_json_bounded(over_cap)
+
+
+def test_json_prescan_adversarial_strings_stay_linear():
+    # Unterminated strings and backslash runs must not trigger
+    # tokenizer backtracking blowup (possessive string runs).
+    import time
+
+    for payload in (
+        '"' + "a" * 1_000_000 + "\\" * 999,
+        '"' + "\\" * 500_000,
+        '{"a":"' + "x" * 300_000 + "\\",
+    ):
+        start = time.process_time()
+        with pytest.raises(ConnectorParseError):
+            parse_json_bounded(payload)
+        assert time.process_time() - start < 2.0
+
+
 def test_xml_deep_nesting_aborts_during_parse():
     payload = b"<a>" * 500 + b"</a>" * 500
     with pytest.raises(ConnectorParseError):

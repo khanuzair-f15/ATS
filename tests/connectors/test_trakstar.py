@@ -15,7 +15,14 @@ from jobindex.connectors.context import (
     RateLimitConfig,
     classify_error,
 )
-from jobindex.connectors.trakstar import TrakstarConnector, TrakstarPosting, discover_tenant
+from jobindex.connectors.trakstar import (
+    CAP_REQUESTS_PER_WINDOW,
+    CAP_WINDOW_S,
+    DEP_C_16,
+    TrakstarConnector,
+    TrakstarPosting,
+    discover_tenant,
+)
 from jobindex.db.enums import RemoteStatus, TransportClass
 from jobindex.normalize import normalize_posting
 
@@ -360,3 +367,32 @@ async def test_http_failures(transport, status, attempts, kind):
             await connector.list_page(tenant)
         assert classify_error(exc.value).value == kind
         assert calls == ["jsapi.recruiterbox.com"] * attempts
+
+
+def test_dep_c16_declaration():
+    assert set(DEP_C_16) == {
+        "description_availability",
+        "description_format",
+        "detail_fetch_route",
+        "detail_budget_class",
+        "rate_domain",
+        "extraction_state_mapping",
+        "description_languages",
+        "description_stability",
+        "permission_basis",
+        "coverage_claim_basis",
+    }
+    assert DEP_C_16["description_availability"].startswith("listing-inline")
+    assert "100 requests/300 s" in DEP_C_16["rate_domain"]
+    # Route applicability of the researched cap stays explicitly
+    # unconfirmed; the declaration must never read as vendor proof.
+    assert "jsapi applicability unconfirmed" in DEP_C_16["rate_domain"]
+    assert "total == 0" in DEP_C_16["coverage_claim_basis"]
+
+
+def test_cap_declaration_composes_without_loosening():
+    # ERR-D-2026-188: the declared ceiling matches B57's encoding
+    # (rate_rps=100/300) and is strictly tighter than the 0.5 rps
+    # default, so composition can only tighten, never loosen.
+    assert (CAP_REQUESTS_PER_WINDOW, CAP_WINDOW_S) == (100, 300)
+    assert CAP_REQUESTS_PER_WINDOW / CAP_WINDOW_S < 0.5

@@ -193,6 +193,27 @@ def _salary(posting: dict[str, Any], job: dict[str, Any]) -> str | None:
     return json.dumps(compensation, separators=(",", ":"), sort_keys=True)
 
 
+def _published_at(entry: dict[str, Any]) -> str | None:
+    """Publication timestamp from jobPostingPublications, else None.
+
+    Record creation (entry ``createdAt``) is never relabelled as the
+    posted time; without a publication state the posted time is
+    honestly unknown until detail enrichment supplies datePosted.
+    """
+    publications = entry.get("jobPostingPublications")
+    if not isinstance(publications, list):
+        return None
+    for publication in publications:
+        if not isinstance(publication, dict):
+            continue
+        state = publication.get("currentState")
+        if isinstance(state, dict):
+            published = text_of(state.get("createdAt"), platform="Deel")
+            if published:
+                return published
+    return None
+
+
 class DeelConnector:
     platform_key = PLATFORM
     transport = TransportClass.EMBEDDED_JSON
@@ -239,7 +260,13 @@ class DeelConnector:
             ),
             location_raw=_locations(job),
             salary_raw=_salary(entry, job),
-            posted_at_raw=text_of(entry.get("createdAt"), platform="Deel"),
+            # Authoritative posted time is the publication timestamp:
+            # detail JSON-LD datePosted equals
+            # jobPostingPublications[].currentState.createdAt in the
+            # captured payloads, while entry createdAt is the earlier
+            # record-creation time. Using the publication time keeps
+            # listing and detail in agreement (ERR-D-2026-115).
+            posted_at_raw=_published_at(entry),
             updated_at_raw=text_of(entry.get("updatedAt"), platform="Deel"),
             company_raw=org,
             employment_type_raw=_employment(job),

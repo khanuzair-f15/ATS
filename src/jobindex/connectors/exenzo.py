@@ -32,6 +32,7 @@ robots file); this connector only makes public-read GETs.
 from __future__ import annotations
 
 import ipaddress
+import json
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -172,6 +173,45 @@ def _location_text(ld: dict[str, Any]) -> str | None:
     return ", ".join(parts) or None
 
 
+@dataclass(frozen=True, slots=True)
+class _WalkState:
+    """Resumable Exenzo walk progress carried in the page cursor."""
+
+    page: int
+    streak: int
+    slugs: tuple[str, ...]
+
+
+_MAX_WALK_SLUGS = 100_000
+
+
+def _encode_cursor(state: _WalkState) -> str:
+    return json.dumps(
+        {"v": 1, "page": state.page, "streak": state.streak, "slugs": list(state.slugs)},
+        separators=(",", ":"),
+    )
+
+
+def _decode_cursor(cursor: str) -> _WalkState:
+    try:
+        data = parse_json_bounded(cursor)
+        page = int(data["page"])
+        streak = int(data["streak"])
+        slugs = tuple(str(s) for s in data["slugs"])
+    except (ValueError, KeyError, TypeError, ConnectorParseError) as exc:
+        raise ValueError("Invalid Exenzo page cursor") from exc
+    if (
+        page < 2
+        or page > _MAX_PAGES
+        or streak not in (0, 1)
+        or len(slugs) > _MAX_WALK_SLUGS
+        or len(set(slugs)) != len(slugs)
+        or any(not re.fullmatch(_SLUG, s) for s in slugs)
+    ):
+        raise ValueError("Invalid Exenzo page cursor")
+    return _WalkState(page=page, streak=streak, slugs=slugs)
+
+
 class ExenzoConnector:
     platform_key = PLATFORM
     transport = TransportClass.HTML
@@ -231,33 +271,37 @@ class ExenzoConnector:
 
     async def list_page(self, tenant: Tenant, cursor: str | None = None) -> ListingPage:
         host, locale, segment = self._tenant(tenant)
-        if cursor is not None:
-            raise ValueError("Exenzo board listings have no cursor")
-        collected: dict[str, ExenzoPosting] = {}
-        empty_streak = 0
-        status = 200
-        page = 1
-        while empty_streak < 2:
-            if page > _MAX_PAGES:
-                raise ConnectorParseError("Exenzo pagination exceeds bound")
-            found, status = await self._listing_page(host, locale, segment, page)
-            if found:
-                empty_streak = 0
-                for slug, posting in found.items():
-                    collected.setdefault(slug, posting)
-            else:
-                empty_streak += 1
-            page += 1
+        # Cursor-paginated walk (D-O3): one upstream page per call;
+        # the cursor carries the next page, the empty-page streak and
+        # slugs collected so far. WINDOWED semantics unchanged: no
+        # total ever exists and nothing closes on this listing.
+        state = _decode_cursor(cursor) if cursor is not None else None
+        page = state.page if state is not None else 1
+        empty_streak = state.streak if state is not None else 0
+        collected: set[str] = set(state.slugs) if state is not None else set()
+        if page > _MAX_PAGES:
+            raise ConnectorParseError("Exenzo pagination exceeds bound")
+        found, status = await self._listing_page(host, locale, segment, page)
+        fresh = tuple(found[slug] for slug in sorted(found) if slug not in collected)
+        collected |= set(found)
+        empty_streak = 0 if found else empty_streak + 1
+        if empty_streak < 2:
+            return ListingPage(
+                fresh,
+                next_cursor=_encode_cursor(
+                    _WalkState(page=page + 1, streak=empty_streak, slugs=tuple(sorted(collected)))
+                ),
+                is_last=False,
+                total_expected=None,  # PARTIAL oracle: no total exists
+                http_status=status,
+            )
         # Drift check: a page-1 re-fetch surfacing new slugs means the
         # walk raced board churn; the run stays WINDOWED either way,
         # but the drift is recorded and the new slugs join the slice.
         drift, _ = await self._listing_page(host, locale, segment, 1)
-        drifted = sorted(set(drift) - set(collected))
-        for slug in drifted:
-            collected[slug] = drift[slug]
-        postings = tuple(collected[slug] for slug in sorted(collected))
+        drifted = tuple(drift[slug] for slug in sorted(set(drift) - collected))
         return ListingPage(
-            postings,
+            fresh + drifted,
             is_last=True,
             total_expected=None,  # PARTIAL oracle: no total exists
             http_status=status,

@@ -35,23 +35,31 @@ import json
 import re
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, Literal, overload
 from urllib.parse import urlsplit
 
 import httpx
 from lxml import etree
 
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
-from jobindex.connectors.parsing import parse_html_bounded, parse_json_bounded, parse_xml_bounded
+from jobindex.connectors.parsing import (
+    iter_xml_subtrees,
+    parse_html_bounded,
+    parse_json_bounded,
+    parse_xml_bounded,
+)
 
 __all__ = [
     "Enumeration",
     "SitemapEntry",
+    "SitemapFetch",
+    "SitemapValidators",
     "SitemapWalk",
     "decode_page_cursor",
     "encode_page_cursor",
     "extract_jobposting",
     "fetch_sitemap_document",
+    "iter_sitemap_entries",
     "ld_employment_type",
     "ld_location_raw",
     "ld_remote_raw",
@@ -131,6 +139,45 @@ def _child_text(entry: Any, name: str) -> str | None:
     return None
 
 
+def iter_sitemap_entries(content: bytes) -> Any:
+    """Stream one sitemap document as (kind, entry) pairs.
+
+    ``kind`` (``"urlset"`` or ``"sitemapindex"``) is yielded with the
+    first entry and repeated on every pair; a document with no
+    entries yields one ``(kind, None)`` pair so the kind is never
+    lost. Entries without a ``<loc>`` are skipped, matching
+    :func:`parse_sitemap_document`. Parsing is bounded and streaming
+    (``iter_xml_subtrees``): peak memory is one entry subtree, so a
+    consumer that filters during iteration (per-board enumeration)
+    never materializes the whole document. Yields are provisional
+    until the iterator completes — malformed XML raises mid-stream
+    and the partial enumeration must be discarded.
+    """
+    kind: str | None = None
+    child_name = ""
+    seen = 0
+    for event, value in iter_xml_subtrees(content, frozenset({"url", "sitemap"})):
+        if event == "root":
+            kind = value
+            if kind not in ("urlset", "sitemapindex"):
+                raise ConnectorParseError("Sitemap document is neither urlset nor sitemapindex")
+            child_name = "url" if kind == "urlset" else "sitemap"
+            continue
+        if localname(value.tag) != child_name:
+            continue
+        loc = _child_text(value, "loc")
+        if loc is None:
+            continue
+        seen += 1
+        if seen > MAX_ENTRIES:
+            raise ConnectorParseError("Sitemap exceeds entry bound")
+        yield kind, SitemapEntry(url=loc, lastmod=_child_text(value, "lastmod"))
+    if kind is None:  # pragma: no cover - iter_xml_subtrees raises first
+        raise ConnectorParseError("Malformed XML payload")
+    if seen == 0:
+        yield kind, None
+
+
 def parse_sitemap_document(content: bytes) -> tuple[str, list[SitemapEntry]]:
     """Parse one sitemap document into (kind, entries).
 
@@ -140,31 +187,155 @@ def parse_sitemap_document(content: bytes) -> tuple[str, list[SitemapEntry]]:
     malformed XML raises via the bounded parser — a truncated
     sitemap is an incomplete run, never a short enumeration.
     """
-    root = parse_xml_bounded(content)
-    kind = localname(root.tag)
-    if kind not in ("urlset", "sitemapindex"):
-        raise ConnectorParseError("Sitemap document is neither urlset nor sitemapindex")
-    child_name = "url" if kind == "urlset" else "sitemap"
     entries: list[SitemapEntry] = []
-    for entry in root:
-        if localname(entry.tag) != child_name:
-            continue
-        loc = _child_text(entry, "loc")
-        if loc is None:
-            continue
-        entries.append(SitemapEntry(url=loc, lastmod=_child_text(entry, "lastmod")))
-        if len(entries) > MAX_ENTRIES:
-            raise ConnectorParseError("Sitemap exceeds entry bound")
-    return kind, entries
+    doc_kind = ""
+    for entry_kind, entry in iter_sitemap_entries(content):
+        doc_kind = entry_kind
+        if entry is not None:
+            entries.append(entry)
+    return doc_kind, entries
+
+
+@dataclass(frozen=True, slots=True)
+class SitemapValidators:
+    """HTTP cache validators captured from one sitemap response.
+
+    Only a *strong* ETag is proof-grade: a 304 answer to
+    ``If-None-Match`` with a strong tag asserts byte-identity of the
+    representation. Weak tags and Last-Modified (one-second
+    granularity) are recorded for completeness but never accepted as
+    stable-set proof.
+    """
+
+    etag: str | None = None
+    last_modified: str | None = None
+
+    @property
+    def strong_etag(self) -> str | None:
+        if self.etag and not self.etag.startswith("W/"):
+            return self.etag
+        return None
+
+
+@dataclass(frozen=True, slots=True)
+class SitemapFetch:
+    """One sitemap GET outcome.
+
+    ``not_modified`` is True only on a 304 answer to a conditional
+    request carrying a strong ETag; ``entries`` is then empty and the
+    caller reuses its prior copy of the document (byte-identical by
+    strong-ETag semantics). ``content`` carries the raw body on a
+    200 so streaming consumers can parse without a second fetch.
+    """
+
+    kind: str
+    entries: list[SitemapEntry]
+    status: int
+    validators: SitemapValidators
+    not_modified: bool = False
+    content: bytes = b""
+
+
+def _validators_of(response: httpx.Response) -> SitemapValidators:
+    return SitemapValidators(
+        etag=response.headers.get("ETag"),
+        last_modified=response.headers.get("Last-Modified"),
+    )
+
+
+@overload
+async def fetch_sitemap_document(
+    context: ConnectorContext,
+    url: str,
+    *,
+    operation: str,
+    validators: None = None,
+    stream: Literal[False] = False,
+) -> tuple[str, list[SitemapEntry], int]: ...
+
+
+@overload
+async def fetch_sitemap_document(
+    context: ConnectorContext,
+    url: str,
+    *,
+    operation: str,
+    validators: SitemapValidators | None = None,
+    stream: Literal[True],
+) -> SitemapFetch: ...
+
+
+@overload
+async def fetch_sitemap_document(
+    context: ConnectorContext,
+    url: str,
+    *,
+    operation: str,
+    validators: SitemapValidators,
+    stream: bool = False,
+) -> tuple[str, list[SitemapEntry], int] | SitemapFetch: ...
 
 
 async def fetch_sitemap_document(
-    context: ConnectorContext, url: str, *, operation: str
-) -> tuple[str, list[SitemapEntry], int]:
-    """GET + bounded-parse one sitemap document; HTTP errors raise."""
-    response = await context.get(url, operation=operation, public_read=True)
+    context: ConnectorContext,
+    url: str,
+    *,
+    operation: str,
+    validators: SitemapValidators | None = None,
+    stream: bool = False,
+) -> tuple[str, list[SitemapEntry], int] | SitemapFetch:
+    """GET + bounded-parse one sitemap document; HTTP errors raise.
+
+    With ``validators`` carrying a strong ETag the GET is conditional
+    (``If-None-Match``, plus ``If-Modified-Since`` when known) and a
+    304 returns a :class:`SitemapFetch` with ``not_modified=True``.
+    With ``stream=True`` the parsed entries are still returned (the
+    parse is the streaming iterator), and the raw ``content`` rides
+    along for consumers that filter during their own iteration.
+    The legacy 3-tuple is returned only when neither option is used.
+    """
+    # Conditional headers are sent only with a strong ETag: an
+    # If-Modified-Since-only 304 (1-second granularity) is never
+    # proof-grade, and a 304 to it would leave no body to parse.
+    conditional = validators is not None and validators.strong_etag is not None
+    if_none_match = validators.strong_etag if conditional and validators else None
+    if_modified_since = validators.last_modified if conditional and validators else None
+    response = await context.get(
+        url,
+        operation=operation,
+        public_read=True,
+        if_none_match=if_none_match,
+        if_modified_since=if_modified_since,
+    )
+    captured = _validators_of(response)
+    if conditional and response.status_code == 304:
+        return SitemapFetch(
+            kind="",
+            entries=[],
+            status=304,
+            validators=captured,
+            not_modified=True,
+        )
     response.raise_for_status()
+    if stream:
+        # Caller iterates ``content`` itself (filtering during parse);
+        # kind/entries are established by that iteration.
+        return SitemapFetch(
+            kind="",
+            entries=[],
+            status=response.status_code,
+            validators=captured,
+            content=response.content,
+        )
     kind, entries = parse_sitemap_document(response.content)
+    if conditional:
+        return SitemapFetch(
+            kind=kind,
+            entries=entries,
+            status=response.status_code,
+            validators=captured,
+            content=response.content,
+        )
     return kind, entries, response.status_code
 
 
@@ -190,9 +361,7 @@ class SitemapWalk:
         previous = self._by_id.get(external_id)
         if previous is not None:
             if previous.url != entry.url:
-                raise ConnectorParseError(
-                    "Conflicting duplicate sitemap entry for one id"
-                )
+                raise ConnectorParseError("Conflicting duplicate sitemap entry for one id")
             self.duplicates += 1
             return False
         if len(self._by_id) >= MAX_ENTRIES:
@@ -283,9 +452,7 @@ def page_slice(
     else:
         offset, set_hash = decode_page_cursor(cursor)
         if set_hash != enumeration.set_hash:
-            raise ConnectorParseError(
-                "Sitemap page cursor belongs to a different enumeration"
-            )
+            raise ConnectorParseError("Sitemap page cursor belongs to a different enumeration")
     total = len(enumeration.entries)
     if offset > total:
         raise ValueError("Sitemap page cursor beyond enumeration")
@@ -371,9 +538,7 @@ def extract_jobposting(content: bytes) -> tuple[dict[str, Any], Any]:
         if script.get("type") != "application/ld+json":
             continue
         try:
-            data = parse_json_bounded(
-                "".join(t for t in script.itertext() if isinstance(t, str))
-            )
+            data = parse_json_bounded("".join(t for t in script.itertext() if isinstance(t, str)))
         except ValueError:
             continue
         if (ld := _job_posting(data)) is not None:
