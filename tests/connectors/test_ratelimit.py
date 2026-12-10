@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -223,22 +223,26 @@ class TestConnectorContextRateLimiting:
     @pytest.mark.asyncio
     async def test_rate_limiter_integrated(self, config: ConnectorConfig) -> None:
         async with ConnectorContext(config) as ctx:
-            mock_response = MagicMock(spec=httpx.Response)
-            mock_response.status_code = 200
-            mock_response.is_success = True
-            ctx.client.request = AsyncMock(return_value=mock_response)
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
+            mock_response = httpx.Response(200, content=b"ok", request=httpx.Request("GET", "https://api.example.com"))
+            ctx.client.send = AsyncMock(return_value=mock_response)
 
             # Make multiple requests
             await ctx.get("https://api.example.com/1", operation="test")
             await ctx.get("https://api.example.com/2", operation="test")
 
-            assert ctx.client.request.call_count == 2
+            assert ctx.client.send.call_count == 2
 
     @pytest.mark.asyncio
     async def test_concurrency_limit_respected(self, config: ConnectorConfig) -> None:
         """Test that max_concurrency limits concurrent requests."""
         config.rate_limit_config = RateLimitConfig(requests_per_second=100.0, max_concurrency=2)
         async with ConnectorContext(config) as ctx:
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
             # Track concurrent requests
             concurrent = 0
             max_concurrent = 0
@@ -252,12 +256,11 @@ class TestConnectorContextRateLimiting:
                 await asyncio.sleep(0.05)
                 async with lock:
                     concurrent -= 1
-                mock_resp = MagicMock(spec=httpx.Response)
-                mock_resp.status_code = 200
-                mock_resp.is_success = True
-                return mock_resp
+                return httpx.Response(
+                    200, content=b"ok", request=httpx.Request("GET", "https://api.example.com")
+                )
 
-            ctx.client.request = mock_request
+            ctx.client.send = mock_request
 
             # Fire 5 concurrent requests
             await asyncio.gather(*[
@@ -279,10 +282,11 @@ class TestConnectorContextRateLimiting:
         monkeypatch.setenv("JOBINDEX_REQUEST_JITTER_MS", "100")
 
         async with ConnectorContext(config) as ctx:
-            mock_response = MagicMock(spec=httpx.Response)
-            mock_response.status_code = 200
-            mock_response.is_success = True
-            ctx.client.request = AsyncMock(return_value=mock_response)
+            ctx._client._transport = httpx.MockTransport(
+                lambda request: httpx.Response(500, request=request)
+            )
+            mock_response = httpx.Response(200, content=b"ok", request=httpx.Request("GET", "https://api.example.com"))
+            ctx.client.send = AsyncMock(return_value=mock_response)
 
             start = time.monotonic()
             await ctx.get("https://api.example.com/1", operation="test")
@@ -333,3 +337,45 @@ class TestRateLimitEdgeCases:
         # At 20 rps, 5 requests = 0.25s per wave, so ~0.5s minimum
         # But with burst=1, first 1 immediate, then 0.05s each
         assert elapsed >= 0.1
+
+class TestDistributedLimiterMath:
+    """Pure M24 helpers for the PostgreSQL limiter (Gate 2)."""
+
+    def test_grace_formula(self) -> None:
+        from jobindex.cloud.ratelimit import grace_s
+
+        assert grace_s(10.0) == 0.02
+        assert grace_s(1.0) == 0.05
+        assert grace_s(0.5) == 0.05
+
+    def test_host_attribution(self) -> None:
+        from jobindex.cloud.ratelimit import host_of
+
+        assert host_of("https://API.Example.com/jobs") == "api.example.com"
+        assert host_of("https://api.example.com:443/jobs") == "api.example.com"
+        assert host_of("https://api.example.com:8443/jobs") == "api.example.com:8443"
+        assert host_of("http://api.example.com:8080/jobs") == "api.example.com:8080"
+
+    def test_eligible_multi_domain_common_time(self) -> None:
+        from datetime import UTC, datetime, timedelta
+
+        from jobindex.cloud.ratelimit import _eligible
+
+        now = datetime(2026, 12, 8, tzinfo=UTC)
+        base = {
+            "burst": 1, "tokens": 0.0, "updated_at": now,
+            "min_spacing_s": None, "poll_interval_s": None,
+            "cooldown_until": None, "daily_quota": None,
+            "quota_day": None, "quota_used": 0,
+            "next_slot_at": now - timedelta(hours=1), "last_dispatch_at": None,
+        }
+        slow = {**base, "rate_rps": 1.0}
+        fast = {**base, "rate_rps": 5.0}
+        assert _eligible(now, slow) == now + timedelta(seconds=1)
+        assert _eligible(now, fast) == now + timedelta(seconds=0.2)
+        cooled = {**fast, "cooldown_until": now + timedelta(seconds=3)}
+        assert _eligible(now, cooled) == now + timedelta(seconds=3)
+        spaced = {**fast, "min_spacing_s": 2.0, "last_dispatch_at": now - timedelta(seconds=0.5)}
+        assert _eligible(now, spaced) == now + timedelta(seconds=1.5)
+        quota = {**fast, "daily_quota": 2, "quota_day": now.date(), "quota_used": 2}
+        assert _eligible(now, quota) == datetime(2026, 12, 9, tzinfo=UTC)

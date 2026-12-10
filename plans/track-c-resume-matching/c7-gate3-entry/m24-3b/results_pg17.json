@@ -1,0 +1,518 @@
+{
+ "engine": 17,
+ "pg_version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+ "passed": 85,
+ "failed": 0,
+ "results": [
+  {
+   "case": "setup_va",
+   "check": "S2p VA backfill decode(encode(x))=x",
+   "verdict": "PASS",
+   "detail": "[1, 4, 9]"
+  },
+  {
+   "case": "setup_va",
+   "check": "S2p occ int[] column dropped, enc present",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "setup_va",
+   "check": "S2p/S3 partial GIN predicate intact post-VA",
+   "verdict": "PASS",
+   "detail": "CREATE INDEX job_skill_ids_gin ON public.job USING gin (skill_ids gin__int_ops) WHERE ((skill_provenance_state = 'current'::text) AND skill_match_eligible AND (status = 'open'::text) AND is_canonical)"
+  },
+  {
+   "case": "setup_va",
+   "check": "S3 intarray && executes on job.skill_ids",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "setup_va",
+   "check": "S4 new source defaults restricted_no_retain",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "setup_va",
+   "check": "S4 new job stale/not-eligible (fail closed)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "setup_va",
+   "check": "S5 registry skill_id update rejected",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "setup_va",
+   "check": "S5 registry delete rejected",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "setup_va",
+   "check": "S5 dict version delete rejected (append-only)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "setup_va",
+   "check": "C6p epoch formula CHECK pins idf1000_ln_v1",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "setup_va",
+   "check": "S5 registry FK integrity (introduced_in)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "setup_va",
+   "check": "C6 IDF extremes df=0/df=N",
+   "verdict": "PASS",
+   "detail": "w0=10309 wN=1"
+  },
+  {
+   "case": "case1_P1P2P3",
+   "check": "baseline union {1,2} eligible",
+   "verdict": "PASS",
+   "detail": "[1, 2]"
+  },
+  {
+   "case": "case1_P1P2P3",
+   "check": "P2 revoke stale-mark blocks on recompute job lock",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case1_P1P2P3",
+   "check": "P2 post-revoke: stale, excluded from match view (no revoked influence)",
+   "verdict": "PASS",
+   "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'is_canonical': True, 'status': 'open'}"
+  },
+  {
+   "case": "case1_P1P2P3",
+   "check": "P2 post-revoke materialization excludes revoked skills (union empty)",
+   "verdict": "PASS",
+   "detail": "[]"
+  },
+  {
+   "case": "case1_P1P2P3",
+   "check": "P1 grant race: exactly one consistent snapshot per materialization, no torn set",
+   "verdict": "PASS",
+   "detail": "[[], [1, 2]]"
+  },
+  {
+   "case": "case1_P1P2P3",
+   "check": "P1 RR snapshot: in-flight recompute still reads pre-revoke folds (measured)",
+   "verdict": "PASS",
+   "detail": "[1, 2]"
+  },
+  {
+   "case": "case1_P1P2P3",
+   "check": "P2 RR+naive revoke (no stale-mark): revoked skills served until next recompute [F-3B-1 exposure window]",
+   "verdict": "PASS",
+   "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'current', 'skill_provenance_epoch': 8, 'skill_match_eligible': True, 'is_canonical': True, 'status': 'open'}"
+  },
+  {
+   "case": "case1_P1P2P3",
+   "check": "P2 repair via stale-mark+recompute restores exclusion",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case1_P1P2P3",
+   "check": "P3 metadata-revoke alone excludes (two-key AND)",
+   "verdict": "PASS",
+   "detail": "[]"
+  },
+  {
+   "case": "case2_P4",
+   "check": "baseline v11 union {1,2}",
+   "verdict": "PASS",
+   "detail": "[1, 2]"
+  },
+  {
+   "case": "case2_P4",
+   "check": "P4 pinned recompute completes on v11 (single-version union, no mixed write)",
+   "verdict": "PASS",
+   "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'current', 'skill_provenance_epoch': 2, 'skill_match_eligible': True, 'is_canonical': True, 'status': 'open'}"
+  },
+  {
+   "case": "case2_P4",
+   "check": "P4 match view still serves v11 job after flip [F-3B-2: view has no dict-currency predicate; serving must pin]",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case2_P4",
+   "check": "P4 pin-recheck variant: stale pin aborts to stale (fail closed)",
+   "verdict": "PASS",
+   "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'is_canonical': True, 'status': 'open'}"
+  },
+  {
+   "case": "case2_P4",
+   "check": "P4 post-bump recompute excludes outdated v11 evidence",
+   "verdict": "PASS",
+   "detail": "[]"
+  },
+  {
+   "case": "case2_P4",
+   "check": "P4 registry trigger rejects skill retired in 12",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case2_P4",
+   "check": "P4 re-extracted v12 union {1,3}",
+   "verdict": "PASS",
+   "detail": "[1, 3]"
+  },
+  {
+   "case": "case3_P8",
+   "check": "P8 merged VA union equals int[]-path reference union",
+   "verdict": "PASS",
+   "detail": "[1, 2, 4] vs [1, 2, 4]"
+  },
+  {
+   "case": "case3_P8",
+   "check": "P8 enc bytes unchanged by repoint; loser excluded from match view",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case3_P8",
+   "check": "P8 no orphaned/duplicated evidence (occ conserved)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case3_P8",
+   "check": "P8 split restores per-job unions exactly",
+   "verdict": "PASS",
+   "detail": "[1, 2] [2, 4]"
+  },
+  {
+   "case": "case4_P9",
+   "check": "P9 FK RESTRICT: job delete blocked while occurrences exist",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case4_P9",
+   "check": "P9 eviction blocks behind in-flight recompute locks",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case4_P9",
+   "check": "P9 evicted job gone, absent from match view",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case4_P9",
+   "check": "P9 recompute after eviction: job row absent -> clean skip, no resurrection",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case4_P9",
+   "check": "P9 eviction-first: CAS write 0 rows, job not resurrected",
+   "verdict": "PASS",
+   "detail": "n=0 gone=0"
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R1 restricted_retain_no_use evidence excluded from union (basis gate)",
+   "verdict": "PASS",
+   "detail": "[]"
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R1 view serves owner-forced eligible flag [F-3B-3: view does not re-derive provenance; non-bypass rests on worker+grants]",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R1 reader denied job_occurrence (enc column unreachable)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R1 reader denied decode view job_occurrence_decoded_skill_ids",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R1 reader denied job.skill_ids column",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R1 reader denied skill_approval_record",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R1 reader denied source.skill_permission_basis",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R1 reader match view: restricted skill 9 invisible",
+   "verdict": "PASS",
+   "detail": "n=0"
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R1 decode fn executable by reader on literals only (pure fn, no data path)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "P10 malformed enc rejected: truncated varint",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "P10 malformed enc rejected: overlong varint",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "P10 malformed enc rejected: zero delta",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "P10 malformed enc rejected: out-of-registry skill 99",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R2 no current_setting/set_config GUC state in S11+VA schema",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case5_R1R2R3",
+   "check": "R3 skill labels absent from search_tsv_approved",
+   "verdict": "PASS",
+   "detail": "'c':2,3"
+  },
+  {
+   "case": "case6_concurrent",
+   "check": "concurrent recompute (locked): final union = union of both evidence sets",
+   "verdict": "PASS",
+   "detail": "[1, 2] [1, 2] [1, 2]"
+  },
+  {
+   "case": "case6_concurrent",
+   "check": "naive recompute (no lock/CAS): lost update measured [F-3B-4]",
+   "verdict": "PASS",
+   "detail": "n1=1 [1]"
+  },
+  {
+   "case": "case6_concurrent",
+   "check": "CAS recompute: stale writer 0 rows, retry yields full union",
+   "verdict": "PASS",
+   "detail": "n1=0 u=[1, 2]"
+  },
+  {
+   "case": "case7_E5E1",
+   "check": "E5 epoch publish mid-recompute: union unchanged (epoch-independent)",
+   "verdict": "PASS",
+   "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'current', 'skill_provenance_epoch': 2, 'skill_match_eligible': True, 'is_canonical': True, 'status': 'open'}"
+  },
+  {
+   "case": "case7_E5E1",
+   "check": "E5 pinned-epoch score stable across publish; current-epoch score differs",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case7_E5E1",
+   "check": "E5 predecessor epoch servable in 2-epoch window (superseded_safe)",
+   "verdict": "PASS",
+   "detail": "superseded_safe"
+  },
+  {
+   "case": "case7_E5E1",
+   "check": "E5/E2 epoch 1 dropped at E+2 publish -> cursor state retired",
+   "verdict": "PASS",
+   "detail": "retired"
+  },
+  {
+   "case": "case7_E5E1",
+   "check": "E1 df input over eligible jobs only (restricted skill 9 df=0/absent)",
+   "verdict": "PASS",
+   "detail": "{1: 5, 4: 1, 2: 5, 3: 1}"
+  },
+  {
+   "case": "case8_P12",
+   "check": "P12 purge shape: blocked+enc-retained+no-purge-pending unrepresentable",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case8_P12",
+   "check": "P12 purge blocks behind recompute occ share-locks",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case8_P12",
+   "check": "P12 post-purge: enc NULL, recompute excludes purged skills",
+   "verdict": "PASS",
+   "detail": "enc=None u=[]"
+  },
+  {
+   "case": "case8_P12",
+   "check": "P12 pre-purge in-flight recompute cannot reintroduce (CAS fence via epoch bump)",
+   "verdict": "PASS",
+   "detail": "n=0"
+  },
+  {
+   "case": "case8_P12",
+   "check": "P12 stale-mark WITHOUT epoch bump: purged skills reintroduced [F-3B-5]",
+   "verdict": "PASS",
+   "detail": "n=1"
+  },
+  {
+   "case": "case9_P5P6P7",
+   "check": "P5 hash change: stale-hash evidence excluded from union",
+   "verdict": "PASS",
+   "detail": "[]"
+  },
+  {
+   "case": "case9_P5P6P7",
+   "check": "P5 re-extracted under new hash: union restored",
+   "verdict": "PASS",
+   "detail": "[1, 2]"
+  },
+  {
+   "case": "case9_P5P6P7",
+   "check": "P6 closed occurrence contributes nothing",
+   "verdict": "PASS",
+   "detail": "[]"
+  },
+  {
+   "case": "case9_P5P6P7",
+   "check": "P6 reopened occurrence re-eligible exactly once (no duplicate skills)",
+   "verdict": "PASS",
+   "detail": "[1, 2]"
+  },
+  {
+   "case": "case9_P5P6P7",
+   "check": "P7 replacement: provenance points at live occurrence only",
+   "verdict": "PASS",
+   "detail": "[4]"
+  },
+  {
+   "case": "case10_P11",
+   "check": "P11 CAS-fenced extraction: exactly one durable write, stale generation fenced",
+   "verdict": "PASS",
+   "detail": "1 0 [1]"
+  },
+  {
+   "case": "case10_P11",
+   "check": "P11 unfenced direct write overwrites evidence [F-3B-6: no generation column]",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case11_P10",
+   "check": "P10 fingerprint mismatch detected -> fail closed (stale, excluded)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case11_P10",
+   "check": "P10 recompute restores current with correct fingerprint",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case11_P10",
+   "check": "P10 current-without-fingerprint unrepresentable (CHECK)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case12_X1X2",
+   "check": "X2 success+unchanged (hash,dict) -> skip",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case12_X1X2",
+   "check": "X2 outdated -> re-eligible (no skip)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case12_X1X2",
+   "check": "X1 bogus state rejected",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case12_X1X2",
+   "check": "X1 attempts >5 rejected",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case12_X1X2",
+   "check": "X1 success without enc rejected (VA shape)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case12_X1X2",
+   "check": "X1 success_none_recognized requires empty bytea not NULL",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case13_E3E4E7E8partial",
+   "check": "E3p responses byte-identical B vs B+R (probe corpus, SQL oracle)",
+   "verdict": "PASS",
+   "detail": "[('0fe3e5ae-2976-4fb9-9f4c-58186e37f229', [1, 4], 100), ('dd8da259-2357-4ec0-ac91-84722b9786f1', [1, 2], 300)] vs [('0fe3e5ae-2976-4fb9-9f4c-58186e37f229', [1, 4], 100), ('dd8da259-2357-4ec0-ac91-84722b9786f1', [1, 2], 300)]"
+  },
+  {
+   "case": "case13_E3E4E7E8partial",
+   "check": "E3p/E7p df vector identical B vs B+R (restricted influence zero)",
+   "verdict": "PASS",
+   "detail": "[(1, 8), (2, 6), (3, 1), (4, 3)] vs [(1, 8), (2, 6), (3, 1), (4, 3)]"
+  },
+  {
+   "case": "case13_E3E4E7E8partial",
+   "check": "E7p ordering identical (scores from identical df)",
+   "verdict": "PASS",
+   "detail": ""
+  },
+  {
+   "case": "case13_E3E4E7E8partial",
+   "check": "E8p unknown-epoch cursor state identical shape with R present",
+   "verdict": "PASS",
+   "detail": "unknown"
+  }
+ ]
+}

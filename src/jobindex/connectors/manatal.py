@@ -51,6 +51,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
+from jobindex.connectors.parsing import parse_json_bounded
 from jobindex.db.enums import TransportClass
 
 PLATFORM = "manatal"
@@ -168,7 +169,7 @@ class ManatalConnector:
     async def _read(self, url: str, operation: str) -> tuple[dict[str, Any], int]:
         response = await self.context.get(url, operation=operation, public_read=True)
         response.raise_for_status()
-        data = response.json()
+        data = parse_json_bounded(response.content)
         if not isinstance(data, dict):
             raise ConnectorParseError("Expected a Manatal JSON object")
         return data, response.status_code

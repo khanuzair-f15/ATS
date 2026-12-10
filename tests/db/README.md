@@ -19,8 +19,21 @@ tests/db/
 │                         # db_session (savepoint isolation), db_session_commit
 ├── test_search.py        # @pytest.mark.db — search repository integration
 ├── test_api_routes.py    # @pytest.mark.db — HTTP route integration tests for /v1/*
-├── test_index_parity_db.py # @pytest.mark.db — ORM vs pg_index catalog parity (job/job_occurrence)
-└── test_platform_seed.py # @pytest.mark.db — row-for-row seed verification
+├── test_w117_promotion_gate.py # W1-W17 validators on a promotion corpus (Phase 2 W5)
+├── test_retention_p2.py  # P2 occurrence pruning + S-3 controller (Phase 1)
+├── test_retention_eviction.py # P1 eviction + promotion (Phase 2 W3)
+├── test_tombstone_rejoin.py   # tombstone lookup/repost rejoin (Phase 2 W3)
+├── test_storage_schema_db.py  # migration 0025 catalog parity + S-5 constraints (W1)
+├── test_index_parity_db.py # @pytest.mark.db — ORM vs pg_index catalog parity
+├── test_invariants.py    # cross-table invariant sweeps
+├── test_platform_seed.py # @pytest.mark.db — row-for-row seed verification
+├── test_coverage_sync.py # coverage registry vs platform seed
+├── test_publication_recording_db.py # append-only publication records (0022)
+├── test_ingestion_generic.py / test_greenhouse_*.py # ingestion paths
+├── test_cloud_queue.py / test_scheduler_fencing.py / test_strategy_worker.py
+├── test_benchmark_generator.py # S4 dataset generator guards
+├── test_diagnostics.py / test_monitoring.py / test_perf_deadline.py
+└── test_rate_limiter_db.py # Postgres rate-limiter bucket (0021)
 ```
 
 **Fixtures** (conftest.py):
@@ -125,6 +138,15 @@ This creates the `search_reader` role with `search_reader` password, grants `CON
   required DB test is skipped (see `.github/workflows/s1-postgresql-verification.yml`).
 
 **Change History**:
+- 2026-12-08 (JI-PROMPT-2026-12-08-02 Phase 2): tree refreshed to the actual
+  file set. Storage-retention DB tests added across Phase 1-2:
+  `test_retention_p2.py`, `test_storage_schema_db.py` (migration 0025),
+  `test_retention_eviction.py`, `test_tombstone_rejoin.py`, and
+  `test_w117_promotion_gate.py` (W5: every W1-W17 benchmark validator run
+  through the public routes on a corpus exercising P1 promotion; gates the
+  D2 +509 visible-jobs result-set change accepted under U-10b). DB
+  collection 302 at Phase 2 closeout (S1 guard operator patch 247 -> 302
+  owed at Phase 5).
 - 2026-11-28 (S4-C1.2): Added `tests/db/README.md` (folder documentation policy).
   Split search seeding (write-capable `db_session_commit`) from search operations
   (restricted read-only `search_session`) so tests exercise the `search_reader`
@@ -192,3 +214,22 @@ This creates the `search_reader` role with `search_reader` password, grants `CON
 - 2026-11-28 (S4-C2.1) — Use the disposable PostgreSQL 16 workflow to run 168 tests twice as configured. The cluster/secondary-platform case creates an independently approved source on each platform, checks denied combinations, and removes the owned cluster before its jobs. HTTP integration tests configure a test-only URL policy. The directory positive control requires a real live occurrence link distinct from the employer board. Confirm zero skips, denied private source configuration, stable database snapshots and the separate persistence benchmark.
 - 2026-11-29 (S4-D.10) — Added a real PostgreSQL benchmark-generator regression at the 10,000-row occurrence flush boundary. It runs 11,000 generated jobs through actual asyncpg COPY statements so the immediate `job_occurrence_job_id_fkey` constraint is enforced, then rolls back the test-owned outer transaction; no committed fixtures or durable snapshot changes. Routine CI expected DB count raised from 171 to 172.
 - 2026-11-29 (S4-D) — Added PostgreSQL 16 dispatcher regressions for zero due sources, one task per due source, existing live-task suppression, overlapping dispatch, a Greenhouse HTTP callback transaction-state regression, and READ COMMITTED/REPEATABLE READ liveness write-skew diagnostics. Current collection count is 190 DB tests; CI is updated to require that count and no unexpected skips.
+
+- Distributed rate limiter: atomic multi-domain admission, rejection
+  consumes nothing, concurrency caps, cancellation, delayed-dispatch
+  re-reservation, stale-worker fencing, restart pacing, round-robin
+  fairness, strict-spacing observed gaps, daily quota, cooldowns,
+  pruning, redirect-hop and retry re-admission
+  (tests/db/test_ratelimit_db.py; requires migration 0026_limiter)
+- Migration-chain head invariants at 0033: RLS deny-by-default on
+  Track B tables, zero PUBLIC privileges, 0029 partial dispatch
+  index state, 0028 canonical triggers, lone-reservation FK
+  (tests/db/test_migration_b63_db.py; B63 evidence in
+  docs/track-b-evidence-2026-12-08/gate5/MIGRATION_VERIFICATION.md)
+- 2026-12-08 (Track F Phase 2 WS-A, JI-PROMPT-2026-12-08-06) — Added
+  `test_publication_wiring.py` (15 tests): record-backed publication
+  acceptance with no policy overrides (revocation, cursors, clusters,
+  synthetic exclusion, fail-closed 503, role isolation, view/fold
+  parity). `test_api_routes.py` now approves via real
+  `record_publication_decision` records. DB collection 247→262;
+  S1 guard re-measurement required at preservation.

@@ -306,9 +306,10 @@ def html_to_text(html_text: str) -> str:
         return _collapse_lines(unescape(source))
     try:
         from lxml import etree
-        from lxml import html as lxml_html
 
-        tree = lxml_html.fragment_fromstring(source, create_parent="div")
+        from jobindex.connectors.parsing import parse_html_fragment_bounded
+
+        tree = parse_html_fragment_bounded(source, create_parent="div")
         for el in tree.xpath(".//script|.//style|.//template"):
             el.drop_tree()
         for el in tree.iter(*_BLOCK_TAGS):

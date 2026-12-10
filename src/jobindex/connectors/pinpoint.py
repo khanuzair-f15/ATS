@@ -49,7 +49,24 @@ from lxml import etree, html
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import AccessRestricted, ConnectorContext, ConnectorParseError
+from jobindex.connectors.parsing import (
+    parse_html_bounded,
+    parse_html_fragment_bounded,
+    parse_json_bounded,
+    parse_xml_bounded,
+)
 from jobindex.db.enums import TransportClass
+
+
+def _bounded_fragment(content: str, create_parent: str = "div") -> html.HtmlElement:
+    """Parse an HTML fragment under the shared A22 streaming bounds."""
+    return parse_html_fragment_bounded(content, create_parent=create_parent)
+
+
+def _bounded_document(content: bytes) -> html.HtmlElement:
+    """Parse an HTML document under the shared A22 streaming bounds."""
+    return parse_html_bounded(content)
+
 
 PLATFORM = "pinpoint"
 _HOST_SUFFIX = ".pinpointhq.com"
@@ -99,8 +116,8 @@ def _section_lines(content: str | None) -> list[str]:
         return []
     # Tenant HTML is untrusted: emit inert text lines only, like Greenhouse.
     try:
-        tree = html.fragment_fromstring(content, create_parent="div")
-    except (etree.ParserError, ValueError) as exc:
+        tree = _bounded_fragment(content, create_parent="div")
+    except (etree.ParserError, ConnectorParseError, ValueError) as exc:
         raise ConnectorParseError("Invalid Pinpoint description HTML") from exc
     for el in tree.xpath(".//script|.//style|.//template"):
         el.drop_tree()
@@ -183,24 +200,7 @@ def _rss_date(value: str | None) -> str | None:
 
 def _parse_rss(content: bytes) -> dict[str, str]:
     """RSS items -> {job_id: posted_at}; raises on malformed/hostile XML."""
-    parser = etree.XMLParser(
-        resolve_entities=False, no_network=True, load_dtd=False, recover=False
-    )
-    try:
-        root = etree.fromstring(content, parser)
-    except etree.XMLSyntaxError as exc:
-        raise ConnectorParseError("Malformed Pinpoint RSS feed") from exc
-    docinfo = root.getroottree().docinfo
-    # getattr: the lxml stubs lag the runtime DocInfo/DTD attributes.
-    dtd = getattr(docinfo, "internalDTD", None)
-    entities_fn = getattr(dtd, "entities", None) if dtd is not None else None
-    if (
-        getattr(docinfo, "system_url", None)
-        or getattr(docinfo, "public_id", None)
-        or (entities_fn is not None and list(entities_fn()))
-        or "<!ENTITY" in (getattr(docinfo, "doctype", "") or "").upper()
-    ):
-        raise ConnectorParseError("Pinpoint RSS feed with DTD entities rejected")
+    root = parse_xml_bounded(content)
     dates: dict[str, str] = {}
     for item in root.iter():
         if _local(item.tag) != "item":
@@ -273,7 +273,7 @@ class PinpointConnector:
     async def _read(self, url: str, operation: str) -> tuple[dict[str, Any], int]:
         response = await self.context.get(url, operation=operation, public_read=True)
         response.raise_for_status()
-        data = response.json()
+        data = parse_json_bounded(response.content)
         if not isinstance(data, dict):
             raise ConnectorParseError("Expected a Pinpoint JSON object")
         if self.context.config.detect_access_challenges and "data" not in data:

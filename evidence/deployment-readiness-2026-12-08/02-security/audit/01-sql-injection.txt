@@ -1,0 +1,158 @@
+== text( / execute( / raw SQL ==
+src/jobindex/api/monitoring.py:172:    sql = text(
+src/jobindex/api/monitoring.py:235:    result = await session.execute(
+src/jobindex/api/monitoring.py:548:        result = await session.execute(sql, params or {})
+src/jobindex/api/monitoring.py:654:        text("""
+src/jobindex/api/monitoring.py:670:        text("""
+src/jobindex/api/monitoring.py:706:        text("""
+src/jobindex/api/monitoring.py:734:        text("""
+src/jobindex/api/monitoring.py:747:        text("""
+src/jobindex/api/monitoring.py:774:        text("""
+src/jobindex/api/rate_limit.py:160:        statement = text(
+src/jobindex/api/rate_limit.py:187:                    await connection.execute(statement, {"key": key, "window": window})
+src/jobindex/api/rate_limit.py:192:                    await connection.execute(
+src/jobindex/api/rate_limit.py:193:                        text(
+src/jobindex/api/search_routes.py:191:            session = await stack.enter_async_context(get_search_session())
+src/jobindex/cli/coverage.py:173:        payload = json.loads(path.read_text(encoding="utf-8"))
+src/jobindex/cli/coverage.py:274:        await session.execute(
+src/jobindex/cli/coverage.py:308:        await session.execute(
+src/jobindex/cli/coverage.py:706:    lines = path.read_text(encoding="utf-8").splitlines()
+src/jobindex/cloud/queue.py:96:CLAIM_BATCH_SQL = text(_claim_sql())
+src/jobindex/cloud/queue.py:97:STRATEGY_CLAIM_SQL = text(_claim_sql(strategy=True))
+src/jobindex/cloud/queue.py:99:INSERT_FETCH_RUN_STARTED_SQL = text(
+src/jobindex/cloud/queue.py:113:FINALIZE_FETCH_RUN_SQL = text(
+src/jobindex/cloud/queue.py:150:UPDATE_SOURCE_AFTER_RUN_SQL = text(
+src/jobindex/cloud/queue.py:174:MARK_TASK_SUCCEEDED_SQL = text(
+src/jobindex/cloud/queue.py:187:MARK_TASK_FAILED_SQL = text(
+src/jobindex/cloud/queue.py:200:RETRY_TASK_SQL = text(
+src/jobindex/cloud/queue.py:215:RETRY_TASK_FENCED_SQL = text(
+src/jobindex/cloud/queue.py:231:REFRESH_HEARTBEAT_SQL = text(
+src/jobindex/cloud/queue.py:242:RECLAIM_STALE_TASKS_SQL = text(
+src/jobindex/cloud/queue.py:270:ABANDON_FETCH_RUN_SQL = text(
+src/jobindex/cloud/queue.py:288:LOG_EVENT_SQL = text(
+src/jobindex/cloud/queue.py:295:INSERT_PENDING_TASK_SQL = text(
+src/jobindex/cloud/queue.py:321:    result = await session.execute(
+src/jobindex/cloud/queue.py:336:    result = await session.execute(
+src/jobindex/cloud/queue.py:381:    result = await session.execute(
+src/jobindex/cloud/queue.py:422:    result = await session.execute(
+src/jobindex/cloud/queue.py:446:    executed = await session.execute(
+src/jobindex/cloud/queue.py:468:    executed = await session.execute(
+src/jobindex/cloud/queue.py:489:        result = await session.execute(
+src/jobindex/cloud/queue.py:494:        result = await session.execute(
+src/jobindex/cloud/queue.py:513:    result = await session.execute(
+src/jobindex/cloud/queue.py:525:    result = await session.execute(
+src/jobindex/cloud/queue.py:552:    await session.execute(
+src/jobindex/cloud/queue.py:571:    result = await session.execute(
+src/jobindex/cloud/queue.py:585:INSERT_PENDING_TASK_IDEMPOTENT_SQL = text(
+src/jobindex/cloud/queue.py:607:    result = await session.execute(
+src/jobindex/cloud/strategy_worker.py:53:        text("""
+src/jobindex/cloud/strategy_worker.py:79:        "limits.execute.lock", session.execute(text("SET LOCAL lock_timeout = '500ms'"))
+src/jobindex/cloud/strategy_worker.py:82:        "limits.execute.statement", session.execute(text("SET LOCAL statement_timeout = '2500ms'"))
+src/jobindex/cloud/strategy_worker.py:86:        session.execute(text("SET LOCAL idle_in_transaction_session_timeout = '8s'")),
+src/jobindex/cloud/strategy_worker.py:104:        await session.execute(
+src/jobindex/cloud/strategy_worker.py:105:            text("""UPDATE platform SET strategy_token=NULL,strategy_lease_until=NULL
+src/jobindex/cloud/strategy_worker.py:111:            text("""UPDATE serverless_task_queue
+src/jobindex/cloud/strategy_worker.py:141:        session.execute(
+src/jobindex/cloud/strategy_worker.py:142:            text("""UPDATE platform p SET strategy_token=:token,
+src/jobindex/cloud/strategy_worker.py:314:                        session.execute(text("SET CONSTRAINTS ALL IMMEDIATE")),
+src/jobindex/cloud/strategy_worker.py:318:                        session.execute(text("SET CONSTRAINTS ALL DEFERRED")),
+src/jobindex/cloud/strategy_worker.py:383:            session.execute(
+src/jobindex/cloud/strategy_worker.py:384:                text("UPDATE source SET health='degraded' WHERE id=:id"), {"id": source.id}
+src/jobindex/cloud/strategy_worker.py:464:                session.execute(
+src/jobindex/cloud/strategy_worker.py:465:                    text("""
+src/jobindex/cloud/strategy_worker.py:495:                session.execute(
+src/jobindex/cloud/strategy_worker.py:496:                    text("""
+src/jobindex/cloud/strategy_worker.py:643:                await session.execute(
+src/jobindex/cloud/strategy_worker.py:644:                    text(sql),
+src/jobindex/cloud/worker.py:455:    context = await stack.enter_async_context(ConnectorContext(config))
+src/jobindex/connectors/greenhouse.py:58:def _text(value: object) -> str | None:
+src/jobindex/connectors/greenhouse.py:71:    return tuple(name for item in items if (name := _text(item.get("name"))))
+src/jobindex/connectors/greenhouse.py:142:def _pay_text(
+src/jobindex/connectors/greenhouse.py:189:    return "; ".join(_pay_text(*key) for key in distinct)
+src/jobindex/connectors/greenhouse.py:193:    url = _text(value)
+src/jobindex/connectors/greenhouse.py:262:        title = _text(fields.get("title"))
+src/jobindex/connectors/greenhouse.py:271:        company_name = _text(fields.get("company_name"))
+src/jobindex/connectors/greenhouse.py:277:            description_html=_description(_text(fields.get("content"))),
+src/jobindex/connectors/greenhouse.py:278:            location_raw=_text((location or {}).get("name")),
+src/jobindex/connectors/greenhouse.py:283:            posted_at_raw=_text(fields.get("first_published")),
+src/jobindex/connectors/greenhouse.py:291:            updated_at_raw=_text(fields.get("updated_at")),
+src/jobindex/connectors/leverco.py:82:def _text(value: object) -> str | None:
+src/jobindex/connectors/leverco.py:97:def _plain_text(content: str | None) -> str:
+src/jobindex/connectors/leverco.py:123:    description = _text(data.get("description"))
+src/jobindex/connectors/leverco.py:124:    description_text = _plain_text(description)
+src/jobindex/connectors/leverco.py:133:            heading, content = _text(item.get("text")), _text(item.get("content"))
+src/jobindex/connectors/leverco.py:134:            probe = _plain_text(content) or (heading.casefold() if heading else "")
+src/jobindex/connectors/leverco.py:141:    additional = _text(data.get("additional"))
+src/jobindex/connectors/leverco.py:142:    if additional and _plain_text(additional) not in description_text:
+src/jobindex/connectors/leverco.py:150:    url = _text(value)
+src/jobindex/connectors/leverco.py:188:    interval = _text(value.get("interval"))
+src/jobindex/connectors/leverco.py:191:    parts = [bounds, _text(value.get("currency")), interval]
+src/jobindex/connectors/leverco.py:212:        entries = [entry for entry in (_text(item) for item in locations) if entry]
+src/jobindex/connectors/leverco.py:215:    return _text(categories.get("location"))
+src/jobindex/connectors/leverco.py:262:        external_id = _text(data.get("id"))
+src/jobindex/connectors/leverco.py:263:        title = _text(data.get("text"))
+src/jobindex/connectors/leverco.py:284:            employment_type_raw=_text(categories.get("commitment")),
+src/jobindex/connectors/leverco.py:285:            remote_raw=_text(data.get("workplaceType")),
+src/jobindex/connectors/workable.py:80:def _text(value: object) -> str | None:
+src/jobindex/connectors/workable.py:97:    url = _text(value)
+src/jobindex/connectors/workable.py:133:    parts = [part for part in (_text(city), _text(region), _text(country)) if part]
+src/jobindex/connectors/workable.py:152:                country_only = country_only or _text(item.get("country"))
+src/jobindex/connectors/workable.py:195:        shortcode = _text(job.get("shortcode"))
+src/jobindex/connectors/workable.py:196:        title = _text(job.get("title"))
+src/jobindex/connectors/workable.py:212:            posted_at_raw=_text(job.get("published_on")) or _text(job.get("created_at")),
+src/jobindex/connectors/workable.py:214:            employment_type_raw=_text(job.get("employment_type")),
+src/jobindex/connectors/workable.py:235:        company = _text(data.get("name"))
+src/jobindex/connectors/comeet.py:73:def _text(value: object) -> str | None:
+src/jobindex/connectors/comeet.py:101:        if url := _text(fields.get(key)):
+src/jobindex/connectors/comeet.py:130:            _text(location.get("city")),
+src/jobindex/connectors/comeet.py:131:            _text(location.get("state")),
+src/jobindex/connectors/comeet.py:132:            _text(location.get("country")),
+src/jobindex/connectors/comeet.py:136:    return _text(location.get("name")) or composed or None, "Remote" if is_remote else None
+src/jobindex/connectors/comeet.py:140:    if workplace := _text(fields.get("workplace_type")):
+src/jobindex/connectors/comeet.py:149:            if _text(item.get("name")) == "workplace_type":
+src/jobindex/connectors/comeet.py:150:                if value := _text(item.get("value")):
+src/jobindex/connectors/comeet.py:156:    if description := _text(fields.get("description")):
+src/jobindex/connectors/comeet.py:168:        if value := _text(item.get("value")):
+src/jobindex/connectors/comeet.py:216:        uid = _text(data.get("uid"))
+src/jobindex/connectors/comeet.py:217:        title = _text(data.get("name"))
+src/jobindex/connectors/comeet.py:235:            posted_at_raw=_text(data.get("time_created")),
+src/jobindex/connectors/comeet.py:236:            updated_at_raw=_text(data.get("time_updated")),
+src/jobindex/connectors/comeet.py:237:            company_raw=_text(data.get("company_name")),
+src/jobindex/connectors/comeet.py:238:            employment_type_raw=_text(data.get("employment_type")),
+
+== f-string/format SQL candidates ==
+
+== order_by / sort surfaces ==
+src/jobindex/api/monitoring.py:191:             ORDER BY q.created_at DESC, q.id DESC LIMIT 1) AS latest_task_state,
+src/jobindex/api/monitoring.py:227:            ORDER BY fr2.started_at DESC
+src/jobindex/api/monitoring.py:230:        ORDER BY s.platform_key, s.tenant_key
+src/jobindex/api/monitoring.py:658:        ORDER BY state
+src/jobindex/api/monitoring.py:682:        ORDER BY q.heartbeat_at DESC
+src/jobindex/api/monitoring.py:711:        ORDER BY q.next_claim_at ASC
+src/jobindex/api/monitoring.py:753:        ORDER BY p.key
+src/jobindex/api/monitoring.py:779:        ORDER BY created_at DESC
+src/jobindex/cli/coverage.py:297:            .order_by(
+src/jobindex/cli/coverage.py:321:            .order_by(Source.platform_key, Source.tenant_key)
+src/jobindex/cloud/queue.py:81:            ORDER BY q2.next_claim_at ASC, q2.id
+src/jobindex/cloud/queue.py:257:          ORDER BY heartbeat_at FOR UPDATE SKIP LOCKED LIMIT :limit)
+src/jobindex/db/search.py:593:    order_by: list[Any],
+src/jobindex/db/search.py:659:    stmt = stmt.order_by(*order_by).limit(batch_size)
+src/jobindex/db/search.py:767:    (single-statement fetch, whose ORDER BY already encodes it).
+src/jobindex/db/search.py:824:    order_by: list[Any],
+src/jobindex/db/search.py:861:        cand_stmt.order_by(*order_by).limit(batch_size).cte("candidates")
+src/jobindex/db/search.py:926:        .order_by(
+src/jobindex/db/search.py:952:    order_by: list[Any],
+src/jobindex/db/search.py:987:    cand_stmt = cand_stmt.order_by(*order_by).limit(batch_size)
+src/jobindex/db/search.py:1053:        .order_by(
+src/jobindex/db/search.py:1194:        order_by = [
+src/jobindex/db/search.py:1201:        order_by = [Job.sort_at.desc(), Job.id.desc()]
+src/jobindex/db/search.py:1240:                order_by=order_by,
+src/jobindex/db/search.py:1252:                order_by=order_by,
+src/jobindex/db/search.py:1495:        .order_by(
+src/jobindex/db/search.py:1621:        .order_by(JobOccurrence.first_seen_at, JobOccurrence.id)
+src/jobindex/db/search.py:1662:        .order_by(JobOccurrence.first_seen_at, JobOccurrence.id)
+src/jobindex/db/search.py:1682:        .order_by(
+src/jobindex/db/publication_recording.py:162:    stmt = select(PublicationApprovalRecord).order_by(
+src/jobindex/scheduler/__init__.py:68:            .order_by(Source.next_due_at, Source.id)
+
+== string concat SQL ==

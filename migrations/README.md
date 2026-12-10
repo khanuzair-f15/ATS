@@ -26,7 +26,9 @@ migrations/
     ├── 0011_parent_live_occurrence_counter.py
     ├── 0012_hydration_indexes.py
     ├── 0013_source_directory_indexes.py
-    └── 0014_keyword_trgm_indexes.py
+    ├── 0014_keyword_trgm_indexes.py
+    └── 0026_limiter.py  # distributed rate-limiter schema (Gate 2;
+                         # final number set at integration reservation)
 ```
 
 **Migration Conventions**:
@@ -191,3 +193,57 @@ policies on the four read tables (see the Phase G execution pack).
 rejects URL-encoded passwords containing `%XX` sequences before Alembic
 connects. Migration files and behavior are unchanged; verified online
 and offline with ordinary and percent-encoded passwords.
+
+## Track E Phase 2 note (JI-PROMPT-2026-12-08-02)
+
+`0025_storage_retention` (2026-12-08, `down_revision =
+"0024_s7_coverage"`) is the single -02 storage-schema migration: five
+tables plus three `fetch_run` counters, per the safeguards design
+(SAFEGUARDS_DESIGN §2, checklist §9).
+
+- `storage_budget_state` (S-1): singleton admission-accounting state,
+  seeded in-migration with epoch 1 and `measured_db_bytes` from
+  `pg_database_size` taken after the new tables exist;
+  `relation_bytes` seeded per relation.
+- `storage_admission_reservation` (S-1): reservation ledger for
+  in-flight admission bytes, including `delta_applied_at` for the
+  post-commit counter delta; `committed_at` covers `committed` and
+  `reconciled`, `released_at` covers `released` and `expired`.
+- `job_tombstone` (S-5): two-row model, PK `(origin_source_id,
+  origin_external_id, kind)`; kind-conditional CHECKs keep
+  `closed_evicted` (closure evidence required, deferral fields
+  forbidden) and `quota_deferred` (closure evidence forbidden,
+  deferred reason + quota snapshot required, never shed) separate.
+  No FK on `cluster_id`/`admitted_job_id` (historical references);
+  shed-stage consistency is constraint-enforced.
+- `retention_state` (S-3): one claim row per task kind
+  (`p1_evict`/`p2_prune`/`tombstone_shed`) with keyset cursor,
+  controller state, and run-start horizon snapshot; seeded unclaimed.
+- `retention_batch_log` (S-3): per-batch telemetry, `UNIQUE (run_id,
+  batch_seq)`.
+- `fetch_run` gains `admission_deferred`/`deferred_admitted`/
+  `deferred_expired` (int NOT NULL DEFAULT 0, non-negative checks).
+
+RLS is enabled with no policies on all five tables and privileges are
+revoked from PUBLIC/`anon`/`authenticated`/`search_reader` (0021/0022
+posture). Constants live in `src/jobindex/db/retention.py` with
+measured/estimated basis comments. Verified on disposable PostgreSQL
+16 and 17: explicit-revision upgrade to `0025_storage_retention`
+(applied set exactly the intended head — never a bare `alembic upgrade
+head`; the retired 0018 terminal remains a second head), downgrade to
+`0024_s7_coverage` dropping the tables/columns, re-upgrade, and
+definition-level parity (columns, constraints, indexes, RLS) green on
+both versions. Measured S-5 per-row costs (PG16, 10,000 representative
+rows per kind): `closed_evicted` 384 B/row all-in, `quota_deferred`
+600 B/row all-in. Hosted application is not authorized by this
+migration's existence; the hosted target remains
+`{0021_search_rate_limit_bucket}`.
+- 2026-12-08 (Track F Phase 2 WS-A, JI-PROMPT-2026-12-08-06) — Added
+  provisional `0026_publication_policy` (M-F1; permanent number
+  allocated by the central registry at landing, 0025 stays Track E's):
+  `record_seq` identity ordering on `publication_approval_record`,
+  synthetic-tenant CHECK (NOT VALID when historical rows violate;
+  evidence preserved), and the owner-rights
+  `publication_effective_policy` view read by search per request.
+  Explicit-revision verification only; bare `alembic upgrade head`
+  remains forbidden.

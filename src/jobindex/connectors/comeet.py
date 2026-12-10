@@ -36,6 +36,7 @@ from jobindex.connectors.context import (
     ConnectorParseError,
     resolve_secret,
 )
+from jobindex.connectors.parsing import parse_json_bounded
 from jobindex.db.enums import TransportClass
 
 PLATFORM = "comeet"
@@ -208,7 +209,7 @@ class ComeetConnector:
         response = await self.context.get(url, operation=operation, public_read=True)
         response.raise_for_status()
         try:
-            return response.json(), response.status_code
+            return parse_json_bounded(response.content), response.status_code
         except ValueError as exc:
             raise ConnectorParseError("Invalid Comeet JSON response") from exc
 

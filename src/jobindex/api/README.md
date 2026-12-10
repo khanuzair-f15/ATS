@@ -7,6 +7,7 @@
 - Readiness probe (`GET /readyz`)
 - Public search API (`GET /v1/jobs`, `GET /v1/jobs/{id}`, `GET /v1/sources`, `GET /v1/coverage`) per `docs/openapi.yaml`
 - Authenticated monitoring (`GET /api/monitoring/*`) and extraction dispatch (`POST /api/extract`)
+- Skill matching (Gate 4, activation-disabled by default): `POST /api/match` + skill picker `GET /api/skills/search`
 
 **Architecture**:
 ```
@@ -73,23 +74,37 @@ src/jobindex/api/
 - `JOBINDEX_SEARCH_DATABASE_URL` — Independent read-only search database URL (fail closed if unset)
 - `JOBINDEX_SEARCH_CURSOR_SECRET` — Cursor signing secret (fail closed if unset)
 - `JOBINDEX_SEARCH_STATEMENT_TIMEOUT_S` — Per-statement timeout (default 10s)
+- `JOBINDEX_MATCH_ENABLED` / `JOBINDEX_MATCH_QUOTA_ENABLED` — Gate 4 activation flags (both default off; quota class off until performance gates pass)
+- `JOBINDEX_MATCH_DATABASE_URL`, `JOBINDEX_MATCH_CURSOR_SECRET`/`_KID`, `JOBINDEX_MATCH_DICTIONARY_DIR`, `JOBINDEX_MATCH_WEIGHTS_DIR` — match runtime config (missing pieces fail closed 503)
 
 **Endpoints**:
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/healthz` | Liveness probe — never touches DB |
+| POST | `/api/match` | Skill matching (Gate 4; 503 `MATCH_DISABLED` unless `JOBINDEX_MATCH_ENABLED` + runtime configured) |
+| GET | `/api/skills/search` | Skill picker over the pinned dictionary artefact (same activation gate) |
 | GET | `/readyz` | Readiness probe — round-trips DB |
 | GET | `/v1/jobs` | Search open canonical jobs with filters and signed cursor pagination |
 | GET | `/v1/jobs/{id}` | Get a single open canonical job with occurrences and attribution |
 | GET | `/v1/sources` | List published source platforms under deny-by-default allowlist |
 | GET | `/v1/coverage` | Aggregated public coverage statistics |
 | GET | `/api/monitoring/*` | Authenticated source health monitoring |
-| POST | `/api/extract` | Authenticated extraction dispatch |
+| POST | `/api/extract` | Extraction dispatch: HMAC-signed scheduler request (SEC-08/36) or admin cron-secret bearer |
+
+**Scheduler authentication** (`scheduler_auth.py`): pg_cron/pg_net requests carry
+`X-JobIndex-Scheduler-{Key-Id,Timestamp,Nonce,Signature}` headers; the signing
+secret (restricted `scheduler_secret` table, migration 0026 provisional) never
+travels in headers/URLs/bodies. Signatures bind environment, method, endpoint,
+timestamp, nonce and body hash; replay protection via the `scheduler_nonce`
+store. Activation requires both `JOBINDEX_SCHEDULER_ENABLED=1` and
+`scheduler_state.enabled`. Interactive docs (`/docs`, `/openapi.json`) are
+disabled in production (SEC-05). Authenticated POST bodies are capped at
+64 KiB (SEC-25).
 
 **Health Probe Contract**:
 - `/healthz` returns `{"status": "ok", "version": "x.y.z"}` (200)
 - `/readyz` returns `{"status": "ready", "database": "ok"}` (200) if DB reachable
-- `/readyz` returns `{"status": "not_ready", "detail": "ErrorType"}` (503) if DB unreachable
+- `/readyz` returns `{"status": "not_ready", "detail": "database unavailable"}` (503) if DB unreachable (fixed contract; exception class is log-only, SEC-19)
 
 **Rate Limiting**:
 - All four `/v1/*` endpoints are rate-limited per client IP.

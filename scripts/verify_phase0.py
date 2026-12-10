@@ -9,9 +9,10 @@ Checks
 3. Every row has one class (C1-C4), one wave (S3/S7/S8/S10/S11/S12/S13), and one
    coverage state (implemented/tested/verified/outstanding).
 4. Coverage states match recorded evidence (WS2 D1): Greenhouse is
-   `verified` (S3 live runs, cited in docs/coverage.md); every other row
-   is `outstanding` until its connector wave records evidence through
-   the coverage mechanism.
+   `verified` (S3 live runs, cited in docs/coverage.md); the S7, Wave
+   1a, Wave 1b and Wave 2/3 tranches are `implemented` (registered +
+   fixture evidence through the coverage mechanism); the 12 Wave 4
+   BLOCKED rows stay `outstanding`.
 5. Wave and class counts match the approved distribution and sum to 78.
 6. The ownership table in docs/platforms.md agrees with the data rows and sums to 78.
 7. Every step `Deps:` target in the plan exists, and every `docs/schema.md` section
@@ -214,18 +215,38 @@ def main() -> int:
             fail(f"{label}: invalid wave {row['wave']!r}")
         if row["coverage"] not in COVERAGE_STATES:
             fail(f"{label}: invalid coverage state {row['coverage']!r}")
-        # WS2 D1 + Phase H: Greenhouse verified (S3 live evidence); the S7
-        # C1 tranche implemented (registered + fixture evidence via the
-        # coverage mechanism, JI-PROMPT-2026-12-07-01); a non-outstanding
-        # state anywhere else must arrive via the coverage mechanism
-        # together with an update to this expectation.
-        _s7 = {
+        # WS2 D1 + Phase H: Greenhouse verified (S3 live evidence); the
+        # S7 C1 (JI-PROMPT-2026-12-07-01), Wave 1a (-08-03), Wave 1b
+        # (-08-08) and Wave 2/3 (-09-02/-03) tranches implemented
+        # (registered + fixture evidence via the coverage mechanism);
+        # a non-outstanding state anywhere else must arrive via the
+        # coverage mechanism together with an update to this expectation.
+        _implemented = {
+            # S7 C1
             "Ashby", "Breezy HR", "Comeet", "Lever.co", "Manatal",
             "Personio", "Pinpoint", "Recruitee", "SmartRecruiters", "Workable",
+            # Wave 1a
+            "ADP", "ApplicantPro", "BambooHR", "Eightfold AI",
+            "ejobsitesoftware.com", "Gem.com", "HiBob", "HireHive",
+            "iSolvedHire", "JobKit", "JOIN.com", "Polymer", "Rippling",
+            "Trakstar", "WP Job Manager",
+            # Wave 1b
+            "CSOD", "Oracle Recruiting", "Phenom People", "Taleo",
+            "UltiPro", "Workday", "Zoho Recruit",
+            # Wave 2 feeds
+            "Dover", "HireBridge", "HiringThing", "JazzHR", "Jobvite",
+            "Niceboard", "SmartJobBoard", "Teamtailor", "WeRecruit",
+            # Wave 3 HTML/boards
+            "Artha", "Avature", "CareerPlug", "Dayforce", "Deel",
+            "FirstStage", "Freshteam", "GoHire", "Hireology", "iCIMS",
+            "JBoard.io", "jobBoardHQ", "Jobboardly", "jobboardsoftware.com",
+            "Jobiqo", "JobMount", "Nodex", "PageUp", "Paycom",
+            "Paylocity", "Recooty", "SAP SuccessFactors", "Talenetic",
+            "TriNet",
         }
         if row["name"] == "Greenhouse":
             expected_coverage = "verified"
-        elif row["name"] in _s7:
+        elif row["name"] in _implemented:
             expected_coverage = "implemented"
         else:
             expected_coverage = "outstanding"

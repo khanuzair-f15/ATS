@@ -14,7 +14,6 @@ answers 403, which surfaces as a blocked HTTP error, never as an empty listing.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass, replace
 from html import escape
@@ -25,7 +24,23 @@ from lxml import etree, html
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
+from jobindex.connectors.parsing import (
+    parse_html_bounded,
+    parse_html_fragment_bounded,
+    parse_json_bounded,
+)
 from jobindex.db.enums import TransportClass
+
+
+def _bounded_fragment(content: str, create_parent: str = "div") -> html.HtmlElement:
+    """Parse an HTML fragment under the shared A22 streaming bounds."""
+    return parse_html_fragment_bounded(content, create_parent=create_parent)
+
+
+def _bounded_document(content: bytes) -> html.HtmlElement:
+    """Parse an HTML document under the shared A22 streaming bounds."""
+    return parse_html_bounded(content)
+
 
 PLATFORM = "breezyhr"
 _TENANT_PATTERN = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -165,8 +180,8 @@ def _description(content: str | None) -> str:
         return ""
     # Emit inert HTML containing only escaped text and breaks.
     try:
-        tree = html.fragment_fromstring(content, create_parent="div")
-    except (etree.ParserError, ValueError) as exc:
+        tree = _bounded_fragment(content, create_parent="div")
+    except (etree.ParserError, ConnectorParseError, ValueError) as exc:
         raise ConnectorParseError("Invalid Breezy description HTML") from exc
     for el in tree.xpath(".//script|.//style|.//template"):
         el.drop_tree()
@@ -219,7 +234,7 @@ def _detail(content: bytes, tenant: str, posting: BreezyPosting) -> tuple[dict[s
     stripped = content.strip()
     if stripped.startswith(b"{"):
         try:
-            data = json.loads(stripped)
+            data = parse_json_bounded(stripped)
         except ValueError:
             data = None
         if isinstance(data, dict) and isinstance(data.get("description"), str):
@@ -231,8 +246,8 @@ def _detail(content: bytes, tenant: str, posting: BreezyPosting) -> tuple[dict[s
                 raise ConnectorParseError("Breezy detail ID mismatch")
             return {}, data["description"]
     try:
-        tree = html.fromstring(content)
-    except (etree.ParserError, ValueError) as exc:
+        tree = _bounded_document(content)
+    except (etree.ParserError, ConnectorParseError, ValueError) as exc:
         raise ConnectorParseError("Invalid Breezy position page") from exc
     ld: dict[str, Any] | None = None
     for script in tree.iter("script"):
@@ -240,7 +255,7 @@ def _detail(content: bytes, tenant: str, posting: BreezyPosting) -> tuple[dict[s
             continue
         try:
             ld = _job_posting(
-                json.loads("".join(t for t in script.itertext() if isinstance(t, str)))
+                parse_json_bounded("".join(t for t in script.itertext() if isinstance(t, str)))
             )
         except ValueError:
             continue
@@ -355,7 +370,7 @@ class BreezyConnector:
         )
         response.raise_for_status()
         try:
-            data = response.json()
+            data = parse_json_bounded(response.content)
         except ValueError as exc:
             raise ConnectorParseError("Invalid Breezy JSON listing") from exc
         if not isinstance(data, list):

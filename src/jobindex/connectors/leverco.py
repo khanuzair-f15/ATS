@@ -40,7 +40,23 @@ from lxml import etree, html
 
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
+from jobindex.connectors.parsing import (
+    parse_html_bounded,
+    parse_html_fragment_bounded,
+    parse_json_bounded,
+)
 from jobindex.db.enums import TransportClass
+
+
+def _bounded_fragment(content: str, create_parent: str = "div") -> html.HtmlElement:
+    """Parse an HTML fragment under the shared A22 streaming bounds."""
+    return parse_html_fragment_bounded(content, create_parent=create_parent)
+
+
+def _bounded_document(content: bytes) -> html.HtmlElement:
+    """Parse an HTML document under the shared A22 streaming bounds."""
+    return parse_html_bounded(content)
+
 
 PLATFORM = "leverco"
 PAGE = 100
@@ -89,8 +105,8 @@ def _text(value: object) -> str | None:
 
 def _parse_html(content: str) -> Any:
     try:
-        return html.fragment_fromstring(content, create_parent="div")
-    except etree.ParserError as exc:
+        return _bounded_fragment(content, create_parent="div")
+    except (etree.ParserError, ConnectorParseError) as exc:
         raise ConnectorParseError("Invalid Lever description HTML") from exc
 
 
@@ -308,7 +324,7 @@ class LeverConnector:
         )
         response.raise_for_status()
         try:
-            data = response.json()
+            data = parse_json_bounded(response.content)
         except ValueError as exc:
             raise ConnectorParseError("Invalid Lever JSON") from exc
         if not isinstance(data, list):
@@ -359,7 +375,7 @@ class LeverConnector:
         )
         response.raise_for_status()
         try:
-            data = response.json()
+            data = parse_json_bounded(response.content)
         except ValueError as exc:
             raise ConnectorParseError("Invalid Lever JSON") from exc
         if not isinstance(data, dict):

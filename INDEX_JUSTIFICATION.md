@@ -113,9 +113,9 @@ register table in q06_storage_evidence.md.
 - Definition: `CREATE UNIQUE INDEX source_tenant ON public.source USING btree (platform_key, tenant_key)`
 - Cumulative scans: 0
 
-## change_event_idempotent (change_event, 0.02 MiB)
-- Definition: `CREATE UNIQUE INDEX change_event_idempotent ON public.change_event USING btree (occurrence_id, field, new_value, fetch_run_id)`
-- Cumulative scans: 0
+## change_event_idempotent_content / _status (change_event, 0027)
+- Definition: partial unique indexes replacing `change_event_idempotent` in 0027 (E2): content `(occurrence_id, field, fetch_run_id) WHERE field <> 'status'`; status `(occurrence_id, new_value, fetch_run_id) WHERE field = 'status'`. Production-equivalent idempotency (content fields change at most once per occurrence/run; status keeps new_value for open->stale->closed), measured -30.7 B/event corpus maintained. See file 42.
+- Cumulative scans: 0 (new)
 
 ## change_event_job_time (change_event, 0.02 MiB)
 - Definition: `CREATE INDEX change_event_job_time ON public.change_event USING btree (job_id, detected_at DESC)`
@@ -181,9 +181,8 @@ register table in q06_storage_evidence.md.
 - Definition: `CREATE UNIQUE INDEX fetch_run_pkey ON public.fetch_run USING btree (id)`
 - Cumulative scans: 0
 
-## change_event_run (change_event, 0.02 MiB)
-- Definition: `CREATE INDEX change_event_run ON public.change_event USING btree (fetch_run_id)`
-- Cumulative scans: 0
+## change_event_run (change_event) — DROPPED in 0027
+- No production reader queries change_event by fetch_run_id and no production path deletes fetch_run rows; dropped in 0027 (E2, file 42). Run-scoped audit queries remain correct via sequential scan.
 
 ## source_due (source, 0.02 MiB)
 - Definition: `CREATE INDEX source_due ON public.source USING btree (next_due_at) WHERE enabled`

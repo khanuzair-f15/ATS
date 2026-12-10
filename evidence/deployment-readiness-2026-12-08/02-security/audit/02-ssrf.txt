@@ -1,0 +1,136 @@
+== outbound fetch inventory ==
+src/jobindex/api/monitoring.py:392:@router.post("/api/extract")
+src/jobindex/api/monitoring.py:813:@router.post(
+src/jobindex/api/rate_limit.py:42:    rejected requests. ``acquire(key)`` is the route-facing operation:
+src/jobindex/api/rate_limit.py:83:        bucket = self._buckets.get(key)
+src/jobindex/api/rate_limit.py:113:        bucket = self._buckets.get(key)
+src/jobindex/api/search_routes.py:142:        seen[key] = seen.get(key, 0) + 1
+src/jobindex/api/search_routes.py:340:    occs = occurrences_map.get(str(job_row.id), [])
+src/jobindex/api/search_routes.py:472:@router.get(
+src/jobindex/api/search_routes.py:745:@router.get(
+src/jobindex/api/search_routes.py:826:    occurrences = [_to_job_occurrence(o) for o in occ_map.get(job_uuid, []) if o.source_url]
+src/jobindex/api/search_routes.py:838:@router.get(
+src/jobindex/api/search_routes.py:962:@router.get(
+src/jobindex/cli/coverage.py:199:        value = provenance.get(field_name)
+src/jobindex/cli/coverage.py:224:            value = raw_entry.get(field_name, 0)
+src/jobindex/cli/coverage.py:362:        verified_record = verified.get(key)
+src/jobindex/cli/coverage.py:377:                "open_failures": open_failures.get(key, []),
+src/jobindex/cli/coverage.py:386:                "open_failures": open_failures.get(key, []),
+src/jobindex/cli/coverage.py:520:            db_evidence.get(row.key) if db_evidence else None,
+src/jobindex/cli/coverage.py:521:            ci_evidence.get(row.key) if ci_evidence else None,
+src/jobindex/cli/coverage.py:787:        row_coverage = by_key.get(key)
+src/jobindex/cloud/fixtures.py:50:    tenant = SYNTHETIC_TENANTS.get(tenant_key, SYNTHETIC_TENANTS["test-tenant-a"])
+src/jobindex/cloud/verification.py:51:        return self._data.get(key, default)
+src/jobindex/cloud/verification.py:214:            "detail": f"claimed={result.get('claimed')} processed={result.get('processed')}",
+src/jobindex/cloud/verification.py:221:            "detail": f"succeeded={result.get('succeeded')} failed={result.get('failed')}",
+src/jobindex/cloud/worker.py:70:    return TIER_SECONDS.get(tier, TIER_SECONDS["warm"])
+src/jobindex/cloud/worker.py:516:    run = await session.get(FetchRun, UUID(fetch_run_id))
+src/jobindex/connectors/greenhouse.py:242:        response = await self.context.get(url, operation=operation, public_read=True)
+src/jobindex/connectors/greenhouse.py:248:            restriction = " ".join(str(data.get(k, ""))[:512].casefold()
+src/jobindex/connectors/registry.py:159:    return _registry.get(platform_key, context)
+src/jobindex/connectors/strategy.py:18:import httpx
+src/jobindex/connectors/strategy.py:225:    if isinstance(exc, httpx.HTTPStatusError):
+src/jobindex/connectors/strategy.py:240:    if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
+src/jobindex/connectors/strategy.py:242:    if isinstance(exc, (httpx.NetworkError, httpx.RemoteProtocolError)):
+src/jobindex/connectors/strategy.py:246:    if isinstance(exc, httpx.HTTPError):
+src/jobindex/connectors/strategy.py:279:        return self._cooldown.get(platform)
+src/jobindex/connectors/strategy.py:298:        caps = self._caps.get(platform, {})
+src/jobindex/connectors/strategy.py:347:        due = max(state.retry_at, self._cooldown.get(platform, 0))
+src/jobindex/connectors/strategy.py:353:        domains = {caps[m].domain for m in caps if state.probes.get(m, 0) > self._clock()}
+src/jobindex/connectors/strategy.py:359:                wait = max(self._slot.get(platform, 0), state.next_slot) - self._clock()
+src/jobindex/connectors/strategy.py:363:                self._slot[platform] = start + self._intervals.get(platform, 2.0)
+src/jobindex/connectors/strategy.py:383:                    httpx.HTTPError,
+src/jobindex/connectors/strategy.py:394:                failures = 0 if reason == Reason.COMPLETE else state.failures.get(method, 0) + 1
+src/jobindex/connectors/strategy.py:403:                streak = state.qualifying.get(method, 0) + 1 if qualifying else 0
+src/jobindex/connectors/strategy.py:455:                if caps[m].domain in domains and state.probes.get(m, 0) > self._clock()
+src/jobindex/connectors/leverco.py:190:        interval = _INTERVALS.get(interval.casefold(), interval)
+src/jobindex/connectors/leverco.py:304:        response = await self.context.get(
+src/jobindex/connectors/leverco.py:326:            previous = self._seen.get(posting.external_id)
+src/jobindex/connectors/leverco.py:355:        response = await self.context.get(
+src/jobindex/connectors/workable.py:121:        value = job.get(key)
+src/jobindex/connectors/workable.py:225:        response = await self.context.get(
+src/jobindex/connectors/workable.py:241:            previous = postings.get(posting.external_id)
+src/jobindex/connectors/comeet.py:101:        if url := _text(fields.get(key)):
+src/jobindex/connectors/comeet.py:208:        response = await self.context.get(url, operation=operation, public_read=True)
+src/jobindex/connectors/smartrecruiters.py:102:    parts = [_text(value.get(k)) for k in ("city", "region", "country")]
+src/jobindex/connectors/smartrecruiters.py:185:        response = await self.context.get(url, operation=operation, public_read=True)
+src/jobindex/connectors/smartrecruiters.py:298:            section = sections.get(name)
+src/jobindex/connectors/pinpoint.py:122:        body = _section_lines(_text(fields.get(body_key)))
+src/jobindex/connectors/pinpoint.py:125:        header = _text(fields.get(header_key)) if header_key else None
+src/jobindex/connectors/pinpoint.py:160:        part = _text(value.get(key))
+src/jobindex/connectors/pinpoint.py:215:            match = _RSS_JOB.search(fields.get(key, ""))
+src/jobindex/connectors/pinpoint.py:274:        response = await self.context.get(url, operation=operation, public_read=True)
+src/jobindex/connectors/pinpoint.py:280:            restriction = " ".join(str(data.get(k, ""))[:512].casefold()
+src/jobindex/connectors/pinpoint.py:345:            response = await self.context.get(
+src/jobindex/connectors/manatal.py:169:        response = await self.context.get(url, operation=operation, public_read=True)
+src/jobindex/connectors/recruitee.py:160:        if _bool(fields.get(field), field)
+src/jobindex/connectors/recruitee.py:242:        response = await self.context.get(url, operation=operation, public_read=True)
+src/jobindex/connectors/recruitee.py:249:                str(data.get(k, ""))[:512].casefold()
+src/jobindex/connectors/ashby.py:177:        _INTERVAL_PERIODS.get(interval.upper().split()[-1])
+src/jobindex/connectors/ashby.py:260:        response = await self.context.get(
+src/jobindex/connectors/breezyhr.py:261:    value = ld.get(key)
+src/jobindex/connectors/breezyhr.py:283:        _ld_part(address.get(key)) for key in ("addressLocality", "addressRegion", "addressCountry")
+src/jobindex/connectors/breezyhr.py:353:        response = await self.context.get(
+src/jobindex/connectors/breezyhr.py:389:        response = await self.context.get(
+src/jobindex/connectors/personio.py:343:        response = await self.context.get(url, operation=operation, public_read=True)
+src/jobindex/connectors/context.py:4:- `ConnectorContext`: Async context manager owning an `httpx.AsyncClient` with
+src/jobindex/connectors/context.py:28:import httpx
+src/jobindex/connectors/context.py:353:class AccessRestricted(httpx.HTTPError):
+src/jobindex/connectors/context.py:357:def check_access_restriction(response: httpx.Response) -> None:
+src/jobindex/connectors/context.py:373:def classify_error(exc: BaseException | None, response: httpx.Response | None = None) -> ErrorClass:
+src/jobindex/connectors/context.py:410:    # httpx exceptions
+src/jobindex/connectors/context.py:411:    if isinstance(exc, httpx.TimeoutException):
+src/jobindex/connectors/context.py:413:    if isinstance(exc, httpx.NetworkError):
+src/jobindex/connectors/context.py:415:    if isinstance(exc, httpx.ProtocolError):
+src/jobindex/connectors/context.py:419:    if isinstance(exc, httpx.HTTPStatusError):
+src/jobindex/connectors/context.py:478:    secret = os.environ.get(env_key)
+src/jobindex/connectors/context.py:635:    if not isinstance(exc, httpx.HTTPStatusError):
+src/jobindex/connectors/context.py:670:        if isinstance(exc, httpx.HTTPStatusError) and exc.response is not None:
+src/jobindex/connectors/context.py:794:    - httpx.AsyncClient lifecycle with connection pooling
+src/jobindex/connectors/context.py:804:        self._client: httpx.AsyncClient | None = None
+src/jobindex/connectors/context.py:841:    def _bounded_timeout(self) -> httpx.Timeout | None:
+src/jobindex/connectors/context.py:850:        return httpx.Timeout(
+src/jobindex/connectors/context.py:877:        timeout = httpx.Timeout(
+src/jobindex/connectors/context.py:886:        limits = httpx.Limits(
+src/jobindex/connectors/context.py:892:        self._client = httpx.AsyncClient(
+src/jobindex/connectors/context.py:922:    def client(self) -> httpx.AsyncClient:
+src/jobindex/connectors/context.py:957:    ) -> httpx.Response:
+src/jobindex/connectors/context.py:987:        async def _do_request() -> httpx.Response:
+src/jobindex/connectors/context.py:1005:                        request = httpx.Request("GET", url, headers={
+src/jobindex/connectors/context.py:1071:    async def get(self, url: str, *, operation: str = "get", **kwargs: Any) -> httpx.Response:
+src/jobindex/connectors/context.py:1072:        """Convenience method for GET requests."""
+
+== redirect handling ==
+src/jobindex/connectors/workable.py:6:building a careers page from published jobs; it redirects to
+src/jobindex/connectors/comeet.py:206:        # never follows redirects; the token travels only in the query string,
+src/jobindex/connectors/context.py:896:            follow_redirects=True,
+src/jobindex/connectors/context.py:1011:                            response = await client.send(request, auth=None, follow_redirects=False)
+
+== ip/private protections ==
+src/jobindex/api/search_models.py:5:HTML, raw payloads, salary_raw, operational metadata, search_tsv) are exposed.
+src/jobindex/api/search_routes.py:6:operational metadata are exposed.
+src/jobindex/connectors/greenhouse.py:4:structured pay, so a posting that still lacks salary after the metadata
+src/jobindex/connectors/greenhouse.py:74:def _metadata_value(metadata: object, keywords: tuple[str, ...]) -> str | None:
+src/jobindex/connectors/greenhouse.py:75:    """First metadata entry whose name matches, as verbatim text (WS2 D5).
+src/jobindex/connectors/greenhouse.py:78:    Malformed metadata yields None rather than rejecting the posting: the
+src/jobindex/connectors/greenhouse.py:81:    if not isinstance(metadata, list):
+src/jobindex/connectors/greenhouse.py:83:    for item in metadata:
+src/jobindex/connectors/greenhouse.py:270:        metadata = fields.get("metadata")
+src/jobindex/connectors/greenhouse.py:280:                _metadata_value(metadata, ("salary", "compensation", "pay"))
+src/jobindex/connectors/greenhouse.py:285:            employment_type_raw=_metadata_value(
+src/jobindex/connectors/greenhouse.py:286:                metadata, ("employment", "job type", "position type", "worker type")
+src/jobindex/connectors/greenhouse.py:288:            remote_raw=_metadata_value(
+src/jobindex/connectors/greenhouse.py:289:                metadata, ("remote", "workplace", "work location", "location type", "work type")
+src/jobindex/db/base.py:25:    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+src/jobindex/db/greenhouse_ingestion.py:130:    Salary/remote/employment come from the connector's metadata-derived
+src/jobindex/db/greenhouse_ingestion.py:295:        # fields are excluded so the backfill and metadata-only changes do
+src/jobindex/db/greenhouse_ingestion.py:370:    metadata fallback. The listing is already proven complete at this
+src/jobindex/db/models.py:371:        # PostgreSQL's normalized rendering of that expression so metadata
+src/jobindex/normalize/salary.py:285:def _metadata_salary(raw: Mapping[str, object]) -> str | None:
+src/jobindex/normalize/salary.py:286:    """Greenhouse-style metadata lists sometimes carry a Salary entry."""
+src/jobindex/normalize/salary.py:287:    metadata = raw.get("metadata")
+src/jobindex/normalize/salary.py:288:    if not isinstance(metadata, list):
+src/jobindex/normalize/salary.py:290:    for item in metadata:
+src/jobindex/normalize/salary.py:395:    metadata_text = _metadata_salary(raw)
+src/jobindex/normalize/salary.py:396:    if metadata_text:
+src/jobindex/normalize/salary.py:397:        return parse_salary_text(metadata_text)
