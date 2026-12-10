@@ -1,0 +1,45 @@
+#Track-B-consolidated-preservation-manifest-B18-B26-(JI-PROMPT-2026-12-08-01)
+#Destination:-track-b/gate2-limiter-2026-12-08-@-789d5581ce8c5670477ceedd57d549fa961e11f5
+#Carried-milestones:-B18-6a771c8-B19-f9e662e-B20-872f434-B21-0852a75-B22-23d68fe-B23-8d01cc4-B24-6fb4696-B25-4c161b7-B26-d6b7618-+-merge-6f233b4
+#Cumulative-supersession:-checkpoint-blob-=-final-cumulative-39.29-state;-B18_B20-manifest-superseded-by-this-manifest
+#Method:-milestone-range-diff-cross-verified-against-remote-tree-@789d5581;-291-pre-B18-base-divergent-files-excluded-(see-checkpoint-39.29)
+#Format:-blob_sha<TAB>path-(verify_tree.py)
+41b466bfe055e15c3ff2d6e191ae0fe16319f21c	IMPLEMENTATION_CHECKPOINT.md
+5494b81e85dad6e4266308957f70fea8b96a9c4e	docs/track-b-evidence-2026-12-08/PRESERVATION_MANIFEST_B18_B20.txt
+e07f981b3816b90d34228972605e59d7d560d6b1	docs/track-b-evidence-2026-12-08/gate3-phased/ADDENDUM_B24_BENCH.md
+aa18a8763b0b0c2d09ecb641ea4dfc7dbf8236e7	docs/track-b-evidence-2026-12-08/gate3-phased/README.md
+997df44046dc636f38222ab0523897aaed3dabf1	docs/track-b-evidence-2026-12-08/gate3-phased/REPORT.md
+acb226bc97488e08310d59e67f30ba3bc68db119	docs/track-b-evidence-2026-12-08/gate3-phased/b24_bench_summary.json
+0b1577e011ccdc523a18eb574dff94e60f350f63	docs/track-b-evidence-2026-12-08/gate3-phased/phased_bench.py
+37c552b341b351ec6dfb7827e048e3633f64c230	docs/track-b-evidence-2026-12-08/gate3-phased/phased_bench2.py
+93460cb9c9908baf6a0707ef87927fe57edc4950	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results2_b24_pg16.json
+d513bf43684e0565c34842a1b2d75b521eeacfbd	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results2_b24_pg17.json
+9193f9c64b2b824de6182e5dea52de242e8cca6c	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results2_pg16.json
+d578686d9e4a36006464b7682fa44c2f786dbba4	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results2_pg16b.json
+59eb6521cbc7fd9a5162350db8ecc761047b8232	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_b24ctrl_pg16.json
+f71cf5a00c4a8550840805383c0e6ab0c2e2d3fc	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_b24dup_pg16.json
+4c1441173f03220837899ffd8a8f298ba76c7acf	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16.json
+e02833f754717f33e84cec904f8b1b7ffe28326b	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16a.json
+743f1653e80c5e81963dcf8dbf59eb57f69052e6	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16b.json
+d8855e7c50d6988a96ca3b6d7ca4268642b915f5	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16c.json
+cf1740df4cc60a1b1160167eaeda38a5158a2cb2	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16d.json
+92e5abe1745a113befd5b4855684d3951531054c	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16e.json
+fea44a7796bf44508f395279009cbf291ff0711d	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16f.json
+233df17e5b6ed212cd431804f548ce26b0979a97	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16g.json
+4a6dcd8d98c838a40ef0007a559a4f325a5f9683	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16h.json
+54ba3683d2c3b8981924442649327fa25dd8318d	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16i.json
+902187c99f81764083060b06a4ece7737eaf1599	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg16j.json
+c3b05b34506ab1853bcf0994ff8a7f40fd719314	docs/track-b-evidence-2026-12-08/gate3-phased/phased_results_pg17.json
+bfb587ef8a0e15e365335ef45ae4566726843492	docs/track-b-evidence-2026-12-08/step6-perf-rerun/ADDENDUM_B24.md
+4241f8b14e7336d279f254925715a82e80b3330f	docs/track-b-evidence-2026-12-08/step6-perf-rerun/README.md
+d87ea59a23600cc8612fce0692ffe3d0500dad56	docs/track-b-evidence-2026-12-08/step6-perf-rerun/perf_results_b23.json
+9469446d2a8820ae59fa25253617b631b1deec76	docs/track-b-evidence-2026-12-08/step6-perf-rerun/perf_results_b24.json
+0fef19a56519990f38079956b112967eb20fb980	docs/track-b-evidence-2026-12-08/step6-perf-rerun/perf_results_b24_pg17.json
+3449c0e1e79df70e6358a1418c2925c68e9cbd5f	migrations/versions/0030_staged_ingestion.py
+e655f9b8a09f2ea6403296c465b71e79a0ea6fe9	src/jobindex/cloud/worker.py
+d546c9ad78d6fd2c97e9a636e479e8069d3a1eeb	src/jobindex/db/greenhouse_ingestion.py
+d086e537cb8654f33c9d8c050bc02aff91242c08	src/jobindex/db/ingestion.py
+7fc8f8c5d678f46ed2264178e69daf1cf28f9cc1	src/jobindex/db/models.py
+ed8f861676e9e2c23f62fd160a5ff76ef787dc08	src/jobindex/db/staged.py
+e0adf0f80ac08641539ec21b8fd0470287581374	tests/db/test_dedup_opa_db.py
+a2c11b1cbb62a54c3f8c4df57d27cc84ba86949b	tests/db/test_staged_db.py

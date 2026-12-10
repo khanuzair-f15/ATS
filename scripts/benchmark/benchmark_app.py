@@ -1,13 +1,12 @@
 """Benchmark FastAPI app entrypoint.
 
 Wires the existing, explicitly authorized development app factory
-(`jobindex.api.app.create_local_search_app`) with a benchmark-only publication
-policy override so that jobs on the approved benchmark source are publicly
-visible through the deny-by-default policy.
-
-Production code is NOT modified: `default_policy()` remains deny-by-default.
-Only this isolated benchmark process overrides the dependency. The production
-fail-closed boundary is preserved.
+(`jobindex.api.app.create_local_search_app`). Publication approval is
+record-backed exactly as in production (M-F1): the dataset generator
+records `approve` decisions for the benchmark sources, and routes
+load the effective policy from `publication_effective_policy` per
+request. Benchmark measurements therefore include the real
+policy-load statement. No policy dependency override exists.
 
 Rate limiting: the development factory would otherwise fall back to the shared
 `get_rate_limiter`, which raises `ServiceUnavailableError` until a shared
@@ -38,14 +37,12 @@ from fastapi.responses import JSONResponse
 
 from jobindex.api.app import create_local_search_app, get_db_probe
 from jobindex.api.rate_limit import InMemoryRateLimiter, get_rate_limiter
-from jobindex.api.search_routes import default_policy
-from jobindex.db.publication_policy import PublicationPolicy
 from jobindex.db.search_session import check_search_database
 from jobindex.db.url_security import (
     SourceUrlPolicy,
     register_url_policy,
 )
-from scripts.benchmark.config import APPROVED_BENCHMARK_SOURCES, BENCHMARK_SOURCE_KEYS
+from scripts.benchmark.config import APPROVED_BENCHMARK_SOURCES
 
 # Benchmark-only rate-limit capacity (requests per 60s window), explicitly
 # configured to be sufficient for the full measurement protocol (17 workloads
@@ -66,11 +63,8 @@ def create_benchmark_app() -> FastAPI:
     # High-capacity benchmark-only limiter, shared within this server process.
     benchmark_limiter = InMemoryRateLimiter(limit=BENCHMARK_RATE_LIMIT, window_seconds=60)
 
-    # Override the publication policy dependency so the benchmark source is
-    # approved for publication within this isolated process only.
-    app.dependency_overrides[default_policy] = (
-        lambda: PublicationPolicy(approved_source_keys=BENCHMARK_SOURCE_KEYS)
-    )
+    # Publication approval comes from records seeded by the dataset
+    # generator (see generate_dataset.ensure approval inserts).
 
     # Override the rate-limiter dependency with the benchmark-only capacity.
     # This replaces `get_local_rate_limiter` (which returns the 60/min

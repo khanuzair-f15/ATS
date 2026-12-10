@@ -1,0 +1,389 @@
+{
+ "label": "pg16",
+ "section": "workers",
+ "loadavg_start": [
+  5.923828125,
+  6.18212890625,
+  4.7607421875
+ ],
+ "pg_version": "16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+ "wal_compression": "off",
+ "synchronous_commit": "on",
+ "full_page_writes": "on",
+ "workers_1": {
+  "workers": 1,
+  "admissions": 100,
+  "wal_total": 338440,
+  "wal_per_lifecycle": 3384.4,
+  "admission_txn_ms_p50": 8.44,
+  "admission_txn_ms_p95": 70.59,
+  "stats_agg": {
+   "admission_attempts": 101,
+   "admissions": 101,
+   "rejections": 0,
+   "readmits": 1,
+   "fairness_waits": 0,
+   "revalidation_txns": 101,
+   "cooldowns_set": 0,
+   "dispatches": 100,
+   "stale_fences": 0,
+   "transactions": 406
+  },
+  "breakdown": {
+   "Heap/HOT_UPDATE": {
+    "n": 1004,
+    "bytes": 91260,
+    "fpi_bytes": 0
+   },
+   "Btree/INSERT_LEAF": {
+    "n": 1212,
+    "bytes": 85696,
+    "fpi_bytes": 0
+   },
+   "Heap/LOCK": {
+    "n": 1013,
+    "bytes": 54702,
+    "fpi_bytes": 0
+   },
+   "Heap/INSERT": {
+    "n": 199,
+    "bytes": 48145,
+    "fpi_bytes": 0
+   },
+   "Heap/UPDATE": {
+    "n": 201,
+    "bytes": 19086,
+    "fpi_bytes": 0
+   },
+   "Transaction/COMMIT": {
+    "n": 407,
+    "bytes": 13838,
+    "fpi_bytes": 0
+   },
+   "Heap2/PRUNE": {
+    "n": 66,
+    "bytes": 6438,
+    "fpi_bytes": 0
+   },
+   "Heap/DELETE": {
+    "n": 101,
+    "bytes": 5454,
+    "fpi_bytes": 0
+   },
+   "Heap/INSERT+INIT": {
+    "n": 6,
+    "bytes": 1466,
+    "fpi_bytes": 0
+   },
+   "Btree/DELETE": {
+    "n": 3,
+    "bytes": 791,
+    "fpi_bytes": 0
+   },
+   "Btree/NEWROOT": {
+    "n": 7,
+    "bytes": 630,
+    "fpi_bytes": 0
+   },
+   "Heap/HEAP_CONFIRM": {
+    "n": 3,
+    "bytes": 144,
+    "fpi_bytes": 0
+   },
+   "Standby/RUNNING_XACTS": {
+    "n": 1,
+    "bytes": 54,
+    "fpi_bytes": 0
+   }
+  }
+ },
+ "workers_4": {
+  "workers": 4,
+  "admissions": 200,
+  "wal_total": 1402728,
+  "wal_per_lifecycle": 7013.6,
+  "admission_txn_ms_p50": 73.78,
+  "admission_txn_ms_p95": 177.31,
+  "stats_agg": {
+   "admission_attempts": 593,
+   "admissions": 454,
+   "rejections": 0,
+   "readmits": 254,
+   "fairness_waits": 139,
+   "revalidation_txns": 454,
+   "cooldowns_set": 0,
+   "dispatches": 200,
+   "stale_fences": 0,
+   "transactions": 1824
+  },
+  "breakdown": {
+   "Btree/INSERT_LEAF": {
+    "n": 4717,
+    "bytes": 332960,
+    "fpi_bytes": 0
+   },
+   "Heap/LOCK": {
+    "n": 5625,
+    "bytes": 303750,
+    "fpi_bytes": 0
+   },
+   "Heap/HOT_UPDATE": {
+    "n": 2988,
+    "bytes": 269045,
+    "fpi_bytes": 0
+   },
+   "Heap/INSERT": {
+    "n": 897,
+    "bytes": 217519,
+    "fpi_bytes": 0
+   },
+   "Transaction/COMMIT": {
+    "n": 2217,
+    "bytes": 75378,
+    "fpi_bytes": 0
+   },
+   "Heap/UPDATE": {
+    "n": 672,
+    "bytes": 64714,
+    "fpi_bytes": 0
+   },
+   "Heap/DELETE": {
+    "n": 454,
+    "bytes": 24516,
+    "fpi_bytes": 0
+   },
+   "Heap2/PRUNE": {
+    "n": 219,
+    "bytes": 20363,
+    "fpi_bytes": 0
+   },
+   "Btree/SPLIT_L": {
+    "n": 6,
+    "bytes": 13736,
+    "fpi_bytes": 0
+   },
+   "Heap2/LOCK_UPDATED": {
+    "n": 143,
+    "bytes": 7722,
+    "fpi_bytes": 0
+   },
+   "Btree/DELETE": {
+    "n": 35,
+    "bytes": 5521,
+    "fpi_bytes": 0
+   },
+   "Btree/SPLIT_R": {
+    "n": 3,
+    "bytes": 5408,
+    "fpi_bytes": 0
+   },
+   "Heap/INSERT+INIT": {
+    "n": 17,
+    "bytes": 4223,
+    "fpi_bytes": 0
+   },
+   "Heap/UPDATE+INIT": {
+    "n": 16,
+    "bytes": 3744,
+    "fpi_bytes": 0
+   },
+   "Btree/DEDUP": {
+    "n": 25,
+    "bytes": 3204,
+    "fpi_bytes": 0
+   },
+   "Btree/NEWROOT": {
+    "n": 12,
+    "bytes": 1272,
+    "fpi_bytes": 0
+   },
+   "Btree/INSERT_UPPER": {
+    "n": 4,
+    "bytes": 336,
+    "fpi_bytes": 0
+   },
+   "Heap/HEAP_CONFIRM": {
+    "n": 6,
+    "bytes": 288,
+    "fpi_bytes": 0
+   },
+   "Standby/RUNNING_XACTS": {
+    "n": 1,
+    "bytes": 58,
+    "fpi_bytes": 0
+   }
+  }
+ },
+ "workers_4_repeat": {
+  "workers": 4,
+  "admissions": 200,
+  "wal_total": 1419272,
+  "wal_per_lifecycle": 7096.4,
+  "admission_txn_ms_p50": 60.53,
+  "admission_txn_ms_p95": 125.83,
+  "stats_agg": {
+   "admission_attempts": 542,
+   "admissions": 433,
+   "rejections": 0,
+   "readmits": 233,
+   "fairness_waits": 109,
+   "revalidation_txns": 433,
+   "cooldowns_set": 0,
+   "dispatches": 200,
+   "stale_fences": 0,
+   "transactions": 1740
+  },
+  "breakdown": {
+   "Btree/INSERT_LEAF": {
+    "n": 4535,
+    "bytes": 319888,
+    "fpi_bytes": 0
+   },
+   "Heap/LOCK": {
+    "n": 5284,
+    "bytes": 285336,
+    "fpi_bytes": 0
+   },
+   "Heap/HOT_UPDATE": {
+    "n": 2931,
+    "bytes": 266034,
+    "fpi_bytes": 0
+   },
+   "Heap/INSERT": {
+    "n": 856,
+    "bytes": 207536,
+    "fpi_bytes": 0
+   },
+   "Heap/UPDATE": {
+    "n": 661,
+    "bytes": 87415,
+    "fpi_bytes": 13464
+   },
+   "Transaction/COMMIT": {
+    "n": 2085,
+    "bytes": 71824,
+    "fpi_bytes": 0
+   },
+   "Heap2/VISIBLE": {
+    "n": 24,
+    "bytes": 34204,
+    "fpi_bytes": 32768
+   },
+   "Heap/DELETE": {
+    "n": 434,
+    "bytes": 23436,
+    "fpi_bytes": 0
+   },
+   "Heap2/PRUNE": {
+    "n": 271,
+    "bytes": 23343,
+    "fpi_bytes": 0
+   },
+   "Btree/SPLIT_L": {
+    "n": 5,
+    "bytes": 10040,
+    "fpi_bytes": 0
+   },
+   "Heap2/LOCK_UPDATED": {
+    "n": 152,
+    "bytes": 8208,
+    "fpi_bytes": 0
+   },
+   "Btree/DELETE": {
+    "n": 36,
+    "bytes": 6528,
+    "fpi_bytes": 0
+   },
+   "Btree/SPLIT_R": {
+    "n": 2,
+    "bytes": 4560,
+    "fpi_bytes": 0
+   },
+   "Heap/INSERT+INIT": {
+    "n": 17,
+    "bytes": 4167,
+    "fpi_bytes": 0
+   },
+   "Btree/VACUUM": {
+    "n": 15,
+    "bytes": 3856,
+    "fpi_bytes": 0
+   },
+   "Btree/DEDUP": {
+    "n": 33,
+    "bytes": 3664,
+    "fpi_bytes": 0
+   },
+   "Heap2/VACUUM": {
+    "n": 26,
+    "bytes": 3290,
+    "fpi_bytes": 0
+   },
+   "Heap/INPLACE": {
+    "n": 16,
+    "bytes": 3209,
+    "fpi_bytes": 0
+   },
+   "Heap/UPDATE+INIT": {
+    "n": 10,
+    "bytes": 2492,
+    "fpi_bytes": 0
+   },
+   "Btree/NEWROOT": {
+    "n": 11,
+    "bytes": 1150,
+    "fpi_bytes": 0
+   },
+   "Standby/INVALIDATIONS": {
+    "n": 3,
+    "bytes": 513,
+    "fpi_bytes": 0
+   },
+   "Heap/HEAP_CONFIRM": {
+    "n": 6,
+    "bytes": 288,
+    "fpi_bytes": 0
+   },
+   "Btree/INSERT_UPPER": {
+    "n": 3,
+    "bytes": 256,
+    "fpi_bytes": 0
+   },
+   "Btree/UNLINK_PAGE_META": {
+    "n": 1,
+    "bytes": 126,
+    "fpi_bytes": 0
+   },
+   "Standby/RUNNING_XACTS": {
+    "n": 2,
+    "bytes": 104,
+    "fpi_bytes": 0
+   },
+   "Btree/MARK_PAGE_HALFDEAD": {
+    "n": 1,
+    "bytes": 74,
+    "fpi_bytes": 0
+   },
+   "Btree/META_CLEANUP": {
+    "n": 1,
+    "bytes": 72,
+    "fpi_bytes": 0
+   },
+   "Storage/TRUNCATE": {
+    "n": 1,
+    "bytes": 46,
+    "fpi_bytes": 0
+   },
+   "Standby/LOCK": {
+    "n": 1,
+    "bytes": 42,
+    "fpi_bytes": 0
+   }
+  }
+ },
+ "loadavg_end": [
+  5.17578125,
+  6.03662109375,
+  4.81298828125
+ ]
+}

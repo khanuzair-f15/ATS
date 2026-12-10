@@ -1,0 +1,262 @@
+{
+  "engine": 16,
+  "host_load_start": [
+    5.24658203125,
+    5.58837890625,
+    4.19970703125
+  ],
+  "artifact_sha256": "3b9f3598b26131d1867cc2ff2f173c69904670f088a8e206e3c7f94af9dc984e",
+  "id_registry_sha256": "dabc05461676b589e5b17bcb6d7aa774d0c972a4392c6eca6b1098536e6f8d8e",
+  "dict_version_measured": 11,
+  "method": "M18 measured-capacity-difference, migrated schema, disposable cluster",
+  "pg_version": "PostgreSQL 16.16 (Ubuntu 16.16-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+  "activation_guard_probe": "blocked: activation blocked: 5 pending-review aliases (DO NOT ACTIVATE)",
+  "fixed_one_dict": {
+    "fixed_bytes": 753664,
+    "fixed_mib": 0.7188,
+    "c_tables": {
+      "skill_approval_record": 114688,
+      "skill_dictionary_version": 81920,
+      "skill_id_registry": 425984,
+      "skill_weights_epoch": 98304
+    },
+    "c_indexes": {
+      "ix_skill_weights_epoch_dict_status": 16384,
+      "job_skill_ids_gin": 16384,
+      "job_skill_stale": 8192,
+      "pk_skill_approval_record": 16384,
+      "pk_skill_dictionary_version": 16384,
+      "pk_skill_id_registry": 163840,
+      "pk_skill_weights_epoch": 16384,
+      "skill_approval_record_source_latest": 16384,
+      "uq_publication_approval_record_seq": 8192,
+      "uq_skill_approval_record_seq": 16384,
+      "uq_skill_dictionary_version_one_active": 16384,
+      "uq_skill_weights_epoch_one_current": 16384
+    },
+    "c_sequences": {
+      "skill_approval_record_recorded_seq_seq": 8192
+    },
+    "shared_table_deltas": {
+      "job": 24576,
+      "job_occurrence": 0,
+      "source": 0,
+      "publication_approval_record": 8192
+    },
+    "ceiling_mib": 8.0,
+    "pass": true,
+    "db_size_delta_bytes": 1171456
+  },
+  "fixed_two_dict": {
+    "fixed_bytes": 761856,
+    "fixed_mib": 0.7266,
+    "c_tables": {
+      "skill_approval_record": 114688,
+      "skill_dictionary_version": 81920,
+      "skill_id_registry": 434176,
+      "skill_weights_epoch": 98304
+    },
+    "c_indexes": {
+      "ix_skill_weights_epoch_dict_status": 16384,
+      "job_skill_ids_gin": 16384,
+      "job_skill_stale": 8192,
+      "pk_skill_approval_record": 16384,
+      "pk_skill_dictionary_version": 16384,
+      "pk_skill_id_registry": 163840,
+      "pk_skill_weights_epoch": 16384,
+      "skill_approval_record_source_latest": 16384,
+      "uq_publication_approval_record_seq": 8192,
+      "uq_skill_approval_record_seq": 16384,
+      "uq_skill_dictionary_version_one_active": 16384,
+      "uq_skill_weights_epoch_one_current": 16384
+    },
+    "c_sequences": {
+      "skill_approval_record_recorded_seq_seq": 8192
+    },
+    "shared_table_deltas": {
+      "job": 24576,
+      "job_occurrence": 0,
+      "source": 0,
+      "publication_approval_record": 8192
+    },
+    "ceiling_mib": 8.0,
+    "pass": true,
+    "delta_vs_one_dict_bytes": 8192
+  },
+  "corpus_5911": {
+    "label": "density_5.911",
+    "achieved_mean_union_skills_per_job": 5.911,
+    "occ_per_job": 1.099,
+    "n_occs": 54972,
+    "populate": {
+      "recompute_sample_jobs": 200,
+      "recompute_sample_ok": 200,
+      "bulk_direct_update_jobs": 49800,
+      "codec_sample_checked": 50
+    },
+    "load_seconds": 470.0,
+    "eligible_jobs": 26390,
+    "sql_mean_union": 5.9108,
+    "match_eligible_view_rows": 26390,
+    "marginal": {
+      "b_per_job": 161.71,
+      "corpus_bytes_a": 60563456,
+      "corpus_bytes_b": 68648960,
+      "ceiling_b_per_job": 200,
+      "pass": true,
+      "decomposition": {
+        "job_delta_b_per_job": 112.56,
+        "occ_delta_b_per_job": 49.15,
+        "source_delta_bytes": 0,
+        "gin_bytes": 950272,
+        "gin_b_per_job": 19.01,
+        "stale_idx_bytes": 8192,
+        "stale_idx_b_per_job": 0.16,
+        "job_skill_ids_avg_bytes": 44.47392,
+        "occ_skill_ids_enc_avg_bytes": 9.6556792548934,
+        "occ_skill_description_hash_avg_bytes": 17.0,
+        "job_skill_input_fingerprint_avg_bytes": 17.0
+      }
+    },
+    "registry_negative_probe": "blocked: skill_id 999999 not valid for dict_version 11",
+    "churn": {
+      "occurrences_refreshed": 2749,
+      "fraction": 0.05,
+      "job_total_before": 43442176,
+      "job_total_after_churn": 48652288,
+      "job_total_after_reindex": 48619520,
+      "occ_total_before": 25206784,
+      "occ_total_after_churn": 25927680,
+      "gin_before": 950272,
+      "gin_after_churn": 950272,
+      "gin_after_reindex": 917504,
+      "stale_idx_before": 8192,
+      "stale_idx_after_churn": 106496,
+      "reindex_workspace_approx_bytes": 917504,
+      "note": "workspace approx = new GIN size (concurrent build holds old+new); churn stale-marks refreshed jobs (eligible drops out of partial GIN)"
+    }
+  },
+  "corpus_w1": {
+    "label": "density_W1_8.494",
+    "achieved_mean_union_skills_per_job": 8.494,
+    "occ_per_job": 1.102,
+    "n_occs": 55102,
+    "populate": {
+      "recompute_sample_jobs": 200,
+      "recompute_sample_ok": 200,
+      "bulk_direct_update_jobs": 49800,
+      "codec_sample_checked": 50
+    },
+    "load_seconds": 413.3,
+    "eligible_jobs": 26838,
+    "sql_mean_union": 8.49436,
+    "match_eligible_view_rows": 26838,
+    "marginal": {
+      "b_per_job": 170.72,
+      "corpus_bytes_a": 60637184,
+      "corpus_bytes_b": 69173248,
+      "ceiling_b_per_job": 200,
+      "pass": true,
+      "decomposition": {
+        "job_delta_b_per_job": 119.93,
+        "occ_delta_b_per_job": 50.79,
+        "source_delta_bytes": 0,
+        "gin_bytes": 1253376,
+        "gin_b_per_job": 25.07,
+        "stale_idx_bytes": 8192,
+        "stale_idx_b_per_job": 0.16,
+        "job_skill_ids_avg_bytes": 54.93286,
+        "occ_skill_ids_enc_avg_bytes": 12.93969365903234,
+        "occ_skill_description_hash_avg_bytes": 17.0,
+        "job_skill_input_fingerprint_avg_bytes": 17.0
+      }
+    },
+    "registry_negative_probe": "blocked: skill_id 999999 not valid for dict_version 11",
+    "churn": {
+      "occurrences_refreshed": 2756,
+      "fraction": 0.05,
+      "job_total_before": 43843584,
+      "job_total_after_churn": 49086464,
+      "job_total_after_reindex": 49029120,
+      "occ_total_before": 25329664,
+      "occ_total_after_churn": 26066944,
+      "gin_before": 1253376,
+      "gin_after_churn": 1253376,
+      "gin_after_reindex": 1196032,
+      "stale_idx_before": 8192,
+      "stale_idx_after_churn": 114688,
+      "reindex_workspace_approx_bytes": 1196032,
+      "note": "workspace approx = new GIN size (concurrent build holds old+new); churn stale-marks refreshed jobs (eligible drops out of partial GIN)"
+    }
+  },
+  "displacement_p1": {
+    "one_dict": {
+      "corpus_5911": {
+        "D1_avg400": 5072,
+        "marginal_400": 5374,
+        "marginal_340": 4534,
+        "reindex_340": 7374,
+        "pass": {
+          "D1_avg400": true,
+          "marginal_400": true,
+          "marginal_340": true,
+          "reindex_340": true
+        },
+        "all_pass": true
+      },
+      "corpus_w1": {
+        "D1_avg400": 5331,
+        "marginal_400": 5648,
+        "marginal_340": 4763,
+        "reindex_340": 7747,
+        "pass": {
+          "D1_avg400": true,
+          "marginal_400": true,
+          "marginal_340": true,
+          "reindex_340": true
+        },
+        "all_pass": true
+      }
+    },
+    "two_dict": {
+      "corpus_5911": {
+        "D1_avg400": 5074,
+        "marginal_400": 5377,
+        "marginal_340": 4536,
+        "reindex_340": 7377,
+        "pass": {
+          "D1_avg400": true,
+          "marginal_400": true,
+          "marginal_340": true,
+          "reindex_340": true
+        },
+        "all_pass": true
+      },
+      "corpus_w1": {
+        "D1_avg400": 5333,
+        "marginal_400": 5650,
+        "marginal_340": 4765,
+        "reindex_340": 7749,
+        "pass": {
+          "D1_avg400": true,
+          "marginal_400": true,
+          "marginal_340": true,
+          "reindex_340": true
+        },
+        "all_pass": true
+      }
+    }
+  },
+  "verdicts": {
+    "fixed_one_dict_pass": true,
+    "fixed_two_dict_pass": true,
+    "marginal_5911_pass": true,
+    "marginal_w1_pass": true,
+    "displacement_all_pass": true
+  },
+  "host_load_end": [
+    4.19873046875,
+    4.95849609375,
+    4.72216796875
+  ]
+}

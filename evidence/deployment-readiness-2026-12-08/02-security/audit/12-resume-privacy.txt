@@ -1,0 +1,49 @@
+== description/raw exposure ==
+src/jobindex/api/search_models.py:4:returned. No private or operational fields (internal UUIDs, original descriptions,
+src/jobindex/api/search_models.py:85:        description="Keyword over approved indexed fields only.",
+src/jobindex/api/search_models.py:91:        description="Exact match on normalized company name, trigram fallback.",
+src/jobindex/api/search_models.py:97:        description="Fuzzy match on structured and raw location.",
+src/jobindex/api/search_models.py:103:        description="Filter by source platform key.",
+src/jobindex/db/search.py:137:# columns (description_text, salary_raw, content_hash, search_tsv, raw_payload,
+src/jobindex/db/search.py:166:# raw_payload_ref, raw_payload, last_verified_at, last_verification_status)
+src/jobindex/db/search.py:416:    """tsvector input over approved indexed fields only (no description_text)."""
+src/jobindex/db/search.py:438:    excludes description_text) with plainto_tsquery, plus pg_trgm similarity on
+src/jobindex/db/search.py:607:    # columns (e.g. description_text, content_hash, search_tsv).
+src/jobindex/db/models.py:8:`dedup_rejected_edge`, `job_description_shingle` (S9).
+src/jobindex/db/models.py:62:    "coalesce(description_text, ''))"
+src/jobindex/db/models.py:216:    description_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
+src/jobindex/db/models.py:267:    # Approved-field-only full-text vector (excludes description_text). Mirrors
+
+== synthetic exclusion ==
+src/jobindex/db/publication_policy.py:65:        URL. Synthetic validation records (not backed by an approved source) are
+src/jobindex/db/publication_policy.py:92:        - synthetic validation records excluded
+src/jobindex/db/search.py:121:    url_valid: bool = True  # False when URL failed source-specific validation
+src/jobindex/db/search.py:300:    - synthetic validation records excluded (their source is not approved)
+src/jobindex/db/search.py:352:    # URL host/policy validation is applied in the repository layer after fetch;
+src/jobindex/db/search.py:701:    """Project one hydrated occurrence row with URL-policy validation."""
+src/jobindex/db/search.py:968:    hydration, URL validation downstream) are unchanged; measured
+src/jobindex/db/search.py:1212:    # Relevance scans in 3x batches so URL-validation rejections rarely
+src/jobindex/db/search.py:1415:    synthetic validation records are excluded because their source is not approved.
+src/jobindex/db/search.py:1417:    application URLs fail validation are marked url_valid=False.
+src/jobindex/db/search.py:1700:    validation. It can never hide a valid occurrence further down the source,
+
+== resume references ==
+src/jobindex/cloud/worker.py:473:    next invocation resumes instead of restarting.
+src/jobindex/cloud/worker.py:605:            "duration_ms": duration_ms, "resumed": False,
+src/jobindex/cloud/worker.py:644:    resumed = False
+src/jobindex/cloud/worker.py:656:            # slot is free for the resume follow-up carrying the checkpoint.
+src/jobindex/cloud/worker.py:668:                    "resume_of": task_id,
+src/jobindex/cloud/worker.py:671:            resumed = follow_up is not None
+src/jobindex/cloud/worker.py:678:                "resumed": resumed,
+src/jobindex/cloud/worker.py:719:        "resumed": resumed,
+src/jobindex/cloud/worker.py:772:                    "resumed": False,
+src/jobindex/cloud/worker.py:790:        "resumed": sum(1 for r in processed if r.get("resumed")),
+src/jobindex/connectors/leverco.py:11:resumed in a fresh connector instance has no dedupe state, so its
+src/jobindex/db/search.py:602:    `after` is a keyset tuple to resume scanning from. Returns SQLAlchemy rows
+src/jobindex/db/search.py:668:    """Apply the keyset resume boundary (shared by both batch fetches)."""
+src/jobindex/db/search.py:1224:    # Reconstruct the resume keyset from the cursor values (newest: sort_at/id;
+src/jobindex/db/search.py:1225:    # relevance: rank/sort_at/id). Scanning resumes strictly after this point.
+src/jobindex/db/ingestion.py:25:complete (it resumes via ``next_cursor``).
+src/jobindex/db/ingestion.py:358:    resume pagination instead of restarting. Absence-based stale/close
+src/jobindex/db/ingestion.py:733:    # accepted (seen) + rejected, across resumed segments.
+(end resume grep)

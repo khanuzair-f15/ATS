@@ -1,0 +1,333 @@
+{
+ "status": "Success",
+ "data": {
+  "totalCount": 30,
+  "requisitions": [
+   {
+    "requisitionId": 1000,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 0",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 0."
+   },
+   {
+    "requisitionId": 1001,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 1",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 1."
+   },
+   {
+    "requisitionId": 1002,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 2",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 2."
+   },
+   {
+    "requisitionId": 1003,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 3",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 3."
+   },
+   {
+    "requisitionId": 1004,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 4",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 4."
+   },
+   {
+    "requisitionId": 1005,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 5",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 5."
+   },
+   {
+    "requisitionId": 1006,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 6",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 6."
+   },
+   {
+    "requisitionId": 1007,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 7",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 7."
+   },
+   {
+    "requisitionId": 1008,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 8",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 8."
+   },
+   {
+    "requisitionId": 1009,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 9",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 9."
+   },
+   {
+    "requisitionId": 1010,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 10",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 10."
+   },
+   {
+    "requisitionId": 1011,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 11",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 11."
+   },
+   {
+    "requisitionId": 1012,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 12",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 12."
+   },
+   {
+    "requisitionId": 1013,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 13",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 13."
+   },
+   {
+    "requisitionId": 1014,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 14",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 14."
+   },
+   {
+    "requisitionId": 1015,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 15",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 15."
+   },
+   {
+    "requisitionId": 1016,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 16",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 16."
+   },
+   {
+    "requisitionId": 1017,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 17",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 17."
+   },
+   {
+    "requisitionId": 1018,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 18",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 18."
+   },
+   {
+    "requisitionId": 1019,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 19",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 19."
+   },
+   {
+    "requisitionId": 1020,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 20",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 20."
+   },
+   {
+    "requisitionId": 1021,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 21",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 21."
+   },
+   {
+    "requisitionId": 1022,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 22",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 22."
+   },
+   {
+    "requisitionId": 1023,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 23",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 23."
+   },
+   {
+    "requisitionId": 1024,
+    "postingEffectiveDate": "12/1/2026",
+    "postingExpirationDate": "-",
+    "displayJobTitle": "Fixture Role 24",
+    "locations": [
+     {
+      "city": "Fixture City",
+      "country": "DE"
+     }
+    ],
+    "externalDescription": "Synthetic fixture description 24."
+   }
+  ]
+ }
+}

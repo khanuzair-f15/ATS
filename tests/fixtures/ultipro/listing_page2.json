@@ -1,0 +1,295 @@
+{
+ "opportunities": [
+  {
+   "Id": "00000000-0000-0000-0000-00000000041b",
+   "Featured": false,
+   "Title": "Synthetic Role 51",
+   "RequisitionNumber": "SYNTH000051",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-00000000041c",
+   "Featured": false,
+   "Title": "Synthetic Role 52",
+   "RequisitionNumber": "SYNTH000052",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-00000000041d",
+   "Featured": false,
+   "Title": "Synthetic Role 53",
+   "RequisitionNumber": "SYNTH000053",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-00000000041e",
+   "Featured": false,
+   "Title": "Synthetic Role 54",
+   "RequisitionNumber": "SYNTH000054",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-00000000041f",
+   "Featured": false,
+   "Title": "Synthetic Role 55",
+   "RequisitionNumber": "SYNTH000055",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-000000000420",
+   "Featured": false,
+   "Title": "Synthetic Role 56",
+   "RequisitionNumber": "SYNTH000056",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-000000000421",
+   "Featured": false,
+   "Title": "Synthetic Role 57",
+   "RequisitionNumber": "SYNTH000057",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-000000000422",
+   "Featured": false,
+   "Title": "Synthetic Role 58",
+   "RequisitionNumber": "SYNTH000058",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-000000000423",
+   "Featured": false,
+   "Title": "Synthetic Role 59",
+   "RequisitionNumber": "SYNTH000059",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  },
+  {
+   "Id": "00000000-0000-0000-0000-000000000424",
+   "Featured": false,
+   "Title": "Synthetic Role 60",
+   "RequisitionNumber": "SYNTH000060",
+   "FullTime": true,
+   "JobCategoryName": "Operations",
+   "Locations": [
+    {
+     "Id": "0b29c431-511d-5220-9a34-6dc627f85a2c",
+     "LocalizedDescription": "Longview",
+     "Address": {
+      "City": "Longview",
+      "State": {
+       "Code": "WA",
+       "Name": "Washington"
+      },
+      "Country": {
+       "Code": "USA",
+       "Name": "United States"
+      }
+     }
+    }
+   ],
+   "PostedDate": "2026-12-02T15:35:02.338Z",
+   "BriefDescription": "Synthetic brief summary.",
+   "JobLocationType": 1,
+   "OpportunityType": 0
+  }
+ ],
+ "totalCount": 60
+}

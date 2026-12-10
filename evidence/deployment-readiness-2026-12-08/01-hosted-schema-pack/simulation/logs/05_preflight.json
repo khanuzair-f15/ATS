@@ -1,0 +1,466 @@
+{
+ "mode": "verify",
+ "stage": "preflight",
+ "run_id": "20261207200402-ce5dffa7",
+ "db": "sim_0021",
+ "evidence_class": "simulated",
+ "contract_version": "hosted-schema-contract-v1-2026-12-08",
+ "checks": [
+  {
+   "check": "revision",
+   "status": "pass",
+   "observed": "0021_search_rate_limit_bucket",
+   "expected": "0021_search_rate_limit_bucket"
+  },
+  {
+   "check": "count_jobs",
+   "status": "pass",
+   "observed": 152,
+   "expected": 152
+  },
+  {
+   "check": "count_open_canonical",
+   "status": "pass",
+   "observed": 151,
+   "expected": 151
+  },
+  {
+   "check": "count_occurrences",
+   "status": "pass",
+   "observed": 152,
+   "expected": 152
+  },
+  {
+   "check": "count_sources",
+   "status": "pass",
+   "observed": 3,
+   "expected": 3
+  },
+  {
+   "check": "count_platforms",
+   "status": "pass",
+   "observed": 78,
+   "expected": 78
+  },
+  {
+   "check": "count_fetch_run",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "count_change_event",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "count_job_cluster",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "count_queue",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "count_execution_log",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "md5_job",
+   "status": "pass",
+   "observed": "c267e5cee8d02d8074e090e043943c80",
+   "expected": "c267e5cee8d02d8074e090e043943c80"
+  },
+  {
+   "check": "md5_occurrence",
+   "status": "pass",
+   "observed": "cabcd79a36698517555677722da1c498",
+   "expected": "cabcd79a36698517555677722da1c498"
+  },
+  {
+   "check": "md5_occurrence_apply_urls",
+   "status": "pass",
+   "observed": "e19e0d806794f144a65fa88bb2bddd77",
+   "expected": "e19e0d806794f144a65fa88bb2bddd77"
+  },
+  {
+   "check": "md5_source",
+   "status": "pass",
+   "observed": "58c4da40dd8e785aaf5c3cc9c2e3097c",
+   "expected": "58c4da40dd8e785aaf5c3cc9c2e3097c"
+  },
+  {
+   "check": "md5_platform",
+   "status": "pass",
+   "observed": "b3a39f2bd4cdfb8ac4c3647ca26ebcb6",
+   "expected": "b3a39f2bd4cdfb8ac4c3647ca26ebcb6"
+  },
+  {
+   "check": "sequence_change_event_id_seq",
+   "status": "pass",
+   "observed": {
+    "last_value": 1,
+    "is_called": false
+   },
+   "expected": {
+    "last_value": 1,
+    "is_called": false
+   }
+  },
+  {
+   "check": "sequence_serverless_task_queue_id_seq",
+   "status": "pass",
+   "observed": {
+    "last_value": 1,
+    "is_called": false
+   },
+   "expected": {
+    "last_value": 1,
+    "is_called": false
+   }
+  },
+  {
+   "check": "sequence_serverless_execution_log_id_seq",
+   "status": "pass",
+   "observed": {
+    "last_value": 1,
+    "is_called": false
+   },
+   "expected": {
+    "last_value": 1,
+    "is_called": false
+   }
+  },
+  {
+   "check": "extension_pg_trgm",
+   "status": "pass",
+   "observed": [
+    "pg_trgm",
+    "pgcrypto",
+    "plpgsql",
+    "unaccent"
+   ],
+   "expected": "contains pg_trgm"
+  },
+  {
+   "check": "extension_unaccent",
+   "status": "pass",
+   "observed": [
+    "pg_trgm",
+    "pgcrypto",
+    "plpgsql",
+    "unaccent"
+   ],
+   "expected": "contains unaccent"
+  },
+  {
+   "check": "extension_pgcrypto",
+   "status": "pass",
+   "observed": [
+    "pg_trgm",
+    "pgcrypto",
+    "plpgsql",
+    "unaccent"
+   ],
+   "expected": "contains pgcrypto"
+  },
+  {
+   "check": "machinery_fn_0018",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "machinery_idx_0018",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "machinery_idx_0019",
+   "status": "pass",
+   "observed": 1,
+   "expected": 1
+  },
+  {
+   "check": "invalid_indexes",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "tsv_populated",
+   "status": "pass",
+   "observed": 152,
+   "expected": ">0"
+  },
+  {
+   "check": "counter_consistency",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "fk_integrity",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "apply_links_present",
+   "status": "pass",
+   "observed": 152,
+   "expected": ">0"
+  },
+  {
+   "check": "reader_tsv_read",
+   "status": "pass",
+   "observed": true,
+   "expected": true
+  },
+  {
+   "check": "reader_title_read",
+   "status": "pass",
+   "observed": true,
+   "expected": true
+  },
+  {
+   "check": "reader_links_read",
+   "status": "pass",
+   "observed": true,
+   "expected": true
+  },
+  {
+   "check": "reader_schema_usage",
+   "status": "pass",
+   "observed": true,
+   "expected": true
+  },
+  {
+   "check": "reader_private_desc_read",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "reader_source_config_read",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "reader_job_insert",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "reader_job_update",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "reader_job_delete",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "reader_job_truncate",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "reader_fetch_run_read",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "reader_bucket_read",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "reader_schema_create",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "reader_limit_statement_timeout",
+   "status": "pass",
+   "observed": "{statement_timeout=10s,idle_in_transaction_session_timeout=60s}",
+   "expected": "contains statement_timeout=10s"
+  },
+  {
+   "check": "reader_limit_idle_in_transaction_session_timeout",
+   "status": "pass",
+   "observed": "{statement_timeout=10s,idle_in_transaction_session_timeout=60s}",
+   "expected": "contains idle_in_transaction_session_timeout=60s"
+  },
+  {
+   "check": "limiter_bucket_insert",
+   "status": "pass",
+   "observed": true,
+   "expected": true
+  },
+  {
+   "check": "limiter_bucket_update",
+   "status": "pass",
+   "observed": true,
+   "expected": true
+  },
+  {
+   "check": "limiter_job_read",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "limiter_source_read",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "data_api_catalog",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "data_api_columns",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "default_privileges",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "data_api_seq_grants",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "data_api_fn_grants",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "data_api_schema_grants_diagnostic",
+   "status": "pass",
+   "observed": 1,
+   "expected": "diagnostic only (see contract note)"
+  },
+  {
+   "check": "effective_anon_job_select",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "effective_anon_job_truncate",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "effective_auth_job_select",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "effective_svc_job_truncate",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "effective_public_job_select",
+   "status": "pass",
+   "observed": false,
+   "expected": false
+  },
+  {
+   "check": "rls_all_tables",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "bucket_rls",
+   "status": "pass",
+   "observed": true,
+   "expected": true
+  },
+  {
+   "check": "bucket_policy",
+   "status": "pass",
+   "observed": 1,
+   "expected": ">=1"
+  },
+  {
+   "check": "reader_policies",
+   "status": "pass",
+   "observed": 4,
+   "expected": 4
+  },
+  {
+   "check": "runtime_roles_no_memberships",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  },
+  {
+   "check": "role_attrs_search_limiter",
+   "status": "pass",
+   "observed": {
+    "rolname": "search_limiter",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true
+   },
+   "expected": "not superuser, not bypassrls"
+  },
+  {
+   "check": "role_attrs_search_reader",
+   "status": "pass",
+   "observed": {
+    "rolname": "search_reader",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true
+   },
+   "expected": "not superuser, not bypassrls"
+  },
+  {
+   "check": "enabled_sources",
+   "status": "pass",
+   "observed": 0,
+   "expected": 0
+  }
+ ],
+ "summary": {
+  "pass": 68,
+  "fail": 0
+ },
+ "status": "pass"
+}

@@ -1,0 +1,84 @@
+== pydantic bounds ==
+src/jobindex/api/app.py:69:        print(json.dumps(line, separators=(",", ":")), file=sys.stdout, flush=True)
+src/jobindex/api/app.py:83:        title="JobIndex",
+src/jobindex/api/errors.py:123:    body = ErrorResponse(error=error_code, message=message, request_id=request_id)
+src/jobindex/api/errors.py:146:        message=exc.message,
+src/jobindex/api/errors.py:172:            message="Malformed UUID: job id must be a valid UUID.",
+src/jobindex/api/errors.py:186:        message=message,
+src/jobindex/api/errors.py:209:        message=message,
+src/jobindex/api/monitoring.py:117:        print(json.dumps(line, separators=(",", ":")), file=sys.stdout, flush=True)
+src/jobindex/api/monitoring.py:491:            stage="handler.start",
+src/jobindex/api/monitoring.py:501:            stage="handler",
+src/jobindex/api/monitoring.py:511:            stage="handler",
+src/jobindex/api/monitoring.py:541:        stage=stage,
+src/jobindex/api/monitoring.py:554:            stage=stage,
+src/jobindex/api/monitoring.py:572:            stage=stage,
+src/jobindex/api/monitoring.py:603:        stage=stage,
+src/jobindex/api/monitoring.py:616:            stage=stage,
+src/jobindex/api/monitoring.py:634:            stage=stage,
+src/jobindex/api/monitoring.py:661:        stage="queue.depth",
+src/jobindex/api/monitoring.py:686:        stage="queue.active_leases",
+src/jobindex/api/monitoring.py:715:        stage="queue.retry_schedule",
+src/jobindex/api/monitoring.py:739:        stage="queue.exhausted",
+src/jobindex/api/monitoring.py:757:        stage="platform.cooldowns",
+src/jobindex/api/monitoring.py:783:        stage="log.tail",
+src/jobindex/api/search_models.py:38:# Shared constrained types
+src/jobindex/api/search_models.py:81:    q: str | None = Field(
+src/jobindex/api/search_models.py:82:        default=None,
+src/jobindex/api/search_models.py:83:        min_length=1,
+src/jobindex/api/search_models.py:84:        max_length=100,
+src/jobindex/api/search_models.py:87:    company: str | None = Field(
+src/jobindex/api/search_models.py:88:        default=None,
+src/jobindex/api/search_models.py:89:        min_length=1,
+src/jobindex/api/search_models.py:90:        max_length=100,
+src/jobindex/api/search_models.py:93:    location: str | None = Field(
+src/jobindex/api/search_models.py:94:        default=None,
+src/jobindex/api/search_models.py:95:        min_length=1,
+src/jobindex/api/search_models.py:96:        max_length=100,
+src/jobindex/api/search_models.py:99:    platform: str | None = Field(
+src/jobindex/api/search_models.py:100:        default=None,
+src/jobindex/api/search_models.py:101:        min_length=1,
+src/jobindex/api/search_models.py:102:        max_length=100,
+src/jobindex/api/search_models.py:105:    remote: DBRemoteStatus | None = Field(default=None)
+src/jobindex/api/search_models.py:106:    employment_type: DBEmploymentType | None = Field(default=None)
+src/jobindex/api/search_models.py:107:    salary_min: DecimalStr | None = Field(default=None)
+src/jobindex/api/search_models.py:108:    salary_currency: CurrencyCode | None = Field(default=None)
+src/jobindex/api/search_models.py:109:    salary_period: DBSalaryPeriod | None = Field(default=None)
+src/jobindex/api/search_models.py:110:    posted_after: datetime | None = Field(default=None)
+src/jobindex/api/search_models.py:111:    status: Literal["open"] | None = Field(default=None)
+src/jobindex/api/search_models.py:112:    sort: Literal["relevance", "newest"] = Field(default="newest")
+src/jobindex/api/search_models.py:113:    limit: int = Field(default=20, ge=1, le=50)
+src/jobindex/api/search_models.py:114:    cursor: str | None = Field(default=None, min_length=1, max_length=2048)
+src/jobindex/api/search_models.py:153:    platform: str | None = Field(
+src/jobindex/api/search_models.py:154:        default=None, min_length=1, max_length=100
+src/jobindex/api/search_models.py:156:    limit: int = Field(default=20, ge=1, le=50)
+src/jobindex/api/search_models.py:157:    cursor: str | None = Field(default=None, min_length=1, max_length=2048)
+src/jobindex/api/search_models.py:189:    min: str | None = Field(default=None, pattern=r"^\d{1,10}(\.\d{1,2})?$")
+src/jobindex/api/search_models.py:190:    max: str | None = Field(default=None, pattern=r"^\d{1,10}(\.\d{1,2})?$")
+src/jobindex/api/search_models.py:206:    apply_urls: list[SafeUrl] = Field(default_factory=list)
+src/jobindex/api/search_models.py:221:    apply_urls: list[SafeUrl] = Field(default_factory=list)
+src/jobindex/api/search_models.py:243:    source_attribution: list[SourceAttribution] = Field(default_factory=list)
+src/jobindex/api/search_models.py:267:    source_attribution: list[SourceAttribution] = Field(default_factory=list)
+src/jobindex/api/search_models.py:269:    occurrences: list[JobOccurrence] = Field(default_factory=list)
+src/jobindex/api/search_models.py:275:    jobs: list[Job] = Field(default_factory=list)
+src/jobindex/api/search_models.py:277:    page_size: int = Field(ge=1, le=50)
+src/jobindex/api/search_models.py:278:    total_returned: int = Field(ge=0)
+src/jobindex/api/search_models.py:291:    live_occurrence_count: int | None = Field(default=None, ge=0)
+src/jobindex/api/search_models.py:322:    sources: list[Source] = Field(default_factory=list)
+src/jobindex/api/search_models.py:324:    page_size: int = Field(ge=1, le=50)
+src/jobindex/api/search_models.py:330:    platforms_covered: int = Field(ge=0)
+src/jobindex/api/search_models.py:333:    required_ats_platforms: int = Field(ge=0)
+src/jobindex/api/search_models.py:334:    required_job_boards: int = Field(ge=0)
+src/jobindex/api/search_models.py:335:    required_total_platforms: int = Field(ge=0)
+src/jobindex/api/search_models.py:336:    implemented_platforms: int = Field(ge=0)
+src/jobindex/api/search_models.py:337:    tested_platforms: int = Field(ge=0)
+src/jobindex/api/search_models.py:338:    live_verified_platforms: int = Field(ge=0)
+src/jobindex/api/search_models.py:339:    live_verified_tenants: int = Field(ge=0)
+src/jobindex/api/search_routes.py:275:    """Group occurrences by source_key for source_attribution construction."""
+src/jobindex/api/search_routes.py:355:        title=job_row.title,
+src/jobindex/api/search_routes.py:423:        title=job_row.title,
+
+== Query params ==
+
+== payload/body limits ==
+src/jobindex/connectors/smartrecruiters.py:43:MAX_OFFSET = PAGE_SIZE * MAX_PAGES

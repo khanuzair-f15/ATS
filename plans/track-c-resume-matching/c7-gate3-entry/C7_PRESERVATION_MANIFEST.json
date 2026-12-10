@@ -1,0 +1,103 @@
+{
+ "base_remote": "track-c/depc33-recheck@307aba081cb1f8ac6abb4383af87c496d1cd83f4",
+ "branch": "track-c/c7-gate3-entry",
+ "files": [
+  {
+   "bytes": 60384,
+   "git_blob_sha1": "eaa97487a8e537b07394d046f0cf229c53b000d7",
+   "path": "plans/track-c-resume-matching/PRESERVATION_CHECKPOINT_2026-12-08.md",
+   "sha256": "01d4216ea6a21a5c72845107f5757dee7526b8ac87c1e369609777fcb5b49177"
+  },
+  {
+   "bytes": 803,
+   "git_blob_sha1": "7896ddb9e4d56b30261c5d9e43debbaaab255bdc",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/README.md",
+   "sha256": "74b7b2d714d8cd70586ddd86a5583e9660f49c0beb4939ac05cc37fe78bab119"
+  },
+  {
+   "bytes": 7692,
+   "git_blob_sha1": "7eb5ca5c95679972aa7b05347c4f97b72930ac61",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/depc32-final/DEPC32_DISPOSITION_AND_H_FINALIZATION.md",
+   "sha256": "ef69dcb3c6963bd5e2ee675fc996132584799eacf13c866ad4026b95b3abf50c"
+  },
+  {
+   "bytes": 269,
+   "git_blob_sha1": "ae2923e3e55ff5c837ce20ccbb057adbe782104a",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/depc32-final/README.md",
+   "sha256": "6ef2a0357e3ae630ae2d121be677f09eb32cd9957a68239beed990aaf2b7c9a2"
+  },
+  {
+   "bytes": 2810,
+   "git_blob_sha1": "fbe1a879f6087e8fd07353e7f52cbbeb54e5bcbf",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/depc32-final/REGISTER_DELTA.md",
+   "sha256": "fdf2b4b0204fb70159af740c1a3f85e41d9ab965a7929e7e7e0120ed69a36f9b"
+  },
+  {
+   "bytes": 9605,
+   "git_blob_sha1": "0395abba9d289b6548223542b21d50f6e18215de",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/depc32-final/h_finalization_model.py",
+   "sha256": "bf8e181dd6d91d607f85572d5381787655119d5f2c0de84a43ec3b12582d1b2c"
+  },
+  {
+   "bytes": 129400,
+   "git_blob_sha1": "7e0338b7320c640fd3f2a7bb32bcf09d1c909971",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/depc32-final/h_finalization_results.json",
+   "sha256": "bd61d4afad81dd7a12bfad71aade6c6e2152af1c03af4786b84a8b69fb94c8f5"
+  },
+  {
+   "bytes": 501,
+   "git_blob_sha1": "b94ce595c70de41a699eec45c8a9487c374e11b7",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/gate3a-s1/README.md",
+   "sha256": "44f153e17021017359c214d914ee4033894d6757ffa313992fde2e26885e66b8"
+  },
+  {
+   "bytes": 10405,
+   "git_blob_sha1": "6afc8a128c57ddad2017e5ca8c7792dcfeed3d4d",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/gate3a-s1/S1_MEASUREMENT_REPORT.md",
+   "sha256": "251e587bf7c75733ae83cc8fec31a5ffbd511da56868bb0b1de96fc013e16375"
+  },
+  {
+   "bytes": 27688,
+   "git_blob_sha1": "dffe4d43cb8c57d4eef8eb6634583b9d57dfa23b",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/gate3a-s1/build_schema.sql",
+   "sha256": "60683131020f637bf40bbf586ed9de013a4c592164e5d05835a9bc731e619b0b"
+  },
+  {
+   "bytes": 19904,
+   "git_blob_sha1": "04edff4a3346b1f719eb48a3ecf47db38386f46c",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/gate3a-s1/load_and_measure.py",
+   "sha256": "a8a1d5079dfd4d1eca9598c98e56113bbd08ead8daa747b680b38c84bf397df1"
+  },
+  {
+   "bytes": 10741,
+   "git_blob_sha1": "759caba52218244953aa034670a70dcfa2878898",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/gate3a-s1/m24_subset.sql",
+   "sha256": "bdd75d25cc5229b66d271c505e037204b31eb0f0079a3dc7024ea5211edcbae6"
+  },
+  {
+   "bytes": 10119,
+   "git_blob_sha1": "370af398e8d0967a27fa48a5c9706adff612e933",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/gate3a-s1/results_pg16.json",
+   "sha256": "36f0e92f0e23b04cd6d3acfacc8ec759f97f151bc16b6909f93a915fd4cdb121"
+  },
+  {
+   "bytes": 10118,
+   "git_blob_sha1": "4866b0cfc0415ae4f5a04360424bc1ce2a41253a",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/gate3a-s1/results_pg17.json",
+   "sha256": "e5556e2e3711552461110aad331d1f530ec80adfb2623bdb3180b3d2c4f40c6a"
+  },
+  {
+   "bytes": 193,
+   "git_blob_sha1": "0dda2e18bfd5cb697d31a6a5f624e9bcdf76b1ff",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/migration-reservation/README.md",
+   "sha256": "e8a0546d64c1948576fbc9a71a08323d0eb43f36f0c781e47dbbe7fd89bb6c5f"
+  },
+  {
+   "bytes": 5458,
+   "git_blob_sha1": "bfd6bca4c77f870a7251f8e5a1363eac8599937c",
+   "path": "plans/track-c-resume-matching/c7-gate3-entry/migration-reservation/RESERVATION_PACKAGE.md",
+   "sha256": "1f47b00cbbb49b5f7f923e9f724e206c3e8345fa4695b422fe65ca650176a73b"
+  }
+ ],
+ "local_head": "33550b82e53f9be13b67538265e28ad0869893fb"
+}

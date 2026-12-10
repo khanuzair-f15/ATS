@@ -101,6 +101,20 @@ S5 depend on S4 and S6 depend on S5.
 
 The inventory assigns each platform to one wave. ADR 0005 distinguishes the contractual 78 platforms, the feasibility target of 8,000–10,000 tenants, and the 500,000-job design benchmark.
 
+## Credits
+
+The JobIndex skill dictionary (`data/skill_dictionary/`) is derived in
+part from **ESCO version 1.2.1**, published by the European Commission,
+and from the **O*NET 31.0 Database** (Technology Skills data) by the
+U.S. Department of Labor, Employment and Training Administration
+(USDOL/ETA). Both sources are used under the Creative Commons
+Attribution 4.0 International (CC BY 4.0) licence; JobIndex has
+modified the source material as described in the dictionary release
+notes. This service uses the ESCO classification of the European
+Commission. O*NET® is a trademark of USDOL/ETA. Full attribution,
+licence terms and the changes indication are in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 ---
 
 ## Folder documentation rule (permanent)

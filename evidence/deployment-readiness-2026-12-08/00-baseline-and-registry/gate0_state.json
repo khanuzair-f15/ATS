@@ -1,0 +1,160 @@
+{
+  "gate0_overall": "partial",
+  "items": [
+    {
+      "detail": "e715be2cf74bd828061a1073a35eb505b3441fe6 on base c9fe125aec96f4378d0b1a54555d7cb46de0e384, 0 intermediates",
+      "evidence": "live list_commits 2026-12-07T19:5xZ; ~/workspace/jobindex-q22/integration/evidence/perf-repair-2026-12-07/preservation-verification-2026-12-08/PRESERVATION_VERIFICATION_2026-12-08.md",
+      "item": "preservation_push_landed_on_expected_base",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "32/32 remote blobs byte-identical to manifest SHA-256 e2d7500abd9d3fe0bb7267df6a0689f1fae4794e5ddbbe05fe9382de9d36168c; tree 384->386 files, exactly 32 paths changed",
+      "evidence": "~/workspace/jobindex-q22/integration/evidence/perf-repair-2026-12-07/preservation-verification-2026-12-08/PRESERVATION_VERIFICATION_2026-12-08.md sections 3-5 + track-b/c/e JSONs (Track A evidence; not re-fetched by Workstream A)",
+      "item": "preservation_32_of_32_remote_blobs",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "Equality derived transitively from complete measured sets; direct traversal hit GitHub MCP 429 in executing chat",
+      "evidence": "PRESERVATION_VERIFICATION_2026-12-08.md section 8",
+      "item": "preservation_new_vs_local_direct_traversal",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "not measured",
+      "unblocking_action": "Optional direct traversal by Track A if Uzair wants the stronger form; not gate-blocking"
+    },
+    {
+      "detail": "e17b5633cc5d720f7e91a4737274c40c62271520, parent e715be2, 2026-12-07T19:29:21Z, current remote HEAD of final-backend-integration",
+      "evidence": "live list_commits 2026-12-07T19:5xZ",
+      "item": "operator_commit_landed",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "S1 blob 3351624a7dd94eb98603381e59da7aa613d6896f at HEAD; guard line EXPECTED_DB_TEST_COUNT: \"247\" extracted from returned bytes",
+      "evidence": "live get_file_contents 2026-12-07T19:5xZ",
+      "item": "operator_s1_blob_and_guard",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "Exactly 1 file +1/-1 (.github/workflows/s1-postgresql-verification.yml); tree 386->386",
+      "evidence": "~/workspace/jobindex-q22/integration/evidence/perf-repair-2026-12-07/preservation-verification-2026-12-08/operator-verification/OPERATOR_VERIFICATION_2026-12-08.md; live commit-page diff consistent (fetched 2026-12-07T19:49Z)",
+      "item": "operator_commit_single_file",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "main = 58ba693eab9ca00247d7d00be57c3cf749f409ac",
+      "evidence": "live list_commits sha=main 2026-12-07T19:5xZ",
+      "item": "main_untouched",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "list_pull_requests state=open returned []",
+      "evidence": "live list_pull_requests 2026-12-07T19:5xZ",
+      "item": "open_pull_requests_zero",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "list_deployments exact-SHA filter count 0",
+      "evidence": "live Vercel list_deployments projectId prj_Q7Qs7Mg44tCy4RzpcaLmgjj743LC sha e715be2cf74bd828061a1073a35eb505b3441fe6",
+      "item": "vercel_zero_deployments_e715be2",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "list_deployments exact-SHA filter count 0; newest deployment remains READY becb9657",
+      "evidence": "live Vercel list_deployments sha e17b5633cc5d720f7e91a4737274c40c62271520 + limit 5 listing",
+      "item": "vercel_zero_deployments_e17b5633",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "get_project response keys do not include commandForIgnoringBuildStep (retested); behavioral outcome (zero deployments) held; prior record exit 0 restored under Phase G G8",
+      "evidence": "live Vercel get_project 2026-12-07T19:5xZ, keys listed in BASELINE_AND_REGISTRY.md section 1.3",
+      "item": "vercel_ignored_build_step_field_value",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "not measured",
+      "unblocking_action": "Uzair dashboard/API read, or behavioral-evidence acceptance at promotion gate (Workstream E owns retire/restore record)"
+    },
+    {
+      "detail": "No run evidence in sibling records as of 2026-12-08 01:13 IST; GitHub connector has no Actions read tool and fetched commit page carried no run status, so run existence is corroborated-absent but not proven by a runs-list read. Prior acceptance run 47836387341 at c9fe125 does not transfer.",
+      "evidence": "cross-track register DEP-A-01/DEP-C-25; Track E decision register; connector list-tools inspection; commit page fetch 2026-12-07T19:49Z",
+      "item": "fresh_s1_pg16_pg17_at_e17b5633",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "not measured",
+      "unblocking_action": "Uzair dispatches s1-postgresql-verification.yml (workflow_dispatch) on final-backend-integration at e17b5633 and reports run ID/URL; Track A records per-leg verdicts + DB counts"
+    },
+    {
+      "detail": "Pin = e17b5633 once fresh S1 PG16+PG17 green at guard 247; one run pins Tracks B/C/E (DEP-C-25)",
+      "evidence": "cross-track register Shared Gate 0",
+      "item": "shared_baseline_pin",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "blocked",
+      "unblocking_action": "Fresh S1 green (above), then pin record by Track A"
+    },
+    {
+      "detail": "JI-PROMPT-2026-12-08-04 appears only in Track F review + cross-track register (assigning -04 to F); -01 B approved 01:02 IST M22-M29; -02 E approved as amended 01:09 IST Option A; -03 D review only, unapproved; -05 C final approval 01:07 IST M21-M26. Renumbering: F -02->-04, D -01->-03, no approval under former labels.",
+      "evidence": "grep across ~/workspace/goals/jobindex-q22-q23-cloud-experiments/files/ 2026-12-07T19:5xZ; BASELINE_AND_REGISTRY.md section 2",
+      "item": "prompt_registry_04_uniqueness",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "repo-integration HEAD 42d1d163c591eaa254e6a152b3c6017b0e3bcbdf, branch final-backend-integration, clean tree",
+      "evidence": "git rev-parse/status read-only 2026-12-07T19:5xZ",
+      "item": "preparation_baseline_local",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    },
+    {
+      "detail": "e17b5633 preserved + operator-verified; pinned CI baseline only after fresh S1 green; not the permanent final deployment candidate (amendment 3)",
+      "evidence": "BASELINE_AND_REGISTRY.md sections 1, 3(b)",
+      "item": "perf_preserved_ci_baseline",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "partial",
+      "unblocking_action": "Fresh S1 green + pin record"
+    },
+    {
+      "detail": "Future candidate integrating B limiter/persistence, E storage, C resume matching, D connectors, F packs; Track F conclusions revalidate against it",
+      "evidence": "cross-track dependency register DEP-F-01/02/03, DEP-C-20",
+      "item": "final_integrated_release_candidate",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "not measured",
+      "unblocking_action": "Sibling-track integration + Uzair-approved release candidate"
+    },
+    {
+      "detail": "Hosted revision 0021 (H0 + 2026-12-07 re-verification evidence; not re-measured hosted by this workstream); Preview READY becb9657 re-confirmed live, live:false, SSO enabled",
+      "evidence": "live Vercel get_project/list_deployments; Phase H H0 baseline",
+      "item": "deployed_revision",
+      "measured_at": "2026-12-07T19:51:12Z",
+      "status": "pass",
+      "unblocking_action": null
+    }
+  ],
+  "measured_at": "2026-12-07T19:51:12Z",
+  "prompt": "JI-PROMPT-2026-12-08-04",
+  "status_words": [
+    "pass",
+    "fail",
+    "partial",
+    "estimated",
+    "not measured",
+    "blocked"
+  ],
+  "workstream": "A — Baseline & Registry Verification"
+}

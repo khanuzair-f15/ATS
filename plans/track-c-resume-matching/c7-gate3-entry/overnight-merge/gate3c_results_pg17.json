@@ -1,0 +1,243 @@
+{
+  "engine": 17,
+  "passed": 40,
+  "total": 40,
+  "checks": [
+    {
+      "id": "G6-no-active-dict-defers",
+      "pass": true,
+      "detail": "state=budget_deferred attempts=0"
+    },
+    {
+      "id": "G1-extract-va-recompute",
+      "pass": true,
+      "detail": "ids=[633, 1326, 1967, 5534, 11118] job_ids=[633, 1326, 1967, 5534, 11118]"
+    },
+    {
+      "id": "G1-none-recognized-shape",
+      "pass": true,
+      "detail": "state=success"
+    },
+    {
+      "id": "G1-result-counters",
+      "pass": true,
+      "detail": "extracted=3 recomputed=3"
+    },
+    {
+      "id": "G2-skip-current-stable",
+      "pass": true,
+      "detail": "skipped=3 epoch 3->5"
+    },
+    {
+      "id": "G3-content-change-reextracts",
+      "pass": true,
+      "detail": "ids=[1286, 2006]"
+    },
+    {
+      "id": "G10-no-skill-change-events",
+      "pass": true,
+      "detail": "fields=['description_hash', 'status']"
+    },
+    {
+      "id": "G4-empty-detail-retryable",
+      "pass": true,
+      "detail": "state=unavailable_retryable"
+    },
+    {
+      "id": "G4-detail-budget-converges",
+      "pass": true,
+      "detail": "state=success"
+    },
+    {
+      "id": "G5-permission-blocked-purge",
+      "pass": true,
+      "detail": "state=permission_blocked"
+    },
+    {
+      "id": "G5-permission-grant-reeligibilizes",
+      "pass": true,
+      "detail": "state=success"
+    },
+    {
+      "id": "G7-transient-bounded-5",
+      "pass": true,
+      "detail": "attempts=5 state=failed_transient"
+    },
+    {
+      "id": "G8-claim-exactly-one-winner",
+      "pass": true,
+      "detail": "a=(1, b':\\x9bS\\x1d\\xcf\\x91I\\xf7\\x98\\xa4\\xf9\\xe1\\xdc\\xe0a\\xadw]_6\\xdf0\\x82\\x88\\x08_\\x03N\\xee\\x85\\xaeY') b=None"
+    },
+    {
+      "id": "G8-second-claim-supersedes",
+      "pass": true,
+      "detail": "b2=(2, b':\\x9bS\\x1d\\xcf\\x91I\\xf7\\x98\\xa4\\xf9\\xe1\\xdc\\xe0a\\xadw]_6\\xdf0\\x82\\x88\\x08_\\x03N\\xee\\x85\\xaeY')"
+    },
+    {
+      "id": "G8-stale-generation-fenced",
+      "pass": true,
+      "detail": "a=False b=True"
+    },
+    {
+      "id": "G8-hash-pin-fence",
+      "pass": true,
+      "detail": "content change mid-flight fenced"
+    },
+    {
+      "id": "G8-dict-pin-fence",
+      "pass": true,
+      "detail": "non-active dict fenced"
+    },
+    {
+      "id": "G8-claim-cap-refused",
+      "pass": true,
+      "detail": "attempts=5 claim refused"
+    },
+    {
+      "id": "F3B7-pg-uuid-order-eq-int-order",
+      "pass": true,
+      "detail": "200 uuids: ORDER BY uuid == ORDER BY uuid.int"
+    },
+    {
+      "id": "G9-cas-fence-retry",
+      "pass": true,
+      "detail": "epoch 2->4 fenced=0"
+    },
+    {
+      "id": "X0-triggers-enabled-no-suppression",
+      "pass": true,
+      "detail": "seam=O srr=origin"
+    },
+    {
+      "id": "X-pre-eligible",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "X5X8-real-close-clears",
+      "pass": true,
+      "detail": "status=closed eligible=False"
+    },
+    {
+      "id": "X11-recompute-closed-clamped",
+      "pass": true,
+      "detail": "eligible=False"
+    },
+    {
+      "id": "X7-reopen-recompute-serves",
+      "pass": true,
+      "detail": "eligible=True"
+    },
+    {
+      "id": "X13-epoch-exactly-plus-one",
+      "pass": true,
+      "detail": "epoch 7->8"
+    },
+    {
+      "id": "X12-rollback-no-partial",
+      "pass": true,
+      "detail": "epoch=9 eligible=True status=open"
+    },
+    {
+      "id": "X6-merge-loser-cleared",
+      "pass": true,
+      "detail": "loser_canonical=False winner_eligible=True"
+    },
+    {
+      "id": "X10-race-no-resurrection",
+      "pass": true,
+      "detail": "status=stale eligible=False"
+    },
+    {
+      "id": "X14-mixed-order-safe",
+      "pass": true,
+      "detail": "occurrence->canonical order commits"
+    },
+    {
+      "id": "GH-extract-recompute",
+      "pass": true,
+      "detail": "ids=[1326, 1967, 5534]"
+    },
+    {
+      "id": "GH-close-seam-clears",
+      "pass": true,
+      "detail": "status=stale"
+    },
+    {
+      "id": "SEG-deadline-deferral",
+      "pass": true,
+      "detail": "reason=budget_deferred"
+    },
+    {
+      "id": "SEG-interrupted-run-recovers",
+      "pass": true,
+      "detail": "stale after rollback=300"
+    },
+    {
+      "id": "SEG-convergence-drains",
+      "pass": true,
+      "detail": "segments=1 recomputed=40"
+    },
+    {
+      "id": "SEG-within-reserve",
+      "pass": true,
+      "detail": "elapsed=0.504s reserve=4.391s S=500 N=44"
+    },
+    {
+      "id": "SEG-durable-checkpoints",
+      "pass": true,
+      "detail": "checkpoints=2"
+    },
+    {
+      "id": "VA-decode-measured",
+      "pass": true,
+      "detail": "va=0.0051s baseline=0.0003s ratio=19.15x"
+    },
+    {
+      "id": "SCALE-pool-1000",
+      "pass": true,
+      "detail": "S=500 elapsed=3.204s reserve=11.407s"
+    },
+    {
+      "id": "SCALE-pool-5000",
+      "pass": true,
+      "detail": "S=134 elapsed=1.164s reserve=11.987s"
+    }
+  ],
+  "measurements": {
+    "segment": {
+      "pool_size": 44,
+      "segment_size": 500,
+      "reserve_s": 4.390832790697675,
+      "elapsed_s": 0.5044819650001955,
+      "density": 0.022727272727272707,
+      "segments": 1,
+      "wall_s": 0.5535501260001183,
+      "peak_memory_mb": 2.297558,
+      "within_reserve": true
+    },
+    "va_decode": {
+      "va_s_per_2000": 0.005081836000044859,
+      "int_list_baseline_s_per_2000": 0.00026541699980953126,
+      "ratio": 19.14661081879341
+    },
+    "pool_1000": {
+      "pool_size": 1044,
+      "segment_size": 500,
+      "reserve_s": 11.406635714285716,
+      "elapsed_s": 3.203994850000072,
+      "recomputed": 500,
+      "within_reserve": true,
+      "wall_s": 4.409913721999601
+    },
+    "pool_5000": {
+      "pool_size": 6044,
+      "segment_size": 134,
+      "reserve_s": 11.986566334975365,
+      "elapsed_s": 1.164015124999878,
+      "recomputed": 134,
+      "within_reserve": true,
+      "wall_s": 2.7371330010000747
+    }
+  }
+}

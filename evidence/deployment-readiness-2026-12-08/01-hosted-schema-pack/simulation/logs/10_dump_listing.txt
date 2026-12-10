@@ -1,0 +1,167 @@
+;
+; Archive created at 2026-12-07 20:04:46 UTC
+;     dbname: sim_0021
+;     TOC Entries: 156
+;     Compression: gzip
+;     Dump Version: 1.15-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+;     Dumped by pg_dump version: 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+;
+;
+; Selected TOC Entries:
+;
+8; 2615 2200 SCHEMA - public pg_database_owner
+3786; 0 0 COMMENT - SCHEMA public pg_database_owner
+3; 3079 25807 EXTENSION - pg_trgm 
+3787; 0 0 COMMENT - EXTENSION pg_trgm 
+4; 3079 25888 EXTENSION - unaccent 
+3788; 0 0 COMMENT - EXTENSION unaccent 
+982; 1247 26044 TYPE public closure_evidence jobindex
+949; 1247 25918 TYPE public coverage_state jobindex
+967; 1247 25978 TYPE public employment_type jobindex
+976; 1247 26020 TYPE public error_class jobindex
+973; 1247 26010 TYPE public fetch_outcome jobindex
+961; 1247 25958 TYPE public job_status jobindex
+946; 1247 25908 TYPE public platform_class jobindex
+952; 1247 25928 TYPE public refresh_tier jobindex
+964; 1247 25968 TYPE public remote_status jobindex
+970; 1247 25996 TYPE public salary_period jobindex
+1009; 1247 26273 TYPE public serverless_task_state jobindex
+955; 1247 25938 TYPE public source_health jobindex
+958; 1247 25950 TYPE public tenant_status jobindex
+943; 1247 25896 TYPE public transport_class jobindex
+979; 1247 26036 TYPE public verification_status jobindex
+277; 1255 26258 FUNCTION public assert_cluster_canonical() jobindex
+261; 1255 26338 FUNCTION public assert_open_jobs_have_live_occurrence_optimized(uuid[]) jobindex
+301; 1255 26330 FUNCTION public dispatch_serverless_tasks(integer) jobindex
+239; 1255 26251 FUNCTION public job_first_seen_immutable() jobindex
+252; 1255 26364 FUNCTION public job_occurrence_counter_trigger() jobindex
+238; 1255 26366 FUNCTION public job_occurrence_liveness_guard() jobindex
+318; 1255 26339 FUNCTION public job_occurrence_liveness_trigger() jobindex
+265; 1255 26369 FUNCTION public job_status_liveness_guard() jobindex
+297; 1255 26340 FUNCTION public job_status_liveness_trigger() jobindex
+218; 1259 25765 TABLE public alembic_version jobindex
+226; 1259 26223 TABLE public change_event jobindex
+225; 1259 26222 SEQUENCE public change_event_id_seq jobindex
+3789; 0 0 SEQUENCE OWNED BY public change_event_id_seq jobindex
+224; 1259 26196 TABLE public fetch_run jobindex
+221; 1259 26096 TABLE public job jobindex
+223; 1259 26169 TABLE public job_occurrence jobindex
+227; 1259 26261 VIEW public job_closure_candidates jobindex
+222; 1259 26147 TABLE public job_cluster jobindex
+219; 1259 26055 TABLE public platform jobindex
+232; 1259 26380 TABLE public search_rate_limit_bucket jobindex
+231; 1259 26312 TABLE public serverless_execution_log jobindex
+230; 1259 26311 SEQUENCE public serverless_execution_log_id_seq jobindex
+3790; 0 0 SEQUENCE OWNED BY public serverless_execution_log_id_seq jobindex
+229; 1259 26284 TABLE public serverless_task_queue jobindex
+228; 1259 26283 SEQUENCE public serverless_task_queue_id_seq jobindex
+3791; 0 0 SEQUENCE OWNED BY public serverless_task_queue_id_seq jobindex
+220; 1259 26066 TABLE public source jobindex
+3488; 2604 26226 DEFAULT public change_event id jobindex
+3499; 2604 26315 DEFAULT public serverless_execution_log id jobindex
+3490; 2604 26287 DEFAULT public serverless_task_queue id jobindex
+3766; 0 25765 TABLE DATA public alembic_version jobindex
+3774; 0 26223 TABLE DATA public change_event jobindex
+3772; 0 26196 TABLE DATA public fetch_run jobindex
+3769; 0 26096 TABLE DATA public job jobindex
+3770; 0 26147 TABLE DATA public job_cluster jobindex
+3771; 0 26169 TABLE DATA public job_occurrence jobindex
+3767; 0 26055 TABLE DATA public platform jobindex
+3779; 0 26380 TABLE DATA public search_rate_limit_bucket jobindex
+3778; 0 26312 TABLE DATA public serverless_execution_log jobindex
+3776; 0 26284 TABLE DATA public serverless_task_queue jobindex
+3768; 0 26066 TABLE DATA public source jobindex
+3792; 0 0 SEQUENCE SET public change_event_id_seq jobindex
+3793; 0 0 SEQUENCE SET public serverless_execution_log_id_seq jobindex
+3794; 0 0 SEQUENCE SET public serverless_task_queue_id_seq jobindex
+3518; 2606 25769 CONSTRAINT public alembic_version alembic_version_pkc jobindex
+3566; 2606 26233 CONSTRAINT public change_event change_event_idempotent jobindex
+3569; 2606 26231 CONSTRAINT public change_event change_event_pkey jobindex
+3561; 2606 26211 CONSTRAINT public fetch_run fetch_run_pkey jobindex
+3545; 2606 26158 CONSTRAINT public job_cluster job_cluster_canonical_job_id_key jobindex
+3547; 2606 26156 CONSTRAINT public job_cluster job_cluster_pkey jobindex
+3550; 2606 26180 CONSTRAINT public job_occurrence job_occurrence_pkey jobindex
+3534; 2606 26127 CONSTRAINT public job job_origin_identity jobindex
+3536; 2606 26125 CONSTRAINT public job job_pkey jobindex
+3553; 2606 26182 CONSTRAINT public job_occurrence occurrence_identity jobindex
+3520; 2606 26065 CONSTRAINT public platform platform_pkey jobindex
+3585; 2606 26387 CONSTRAINT public search_rate_limit_bucket search_rate_limit_bucket_pkey jobindex
+3581; 2606 26321 CONSTRAINT public serverless_execution_log serverless_execution_log_pkey jobindex
+3574; 2606 26299 CONSTRAINT public serverless_task_queue serverless_task_queue_pkey jobindex
+3577; 2606 26301 CONSTRAINT public serverless_task_queue serverless_task_source_run jobindex
+3523; 2606 26087 CONSTRAINT public source source_pkey jobindex
+3525; 2606 26089 CONSTRAINT public source source_tenant jobindex
+3564; 2606 26334 CONSTRAINT public fetch_run uq_fetch_run_queue_attempt jobindex
+3567; 1259 26249 INDEX public change_event_job_time jobindex
+3570; 1259 26250 INDEX public change_event_run jobindex
+3558; 1259 26221 INDEX public fetch_run_complete_listing jobindex
+3559; 1259 26220 INDEX public fetch_run_failures jobindex
+3562; 1259 26219 INDEX public fetch_run_source_time jobindex
+3526; 1259 26373 INDEX public job_cluster_members jobindex
+3527; 1259 26141 INDEX public job_company_trgm jobindex
+3528; 1259 26376 INDEX public job_keyword_company_trgm jobindex
+3529; 1259 26375 INDEX public job_keyword_location_trgm jobindex
+3530; 1259 26142 INDEX public job_location_trgm jobindex
+3548; 1259 26372 INDEX public job_occurrence_job jobindex
+3531; 1259 26138 INDEX public job_one_canonical_per_cluster jobindex
+3532; 1259 26378 INDEX public job_open_liveness jobindex
+3537; 1259 26145 INDEX public job_remote_type jobindex
+3538; 1259 26379 INDEX public job_remote_type_sort jobindex
+3539; 1259 26146 INDEX public job_salary_floor jobindex
+3540; 1259 26377 INDEX public job_search_open_canonical_gin jobindex
+3541; 1259 26362 INDEX public job_search_tsv_approved_gin jobindex
+3542; 1259 26144 INDEX public job_sort jobindex
+3543; 1259 26143 INDEX public job_status_sort jobindex
+3551; 1259 26271 INDEX public occurrence_fetch_run jobindex
+3554; 1259 26193 INDEX public occurrence_job_live jobindex
+3555; 1259 26195 INDEX public occurrence_next_check jobindex
+3556; 1259 26374 INDEX public occurrence_source_live_order jobindex
+3557; 1259 26194 INDEX public occurrence_source_stale jobindex
+3586; 1259 26388 INDEX public search_rate_limit_bucket_window_idx jobindex
+3579; 1259 26329 INDEX public serverless_execution_log_event jobindex
+3582; 1259 26328 INDEX public serverless_execution_log_run jobindex
+3583; 1259 26327 INDEX public serverless_execution_log_task jobindex
+3571; 1259 26307 INDEX public serverless_task_one_live_per_source jobindex
+3572; 1259 26308 INDEX public serverless_task_pending jobindex
+3575; 1259 26310 INDEX public serverless_task_run jobindex
+3578; 1259 26309 INDEX public serverless_task_source_state jobindex
+3521; 1259 26095 INDEX public source_due jobindex
+3603; 2620 26259 TRIGGER public job_cluster cluster_has_canonical jobindex
+3601; 2620 26252 TRIGGER public job job_first_seen_guard jobindex
+3604; 2620 26365 TRIGGER public job_occurrence job_occurrence_counter_trigger jobindex
+3605; 2620 26367 TRIGGER public job_occurrence job_occurrence_liveness_guard jobindex
+3602; 2620 26370 TRIGGER public job job_status_liveness_guard jobindex
+3596; 2606 26244 FK CONSTRAINT public change_event change_event_fetch_run_id_fkey jobindex
+3597; 2606 26234 FK CONSTRAINT public change_event change_event_job_id_fkey jobindex
+3598; 2606 26239 FK CONSTRAINT public change_event change_event_occurrence_id_fkey jobindex
+3595; 2606 26214 FK CONSTRAINT public fetch_run fetch_run_source_id_fkey jobindex
+3591; 2606 26159 FK CONSTRAINT public job_cluster job_cluster_canonical_job_id_fkey jobindex
+3588; 2606 26164 FK CONSTRAINT public job job_cluster_id_fkey jobindex
+3589; 2606 26133 FK CONSTRAINT public job job_merged_into_job_id_fkey jobindex
+3592; 2606 26266 FK CONSTRAINT public job_occurrence job_occurrence_fetch_run_id_fkey jobindex
+3593; 2606 26183 FK CONSTRAINT public job_occurrence job_occurrence_job_id_fkey jobindex
+3594; 2606 26188 FK CONSTRAINT public job_occurrence job_occurrence_source_id_fkey jobindex
+3590; 2606 26128 FK CONSTRAINT public job job_origin_source_id_fkey jobindex
+3600; 2606 26322 FK CONSTRAINT public serverless_execution_log serverless_execution_log_task_id_fkey jobindex
+3599; 2606 26302 FK CONSTRAINT public serverless_task_queue serverless_task_queue_source_id_fkey jobindex
+3587; 2606 26090 FK CONSTRAINT public source source_platform_key_fkey jobindex
+3750; 0 25765 ROW SECURITY public alembic_version jobindex
+3757; 0 26223 ROW SECURITY public change_event jobindex
+3756; 0 26196 ROW SECURITY public fetch_run jobindex
+3753; 0 26096 ROW SECURITY public job jobindex
+3754; 0 26147 ROW SECURITY public job_cluster jobindex
+3755; 0 26169 ROW SECURITY public job_occurrence jobindex
+3751; 0 26055 ROW SECURITY public platform jobindex
+3765; 3256 26393 POLICY public search_rate_limit_bucket search_limiter_all jobindex
+3760; 0 26380 ROW SECURITY public search_rate_limit_bucket jobindex
+3761; 3256 26389 POLICY public job search_reader_select jobindex
+3762; 3256 26390 POLICY public job_occurrence search_reader_select jobindex
+3764; 3256 26392 POLICY public platform search_reader_select jobindex
+3763; 3256 26391 POLICY public source search_reader_select jobindex
+3759; 0 26312 ROW SECURITY public serverless_execution_log jobindex
+3758; 0 26284 ROW SECURITY public serverless_task_queue jobindex
+3752; 0 26066 ROW SECURITY public source jobindex

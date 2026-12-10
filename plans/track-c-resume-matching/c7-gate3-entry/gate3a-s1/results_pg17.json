@@ -1,0 +1,479 @@
+{
+ "label": "PG17",
+ "phases": {
+  "schema_only": {
+   "skill_fixed_bytes": 204800,
+   "relations": {
+    "skill_alias": {
+     "kind": "r",
+     "heap": 0,
+     "total": 24576,
+     "idx": 16384
+    },
+    "skill_alias_alias_id_seq": {
+     "kind": "S",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_approval_record": {
+     "kind": "r",
+     "heap": 0,
+     "total": 24576,
+     "idx": 16384
+    },
+    "skill_approval_record_source_latest": {
+     "kind": "i",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_dictionary": {
+     "kind": "r",
+     "heap": 0,
+     "total": 40960,
+     "idx": 32768
+    },
+    "skill_dictionary_label_norm_idx": {
+     "kind": "i",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_dictionary_label_trgm_idx": {
+     "kind": "i",
+     "heap": 16384,
+     "total": 16384,
+     "idx": 0
+    },
+    "skill_dictionary_version": {
+     "kind": "r",
+     "heap": 0,
+     "total": 24576,
+     "idx": 16384
+    },
+    "skill_label_history": {
+     "kind": "r",
+     "heap": 0,
+     "total": 16384,
+     "idx": 8192
+    },
+    "skill_upstream_mapping": {
+     "kind": "r",
+     "heap": 0,
+     "total": 32768,
+     "idx": 24576
+    },
+    "skill_upstream_mapping_mapping_id_seq": {
+     "kind": "S",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_weights": {
+     "kind": "r",
+     "heap": 0,
+     "total": 8192,
+     "idx": 8192
+    },
+    "skill_weights_epoch": {
+     "kind": "r",
+     "heap": 0,
+     "total": 32768,
+     "idx": 24576
+    }
+   }
+  },
+  "dict_v1_loaded": {
+   "skill_fixed_bytes": 14778368,
+   "relations": {
+    "skill_alias": {
+     "kind": "r",
+     "heap": 3342336,
+     "total": 6504448,
+     "idx": 3129344
+    },
+    "skill_alias_alias_id_seq": {
+     "kind": "S",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_approval_record": {
+     "kind": "r",
+     "heap": 0,
+     "total": 24576,
+     "idx": 16384
+    },
+    "skill_approval_record_source_latest": {
+     "kind": "i",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_dictionary": {
+     "kind": "r",
+     "heap": 1048576,
+     "total": 5144576,
+     "idx": 4063232
+    },
+    "skill_dictionary_label_norm_idx": {
+     "kind": "i",
+     "heap": 434176,
+     "total": 434176,
+     "idx": 0
+    },
+    "skill_dictionary_label_trgm_idx": {
+     "kind": "i",
+     "heap": 3465216,
+     "total": 3465216,
+     "idx": 0
+    },
+    "skill_dictionary_version": {
+     "kind": "r",
+     "heap": 8192,
+     "total": 40960,
+     "idx": 24576
+    },
+    "skill_label_history": {
+     "kind": "r",
+     "heap": 0,
+     "total": 16384,
+     "idx": 8192
+    },
+    "skill_upstream_mapping": {
+     "kind": "r",
+     "heap": 1736704,
+     "total": 3006464,
+     "idx": 1236992
+    },
+    "skill_upstream_mapping_mapping_id_seq": {
+     "kind": "S",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_weights": {
+     "kind": "r",
+     "heap": 0,
+     "total": 8192,
+     "idx": 8192
+    },
+    "skill_weights_epoch": {
+     "kind": "r",
+     "heap": 0,
+     "total": 32768,
+     "idx": 24576
+    }
+   }
+  },
+  "epochs_5": {
+   "skill_fixed_bytes": 17539072,
+   "relations": {
+    "skill_alias": {
+     "kind": "r",
+     "heap": 3342336,
+     "total": 6504448,
+     "idx": 3129344
+    },
+    "skill_alias_alias_id_seq": {
+     "kind": "S",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_approval_record": {
+     "kind": "r",
+     "heap": 0,
+     "total": 24576,
+     "idx": 16384
+    },
+    "skill_approval_record_source_latest": {
+     "kind": "i",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_dictionary": {
+     "kind": "r",
+     "heap": 1048576,
+     "total": 5144576,
+     "idx": 4063232
+    },
+    "skill_dictionary_label_norm_idx": {
+     "kind": "i",
+     "heap": 434176,
+     "total": 434176,
+     "idx": 0
+    },
+    "skill_dictionary_label_trgm_idx": {
+     "kind": "i",
+     "heap": 3465216,
+     "total": 3465216,
+     "idx": 0
+    },
+    "skill_dictionary_version": {
+     "kind": "r",
+     "heap": 8192,
+     "total": 40960,
+     "idx": 24576
+    },
+    "skill_label_history": {
+     "kind": "r",
+     "heap": 0,
+     "total": 16384,
+     "idx": 8192
+    },
+    "skill_upstream_mapping": {
+     "kind": "r",
+     "heap": 1736704,
+     "total": 3006464,
+     "idx": 1236992
+    },
+    "skill_upstream_mapping_mapping_id_seq": {
+     "kind": "S",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_weights": {
+     "kind": "r",
+     "heap": 1703936,
+     "total": 2736128,
+     "idx": 1007616
+    },
+    "skill_weights_epoch": {
+     "kind": "r",
+     "heap": 8192,
+     "total": 65536,
+     "idx": 49152
+    }
+   },
+   "weights_bytes": 2736128,
+   "per_epoch_bytes": 547225.6
+  },
+  "two_dict_coexistence_sim": {
+   "skill_fixed_bytes": 27705344,
+   "relations": {
+    "skill_alias": {
+     "kind": "r",
+     "heap": 9412608,
+     "total": 14041088,
+     "idx": 4595712
+    },
+    "skill_alias_alias_id_seq": {
+     "kind": "S",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_approval_record": {
+     "kind": "r",
+     "heap": 0,
+     "total": 24576,
+     "idx": 16384
+    },
+    "skill_approval_record_source_latest": {
+     "kind": "i",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_dictionary": {
+     "kind": "r",
+     "heap": 1048576,
+     "total": 5144576,
+     "idx": 4063232
+    },
+    "skill_dictionary_label_norm_idx": {
+     "kind": "i",
+     "heap": 434176,
+     "total": 434176,
+     "idx": 0
+    },
+    "skill_dictionary_label_trgm_idx": {
+     "kind": "i",
+     "heap": 3465216,
+     "total": 3465216,
+     "idx": 0
+    },
+    "skill_dictionary_version": {
+     "kind": "r",
+     "heap": 8192,
+     "total": 40960,
+     "idx": 24576
+    },
+    "skill_label_history": {
+     "kind": "r",
+     "heap": 0,
+     "total": 16384,
+     "idx": 8192
+    },
+    "skill_upstream_mapping": {
+     "kind": "r",
+     "heap": 1736704,
+     "total": 3006464,
+     "idx": 1236992
+    },
+    "skill_upstream_mapping_mapping_id_seq": {
+     "kind": "S",
+     "heap": 8192,
+     "total": 8192,
+     "idx": 0
+    },
+    "skill_weights": {
+     "kind": "r",
+     "heap": 3342336,
+     "total": 5365760,
+     "idx": 1998848
+    },
+    "skill_weights_epoch": {
+     "kind": "r",
+     "heap": 8192,
+     "total": 65536,
+     "idx": 49152
+    }
+   },
+   "note": "v2 simulated by re-issuing v1 content (v2 candidate unapproved; candidate is 6426 skills/33437 aliases, +~2% vs v1)"
+  }
+ },
+ "pg_version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+ "fixed_verdict": {
+  "one_dict_mib": 16.727,
+  "two_dict_mib": 26.422,
+  "ceiling_mib": 8.0,
+  "pass": false,
+  "components_mib": {
+   "skill_alias": 6.203,
+   "skill_approval_record": 0.023,
+   "skill_dictionary": 4.906,
+   "skill_dictionary_version": 0.039,
+   "skill_label_history": 0.016,
+   "skill_upstream_mapping": 2.867,
+   "skill_weights": 2.609,
+   "skill_weights_epoch": 0.062
+  },
+  "indexes_mib": {
+   "ix_skill_upstream_mapping_segregated": 0.016,
+   "ix_skill_weights_epoch_dict_status": 0.016,
+   "job_skill_ids_gin": 0.016,
+   "job_skill_stale": 0.008,
+   "pk_skill_alias": 0.711,
+   "pk_skill_approval_record": 0.008,
+   "pk_skill_dictionary": 0.156,
+   "pk_skill_dictionary_version": 0.016,
+   "pk_skill_label_history": 0.008,
+   "pk_skill_upstream_mapping": 0.164,
+   "pk_skill_weights": 0.961,
+   "pk_skill_weights_epoch": 0.016,
+   "skill_approval_record_source_latest": 0.008,
+   "skill_dictionary_label_norm_idx": 0.414,
+   "skill_dictionary_label_trgm_idx": 3.305,
+   "uq_skill_alias_active": 2.273,
+   "uq_skill_dictionary_version_one_active": 0.008,
+   "uq_skill_upstream_mapping_concept_skill": 1.0,
+   "uq_skill_weights_epoch_one_current": 0.016
+  }
+ },
+ "optimization_pricing": {
+  "S2_mapping_artefact_only_mib": 13.859,
+  "S3_S2_plus_drop_label_trgm_mib": 10.555,
+  "S5_retention_3_epochs_saving_mib": 1.044,
+  "S2_plus_S5_mib": 12.816,
+  "S3_plus_S5_mib": 9.511,
+  "label_norm_idx_mib": 0.414,
+  "alias_active_idx_mib": 2.273
+ },
+ "marginal": {
+  "s0_at_10000": {
+   "full": 7159808,
+   "base": 6496256,
+   "delta_per_job": 66.36
+  },
+  "s0_at_50000": {
+   "full": 35282944,
+   "base": 32145408,
+   "delta_per_job": 62.75
+  },
+  "s1_raw_pre_vacuum_full": {
+   "full": 79470592
+  },
+  "s1_at_50000": {
+   "full": 41984000,
+   "base": 32145408,
+   "delta_per_job": 196.77,
+   "gin_bytes": 942080,
+   "job_total": 25387008,
+   "occ_total": 16596992,
+   "base_job_total": 20226048,
+   "base_occ_total": 11919360
+  },
+  "s0_slope_per_job": 61.85,
+  "s_of_p": {
+   "p0": 62.75,
+   "p0.5_linear": 129.76,
+   "p1": 196.77
+  }
+ },
+ "marginal_verdict": {
+  "s1_b_per_job": 196.77,
+  "ceiling": 200,
+  "pass": true
+ },
+ "displacement_measured_basis": {
+  "p0": {
+   "D1_avg400": 6665,
+   "marginal_400": 7126,
+   "marginal_340": 6790,
+   "reindex_340": 9148,
+   "pass": {
+    "D1_avg400": true,
+    "marginal_400": true,
+    "marginal_340": true,
+    "reindex_340": true
+   }
+  },
+  "p0.5": {
+   "D1_avg400": 8584,
+   "marginal_400": 9149,
+   "marginal_340": 8469,
+   "reindex_340": 11914,
+   "pass": {
+    "D1_avg400": false,
+    "marginal_400": false,
+    "marginal_340": false,
+    "reindex_340": false
+   }
+  },
+  "p1": {
+   "D1_avg400": 10436,
+   "marginal_400": 11097,
+   "marginal_340": 10085,
+   "reindex_340": 14553,
+   "pass": {
+    "D1_avg400": false,
+    "marginal_400": false,
+    "marginal_340": false,
+    "reindex_340": false
+   }
+  }
+ },
+ "displacement_two_dict_p1": {
+  "D1_avg400": 13079,
+  "marginal_400": 13924,
+  "marginal_340": 12911,
+  "reindex_340": 18032
+ },
+ "churn": {
+  "gin_before": 942080,
+  "gin_after_churn_update": 1777664,
+  "gin_after_reindex": 958464,
+  "job_total_churned": 28991488,
+  "reindex_workspace_approx_bytes": 958464,
+  "note": "workspace approx = new index size (concurrent build holds old+new)"
+ },
+ "maintenance": {
+  "weights_total": 2736128,
+  "note": "epoch publish inserts 6309 rows/epoch; purge deletes retired epoch rows"
+ }
+}

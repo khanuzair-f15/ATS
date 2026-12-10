@@ -1,0 +1,314 @@
+[
+ {
+  "scenario": "initial",
+  "size": 1500,
+  "segments": 2,
+  "loadavg_start": [
+   6.7744140625,
+   3.87451171875,
+   2.46337890625
+  ],
+  "loadavg_end": [
+   11.1875,
+   5.33447265625,
+   3.00634765625
+  ],
+  "final_state": "deferred",
+  "gen_state": "persisting",
+  "jobs": 894,
+  "total_wall_s": 35.27240083699985,
+  "invocation_wall": {
+   "median": 17.63607805750007,
+   "p95": 16.00445594000007,
+   "max": 19.267700175000073,
+   "sum": 35.27215611500014
+  },
+  "persist": {
+   "median": 4.699397363999992,
+   "p95": 0.0,
+   "max": 9.398794727999984,
+   "sum": 9.398794727999984
+  },
+  "overhead": {
+   "median": 12.93668069350008,
+   "p95": 9.868905447000088,
+   "max": 16.00445594000007,
+   "sum": 25.87336138700016
+  },
+  "overhead_fraction": 0.7335299206471838,
+  "phases": {
+   "t_import_s": {
+    "median": 9.12268753950002,
+    "p95": 6.741107920000104,
+    "max": 11.504267158999937,
+    "sum": 18.24537507900004
+   },
+   "t_connect_s": {
+    "median": 0.4575665575000585,
+    "p95": 0.34295332500005316,
+    "max": 0.5721797900000638,
+    "sum": 0.915133115000117
+   },
+   "t_limiter_s": {
+    "median": 0.39786411499994756,
+    "p95": 0.3977136989999508,
+    "max": 0.3980145309999443,
+    "sum": 0.7957282299998951
+   },
+   "t_fetch_validate_s": {
+    "median": 0.4439078170000812,
+    "p95": 0.39263411600018117,
+    "max": 0.4951815179999812,
+    "sum": 0.8878156340001624
+   },
+   "t_persist_wall_s": {
+    "median": 5.459133958500047,
+    "p95": 1.5085628580000048,
+    "max": 9.409705059000089,
+    "sum": 10.918267917000094
+   },
+   "t_child_total_s": {
+    "median": 15.881461414000114,
+    "p95": 14.376003712000056,
+    "max": 17.386919116000172,
+    "sum": 31.762922828000228
+   }
+  },
+  "memory": {
+   "rss_import_mb": {
+    "median": 63.341796875,
+    "p95": 63.33984375,
+    "max": 63.34375,
+    "sum": 126.68359375
+   },
+   "rss_connect_mb": {
+    "median": 67.34375,
+    "p95": 67.33203125,
+    "max": 67.35546875,
+    "sum": 134.6875
+   },
+   "rss_fetch_mb": {
+    "median": 68.0546875,
+    "p95": 68.03125,
+    "max": 68.078125,
+    "sum": 136.109375
+   },
+   "rss_peak_sampled_mb": {
+    "median": 76.416015625,
+    "p95": 71.859375,
+    "max": 80.97265625,
+    "sum": 152.83203125
+   },
+   "rss_incremental_mb": {
+    "median": 9.072265625,
+    "p95": 4.52734375,
+    "max": 13.6171875,
+    "sum": 18.14453125
+   },
+   "ru_maxrss_mb": {
+    "median": 77.5078125,
+    "p95": 74.296875,
+    "max": 80.71875,
+    "sum": 155.015625
+   }
+  },
+  "max_invocation_wall_s": 19.267700175000073,
+  "segments_detail": [
+   {
+    "state": "persisted",
+    "segment_size": 77,
+    "reserve_s": 3.2761282258064517,
+    "n_pool": 1500,
+    "touched": 77,
+    "persist_s": 9.398794727999984,
+    "persisted_total": 77,
+    "segments_done": 1,
+    "detail": "",
+    "t_import_s": 6.741107920000104,
+    "t_connect_s": 0.34295332500005316,
+    "t_limiter_s": 0.3977136989999508,
+    "t_fetch_validate_s": 0.4951815179999812,
+    "t_persist_wall_s": 9.409705059000089,
+    "t_child_total_s": 17.386919116000172,
+    "rss_import_mb": 63.33984375,
+    "rss_connect_mb": 67.35546875,
+    "rss_fetch_mb": 68.078125,
+    "rss_peak_sampled_mb": 80.97265625,
+    "rss_incremental_mb": 13.6171875,
+    "ru_maxrss_mb": 80.71875,
+    "fetch_validated": 500,
+    "wall_s": 19.267700175000073,
+    "overhead_s": 9.868905447000088
+   },
+   {
+    "state": "deferred",
+    "segment_size": 0,
+    "reserve_s": 2.1454999999999997,
+    "n_pool": 1500,
+    "touched": 0,
+    "persist_s": 0.0,
+    "persisted_total": 0,
+    "segments_done": 0,
+    "detail": "no feasible segment fits reserve/deadline/memory",
+    "t_import_s": 11.504267158999937,
+    "t_connect_s": 0.5721797900000638,
+    "t_limiter_s": 0.3980145309999443,
+    "t_fetch_validate_s": 0.39263411600018117,
+    "t_persist_wall_s": 1.5085628580000048,
+    "t_child_total_s": 14.376003712000056,
+    "rss_import_mb": 63.34375,
+    "rss_connect_mb": 67.33203125,
+    "rss_fetch_mb": 68.03125,
+    "rss_peak_sampled_mb": 71.859375,
+    "rss_incremental_mb": 4.52734375,
+    "ru_maxrss_mb": 74.296875,
+    "fetch_validated": 500,
+    "wall_s": 16.00445594000007,
+    "overhead_s": 16.00445594000007
+   }
+  ]
+ },
+ {
+  "scenario": "initial",
+  "size": 5000,
+  "segments": 1,
+  "loadavg_start": [
+   12.86572265625,
+   7.55517578125,
+   4.04248046875
+  ],
+  "loadavg_end": [
+   12.41845703125,
+   7.63623046875,
+   4.10693359375
+  ],
+  "final_state": "deferred",
+  "gen_state": "staging",
+  "jobs": 0,
+  "total_wall_s": 10.380587785999978,
+  "invocation_wall": {
+   "median": 10.380513947999816,
+   "p95": 10.380513947999816,
+   "max": 10.380513947999816,
+   "sum": 10.380513947999816
+  },
+  "persist": {
+   "median": 0.0,
+   "p95": 0.0,
+   "max": 0.0,
+   "sum": 0.0
+  },
+  "overhead": {
+   "median": 10.380513947999816,
+   "p95": 10.380513947999816,
+   "max": 10.380513947999816,
+   "sum": 10.380513947999816
+  },
+  "overhead_fraction": 0.9999928869152995,
+  "phases": {
+   "t_import_s": {
+    "median": 4.996459880999964,
+    "p95": 4.996459880999964,
+    "max": 4.996459880999964,
+    "sum": 4.996459880999964
+   },
+   "t_connect_s": {
+    "median": 0.3779401770000277,
+    "p95": 0.3779401770000277,
+    "max": 0.3779401770000277,
+    "sum": 0.3779401770000277
+   },
+   "t_limiter_s": {
+    "median": 0.6163451110001006,
+    "p95": 0.6163451110001006,
+    "max": 0.6163451110001006,
+    "sum": 0.6163451110001006
+   },
+   "t_fetch_validate_s": {
+    "median": 0.47453288899987456,
+    "p95": 0.47453288899987456,
+    "max": 0.47453288899987456,
+    "sum": 0.47453288899987456
+   },
+   "t_persist_wall_s": {
+    "median": 1.8092470130000038,
+    "p95": 1.8092470130000038,
+    "max": 1.8092470130000038,
+    "sum": 1.8092470130000038
+   },
+   "t_child_total_s": {
+    "median": 8.274740663999864,
+    "p95": 8.274740663999864,
+    "max": 8.274740663999864,
+    "sum": 8.274740663999864
+   }
+  },
+  "memory": {
+   "rss_import_mb": {
+    "median": 63.23828125,
+    "p95": 63.23828125,
+    "max": 63.23828125,
+    "sum": 63.23828125
+   },
+   "rss_connect_mb": {
+    "median": 67.03125,
+    "p95": 67.03125,
+    "max": 67.03125,
+    "sum": 67.03125
+   },
+   "rss_fetch_mb": {
+    "median": 67.796875,
+    "p95": 67.796875,
+    "max": 67.796875,
+    "sum": 67.796875
+   },
+   "rss_peak_sampled_mb": {
+    "median": 71.65625,
+    "p95": 71.65625,
+    "max": 71.65625,
+    "sum": 71.65625
+   },
+   "rss_incremental_mb": {
+    "median": 4.625,
+    "p95": 4.625,
+    "max": 4.625,
+    "sum": 4.625
+   },
+   "ru_maxrss_mb": {
+    "median": 75.171875,
+    "p95": 75.171875,
+    "max": 75.171875,
+    "sum": 75.171875
+   }
+  },
+  "max_invocation_wall_s": 10.380513947999816,
+  "segments_detail": [
+   {
+    "state": "deferred",
+    "segment_size": 0,
+    "reserve_s": 4.204375,
+    "n_pool": 5000,
+    "touched": 0,
+    "persist_s": 0.0,
+    "persisted_total": 0,
+    "segments_done": 0,
+    "detail": "no feasible segment fits reserve/deadline/memory",
+    "t_import_s": 4.996459880999964,
+    "t_connect_s": 0.3779401770000277,
+    "t_limiter_s": 0.6163451110001006,
+    "t_fetch_validate_s": 0.47453288899987456,
+    "t_persist_wall_s": 1.8092470130000038,
+    "t_child_total_s": 8.274740663999864,
+    "rss_import_mb": 63.23828125,
+    "rss_connect_mb": 67.03125,
+    "rss_fetch_mb": 67.796875,
+    "rss_peak_sampled_mb": 71.65625,
+    "rss_incremental_mb": 4.625,
+    "ru_maxrss_mb": 75.171875,
+    "fetch_validated": 500,
+    "wall_s": 10.380513947999816,
+    "overhead_s": 10.380513947999816
+   }
+  ]
+ }
+]

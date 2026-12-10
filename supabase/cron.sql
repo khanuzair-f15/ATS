@@ -15,13 +15,18 @@
 -- pg_net extensions (enabled by default on Supabase; otherwise ask support or
 -- enable via `CREATE EXTENSION`).
 --
--- Set JOBINDEX_CRON_SECRET in both the Supabase project (for the pg_net header
--- and `current_setting('jobindex.cron_secret', true)`) and the Vercel project
--- (for handler verification) so the worker endpoint is authenticated.
+-- Scheduler authentication (SEC-08/SEC-36, migration 0026): requests
+-- are HMAC-SHA256 signed with a secret held in public.scheduler_secret
+-- (readable only by role jobindex_scheduler). The secret never appears
+-- in pg_net headers, URLs or bodies; headers carry key id, timestamp,
+-- nonce and signature only. The legacy database GUC
+-- (jobindex.cron_secret) and bearer header are retired: see the
+-- operator rotation/GUC-removal procedure in the Phase 2 WS-B
+-- evidence (hosted execution needs its own approval).
 --
--- To store the secret in the database for current_setting():
---   ALTER DATABASE postgres SET jobindex.cron_secret = '<your-secret>';
---   SELECT pg_reload_conf();
+-- Activation requires BOTH public.scheduler_state.enabled = true
+-- (seeded false) AND JOBINDEX_SCHEDULER_ENABLED=1 in the app
+-- environment, so a backup restore alone cannot start scheduling.
 
 -- ---------------------------------------------------------------------------
 -- 1. Dispatcher: enqueue at most 25 pending tasks per minute.
@@ -44,13 +49,13 @@ SELECT cron.schedule(
   $$
   SELECT net.http_post(
     'https://<vercel-project>.vercel.app/api/extract',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || current_setting('jobindex.cron_secret', true)
+    headers := public.jobindex_scheduler_headers(
+      'POST', '/api/extract', '{"batch_size": 5}', 'production', 'primary'
     ),
     body := '{"batch_size": 5}'::jsonb
   )
-  WHERE EXISTS (
+  WHERE (SELECT enabled FROM public.scheduler_state WHERE id = 1)
+  AND EXISTS (
     SELECT 1
     FROM serverless_task_queue q
     WHERE (q.state = 'pending' AND q.next_claim_at <= clock_timestamp())
@@ -79,6 +84,7 @@ SELECT cron.schedule(
 -- - One live attempt per source is enforced by the partial unique index on
 --   serverless_task_queue (state IN ('pending','running')), so the cron can run
 --   every minute without creating duplicate work.
--- - The Vercel worker endpoint (api/extract.handler) requires the cron secret;
---   unauthenticated triggers return 401, and a missing/empty secret is
---   fail-closed (all protected requests rejected with 503).
+-- - The Vercel worker endpoint requires a valid scheduler signature
+--   (or the administrative cron-secret bearer for manual triggers);
+--   invalid/expired/replayed signatures return 401, and missing
+--   configuration is fail-closed (503).

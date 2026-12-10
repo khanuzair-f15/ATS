@@ -17,6 +17,7 @@ async def test_explicit_mode_needs_secret_and_exact_server_flag(monkeypatch, fla
     else:
         monkeypatch.setenv("JOBINDEX_REAL_EXTRACTION", flag)
     req = MagicMock(headers={"authorization": "Bearer fixture"} if auth else {})
+    req.body = AsyncMock(return_value=b'{"mode": "strategy", "JOBINDEX_REAL_EXTRACTION": "1"}')
     req.json = AsyncMock(return_value={"mode": "strategy", "JOBINDEX_REAL_EXTRACTION": "1"})
     session = MagicMock()
     with pytest.raises(HTTPException) as exc:
@@ -30,6 +31,13 @@ async def test_default_calls_synthetic_even_when_flag_enabled(monkeypatch, mode)
     monkeypatch.setenv("JOBINDEX_CRON_SECRET", "fixture")
     monkeypatch.setenv("JOBINDEX_REAL_EXTRACTION", "1")
     req = MagicMock(headers={"authorization": "Bearer fixture"})
+    req.body = AsyncMock(
+        return_value=(
+            b'{"mode": "strategy", "worker_id": "test"}'
+            if mode
+            else b'{"mode": null, "worker_id": "test"}'
+        )
+    )
     req.json = AsyncMock(return_value={"mode": mode, "worker_id": "test"})
     synth, real = AsyncMock(return_value="synthetic"), AsyncMock(return_value="strategy")
     monkeypatch.setattr(worker, "run_dispatch", synth)
@@ -102,6 +110,11 @@ async def test_maintenance_endpoint_independent_of_dispatch(monkeypatch, auth):
 
     monkeypatch.setenv("JOBINDEX_CRON_SECRET", "fixture")
     monkeypatch.setenv("JOBINDEX_REAL_EXTRACTION", "0")
+    monkeypatch.setenv(
+        "JOBINDEX_DATABASE_URL",
+        "postgresql+asyncpg://jobindex:jobindex@127.0.0.1:5432/jobindex_test_disposable",
+    )
+    monkeypatch.setenv("JOBINDEX_ENVIRONMENT", "development")
     recover = AsyncMock(return_value={"recovered": 0})
     monkeypatch.setattr(strategy_worker, "recover_attempt", recover)
     async with httpx.AsyncClient(

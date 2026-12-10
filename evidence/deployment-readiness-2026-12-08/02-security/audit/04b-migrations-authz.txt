@@ -1,0 +1,62 @@
+== RLS enable ==
+grep: migrations/versions/__pycache__/0021_search_rate_limit_bucket.cpython-312.pyc: binary file matches
+grep: migrations/versions/__pycache__/0022_publication_approval_record.cpython-312.pyc: binary file matches
+migrations/versions/0021_search_rate_limit_bucket.py:41:    "ALTER TABLE public.search_rate_limit_bucket ENABLE ROW LEVEL SECURITY",
+migrations/versions/0022_publication_approval_record.py:94:    "ALTER TABLE public.publication_approval_record ENABLE ROW LEVEL SECURITY",
+
+== policies ==
+
+== grants ==
+grep: migrations/versions/__pycache__/0021_search_rate_limit_bucket.cpython-312.pyc: binary file matches
+grep: migrations/versions/__pycache__/0022_publication_approval_record.cpython-312.pyc: binary file matches
+migrations/versions/0021_search_rate_limit_bucket.py:42:    "REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM PUBLIC",
+migrations/versions/0021_search_rate_limit_bucket.py:47:            REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM anon;
+migrations/versions/0021_search_rate_limit_bucket.py:50:            REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM authenticated;
+migrations/versions/0021_search_rate_limit_bucket.py:53:            REVOKE ALL ON TABLE public.search_rate_limit_bucket FROM search_reader;
+migrations/versions/0021_search_rate_limit_bucket.py:56:            GRANT SELECT, INSERT, UPDATE, DELETE
+migrations/versions/0022_publication_approval_record.py:23:  loading is later approved for the search path, grant SELECT to the
+migrations/versions/0022_publication_approval_record.py:95:    "REVOKE ALL ON TABLE public.publication_approval_record FROM PUBLIC",
+migrations/versions/0022_publication_approval_record.py:100:            REVOKE ALL ON TABLE public.publication_approval_record FROM anon;
+migrations/versions/0022_publication_approval_record.py:103:            REVOKE ALL ON TABLE public.publication_approval_record FROM authenticated;
+migrations/versions/0022_publication_approval_record.py:106:            REVOKE ALL ON TABLE public.publication_approval_record FROM search_reader;
+migrations/README.md:156:  candidate (P08/P22); requires `search_reader` column-level SELECT grant on
+
+== security definer / views / functions ==
+grep: migrations/versions/__pycache__/0001_baseline.cpython-312.pyc: binary file matches
+grep: migrations/versions/__pycache__/0004_serverless_execution.cpython-312.pyc: binary file matches
+grep: migrations/versions/__pycache__/0008_optimize_liveness_triggers.cpython-312.pyc: binary file matches
+grep: migrations/versions/__pycache__/0009_dispatcher_insert_conflict.cpython-312.pyc: binary file matches
+grep: migrations/versions/__pycache__/0011_parent_live_occurrence_counter.cpython-312.pyc: binary file matches
+grep: migrations/versions/__pycache__/0018_task_e_eligibility_flag.cpython-312.pyc: binary file matches
+grep: migrations/versions/__pycache__/0022_publication_approval_record.cpython-312.pyc: binary file matches
+migrations/versions/0001_baseline.py:320:    CREATE FUNCTION job_first_seen_immutable() RETURNS trigger LANGUAGE plpgsql AS $$
+migrations/versions/0001_baseline.py:331:    CREATE FUNCTION assert_open_jobs_have_live_occurrence() RETURNS trigger
+migrations/versions/0001_baseline.py:356:    CREATE FUNCTION assert_cluster_canonical() RETURNS trigger LANGUAGE plpgsql AS $$
+migrations/versions/0001_baseline.py:374:    CREATE VIEW job_closure_candidates AS
+migrations/versions/0004_serverless_execution.py:105:    CREATE OR REPLACE FUNCTION dispatch_serverless_tasks(batch_limit int DEFAULT 25)
+migrations/versions/0008_optimize_liveness_triggers.py:50:CREATE OR REPLACE FUNCTION assert_open_jobs_have_live_occurrence_optimized(
+migrations/versions/0008_optimize_liveness_triggers.py:88:CREATE OR REPLACE FUNCTION job_occurrence_liveness_trigger() RETURNS trigger
+migrations/versions/0008_optimize_liveness_triggers.py:142:CREATE OR REPLACE FUNCTION job_status_liveness_trigger() RETURNS trigger
+migrations/versions/0008_optimize_liveness_triggers.py:157:    # 1. Create the optimized validation function
+migrations/versions/0008_optimize_liveness_triggers.py:159:    # 2. Create row-level trigger function for job_occurrence
+migrations/versions/0008_optimize_liveness_triggers.py:161:    # 3. Create row-level trigger function for job status
+migrations/versions/0008_optimize_liveness_triggers.py:198:    CREATE FUNCTION assert_open_jobs_have_live_occurrence() RETURNS trigger
+migrations/versions/0009_dispatcher_insert_conflict.py:24:CREATE OR REPLACE FUNCTION dispatch_serverless_tasks(batch_limit int DEFAULT 25)
+migrations/versions/0009_dispatcher_insert_conflict.py:66:CREATE OR REPLACE FUNCTION dispatch_serverless_tasks(batch_limit int DEFAULT 25)
+migrations/versions/0011_parent_live_occurrence_counter.py:58:CREATE OR REPLACE FUNCTION assert_open_jobs_have_live_occurrence_optimized(
+migrations/versions/0011_parent_live_occurrence_counter.py:96:CREATE OR REPLACE FUNCTION job_occurrence_counter_trigger() RETURNS trigger
+migrations/versions/0011_parent_live_occurrence_counter.py:173:CREATE OR REPLACE FUNCTION job_occurrence_liveness_guard() RETURNS trigger
+migrations/versions/0011_parent_live_occurrence_counter.py:193:CREATE OR REPLACE FUNCTION job_status_liveness_guard() RETURNS trigger
+migrations/versions/0011_parent_live_occurrence_counter.py:207:CREATE OR REPLACE FUNCTION assert_open_jobs_have_live_occurrence_optimized(
+migrations/versions/0011_parent_live_occurrence_counter.py:235:CREATE OR REPLACE FUNCTION job_occurrence_liveness_trigger() RETURNS trigger
+migrations/versions/0011_parent_live_occurrence_counter.py:277:CREATE OR REPLACE FUNCTION job_status_liveness_trigger() RETURNS trigger
+migrations/versions/0011_parent_live_occurrence_counter.py:308:    # 3. Create the validation function.
+migrations/versions/0018_task_e_eligibility_flag.py:52:    CREATE OR REPLACE FUNCTION compute_job_eligibility(p_job_id uuid)
+migrations/versions/0018_task_e_eligibility_flag.py:84:    CREATE OR REPLACE FUNCTION maintain_job_eligibility()
+migrations/versions/0018_task_e_eligibility_flag.py:128:    CREATE OR REPLACE FUNCTION maintain_job_eligibility_on_source()
+migrations/versions/0022_publication_approval_record.py:78:    CREATE FUNCTION public.publication_approval_record_immutable()
+
+== roles created ==
+scripts/benchmark/generate_dataset.py:329:                CREATE ROLE search_reader LOGIN PASSWORD 'search_reader';
+scripts/benchmark/generate_dataset.py:366:    await conn.execute("ALTER ROLE search_reader SET statement_timeout = '10s'")
+scripts/benchmark/generate_dataset.py:367:    await conn.execute("ALTER ROLE search_reader SET idle_in_transaction_session_timeout = '60s'")

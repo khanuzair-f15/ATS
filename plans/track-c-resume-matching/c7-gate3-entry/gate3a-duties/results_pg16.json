@@ -1,0 +1,343 @@
+{
+  "engine": 16,
+  "checks": [
+    {
+      "case": "D1_R1_revoke",
+      "check": "baseline union {1,2} serving",
+      "verdict": "PASS",
+      "detail": "[1, 2]"
+    },
+    {
+      "case": "D1_R1_revoke",
+      "check": "R1 bare revoke stale-marks in-tx: job stale immediately at commit",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False}"
+    },
+    {
+      "case": "D1_R1_revoke",
+      "check": "R1 revoked skills excluded from serving before any recompute",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D1_R1_revoke",
+      "check": "R2 revoke stale-mark advanced provenance epoch",
+      "verdict": "PASS",
+      "detail": "2->3"
+    },
+    {
+      "case": "D1_R1_revoke",
+      "check": "post-revoke recompute materializes empty union",
+      "verdict": "PASS",
+      "detail": "[]"
+    },
+    {
+      "case": "D2_R1_triggers",
+      "check": "R1 publication revoke stale-marks (two-key AND at schema level)",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D2_R1_triggers",
+      "check": "R1 grant stale-marks (current materialization no longer authoritative)",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 5, 'skill_match_eligible': False}"
+    },
+    {
+      "case": "D2_R1_triggers",
+      "check": "post-grant recompute restores union {1,4}",
+      "verdict": "PASS",
+      "detail": "[1, 4]"
+    },
+    {
+      "case": "D2_R1_triggers",
+      "check": "R1 M23 basis change stale-marks in-tx",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D2_R1_triggers",
+      "check": "restricted basis recompute excludes evidence",
+      "verdict": "PASS",
+      "detail": "[]"
+    },
+    {
+      "case": "D3_R2_cas",
+      "check": "R2 outdated recompute fenced by epoch CAS (0 rows)",
+      "verdict": "PASS",
+      "detail": "n=0"
+    },
+    {
+      "case": "D3_R2_cas",
+      "check": "R2 revoked skills not reintroduced by stale write",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D3_R2_cas",
+      "check": "R2 stale-worker retry re-reads and converges (union empty, epoch advanced)",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [], 'skill_dict_version': 11, 'skill_provenance_state': 'current', 'skill_provenance_epoch': 4, 'skill_match_eligible': False}"
+    },
+    {
+      "case": "D4_R2_naive",
+      "check": "R2 naive stale-mark auto-bumps epoch (F-3B-5 impossible at schema level)",
+      "verdict": "PASS",
+      "detail": "2->3"
+    },
+    {
+      "case": "D5_epoch_guard",
+      "check": "epoch decrease rejected",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D5_epoch_guard",
+      "check": "current write-back without epoch+1 rejected",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D5_epoch_guard",
+      "check": "rejected probes left state untouched",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D6_F3B2_flip",
+      "check": "F-3B-2 flip stale-marks v11-materialized job + epoch bump",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False}"
+    },
+    {
+      "case": "D6_F3B2_flip",
+      "check": "F-3B-2 currency predicate excludes job from serving post-flip",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D6_F3B2_flip",
+      "check": "F-3B-2 view currency predicate excludes forced-current v11 job",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D6_F3B2_flip",
+      "check": "F-3B-2 definer write with stale pin fenced (0 rows)",
+      "verdict": "PASS",
+      "detail": "n=0"
+    },
+    {
+      "case": "D6_F3B2_flip",
+      "check": "post-flip v12 recompute serves {1,3}",
+      "verdict": "PASS",
+      "detail": "[1, 3]"
+    },
+    {
+      "case": "D7_interrupted",
+      "check": "in-tx stale-mark visible to own tx (trigger fired)",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D7_interrupted",
+      "check": "rolled-back revoke: fold, state, epoch all unchanged (no partial state)",
+      "verdict": "PASS",
+      "detail": "fold=approve"
+    },
+    {
+      "case": "D7_interrupted",
+      "check": "rolled-back recompute write leaves prior materialization intact",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D7_interrupted",
+      "check": "aborted revoke tx: no stale-mark persisted",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D8_retry_storm",
+      "check": "stale worker retries (x5) always fenced, revoked skills never served",
+      "verdict": "PASS",
+      "detail": "[0, False, 0, False, 0, False, 0, False, 0, False]"
+    },
+    {
+      "case": "D8_retry_storm",
+      "check": "fresh recompute converges after storm",
+      "verdict": "PASS",
+      "detail": "[]"
+    },
+    {
+      "case": "D9_race_readers",
+      "check": "revoke trigger blocks on recompute job lock (serialization)",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D9_race_readers",
+      "check": "reader pre-revoke-commit sees prior serving state (snapshot semantics)",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D9_race_readers",
+      "check": "recompute committed pre-revoke union, then revoke stale-marked (no window after revoke commit)",
+      "verdict": "PASS",
+      "detail": "n=1"
+    },
+    {
+      "case": "D9_race_readers",
+      "check": "post-race state: stale, epoch advanced past recompute write",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 4, 'skill_match_eligible': False}"
+    },
+    {
+      "case": "D9_race_readers",
+      "check": "post-race recompute excludes revoked skills",
+      "verdict": "PASS",
+      "detail": "[]"
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "F-3B-3 worker recomputes via definer fn",
+      "verdict": "PASS",
+      "detail": "[1, 2]"
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "worker direct UPDATE job skill_match_eligible denied",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "worker direct UPDATE job epoch denied",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "worker direct UPDATE job title denied",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "worker INSERT approval denied (no grant)",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "worker UPDATE source basis denied",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "worker extraction-column UPDATE allowed",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "worker definer write wrong-epoch fenced (0 rows)",
+      "verdict": "PASS",
+      "detail": "n=0"
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "reader denied decode view (re-asserted post-VA)",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "reader denied job_occurrence",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "reader denied definer write fn",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "reader denied stale-mark fn",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D10_F3B3_roles",
+      "check": "reader serving view readable",
+      "verdict": "PASS",
+      "detail": "n=1"
+    },
+    {
+      "case": "D11_lifecycle",
+      "check": "occurrence close stale-marks job in-tx",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D11_lifecycle",
+      "check": "closed occurrence contributes nothing",
+      "verdict": "PASS",
+      "detail": "[]"
+    },
+    {
+      "case": "D11_lifecycle",
+      "check": "reopen stale-marks then recompute restores {1,2}",
+      "verdict": "PASS",
+      "detail": "[1, 2]"
+    },
+    {
+      "case": "D11_lifecycle",
+      "check": "occurrence INSERT stale-marks job in-tx",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D11_lifecycle",
+      "check": "recompute unions new evidence {1,2,4}",
+      "verdict": "PASS",
+      "detail": "[1, 2, 4]"
+    },
+    {
+      "case": "D11_lifecycle",
+      "check": "description-hash change stale-marks job in-tx",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D11_lifecycle",
+      "check": "stale-hash evidence excluded until re-extraction",
+      "verdict": "PASS",
+      "detail": "[]"
+    },
+    {
+      "case": "D12_purge",
+      "check": "purge: job excluded from serving at withdrawal commit",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "D12_purge",
+      "check": "R2 pre-purge lock-free CAS fenced by trigger epoch bump (no reintroduction)",
+      "verdict": "PASS",
+      "detail": "n=0"
+    },
+    {
+      "case": "D12_purge",
+      "check": "post-purge recompute empty, enc NULL",
+      "verdict": "PASS",
+      "detail": "[]"
+    }
+  ],
+  "passed": 56,
+  "failed": 0
+}
