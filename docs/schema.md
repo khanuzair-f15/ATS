@@ -147,6 +147,9 @@ agree row-for-row, so the two cannot drift.
 | `max_concurrency` | `int not null default 1` | |
 | `enabled` | `boolean not null default true` | |
 | `config` | `jsonb not null default '{}'` | **never contains secrets** (ADR 0005) |
+| `skill_permission_basis` | `text not null default 'restricted_no_retain'` | M23 basis: `permitted` / `restricted_retain_no_use` / `restricted_no_retain` (CHECK) |
+| `skill_permission_evidence_ref` | `text` | required non-blank when basis is `permitted` (CHECK) |
+| `skill_permission_updated_at` | `timestamptz` | last M23 basis change |
 | `created_at` / `updated_at` | `timestamptz` | |
 
 ```sql
@@ -154,6 +157,12 @@ UNIQUE (platform_key, tenant_key);
 CREATE INDEX source_due ON source (next_due_at) WHERE enabled;
 ALTER TABLE source ADD CONSTRAINT config_no_secrets
   CHECK (NOT (config ?| ARRAY['token','password','secret','api_key','authorization']));
+-- Gate 3a R-b (M23): only 'permitted' sources may feed skill matching.
+ALTER TABLE source ADD CONSTRAINT ck_source_skill_permission_basis
+  CHECK (skill_permission_basis IN ('permitted','restricted_retain_no_use','restricted_no_retain'));
+ALTER TABLE source ADD CONSTRAINT ck_source_skill_permission_evidence
+  CHECK (skill_permission_basis <> 'permitted'
+         OR (skill_permission_evidence_ref IS NOT NULL AND btrim(skill_permission_evidence_ref) <> ''));
 ```
 
 Secrets are resolved from the environment keyed by `source.id` (ADR 0005). A test
@@ -197,9 +206,20 @@ row; there is no random-key race (review C1).
 | `cluster_id` | `uuid references job_cluster(id)` | null until S9 |
 | `is_canonical` | `boolean not null default true` | exactly one per cluster |
 | `merged_into_job_id` | `uuid references job(id)` | set on non-canonical members |
+| `dedup_prefix` | `text[]` | stored lexicographic prefix tokens for partitioned dedup (migration 0031, feature-flagged) |
+| `dedup_token_count` | `integer` | title token count paired with `dedup_prefix` (migration 0031) |
 | `sort_at` | `timestamptz generated always as (coalesce(posted_at, first_seen_at)) stored` | keyset pagination (review C11) |
 | `search_tsv_approved` | `tsvector generated` | approved fields only; excludes description_text |
 | `live_occurrence_count` | `integer not null default 0` | parent-row live-occurrence counter; maintained by liveness trigger (P12) |
+| `skill_ids` | `integer[]` | derived skill-id union over eligible occurrences; null until materialized |
+| `skill_dict_version` | `integer references skill_dictionary_version(dict_version)` | dictionary version the union was materialized under |
+| `skill_provenance_state` | `text not null default 'stale'` | `current` / `stale` / `failed` (CHECK) |
+| `skill_provenance_epoch` | `integer not null default 0` | recompute CAS fence; advances on every stale-mark |
+| `skill_input_fingerprint` | `bytea` | 16-byte input fingerprint; required when `current` (CHECK) |
+| `skill_match_eligible` | `boolean not null default false` | implies `current` + canonical + open (CHECK) |
+| `job_skill_count` | `integer generated always as (coalesce(cardinality(skill_ids), 0)) stored` | |
+| `dedup_prefix` | `text[]` | B 0031 partitioned-dedup prototype: token-prefix array for dedup candidate probes; null until materialized |
+| `dedup_token_count` | `integer` | B 0031: token count paired with `dedup_prefix` |
 | `created_at` / `updated_at` | `timestamptz` | |
 
 ```sql
@@ -238,6 +258,14 @@ CREATE INDEX job_cluster_members ON job (cluster_id)
 -- these the whole disjunction degrades to a post-scan filter.
 CREATE INDEX job_keyword_location_trgm ON job USING gin (location_raw gin_trgm_ops);
 CREATE INDEX job_keyword_company_trgm ON job USING gin (company gin_trgm_ops);
+
+-- Gate 3a R-b: skill matching reads only current, eligible, open,
+-- canonical jobs (intarray GIN); the stale index feeds recompute claims.
+CREATE INDEX job_skill_ids_gin ON job USING gin (skill_ids gin__int_ops)
+  WHERE skill_provenance_state = 'current' AND skill_match_eligible
+    AND status = 'open' AND is_canonical;
+CREATE INDEX job_skill_stale ON job (id)
+  WHERE skill_provenance_state = 'stale' AND is_canonical;
 ```
 
 ### The dedup model, stated correctly (review C2)
@@ -340,6 +368,14 @@ CREATE TRIGGER job_first_seen_guard BEFORE UPDATE ON job
 | `last_verification_status` | `verification_status` | enum, not free text |
 | `is_live` | `boolean not null default true` | guarded by deferred trigger (§8) |
 | `fetch_run_id` | `uuid references fetch_run(id)` | **the fetch run that recorded this occurrence**; null for legacy rows |
+| `skill_ids_enc` | `bytea` | VA delta-varint skill ids; null = not extracted or M23-purged, empty bytea = none recognized |
+| `skill_dict_version` | `integer references skill_dictionary_version(dict_version)` | dictionary version the evidence was extracted under |
+| `skill_extraction_state` | `text not null default 'pending'` | extraction lifecycle state (CHECK) |
+| `skill_description_hash` | `bytea` | 16-byte hash of the extracted description (CHECK) |
+| `skill_attempts` | `smallint not null default 0` | 0–5 (CHECK) |
+| `skill_next_retry_at` | `timestamptz` | next extraction retry time |
+| `skill_last_error_code` | `text` | non-blank when set (CHECK) |
+| `skill_purge_required` | `boolean not null default false` | M23 purge pending; implies `permission_blocked` (CHECK) |
 
 ```sql
 UNIQUE (source_id, external_id);
@@ -397,6 +433,10 @@ the one case invariant 3 exists to cover.
 | `jobs_updated` | `int not null default 0` | |
 | `jobs_stale` | `int not null default 0` | |
 | `jobs_closed` | `int not null default 0` | |
+| `admission_deferred` | `int not null default 0` | postings deferred by S-1 admission control (migration 0025) |
+| `deferred_admitted` | `int not null default 0` | deferred postings admitted on re-presentation (migration 0025) |
+| `deferred_expired` | `int not null default 0` | deferred postings expired by vanish rule / horizon (migration 0025) |
+| `deferred_overflow` | `int not null default 0` | denied identities beyond the deferred record cap, counted exactly once, never indexed (migration 0026 provisional) |
 | `pages_fetched` / `pages_expected` | `int` | |
 | `listing_complete` | `boolean not null default false` | **the only closure gate** |
 | `duration_ms` | `int` | |
@@ -474,11 +514,16 @@ Note the cost: this scans `job` where `status='open'`. The partial index
 | `detected_at` | `timestamptz not null default now()` | |
 
 ```sql
--- idempotent replay (review M8): a re-run cannot duplicate an identical event
-ALTER TABLE change_event ADD CONSTRAINT change_event_idempotent
-  UNIQUE (occurrence_id, field, new_value, fetch_run_id);
+-- idempotent replay (review M8): a re-run cannot duplicate an identical event.
+-- Compacted in 0027 (E2): content fields change at most once per
+-- (occurrence, run), so new_value leaves the content key; status
+-- transitions (open->stale->closed in one run) keep it.
+CREATE UNIQUE INDEX change_event_idempotent_content
+  ON change_event (occurrence_id, field, fetch_run_id) WHERE field <> 'status';
+CREATE UNIQUE INDEX change_event_idempotent_status
+  ON change_event (occurrence_id, new_value, fetch_run_id) WHERE field = 'status';
 CREATE INDEX change_event_job_time ON change_event (job_id, detected_at DESC);
-CREATE INDEX change_event_run ON change_event (fetch_run_id);
+-- change_event_run (fetch_run_id) dropped in 0027: no production reader.
 ```
 
 No `UPDATE`/`DELETE` grants for the application role.
@@ -673,6 +718,413 @@ records. Keyed by stable public identity (`platform_key` + `tenant_key` →
 | Column | Type | Notes |
 |---|---|---|
 | `id` | `uuid not null default gen_random_uuid()` | primary key |
+| `record_seq` | `bigint not null generated always as identity` | F mf1 fold tie-break; unique (`uq_publication_approval_record_seq`) |
+| `platform_key` | `text not null references platform(key)` | decision cannot name an unregistered platform |
+| `tenant_key` | `text not null` | non-blank (CHECK) |
+| `source_key` | `text not null` | computed public key (`platform-tenant`, escaped) |
+| `decision` | `text not null` | `approve` or `revoke` (CHECK) |
+| `decided_by` | `text not null` | non-blank (CHECK) |
+| `decided_at` | `timestamptz not null default now()` | when the decision was made |
+| `evidence_ref` | `text not null` | checklist/evidence reference, non-blank (CHECK) |
+| `rationale` | `text not null` | non-blank (CHECK) |
+| `recorded_at` | `timestamptz not null default now()` | when the row was written |
+| `record_seq` | `bigint not null generated always as identity` | recording-order tie-break (M-F1) |
+
+Append-only is enforced in the database: trigger
+`publication_approval_record_no_update_delete` (BEFORE UPDATE OR DELETE)
+raises, so history cannot be rewritten. RLS is enabled with no policies and
+all privileges are revoked from PUBLIC/`anon`/`authenticated`/`search_reader`
+(Data API defense in depth, as in migration 0021). Index
+`publication_approval_record_source_latest (source_key, decided_at DESC,
+recorded_at DESC, record_seq DESC)` serves latest-decision lookups.
+
+The fold orders decisions by (decided_at, recorded_at, record_seq) and
+fails closed on ambiguity: conflicting decisions sharing the latest
+(decided_at, recorded_at) stamp leave the source unapproved (F mf1).
+
+Migration 0022 is prepared and disposable-DB tested locally; applying it to
+the hosted project requires separate approval.
+
+## 16. `storage_budget_state` — S-1 admission accounting singleton (migration 0025)
+
+One row (`id = 1`): the reconciled database size at the current epoch start
+plus the maintained counter of bytes charged since that measurement, so
+`accounted_bytes = measured_db_bytes + reserved_bytes`. Admission
+transactions lock this row `FOR UPDATE` (lock position 1 of the safeguards
+design's global lock ordering), serializing admission decisions. Seeded by
+migration 0025 with epoch 1 and an in-migration `pg_database_size`
+measurement taken after the 0025 tables exist.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `smallint not null` | primary key, CHECK `id = 1` (singleton) |
+| `epoch` | `bigint not null default 1` | reconciliation epoch, CHECK `>= 1` |
+| `measured_db_bytes` | `bigint not null` | `pg_database_size` at epoch start, CHECK `>= 0` |
+| `measured_at` | `timestamptz not null` | when `measured_db_bytes` was measured |
+| `relation_bytes` | `jsonb not null default '{}'` | per-relation `pg_total_relation_size` at reconcile |
+| `reserved_bytes` | `bigint not null default 0` | charged bytes not yet absorbed into a measurement, CHECK `>= 0` |
+| `drift_bytes` | `bigint not null default 0` | last reconciliation drift (measured − accounted), signed |
+| `drift_at` | `timestamptz` | when drift was last recorded |
+| `updated_at` | `timestamptz not null default now()` | |
+
+## 17. `storage_admission_reservation` — S-1 reservation ledger (migration 0025)
+
+One row per admission reservation: estimated bytes charged before persist,
+trued up exactly once by the persist transaction (fenced `state = 'active'`
+transition), with the `reserved_bytes` delta applied post-commit under the
+`delta_applied_at` guard. Expiry is the backstop for workers that die
+between reserve and persist. `committed_at` is set for both `committed` and
+`reconciled` (reconciliation re-labels old-epoch committed rows);
+`released_at` for both `released` and `expired` (the expiry sweep stamps
+it). Indexes: `reservation_active_expiry (expires_at) WHERE state =
+'active'`, `reservation_source_state (source_id, state)`,
+`reservation_epoch_state (epoch, state)`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `bigint not null generated always as identity` | primary key |
+| `source_id` | `uuid not null references source(id)` | admission is per source persist |
+| `fetch_run_id` | `uuid references fetch_run(id)` | run that reserved, SET NULL on delete |
+| `worker_id` | `text not null` | reserving worker |
+| `claim_token` | `text` | queue fencing token; true-up/release must match it |
+| `state` | `text not null` | `active`/`committed`/`released`/`expired`/`reconciled` (CHECK) |
+| `epoch` | `bigint not null` | budget epoch at reserve time, CHECK `>= 1` |
+| `est_new_jobs` | `integer not null` | CHECK `>= 0` |
+| `est_new_occurrences` | `integer not null` | CHECK `>= 0` |
+| `est_deferred` | `integer not null default 0` | postings this admission deferred, CHECK `>= 0` |
+| `est_bytes` | `bigint not null` | charged estimate, CHECK `>= 0` |
+| `actual_new_jobs` | `integer` | trued-up count, CHECK `>= 0` |
+| `actual_new_occurrences` | `integer` | trued-up count, CHECK `>= 0` |
+| `actual_bytes` | `bigint` | trued-up bytes, required once committed (CHECK) |
+| `created_at` | `timestamptz not null default now()` | |
+| `expires_at` | `timestamptz not null` | CHECK `expires_at > created_at` |
+| `committed_at` | `timestamptz` | set iff state is `committed`/`reconciled` (CHECK) |
+| `delta_applied_at` | `timestamptz` | post-commit counter delta applied; committed states only (CHECK) |
+| `released_at` | `timestamptz` | set iff state is `released`/`expired` (CHECK) |
+
+## 18. `job_tombstone` — S-5 tombstone kinds (migration 0025)
+
+One row per `(origin_source_id, origin_external_id, kind)`; an identity may
+hold both kinds at once and kinds are never merged. `closed_evicted` was a
+job row: closure evidence kind/timestamp, `was_canonical` and
+`first_seen_at` are required, deferral fields are forbidden, horizon is
+3 years then field-shed. `quota_deferred` never was a job row: closure
+evidence is forbidden, deferred reason + quota snapshot are required, and
+rows are never shed (`shed_stage = 0`). `cluster_id` and `admitted_job_id`
+deliberately have no FK — both are historical references whose targets may
+legitimately be deleted. Shed consistency is constraint-enforced (stage 1
+⇒ `description_hash` null; stage 2 ⇒ `cluster_id` null). Every query over
+this table names its kind predicate. Indexes: `tombstone_deferred_queue
+(origin_source_id, first_deferred_at) WHERE kind = 'quota_deferred' AND
+state = 'active'`, `tombstone_expiry (expires_at) WHERE state = 'active'`,
+`tombstone_cluster (cluster_id) WHERE kind = 'closed_evicted' AND
+cluster_id IS NOT NULL`, `tombstone_kind_state (kind, state)`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `origin_source_id` | `uuid not null references source(id)` | primary key part |
+| `origin_external_id` | `text not null` | primary key part |
+| `kind` | `text not null` | primary key part; `closed_evicted`/`quota_deferred` (CHECK) |
+| `state` | `text not null default 'active'` | `active`/`admitted`/`expired` (CHECK) |
+| `content_hash` | `bytea not null` | posting content hash at eviction/deferral |
+| `description_hash` | `bytea` | shed at stage 1 (`closed_evicted` only) |
+| `cluster_id` | `uuid` | historical cluster, no FK; shed at stage 2 |
+| `was_canonical` | `boolean` | required for `closed_evicted`, forbidden for `quota_deferred` (CHECK) |
+| `closure_evidence_kind` | `closure_evidence` | reuses the job evidence enum; kind-conditional (CHECK) |
+| `closure_evidence_at` | `timestamptz` | kind-conditional (CHECK) |
+| `first_seen_at` | `timestamptz` | the job's first-seen time; required for `closed_evicted` (CHECK) |
+| `change_event_count` | `integer` | forbidden for `quota_deferred` (CHECK), CHECK `>= 0` |
+| `last_change_at` | `timestamptz` | last change event time before eviction |
+| `first_deferred_at` | `timestamptz` | `quota_deferred` only (CHECK) |
+| `last_seen_at` | `timestamptz` | `quota_deferred` only (CHECK) |
+| `last_seen_run_id` | `uuid references fetch_run(id)` | run that last saw the deferred posting, SET NULL |
+| `seen_count` | `integer not null default 0` | CHECK `>= 0` |
+| `deferred_reason` | `text` | `source_quota`/`global_budget`/`accounting_stale` (CHECK) |
+| `quota_snapshot` | `jsonb` | quota inputs at denial; required for `quota_deferred` (CHECK) |
+| `admitted_job_id` | `uuid` | historical link, no FK; required once admitted (CHECK) |
+| `admitted_at` | `timestamptz` | set iff state is `admitted` (CHECK) |
+| `expires_at` | `timestamptz not null` | CHECK `expires_at > created_at` |
+| `shed_stage` | `smallint not null default 0` | 0/1/2 (CHECK); always 0 for `quota_deferred` |
+| `shed_at` | `timestamptz` | when the current shed stage was applied |
+| `created_at` | `timestamptz not null default now()` | |
+| `updated_at` | `timestamptz not null default now()` | |
+
+## 19. `retention_state` — S-3 run claim + controller state (migration 0025)
+
+One row per retention task kind (`p1_evict`/`p2_prune`/`tombstone_shed`):
+the singleton claim for that kind's runs, its keyset cursor, the persisted
+adaptive-controller state, and the horizon snapshot taken at run start so a
+mid-run policy change cannot shift the sweep. Seeded unclaimed by migration
+0025; horizons stay null until a run snapshots them. Controller bounds are
+constraint-enforced (`batch_size` 25–1000, `pause_ms` 100–30000).
+
+| Column | Type | Notes |
+|---|---|---|
+| `task_kind` | `text not null` | primary key; `p1_evict`/`p2_prune`/`tombstone_shed` (CHECK) |
+| `run_id` | `uuid` | current run; null iff unclaimed (CHECK pair with `claim_token`) |
+| `claim_token` | `text` | queue fencing token for the current run |
+| `claimed_at` | `timestamptz` | |
+| `lease_until` | `timestamptz` | claim lease expiry |
+| `cursor_at` | `timestamptz` | keyset cursor timestamp |
+| `cursor_id` | `uuid` | keyset cursor id |
+| `batch_size` | `integer not null default 50` | CHECK 25–1000 |
+| `ewma_ms_per_row` | `double precision` | CHECK `> 0`; null before the first batch |
+| `pause_ms` | `integer not null default 250` | CHECK 100–30000 |
+| `consecutive_clean` | `integer not null default 0` | CHECK `>= 0` |
+| `batch_seq` | `bigint not null default 0` | batches committed by the current run, CHECK `>= 0` |
+| `horizon_approved_days` | `integer` | run-start snapshot, CHECK `> 0` |
+| `horizon_unapproved_days` | `integer` | run-start snapshot, CHECK `> 0` |
+| `run_started_at` | `timestamptz` | |
+| `updated_at` | `timestamptz not null default now()` | |
+
+## 20. `retention_batch_log` — S-3 per-batch telemetry (migration 0025)
+
+One row per retention batch, written inside the batch transaction so
+telemetry and cursor advance commit atomically; retained 30 days (U-10e).
+`est_bytes_reclaimed` is an estimate (evicted × measured marginal);
+realized reclaim happens only after VACUUM. `UNIQUE (run_id, batch_seq)`
+makes batch telemetry exactly-once per run.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `bigint not null generated always as identity` | primary key |
+| `task_kind` | `text not null` | `p1_evict`/`p2_prune`/`tombstone_shed` (CHECK) |
+| `run_id` | `uuid not null` | |
+| `batch_seq` | `bigint not null` | CHECK `>= 0`; unique with `run_id` |
+| `cursor_before_at` | `timestamptz` | |
+| `cursor_before_id` | `uuid` | |
+| `cursor_after_at` | `timestamptz` | |
+| `cursor_after_id` | `uuid` | |
+| `batch_size_before` | `integer not null` | controller size entering the batch |
+| `batch_size_after` | `integer not null` | controller size after observing the batch |
+| `rows_selected` | `integer not null default 0` | |
+| `rows_locked` | `integer not null default 0` | |
+| `skipped_locked` | `integer not null default 0` | candidates skipped by SKIP LOCKED |
+| `skipped_reopened` | `integer not null default 0` | candidates spared by a concurrent reopen |
+| `evicted` | `integer not null default 0` | |
+| `promotions` | `integer not null default 0` | canonical promotions materialized |
+| `tombstones_written` | `integer not null default 0` | |
+| `clusters_deleted` | `integer not null default 0` | |
+| `duration_ms` | `integer not null` | CHECK `>= 0`; includes commit-time trigger cost |
+| `lock_wait_ms` | `integer not null default 0` | sampled lock-wait signal (estimated) |
+| `lock_timeouts` | `integer not null default 0` | |
+| `pause_ms` | `integer not null default 0` | inter-batch pause after this batch |
+| `ewma_ms_per_row` | `double precision` | controller EWMA after this batch |
+| `est_bytes_reclaimed` | `bigint not null default 0` | estimated; realized only after VACUUM |
+| `dead_tuples_job` | `bigint` | `pg_stat_user_tables.n_dead_tup` sample for `job` |
+| `created_at` | `timestamptz not null default now()` | |
+
+Migration 0025 is prepared and disposable-DB tested locally; applying it to
+the hosted project requires separate approval. RLS is enabled with no
+policies on all five tables and privileges are revoked from
+PUBLIC/`anon`/`authenticated`/`search_reader` (migrations 0021/0022
+posture).
+
+## 21. `job_enrichment` — detail-enrichment state (Gate 4, migration 0027)
+
+One row per job observed by enrichment observation
+(`cloud/enrichment.py`, CONTRACT_V1): the six-state enrichment state
+machine, the `detail_revision` idempotency component for
+`enrichment_followup` tasks, bounded retry attempts with backoff, and
+freshness timestamps/triggers. Absence of a row means "not yet
+observed"; the next listing observation creates it.
+
+| Column | Type | Notes |
+|---|---|---|
+| `job_id` | `uuid not null references job(id) on delete cascade` | primary key |
+| `state` | `text not null` | needs_detail / enriched / stale_detail / detail_unavailable_transient / detail_unavailable_permanent / closed (CHECK) |
+| `detail_revision` | `integer not null default 1` | incremented by each freshness trigger; part of the task idempotency key |
+| `attempts` | `integer not null default 0` | fetch attempts consumed in the current revision (max 4) |
+| `next_eligible_at` | `timestamptz` | transient-backoff gate; null when not backing off |
+| `enriched_at` | `timestamptz` | when the current detail was enriched |
+| `enriched_description_hash` | `bytea` | description hash at enrichment; detail-change trigger compares against it |
+| `last_trigger` | `text` | initial / detail_change / freshness_expiry / reprocessing / source_reactivation (CHECK) |
+| `created_at` | `timestamptz not null default now()` | row creation |
+| `updated_at` | `timestamptz not null default now()` | last transition |
+
+Partial index `job_enrichment_eligible (state, next_eligible_at)`
+serves eligibility scans. RLS is enabled with no policies and all
+privileges are revoked from PUBLIC/`anon`/`authenticated`/
+`search_reader`/`search_limiter` (Data API defense in depth, as in
+migrations 0021/0026). Migration 0027 also splits the task-queue
+one-live index by kind (one running task per source; one live
+refresh per source) and adds the enrichment idempotency index
+`(payload job_id, payload detail_revision)`.
+
+Migration 0027 is provisional-numbered, prepared and disposable-DB
+tested locally; applying it to the hosted project requires separate
+approval.
+
+## 22. `ingest_generation` — durable staged-ingestion generations (migration 0030; 0031 blocking, 0032 staging bound, 0033 lone token)
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid not null` | |
+| `source_id` | `uuid not null` | |
+| `run_id` | `uuid` | |
+| `generation_no` | `bigint not null` | |
+| `state` | `text not null` | |
+| `claim_token` | `uuid` | |
+| `pagination_complete` | `boolean not null` | |
+| `total_expected` | `integer` | |
+| `pages_received` | `integer not null` | |
+| `next_cursor` | `text` | |
+| `seen_count` | `integer not null` | |
+| `rejected_count` | `integer not null` | |
+| `segments_done` | `integer not null` | |
+| `postings_persisted` | `integer not null` | |
+| `created_at` | `timestamptz not null` | |
+| `finalized_at` | `timestamptz` | |
+| `blocked_reason` | `text` | |
+| `blocked_pool_size` | `integer` | |
+| `blocked_attempts` | `integer not null` | |
+| `next_retry_at` | `timestamptz` | |
+| `reserved_bytes` | `bigint not null` | |
+| `admission_requested_at` | `timestamptz` | |
+| `admission_deferrals` | `integer not null` | |
+| `drain_until` | `timestamptz` | |
+| `last_progress_at` | `timestamptz not null` | |
+| `storage_deferrals` | `integer not null` | |
+| `storage_supported_max` | `integer` | |
+| `storage_blocked_reason` | `text` | |
+| `lone_reservation_id` | `bigint` | |
+| `lone_reservation_epoch` | `bigint` | |
+
+## 23. `ingest_staged_posting` — staged postings awaiting segment persistence (migration 0030)
+
+| Column | Type | Notes |
+|---|---|---|
+| `generation_id` | `uuid not null` | |
+| `external_id` | `text not null` | |
+| `seq` | `integer not null` | |
+| `payload` | `jsonb not null` | |
+| `content_hash` | `bytea not null` | |
+| `state` | `text not null` | |
+| `segment_no` | `integer` | |
+
+M-F1 (provisional 0026, Track F Phase 2 WS-A) adds `record_seq` (decision
+ordering: `decided_at` primary, `recorded_at`, then `record_seq`; ambiguous
+same-timestamp groups fail closed), a synthetic-tenant CHECK
+(`tenant_key !~ '^__.*__$'`, NOT VALID when historical rows violate), and the
+owner-rights view `publication_effective_policy` (`source_key`,
+`platform_key` only; owned by NOLOGIN `publication_policy_owner`;
+`security_barrier`; SELECT granted to `search_reader` on the view only —
+the base table stays 42501 for search roles). Search routes load the view
+per request inside the search transaction; a load failure is a fail-closed
+503, never an empty policy.
+
+---
+
+## 24. `skill_dictionary_version` — dictionary build registry (Gate 3a R-a)
+
+One row per skill-dictionary build. The row is the current-version pointer
+instances verify against: it pins the artefact SHA-256s and the stage-time
+gate counts. At most one row is `active`
+(`uq_skill_dictionary_version_one_active`). Activation is blocked in the
+database while `pending_alias_count`, `gate_q1_count`, or `gate_q6_count`
+is non-zero (DO NOT ACTIVATE).
+
+| Column | Type | Notes |
+|---|---|---|
+| `dict_version` | `integer not null` | primary key; > 0 (CHECK) |
+| `status` | `text not null default 'building'` | `building` / `active` / `superseded` / `retired` (CHECK) |
+| `normalization_version` | `smallint not null` | |
+| `esco_version` | `text` | ESCO release the build drew from |
+| `onet_version` | `text` | O*NET release the build drew from |
+| `build_manifest_sha256` | `text not null` | 64-hex SHA-256 (CHECK) |
+| `artifact_sha256` | `text not null` | 64-hex SHA-256 (CHECK) |
+| `id_registry_sha256` | `text not null` | 64-hex SHA-256 (CHECK) |
+| `artifact_format_version` | `smallint not null` | >= 1 (CHECK) |
+| `skill_count` | `integer not null` | >= 0 (CHECK) |
+| `alias_count` | `integer not null` | >= 0 (CHECK) |
+| `mapping_count` | `integer not null` | >= 0 (CHECK) |
+| `pending_alias_count` | `integer not null` | pending-review aliases; blocks activation when > 0 |
+| `gate_q1_count` | `integer not null` | Q1 segregated mappings; blocks activation when > 0 |
+| `gate_q6_count` | `integer not null` | Q6 ambiguous forms; blocks activation when > 0 |
+| `licence_refs` | `text[] not null default '{}'` | licence references for the build inputs |
+| `created_at` | `timestamptz not null default now()` | |
+| `activated_at` | `timestamptz` | required when `active` (CHECK) |
+| `superseded_at` | `timestamptz` | |
+| `retired_at` | `timestamptz` | required when `retired` (CHECK) |
+
+RLS is enabled deny-by-default with SELECT-only policies for
+`search_reader` and `skill_worker`.
+
+---
+
+## 25. `skill_id_registry` — slim skill-id existence registry (Gate 3a R-a)
+
+Labels and domains live in the dictionary artefact; identity windows and
+merge targets stay in PostgreSQL so evidence arrays can be validated
+against the dictionary version they were written under. Rows are retired,
+never deleted; `skill_id`/`introduced_in` are immutable and `retired_in`
+is set-once (trigger-enforced).
+
+| Column | Type | Notes |
+|---|---|---|
+| `skill_id` | `integer not null` | primary key; > 0 (CHECK) |
+| `introduced_in` | `integer not null references skill_dictionary_version(dict_version)` | first dictionary version containing the id |
+| `retired_in` | `integer references skill_dictionary_version(dict_version)` | > `introduced_in` when set (CHECK) |
+| `merged_into_skill_id` | `integer references skill_id_registry(skill_id)` | merge target; requires `retired_in` (CHECK) |
+
+RLS is enabled deny-by-default with SELECT-only policies for
+`search_reader` and `skill_worker`.
+
+---
+
+## 26. `skill_weights_epoch` — IDF weights epoch registry (Gate 3a R-a)
+
+One row per weights computation for a dictionary version. Weights bytes
+live in artefacts; the row pins their SHA-256 and the input/permission
+fingerprints they were computed from. Rows are permanent audit evidence:
+an epoch dropped outside the two-epoch retention window keeps its hashes
+and fingerprints. At most one epoch per dictionary version is `current`
+(`uq_skill_weights_epoch_one_current`).
+
+| Column | Type | Notes |
+|---|---|---|
+| `dict_version` | `integer not null references skill_dictionary_version(dict_version)` | primary key (with `weights_epoch`) |
+| `weights_epoch` | `integer not null` | primary key; >= 0 (CHECK) |
+| `status` | `text not null default 'building'` | `building` / `current` / `superseded` / `suspect` / `unsafe` (CHECK) |
+| `pre_suspect_status` | `text` | `current` / `superseded` (CHECK); required when `suspect` |
+| `formula_version` | `text not null default 'idf1000_ln_v1'` | pinned formula (CHECK) |
+| `fingerprint_version` | `smallint not null default 1` | |
+| `input_fingerprint` | `bytea not null` | 32 bytes (CHECK) |
+| `permission_fingerprint` | `bytea not null` | 32 bytes (CHECK) |
+| `df_vector_hash` | `bytea not null` | 32 bytes (CHECK) |
+| `eligible_job_count` | `integer not null` | N the weights were computed over; >= 0 (CHECK) |
+| `weights_artifact_sha256` | `text` | 64-hex SHA-256 when set (CHECK); set-once |
+| `weights_format_version` | `smallint` | |
+| `trigger_kind` | `text not null` | what triggered the computation (CHECK) |
+| `trigger_ref` | `text` | |
+| `computed_at` | `timestamptz not null default now()` | |
+| `superseded_at` | `timestamptz` | required when `superseded` (CHECK) |
+| `suspect_at` | `timestamptz` | |
+| `unsafe_at` | `timestamptz` | required when `unsafe` (CHECK) |
+| `unsafe_reason` | `text` | |
+| `retired_at` | `timestamptz` | requires `dropped_at` (CHECK) |
+| `dropped_at` | `timestamptz` | artefact dropped (retention); set-once, never `current` |
+
+RLS is enabled deny-by-default with SELECT-only policies for
+`search_reader` and `skill_worker`. Index
+`ix_skill_weights_epoch_dict_status (dict_version, status)` serves epoch
+lookups.
+
+---
+
+## 27. `skill_approval_record` — append-only skill-key decisions (Gate 3a R-a)
+
+The skill key of the two-key eligibility fold: one row per skill
+approve/revoke decision for a source. The latest decision per `source_key`
+by `recorded_seq` — a total order (F-C7-1) — wins; the publication key
+keeps its (decided_at, recorded_at, record_seq) ordering (§15), and the
+divergence is flagged for Gate 3b confirmation. Keyed by stable public
+identity (`platform_key` + `tenant_key` → `source_key`), not `source.id`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid not null default gen_random_uuid()` | primary key |
+| `recorded_seq` | `bigint not null generated always as identity` | fold total order; unique (`uq_skill_approval_record_seq`) |
 | `platform_key` | `text not null references platform(key)` | decision cannot name an unregistered platform |
 | `tenant_key` | `text not null` | non-blank (CHECK) |
 | `source_key` | `text not null` | computed public key (`platform-tenant`, escaped) |
@@ -683,13 +1135,8 @@ records. Keyed by stable public identity (`platform_key` + `tenant_key` →
 | `rationale` | `text not null` | non-blank (CHECK) |
 | `recorded_at` | `timestamptz not null default now()` | when the row was written |
 
-Append-only is enforced in the database: trigger
-`publication_approval_record_no_update_delete` (BEFORE UPDATE OR DELETE)
-raises, so history cannot be rewritten. RLS is enabled with no policies and
-all privileges are revoked from PUBLIC/`anon`/`authenticated`/`search_reader`
-(Data API defense in depth, as in migration 0021). Index
-`publication_approval_record_source_latest (source_key, decided_at DESC,
-recorded_at DESC, id DESC)` serves latest-decision lookups.
-
-Migration 0022 is prepared and disposable-DB tested locally; applying it to
-the hosted project requires separate approval.
+Append-only is enforced in the database (BEFORE UPDATE OR DELETE trigger
+raises). RLS is enabled deny-by-default; `search_reader` has no access and
+`skill_worker` reads SELECT-only. Index
+`skill_approval_record_source_latest (source_key, recorded_seq DESC)`
+serves latest-decision lookups.

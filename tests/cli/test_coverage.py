@@ -251,9 +251,7 @@ class TestComputeCoverageState:
         assert coverage.evidence.verified_tenants == 2
         assert coverage.evidence.last_success_at == "2024-01-01T12:00:00Z"
         assert coverage.evidence.sample_job_id == "job123"
-        assert coverage.evidence.open_failures == [
-            "tenant-y: health=open, consecutive_failures=3"
-        ]
+        assert coverage.evidence.open_failures == ["tenant-y: health=open, consecutive_failures=3"]
 
     def test_verified_priority_over_tested(self):
         db_evidence = {"verified": True, "verified_reason": "verified", "verified_tenants": 1}
@@ -277,9 +275,7 @@ class TestComputeCoverageState:
         with patch("jobindex.cli.coverage._connector_exists", return_value=False):
             coverage = compute_coverage_state(self.platform, db_evidence)
         assert coverage.state == CoverageState.OUTSTANDING
-        assert coverage.evidence.open_failures == [
-            "tenant-y: health=open, consecutive_failures=3"
-        ]
+        assert coverage.evidence.open_failures == ["tenant-y: health=open, consecutive_failures=3"]
 
     def test_outstanding_uses_inventory_reason_when_present(self):
         platform = make_platform(coverage_reason="blocked by vendor; revisit 2026-12-01")
@@ -302,7 +298,11 @@ class TestComputeAllCoverage:
         assert [item.platform.key for item in coverage] == [row.key for row in platforms]
 
     def test_compute_all_applies_evidence_maps(self):
-        platforms = list(PLATFORMS)[:2]
+        # platforms[1] must be a platform with no registered connector, so
+        # CI evidence alone cannot promote it (Wave 1a registered adp and
+        # applicantpro, the first two inventory rows).
+        outstanding = next(row for row in PLATFORMS if row.coverage_state == "outstanding")
+        platforms = [PLATFORMS[0], outstanding]
         db_evidence = {
             platforms[0].key: {
                 "verified": True,
@@ -405,9 +405,7 @@ class TestGenerateJsonReport:
         self.platform = make_platform()
 
     def test_basic_json_report(self):
-        report = generate_json_report(
-            [coverage_for(self.platform, CoverageState.OUTSTANDING)]
-        )
+        report = generate_json_report([coverage_for(self.platform, CoverageState.OUTSTANDING)])
         assert report["schema_version"] == "1.0"
         assert report["generated_at"] is None
         assert report["wave"] is None
@@ -657,10 +655,7 @@ class TestRegeneratePlatformsMd:
         rows = load_platform_rows()
         # Regenerating with the coverage the document already records
         # (Greenhouse verified per WS2 D1, the rest outstanding) is a no-op.
-        coverage = [
-            coverage_for(row, CoverageState(row.coverage_state))
-            for row in rows
-        ]
+        coverage = [coverage_for(row, CoverageState(row.coverage_state)) for row in rows]
         original = Path("docs/platforms.md").read_text(encoding="utf-8")
         new_content, changed = regenerate_platforms_md(
             Path("docs/platforms.md"),
@@ -698,14 +693,16 @@ class TestLoadCiEvidence:
     def test_valid_evidence(self, tmp_path):
         path = self.write(
             tmp_path,
-            make_ci_payload({
-                "greenhouse": {
-                    "passed": 12,
-                    "failed": 0,
-                    "skipped": 1,
-                    "report": "https://github.com/test/repo/actions/runs/123456789",
+            make_ci_payload(
+                {
+                    "greenhouse": {
+                        "passed": 12,
+                        "failed": 0,
+                        "skipped": 1,
+                        "report": "https://github.com/test/repo/actions/runs/123456789",
+                    }
                 }
-            }),
+            ),
         )
         evidence = load_ci_evidence(path)
         assert evidence == {
@@ -766,10 +763,19 @@ class TestLoadCiEvidence:
             load_ci_evidence(path)
 
     def test_missing_platforms_raises(self, tmp_path):
-        path = self.write(tmp_path, {"schema_version": "2.0", "provenance": {
-            "repository": "test/repo", "commit_sha": "abc", "workflow_run_id": 1,
-            "workflow_name": "CI", "test_suite": "connectors"
-        }})
+        path = self.write(
+            tmp_path,
+            {
+                "schema_version": "2.0",
+                "provenance": {
+                    "repository": "test/repo",
+                    "commit_sha": "abc",
+                    "workflow_run_id": 1,
+                    "workflow_name": "CI",
+                    "test_suite": "connectors",
+                },
+            },
+        )
         with pytest.raises(ValueError, match="platforms"):
             load_ci_evidence(path)
 
@@ -850,8 +856,8 @@ class TestCoverageCli:
         payload = json.loads(report.read_text(encoding="utf-8"))
         assert payload["schema_version"] == "1.0"
         assert payload["summary"]["total"] == 78
-        assert payload["summary"]["by_state"]["outstanding"] == 67
-        assert payload["summary"]["by_state"]["implemented"] == 11
+        assert payload["summary"]["by_state"]["outstanding"] == 12
+        assert payload["summary"]["by_state"]["implemented"] == 66
 
     def test_wave_without_output_prints_and_does_not_write(self, tmp_path, monkeypatch, capsys):
         default_path = tmp_path / "default.md"
@@ -917,8 +923,10 @@ class TestCoverageCli:
             platform_key = "greenhouse"
             transport = "API"
             completeness = Completeness.FULL
+
             async def list_page(self, tenant: Tenant, cursor: str | None = None):
                 return ListingPage(postings=())
+
             async def fetch_detail(self, tenant: Tenant, posting: RawPosting):
                 return posting
 
@@ -933,9 +941,18 @@ class TestCoverageCli:
         # Create valid CI evidence
         ci_file = tmp_path / "ci.json"
         ci_file.write_text(
-            json.dumps(make_ci_payload({
-                "greenhouse": {"passed": 5, "failed": 0, "skipped": 0, "report": "https://ci/1"}
-            })),
+            json.dumps(
+                make_ci_payload(
+                    {
+                        "greenhouse": {
+                            "passed": 5,
+                            "failed": 0,
+                            "skipped": 0,
+                            "report": "https://ci/1",
+                        }
+                    }
+                )
+            ),
             encoding="utf-8",
         )
         output = tmp_path / "coverage.md"

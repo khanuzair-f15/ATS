@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import time
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
-from typing import cast
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import httpx
@@ -49,7 +50,21 @@ from jobindex.db.enums import (
     TenantStatus,
 )
 from jobindex.db.models import ChangeEvent, FetchRun, Job, JobOccurrence, Source
+from jobindex.db.retention import (
+    AdmissionContext,
+    AdmissionFencedError,
+    AdmissionPlan,
+    apply_tombstone_repost,
+    expire_deferred_for_complete_listing,
+    lock_rejoin_clusters,
+    lookup_tombstones,
+    record_deferred_posting,
+    reserve_admission,
+    true_up_reservation,
+    validate_persist_claim,
+)
 from jobindex.normalize import NormalizedPosting, normalize_posting
+from jobindex.skills.worker import extract_occurrences, load_runtime, recompute_jobs
 
 
 def _published(post: GreenhousePosting) -> datetime | None:
@@ -193,45 +208,145 @@ async def persist_greenhouse_posts(
     run: FetchRun,
     posts: dict[str, GreenhousePosting],
     now: datetime,
+    *,
+    admission_plan: AdmissionPlan | None = None,
 ) -> None:
+    """Persist one complete Greenhouse listing (complete-listing only).
+
+    With ``admission_plan`` (Track E Phase 3 S-1/S-4), new postings the
+    plan denies are recorded as quota_deferred tombstones instead of
+    creating jobs; existing jobs are never gated and identity mismatches
+    keep the pre-admission raise semantics (never deferred). Processing
+    order under a plan: existing/mismatch first, then admitted deferred
+    re-presentations oldest-first, then brand-new admitted in listing
+    order, then denied postings sorted by external_id (deferred
+    tombstone writes stay ordered at lock position 7). The reservation
+    is trued up last (position 8); a fenced-out true-up raises so the
+    caller aborts the persist transaction. Deferred vanish-expiry runs
+    on every complete listing, plan or not. Callers that reserved a
+    plan must call ``finalize_admission`` after their transaction
+    commits or rolls back.
+    """
+    # Persist-time claim validation (E-R05): share-lock the queue row
+    # at the merged-order position before job locks; a stale worker
+    # aborts and the caller finalizes committed=False.
+    if admission_plan is not None and not await validate_persist_claim(
+        session, task_id=admission_plan.task_id, claim_token=admission_plan.claim_token
+    ):
+        raise AdmissionFencedError(
+            "persist claim fenced out (claim stolen or task not running)",
+            admission_plan,
+        )
+    # B29: dedup company advisory before job locks (lock order:
+    # advisory -> job rows -> cluster rows).
+    from jobindex.db.ingestion import _lock_dedup_companies
+
+    await _lock_dedup_companies(
+        session,
+        {
+            _normalized(
+                post, post.company_name or source.display_name or source.tenant_key
+            ).company_normalized
+            for post in posts.values()
+        },
+    )
     jobs = {
         j.origin_external_id: j
         for j in await session.scalars(
             select(Job)
             .where(Job.origin_source_id == source.id)
+            .order_by(Job.origin_external_id)
             .with_for_update()
             .execution_options(populate_existing=True)
         )
     }
+    # Tombstone lookup for unknown identities (retention §7.4): jobs are
+    # locked (position 3); rejoin clusters lock next (position 4),
+    # before occurrence locks (position 5).
+    tombstone_hits = await lookup_tombstones(
+        session,
+        source_id=source.id,
+        external_ids=[key for key in posts if key not in jobs],
+    )
+    rejoin_canonicals = await lock_rejoin_clusters(session, tombstone_hits)
     occurrences = {
         o.external_id: o
         for o in await session.scalars(
             select(JobOccurrence)
             .where(JobOccurrence.source_id == source.id)
+            .order_by(JobOccurrence.external_id)
             .with_for_update()
             .execution_options(populate_existing=True)
         )
     }
     events: list[tuple[Job, JobOccurrence, str, str | None, str | None]] = []
-    for key, post in posts.items():
+    fresh_count = 0
+    deferred_count = 0
+    overflow_count = 0
+    ordered_keys = list(posts)
+    if admission_plan is not None:
+        existing_keys: list[str] = []
+        deferred_admitted_keys: list[str] = []
+        brand_new_keys: list[str] = []
+        denied_keys: list[str] = []
+        for key in posts:
+            job, occurrence = jobs.get(key), occurrences.get(key)
+            mismatch = (job is None) != (occurrence is None) or (
+                job is not None and occurrence is not None and occurrence.job_id != job.id
+            )
+            if mismatch or job is not None:
+                # Existing jobs are never gated; mismatches keep the
+                # raise below and are never deferred.
+                existing_keys.append(key)
+                continue
+            decision = admission_plan.decision_for(key, is_existing=False)
+            if decision.identity_mismatch:
+                existing_keys.append(key)
+            elif decision.admitted and decision.deferred_representation:
+                deferred_admitted_keys.append(key)
+            elif decision.admitted:
+                brand_new_keys.append(key)
+            else:
+                denied_keys.append(key)
+        deferred_admitted_keys.sort(
+            key=lambda key: (
+                admission_plan.decision_for(key, is_existing=False).first_deferred_at
+                or datetime.max.replace(tzinfo=UTC),
+                key,
+            )
+        )
+        denied_keys.sort()
+        ordered_keys = existing_keys + deferred_admitted_keys + brand_new_keys + denied_keys
+    enrichment_observations: list[Any] = []
+    enrichment_closed_ids: list[Any] = []
+    # PERF-2026-12-08-04: the Greenhouse path must invoke dedup
+    # equivalently to the generic path (touched = fresh/changed/
+    # reopened; unchanged re-evaluated only on stale dedup_version).
+    dedup_touched: list[Job] = []
+    dedup_version_check: list[Job] = []
+    skill_items: list[tuple[JobOccurrence, str, bool]] = []
+    skill_touched: list[Job] = []
+    for key in ordered_keys:
+        post = posts[key]
         job, occurrence = jobs.get(key), occurrences.get(key)
         fresh = job is None
+        _prev_desc_hash = job.description_hash if job is not None else None
+        _prev_status = job.status if job is not None else None
         if (job is None) != (occurrence is None) or (
             occurrence is not None and job is not None and occurrence.job_id != job.id
         ):
             raise ValueError("Existing posting identities disagree")
-        if job is None or occurrence is None:
-            job = Job(id=uuid4(), origin_source_id=source.id, origin_external_id=key)
-            occurrence = JobOccurrence(id=uuid4(), job=job, source_id=source.id, external_id=key)
-            session.add_all([job, occurrence])
         company = post.company_name or source.display_name or source.tenant_key
         published = _published(post)
         normalized = _normalized(post, company)
         description_html = post.description_html
-        # Compute description hash for change detection (transient processing)
+        # Description hash over the normalized text, identical to
+        # the generic path: the skill hash pin (16-byte prefix) and
+        # the 0035 derivation compare against this value, so hashing
+        # raw HTML here would make every Greenhouse job underivable.
         incoming_desc_hash = (
-            hashlib.sha256(description_html.encode("utf-8")).digest()
-            if description_html
+            hashlib.sha256(normalized.description_text.encode("utf-8")).digest()
+            if normalized.description_text
             else None
         )
         fields = {
@@ -242,6 +357,64 @@ async def persist_greenhouse_posts(
             "apply_urls": _json(post.apply_urls),
             "posted_at": published.isoformat() if published else None,
         }
+        # content_hash stays over the raw `fields` only (WS2 D5): normalized
+        # fields are excluded so the backfill and metadata-only changes do
+        # not churn hashes for otherwise unchanged postings.
+        content_hash = hashlib.sha256(_json(fields).encode()).digest()
+        if fresh and admission_plan is not None:
+            decision = admission_plan.decision_for(key, is_existing=False)
+            if not decision.admitted and not decision.identity_mismatch:
+                if decision.overflow:
+                    # E-R02: beyond the record cap; explicit overflow
+                    # accounting at finalize, no tombstone row. The
+                    # key stays in `posts` (seen for closure logic).
+                    overflow_count += 1
+                    continue
+                # Denied new posting: record the deferred tombstone with
+                # the hashes the fresh-job path would have stored; no
+                # job/occurrence is created. The key stays in `posts`,
+                # so absence/closure logic below still treats it as seen.
+                await record_deferred_posting(
+                    session,
+                    plan=admission_plan,
+                    external_id=key,
+                    content_hash=content_hash,
+                    description_hash=incoming_desc_hash,
+                    fetch_run_id=run.id,
+                    now=now,
+                )
+                run.admission_deferred += 1
+                deferred_count += 1
+                continue
+        if job is None or occurrence is None:
+            hit = tombstone_hits.get(key)
+            if hit is not None and hit.closed_evicted is not None:
+                # Repost of an evicted identity: restore first_seen_at
+                # at INSERT (the guard trigger forbids UPDATE).
+                job = Job(
+                    id=uuid4(),
+                    origin_source_id=source.id,
+                    origin_external_id=key,
+                    first_seen_at=hit.closed_evicted.first_seen_at,
+                )
+            else:
+                job = Job(id=uuid4(), origin_source_id=source.id, origin_external_id=key)
+            occurrence = JobOccurrence(id=uuid4(), job=job, source_id=source.id, external_id=key)
+            session.add_all([job, occurrence])
+            fresh_count += 1
+            if hit is not None:
+                outcome = await apply_tombstone_repost(
+                    session,
+                    job=job,
+                    hit=hit,
+                    canonical_by_cluster=rejoin_canonicals,
+                    now=now,
+                    content_hash=content_hash,
+                    description_hash=incoming_desc_hash,
+                    fetch_run_id=run.id,
+                )
+                if outcome.deferred_consumed:
+                    run.deferred_admitted += 1
         previous = {
             "title": job.title,
             "company": job.company,
@@ -286,15 +459,17 @@ async def persist_greenhouse_posts(
         else:
             run.jobs_unchanged += 1
         job.title, job.company = post.title, company
+        # B36 prototype partition key (see ingestion._persist_accepted).
+        from jobindex.dedup import prefix_tokens, title_tokens
+
+        job.dedup_prefix = list(prefix_tokens(post.title))
+        job.dedup_token_count = len(title_tokens(post.title))
         for name, normalized_value in _normalized_fields(normalized).items():
             setattr(job, name, normalized_value)
         # Transient description processing: persist only hash
         job.description_hash = incoming_desc_hash
         job.location_raw, job.posted_at = post.location_raw, published
-        # content_hash stays over the raw `fields` only (WS2 D5): normalized
-        # fields are excluded so the backfill and metadata-only changes do
-        # not churn hashes for otherwise unchanged postings.
-        job.content_hash = hashlib.sha256(_json(fields).encode()).digest()
+        job.content_hash = content_hash
         job.last_checked_at = now
         if changed:
             job.last_changed_at = now
@@ -304,12 +479,32 @@ async def persist_greenhouse_posts(
         occurrence.source_url, occurrence.apply_urls = post.source_url, list(post.apply_urls)
         # raw_payload no longer persisted (transient processing)
         occurrence.fetch_run_id, occurrence.last_seen_at, occurrence.is_live = run.id, now, True
+        if changed:
+            dedup_touched.append(job)
+        elif job.cluster_id is not None:
+            dedup_version_check.append(job)
+        from jobindex.cloud.enrichment import Observation as _EnrichmentObservation
+
+        enrichment_observations.append(
+            _EnrichmentObservation(
+                job=job, prev_description_hash=_prev_desc_hash, prev_status=_prev_status
+            )
+        )
+        # Gate 3c shared extraction hook input (contract v1: the
+        # Greenhouse listing carries the description; detail fetches
+        # enrich pay only, so the route counts as fetched).
+        skill_items.append((occurrence, normalized.description_text, True))
+        skill_touched.append(job)
 
     missing = [
         (jobs[k], o)
         for k, o in occurrences.items()
         if k not in posts and k in jobs and jobs[k].id == o.job_id
     ]
+    # C-4 mass-closure guard input (PERF-2026-12-10-04): live
+    # occurrences before this run's absences are applied, matching
+    # the generic path's live_before.
+    live_before = sum(1 for o in occurrences.values() if o.is_live)
     for _, occurrence in missing:
         occurrence.is_live = False
     # Flush these absences before looking for surviving occurrences, including aliases.
@@ -339,15 +534,115 @@ async def persist_greenhouse_posts(
             {"source": source.id},
         )
     )
-    for job, occurrence in missing:
-        if job.id in candidates and job.id not in other_live:
-            job.status = JobStatus.CLOSED
-            job.closure_evidence_kind = ClosureEvidence.ABSENT_FROM_FULL_LISTING
-            job.closure_evidence_at = job.last_changed_at = now
-            run.jobs_closed += 1
-            events.append((job, occurrence, "status", "stale", "closed"))
+    closable = [
+        (job, occurrence)
+        for job, occurrence in missing
+        if job.id in candidates and job.id not in other_live
+    ]
+    # Mass-closure guard (C-4, PERF-2026-12-10-04): identical
+    # semantics to the generic _evaluate_closures — when closures
+    # would exceed max(10, 50% of live), only jobs already
+    # confirmed absent by a previous consecutive complete run may
+    # close now; the rest stay STALE for the next complete run.
+    threshold = max(10, math.ceil(0.5 * live_before))
+    if len(closable) > threshold:
+        prev_complete_at = await session.scalar(
+            select(func.max(FetchRun.started_at)).where(
+                FetchRun.source_id == source.id,
+                FetchRun.listing_complete.is_(True),
+                FetchRun.outcome == FetchOutcome.SUCCESS,
+                FetchRun.id != run.id,
+            )
+        )
+        closable = [
+            (job, occurrence)
+            for job, occurrence in closable
+            if prev_complete_at is not None
+            and job.stale_since_at is not None
+            and prev_complete_at > job.stale_since_at
+        ]
+    for job, occurrence in closable:
+        job.status = JobStatus.CLOSED
+        job.closure_evidence_kind = ClosureEvidence.ABSENT_FROM_FULL_LISTING
+        job.closure_evidence_at = job.last_changed_at = now
+        run.jobs_closed += 1
+        enrichment_closed_ids.append(job.id)
+        events.append((job, occurrence, "status", "stale", "closed"))
+    # Vanish-rule expiry for deferred identities absent from this
+    # complete listing (S-4 §6.4). Runs plan or not: deferred rows may
+    # exist from prior gated runs. Denied postings are in `posts`, so
+    # they count as seen and are never expired by their own run.
+    run.deferred_expired += await expire_deferred_for_complete_listing(
+        session,
+        source_id=source.id,
+        seen_external_ids=set(posts),
+        refresh_tier=str(source.refresh_tier),
+        now=now,
+    )
     for job, occurrence, field, before, after in events:
         _event(session, run, job, occurrence, field, before, after)
+    # PERF-2026-12-08-04 fix: dedup assignment identical to the
+    # generic path (shared _assign_dedup incl. B15 union semantics).
+    if dedup_version_check:
+        from jobindex.db.ingestion import DEDUP_VERSION
+        from jobindex.db.models import JobCluster
+
+        stale_clusters = set(
+            await session.scalars(
+                select(JobCluster.id).where(
+                    JobCluster.id.in_([j.cluster_id for j in dedup_version_check]),
+                    JobCluster.dedup_version != DEDUP_VERSION,
+                )
+            )
+        )
+        dedup_touched.extend(
+            j for j in dedup_version_check if j.cluster_id in stale_clusters
+        )
+    from jobindex.db.ingestion import _assign_dedup
+
+    await _assign_dedup(session, dedup_touched)
+    # Gate 4: enrichment transitions + immediate follow-up enqueue
+    # inside this persist transaction (CONTRACT_V1 §1-§3).
+    from jobindex.cloud.enrichment import observe_listing
+
+    await observe_listing(
+        session,
+        source=source,
+        observations=enrichment_observations,
+        closed_job_ids=enrichment_closed_ids,
+        now=now,
+    )
+    await session.flush()
+    # Gate 3c: extraction after normalization + canonical recompute,
+    # inside the persist transaction (same hook as the generic path).
+    skill_runtime = await load_runtime(session)
+    await extract_occurrences(
+        session, source=source, items=skill_items, runtime=skill_runtime, now=now
+    )
+    if skill_runtime is not None:
+        canonical_ids = {
+            job.id for job in skill_touched if job.is_canonical and job.status == JobStatus.OPEN
+        }
+        if canonical_ids:
+            await recompute_jobs(session, sorted(canonical_ids, key=str), skill_runtime)
+    if admission_plan is not None:
+        # True-up last (reservation lock position last): a
+        # fenced-out reservation aborts the persist so
+        # unaccounted jobs never commit.
+        trued = await true_up_reservation(
+            session,
+            admission_plan,
+            actual_new_jobs=fresh_count,
+            actual_new_occurrences=fresh_count,
+            actual_deferred=deferred_count,
+            accepted_count=len(posts),
+            actual_deferred_overflow=overflow_count,
+        )
+        if not trued:
+            raise AdmissionFencedError(
+                "admission reservation true-up fenced out", admission_plan
+            )
+        run.deferred_overflow = overflow_count
 
 
 # Pay-enrichment detail calls per run, mirroring the generic ingestion
@@ -525,12 +820,26 @@ async def ingest_greenhouse(
     deadline: float | None = None,
     detail_budget: int = DETAIL_BUDGET,
     counters: DetailCounters | None = None,
+    admission_context: AdmissionContext | None = None,
 ) -> FetchRun:
     """Fetch and persist one independently authorized board. Caller commits the transaction.
 
     The strict default requires no caller-owned transaction so HTTP I/O cannot occur inside
     one. ``allow_caller_transaction`` exists only for legacy caller/session fixtures that
     intentionally own the outer transaction; it does not make P55 fully repaired.
+
+    With ``admission_context`` (Track E Phase 3), a complete listing
+    reserves S-1 admission in its own transaction before persist and
+    the plan gates new-job creation inside persist. The plan and
+    context are exposed as transient attributes ``run._admission_plan``
+    / ``run._admission_context`` (plan is None when no reservation was
+    made, e.g. an incomplete listing); after committing or rolling
+    back the caller transaction the caller MUST call
+    ``finalize_admission(run._admission_context, run._admission_plan,
+    committed=...)`` whenever the plan is not None. If this function
+    raises after reserving, no run is returned and the reservation is
+    left to its TTL expiry sweep. Without a context, behavior is
+    unchanged (deferred vanish-expiry still runs in persist).
     """
     if session.in_transaction() and not allow_caller_transaction:
         raise RuntimeError(
@@ -660,7 +969,14 @@ async def ingest_greenhouse(
         pages_expected=1,
         pages_fetched=0,
         listing_complete=False,
+        admission_deferred=0,
+        deferred_admitted=0,
+        deferred_expired=0,
     )
+    # Transient admission wiring for the caller's finalize hook (see
+    # docstring); not mapped columns.
+    run._admission_plan = None  # type: ignore[attr-defined]
+    run._admission_context = admission_context  # type: ignore[attr-defined]
 
     # External HTTP runs here with NO active transaction on the caller's
     # session (strict path). No database I/O occurs between this point and
@@ -701,7 +1017,27 @@ async def ingest_greenhouse(
 
         session.add(run)
         if run.listing_complete:
-            await persist_greenhouse_posts(session, source, run, posts, datetime.now(UTC))
+            admission_plan: AdmissionPlan | None = None
+            if admission_context is not None:
+                # Reserve in its own transaction before persist takes
+                # job locks. The run row is not committed yet, so the
+                # reservation records fetch_run_id=NULL unless the
+                # caller set context.fetch_run_committed.
+                admission_plan = await reserve_admission(
+                    admission_context,
+                    source_id=source.id,
+                    fetch_run_id=run.id,
+                    external_ids=list(posts.keys()),
+                )
+                run._admission_plan = admission_plan  # type: ignore[attr-defined]
+            await persist_greenhouse_posts(
+                session,
+                source,
+                run,
+                posts,
+                datetime.now(UTC),
+                admission_plan=admission_plan,
+            )
         run.finished_at = datetime.now(UTC)
         run.duration_ms = int((run.finished_at - started).total_seconds() * 1000)
         source.last_attempt_at = started

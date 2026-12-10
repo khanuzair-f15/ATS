@@ -24,8 +24,13 @@ from jobindex.db import (
     Job,
     JobCluster,
     JobOccurrence,
+    JobTombstone,
     Platform,
+    RetentionBatchLog,
+    RetentionState,
     Source,
+    StorageAdmissionReservation,
+    StorageBudgetState,
 )
 
 # -----------------------------------------------------------------------------
@@ -161,6 +166,18 @@ S1_TABLES = {
 # documented in docs/schema.md and held to the same column parity.
 POST_S1_TABLES = {
     "publication_approval_record",  # migration 0022 (Phase H U-16), schema.md §15
+    "storage_budget_state",  # migration 0025 (S-1), schema.md §16
+    "storage_admission_reservation",  # migration 0025 (S-1), schema.md §17
+    "job_tombstone",  # migration 0025 (S-5), schema.md §18
+    "retention_state",  # migration 0025 (S-3), schema.md §19
+    "retention_batch_log",  # migration 0025 (S-3), schema.md §20
+    "job_enrichment",  # B migration 0028_enrichment (Gate 4), schema.md §21
+    "ingest_generation",  # B migration 0031_staged_ingestion, schema.md §22
+    "ingest_staged_posting",  # B migration 0031_staged_ingestion, schema.md §23
+    "skill_dictionary_version",  # C migration 0043_c_skill_dictionary, schema.md §24
+    "skill_id_registry",  # C migration 0043_c_skill_dictionary, schema.md §25
+    "skill_weights_epoch",  # C migration 0043_c_skill_dictionary, schema.md §26
+    "skill_approval_record",  # C migration 0043_c_skill_dictionary, schema.md §27
 }
 
 # Columns that exist in the ORM but are not in the doc's column tables
@@ -288,6 +305,12 @@ def test_primary_keys() -> None:
         "job_occurrence": {"id"},
         "fetch_run": {"id"},
         "change_event": {"id"},
+        "storage_budget_state": {"id"},
+        "storage_admission_reservation": {"id"},
+        # S-5 two-row model: kind is part of the identity.
+        "job_tombstone": {"origin_source_id", "origin_external_id", "kind"},
+        "retention_state": {"task_kind"},
+        "retention_batch_log": {"id"},
     }
 
     for table, expected in expected_pks.items():
@@ -306,6 +329,11 @@ def test_foreign_keys() -> None:
         "job_occurrence": {"job_id", "source_id"},
         "fetch_run": {"source_id"},
         "change_event": {"job_id", "occurrence_id", "fetch_run_id"},
+        "storage_admission_reservation": {"source_id", "fetch_run_id"},
+        # cluster_id / admitted_job_id deliberately have no FK (S-5:
+        # historical references whose targets may be deleted); asserted
+        # exactly in test_tombstone_historical_refs_have_no_fk.
+        "job_tombstone": {"origin_source_id", "last_seen_run_id"},
     }
 
     for table, expected_fk_cols in expected_fks.items():
@@ -326,8 +354,10 @@ def test_unique_constraints() -> None:
         "job_cluster": {"uq_job_cluster_canonical_job_id"},  # canonical_job_id unique
         "job_occurrence": {"occurrence_identity"},  # (source_id, external_id)
         "fetch_run": {"uq_fetch_run_queue_attempt"},  # one run per queue attempt
-        "change_event": {"change_event_idempotent"},
-        # (occurrence_id, field, new_value, fetch_run_id)
+        # change_event idempotency lives in two partial unique
+        # indexes since 0027 (see test_partial_indexes)
+        "retention_batch_log": {"uq_retention_batch_log_run_id"},
+        # (run_id, batch_seq): batch telemetry exactly-once per run
     }
 
     for table, expected_names in expected_uniques.items():
@@ -353,6 +383,47 @@ def test_check_constraints() -> None:
             "ck_job_stale_requires_since",
             "ck_job_merged_requires_cluster",
             "ck_job_canonical_cannot_be_merged",
+        },
+        "fetch_run": {
+            "ck_fetch_run_admission_deferred_nonnegative",
+            "ck_fetch_run_deferred_admitted_nonnegative",
+            "ck_fetch_run_deferred_expired_nonnegative",
+        },
+        "storage_budget_state": {
+            "ck_storage_budget_state_singleton",
+            "ck_storage_budget_state_epoch_positive",
+            "ck_storage_budget_state_measured_nonnegative",
+            "ck_storage_budget_state_reserved_nonnegative",
+        },
+        "storage_admission_reservation": {
+            "ck_storage_admission_reservation_state_known",
+            "ck_storage_admission_reservation_committed_pair",
+            "ck_storage_admission_reservation_released_pair",
+            "ck_storage_admission_reservation_committed_requires_actual",
+            "ck_storage_admission_reservation_delta_requires_committed",
+            "ck_storage_admission_reservation_expiry_after_creation",
+        },
+        "job_tombstone": {
+            "ck_job_tombstone_kind_known",
+            "ck_job_tombstone_state_known",
+            "ck_job_tombstone_deferred_reason_known",
+            "ck_job_tombstone_closed_evicted_fields",
+            "ck_job_tombstone_quota_deferred_fields",
+            "ck_job_tombstone_admitted_pair",
+            "ck_job_tombstone_admitted_requires_job",
+            "ck_job_tombstone_shed_stage1_drops_description",
+            "ck_job_tombstone_shed_stage2_drops_cluster",
+        },
+        "retention_state": {
+            "ck_retention_state_task_kind_known",
+            "ck_retention_state_batch_size_bounds",
+            "ck_retention_state_pause_bounds",
+            "ck_retention_state_claim_pair",
+        },
+        "retention_batch_log": {
+            "ck_retention_batch_log_task_kind_known",
+            "ck_retention_batch_log_batch_seq_nonnegative",
+            "ck_retention_batch_log_duration_nonnegative",
         },
     }
 
@@ -383,6 +454,16 @@ def test_partial_indexes() -> None:
         "source": {"source_due"},
         "job_occurrence": {"occurrence_job_live"},
         "fetch_run": {"fetch_run_failures", "fetch_run_complete_listing"},
+        "change_event": {
+            "change_event_idempotent_content",
+            "change_event_idempotent_status",
+        },
+        "storage_admission_reservation": {"reservation_active_expiry"},
+        "job_tombstone": {
+            "tombstone_deferred_queue",
+            "tombstone_expiry",
+            "tombstone_cluster",
+        },
     }
 
     for table, expected_names in expected_partial_indexes.items():
@@ -402,6 +483,11 @@ def test_orm_has_expected_models() -> None:
     assert JobOccurrence
     assert FetchRun
     assert ChangeEvent
+    assert StorageBudgetState
+    assert StorageAdmissionReservation
+    assert JobTombstone
+    assert RetentionState
+    assert RetentionBatchLog
 
 
 def test_model_table_names_match() -> None:
@@ -412,6 +498,11 @@ def test_model_table_names_match() -> None:
     assert JobOccurrence.__tablename__ == "job_occurrence"
     assert FetchRun.__tablename__ == "fetch_run"
     assert ChangeEvent.__tablename__ == "change_event"
+    assert StorageBudgetState.__tablename__ == "storage_budget_state"
+    assert StorageAdmissionReservation.__tablename__ == "storage_admission_reservation"
+    assert JobTombstone.__tablename__ == "job_tombstone"
+    assert RetentionState.__tablename__ == "retention_state"
+    assert RetentionBatchLog.__tablename__ == "retention_batch_log"
 
 
 def test_search_index_names_match_migration_0001_ddl() -> None:
@@ -457,7 +548,19 @@ def test_search_index_names_match_migration_0001_ddl() -> None:
 # authoritative; ORM metadata must mirror them.
 # -----------------------------------------------------------------------------
 
-INDEX_PARITY_TABLES = ("job", "job_occurrence")
+INDEX_PARITY_TABLES = (
+    "job",
+    "job_occurrence",
+    # Migration 0025 storage tables (JI-PROMPT-2026-12-08-02 Phase 2):
+    # definition-level index parity extends to every new table. Tables
+    # without standalone indexes (constraint-backed only) compare as
+    # empty on both sides.
+    "storage_budget_state",
+    "storage_admission_reservation",
+    "job_tombstone",
+    "retention_state",
+    "retention_batch_log",
+)
 
 _CREATE_INDEX_HEAD_RE = re.compile(
     r"CREATE\s+(UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s+ON\s+"
@@ -802,7 +905,7 @@ def _lineage_chain() -> list[Path]:
     """
     versions_dir = Path(__file__).parents[1] / "migrations" / "versions"
     revisions: dict[str, tuple[Path, tuple[str, ...]]] = {}
-    for path in sorted(versions_dir.glob("[0-9]*.py")):
+    for path in sorted(versions_dir.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         revision: str | None = None
         down: tuple[str, ...] = ()
@@ -833,7 +936,19 @@ def _lineage_chain() -> list[Path]:
         stack = [head]
         while stack:
             current = stack.pop()
-            if current in seen or current not in revisions:
+            if current in seen:
+                continue
+            if current not in revisions:
+                # External integrated-lineage link: C 0033 descends from
+                # the F mf1 chain, which in the assembled integrated
+                # tree (gate6-prep/run_lifecycle.py) sits after E 0025
+                # and B 0026..0033, all descending from 0024. Bridge
+                # the absent external revisions to their in-tree
+                # ancestor so the lineage head is the integrated head
+                # (0044_c_skill_evidence), not the C-only 0024.
+                bridged = _EXTERNAL_LINEAGE_BRIDGE.get(current)
+                if bridged is not None:
+                    stack.append(bridged)
                 continue
             seen.add(current)
             chain.append(current)
@@ -914,6 +1029,22 @@ def _orm_index_definitions() -> dict[str, dict[str, IndexDefinition]]:
     return result
 
 
+# Integrated-lineage bridge: maps an absent external revision to the
+# in-tree ancestor its chain descends from, so _lineage_chain reaches
+# the integrated head. Candidate assembly (2026-12-10) landed every
+# E/B/D/F/C revision in this tree (head 0045_c_epoch_suspect_atomicity),
+# so no bridge entries remain.
+_EXTERNAL_LINEAGE_BRIDGE: dict[str, str] = {}
+
+# ORM indexes owned by external integrated-lineage migrations whose DDL
+# is not in this tree, so the lineage-DDL comparator cannot see them.
+# Empty since candidate assembly: job_dedup_prefix_gin is created by
+# in-tree 0032_partitioned_dedup_proto. The catalog-level DB parity
+# test (tests/db/test_index_parity_db.py) checks the live catalog with
+# no exemption.
+PENDING_LINEAGE_INDEXES: dict[str, set[str]] = {}
+
+
 def _index_parity_mismatches(
     lineage: dict[str, dict[str, IndexDefinition]],
     orm: dict[str, dict[str, IndexDefinition]],
@@ -927,6 +1058,8 @@ def _index_parity_mismatches(
                 mismatches.append(f"{table}.{name}: in lineage DDL, missing from ORM")
                 continue
             if name not in lineage_defs:
+                if name in PENDING_LINEAGE_INDEXES.get(table, set()):
+                    continue
                 mismatches.append(f"{table}.{name}: in ORM, absent from lineage DDL")
                 continue
             expected, actual = lineage_defs[name], orm_defs[name]
@@ -995,3 +1128,112 @@ def test_index_parity_comparator_detects_drift() -> None:
         (IndexKey(original.keys[0].expression, "asc", None),), original.predicate,
     )
     assert _index_parity_mismatches(lineage, broken)
+
+
+# -----------------------------------------------------------------------------
+# Migration 0025 definition parity: ORM constraint names vs migration DDL
+# (JI-PROMPT-2026-12-08-02 Phase 2, W1). Index definitions are covered by
+# the lineage comparison above (INDEX_PARITY_TABLES now includes the 0025
+# tables); this section pins every PK/FK/unique/check constraint name in
+# the ORM to the name migration 0025 creates, so a rename on either side
+# fails offline. Column types/defaults and constraint semantics are
+# verified against the live catalog in tests/db/test_storage_schema_db.py.
+# -----------------------------------------------------------------------------
+
+STORAGE_0025_TABLES = (
+    "storage_budget_state",
+    "storage_admission_reservation",
+    "job_tombstone",
+    "retention_state",
+    "retention_batch_log",
+)
+
+_CONSTRAINT_NAME_RE = re.compile(r"CONSTRAINT\s+(\w+)", re.IGNORECASE)
+_CREATE_TABLE_RE = re.compile(r"CREATE\s+TABLE\s+(?:public\.)?(\w+)", re.IGNORECASE)
+_ALTER_TABLE_RE = re.compile(r"ALTER\s+TABLE\s+(?:public\.)?(\w+)", re.IGNORECASE)
+
+
+def _migration_0025_constraint_names() -> dict[str, set[str]]:
+    """{table: constraint names} created by migration 0025's upgrade DDL."""
+    import importlib.util
+
+    path = Path(__file__).parents[1] / "migrations" / "versions" / "0025_storage_retention.py"
+    spec = importlib.util.spec_from_file_location("migration_0025", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    names: dict[str, set[str]] = {}
+    for statement in module.UPGRADE_STATEMENTS:
+        create = _CREATE_TABLE_RE.search(statement)
+        alter = _ALTER_TABLE_RE.search(statement)
+        table = None
+        if create:
+            table = create.group(1).lower()
+        elif alter and "ADD COLUMN" in statement.upper():
+            table = alter.group(1).lower()
+        if table is None:
+            continue
+        names.setdefault(table, set()).update(
+            name.lower() for name in _CONSTRAINT_NAME_RE.findall(statement)
+        )
+    return names
+
+
+def _orm_constraint_names(table_name: str) -> set[str]:
+    table = Base.metadata.tables[table_name]
+    names: set[str] = set()
+    if table.primary_key.name:
+        names.add(table.primary_key.name.lower())
+    for constraint in table.constraints:
+        if constraint.name:
+            names.add(constraint.name.lower())
+    return names
+
+
+def test_migration_0025_constraint_name_parity() -> None:
+    """ORM constraint names for the 0025 tables equal the DDL names."""
+    ddl_names = _migration_0025_constraint_names()
+    for table_name in STORAGE_0025_TABLES:
+        assert table_name in ddl_names, f"{table_name}: no CREATE TABLE in 0025"
+        orm_names = _orm_constraint_names(table_name)
+        assert orm_names == ddl_names[table_name], (
+            f"{table_name}: constraint name drift\n"
+            f"  in DDL only: {sorted(ddl_names[table_name] - orm_names)}\n"
+            f"  in ORM only: {sorted(orm_names - ddl_names[table_name])}"
+        )
+    # fetch_run gains three named checks in 0025; the ORM must carry them.
+    fetch_run_ddl = ddl_names.get("fetch_run", set())
+    assert fetch_run_ddl, "0025 must add named fetch_run constraints"
+    assert fetch_run_ddl <= _orm_constraint_names("fetch_run"), (
+        f"fetch_run: 0025 checks missing from ORM: "
+        f"{sorted(fetch_run_ddl - _orm_constraint_names('fetch_run'))}"
+    )
+
+
+def test_tombstone_historical_refs_have_no_fk() -> None:
+    """S-5: cluster_id / admitted_job_id carry no FK (historical refs)."""
+    table = Base.metadata.tables["job_tombstone"]
+    fk_cols = {fk.parent.name for fk in table.foreign_keys}
+    assert fk_cols == {"origin_source_id", "last_seen_run_id"}, (
+        f"job_tombstone FK columns {sorted(fk_cols)}; cluster_id and "
+        "admitted_job_id must stay FK-free (their targets may be deleted)"
+    )
+    ddl_names = _migration_0025_constraint_names()["job_tombstone"]
+    assert not any(
+        "cluster" in name or "admitted_job" in name for name in ddl_names if name.startswith("fk_")
+    ), "0025 DDL must not create FKs on cluster_id/admitted_job_id"
+
+
+def test_fetch_run_admission_counters() -> None:
+    """S-4 counters: int NOT NULL DEFAULT 0 on fetch_run (migration 0025)."""
+    table = Base.metadata.tables["fetch_run"]
+    for column_name in (
+        "admission_deferred",
+        "deferred_admitted",
+        "deferred_expired",
+    ):
+        column = table.columns[column_name]
+        assert not column.nullable, f"fetch_run.{column_name} must be NOT NULL"
+        assert column.server_default is not None
+        assert str(column.server_default.arg) == "0", f"fetch_run.{column_name} default must be 0"

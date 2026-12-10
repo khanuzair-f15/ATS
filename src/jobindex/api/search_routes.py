@@ -63,16 +63,21 @@ from jobindex.db.enums import (
 from jobindex.db.enums import (
     SalaryPeriod as DBSalaryPeriod,
 )
-from jobindex.db.publication_policy import PublicationPolicy, default_policy
+from jobindex.db.publication_policy import PublicationPolicy
+from jobindex.db.publication_recording import (
+    PublicationPolicyUnavailableError,
+    load_effective_policy,
+)
 from jobindex.db.search import (
     OccurrenceRow,
     SearchResult,
+    build_source_url_policies,
     get_canonical_job,
     get_occurrences_for_jobs,
     list_approved_sources,
     published_platform_count,
-    resolve_approved_source_ids,
     resolve_approved_sources,
+    resolve_url_policies,
     search_canonical_jobs,
 )
 from jobindex.db.search_session import get_search_session, run_readonly_with_retry
@@ -221,8 +226,32 @@ def _request_id() -> str:
     return str(uuid4())
 
 
+async def _load_policy(session: AsyncSession) -> PublicationPolicy:
+    """Load the record-backed effective policy inside the search txn.
+
+    Per-request, same snapshot as the job data (SEC-26/31): a revoke
+    committed before this attempt's snapshot is observed; one
+    committed after may still be served by this attempt until its
+    response completes (bounded in-flight window, never across
+    requests). Load failure fails closed as 503 — never an empty
+    policy success.
+    """
+    try:
+        return await load_effective_policy(session)
+    except PublicationPolicyUnavailableError as exc:
+        raise ServiceUnavailableError(
+            "publication policy unavailable", retry_after=60
+        ) from exc
+
+
 def _set_rate_limit_headers(response: Response, request: Request) -> None:
-    """Emit X-RateLimit-* headers from the stored rate-limit result."""
+    """Emit publication-safety + X-RateLimit-* headers on success paths.
+
+    ``Cache-Control: no-store`` (SEC-33): search/detail/source/coverage
+    responses are publication-sensitive — a revoked source must not
+    linger in any intermediary or browser cache.
+    """
+    response.headers["Cache-Control"] = "no-store"
     result = getattr(request.state, "rate_limit_result", None)
     if result is None:
         return
@@ -482,7 +511,6 @@ async def search_jobs(
     _query_validation: Annotated[None, Depends(_validate_jobs_query_params)],
     _rate_limit: Annotated[None, Depends(rate_limit)],
     session: Annotated[AsyncSession, Depends(_get_search_session)],
-    policy: Annotated[PublicationPolicy, Depends(default_policy)],
     request_id: Annotated[str | None, Header(alias="X-Request-Id")] = None,
 ) -> JobPage:
     """Search open canonical jobs with filters, sorting and signed cursor pagination.
@@ -563,47 +591,55 @@ async def search_jobs(
         except (ValueError, AttributeError) as exc:
             raise BadRequestError("Malformed cursor: invalid sort keys.") from exc
 
-    sorted(policy.approved_keys)
-
-    # Approved sources are resolved inside the bounded operation (id +
-    # platform_key pairs) so the platform-scoped subset is derived in
-    # Python without a second query. (Q25 kept this bound-array
-    # resolution: in-query array forms flipped the planner to
-    # bitmap/hashed-subplan shapes at 500K.) Every attempt re-resolves
-    # on its own session: approved-source state (approvals, revocations,
-    # source-key changes) is re-read instead of reusing ids resolved
-    # before a failure. The policy object itself is request-scoped
-    # configuration.
+    # The effective publication policy is loaded inside the bounded
+    # operation, in the same transaction snapshot as the job data
+    # (SEC-26/31): every attempt re-reads approvals/revocations
+    # instead of reusing state resolved before a failure, and no
+    # process-cached policy exists. Approved sources are then
+    # resolved (id + platform_key + source_key) so the
+    # platform-scoped subset and URL policies derive in Python
+    # without a second query. (Q25 kept this bound-array resolution:
+    # in-query array forms flipped the planner to bitmap/hashed-
+    # subplan shapes at 500K.)
     #
-    # The whole database operation — resolution, exact search, company
-    # trigram fallback and occurrence fall-through — runs inside
-    # run_readonly_with_retry so one shared monotonic deadline bounds
-    # zero-retry and one-retry configurations alike, and neither the
-    # fallback nor the fall-through can reset or escape the budget.
-    search_kwargs: _SearchKwargs = dict(
-        policy=policy,
-        q=params.q,
-        company=params.company,
-        location=params.location,
-        platform=params.platform,
-        remote=params.remote,
-        employment_type=params.employment_type,
-        salary_min=Decimal(params.salary_min) if params.salary_min else None,
-        salary_currency=params.salary_currency,
-        salary_period=params.salary_period,
-        posted_after=params.posted_after,
-        status=params.status,
-        sort=sort,
-        limit=params.limit,
-        last_sort_at=last_sort_at,
-        last_id=last_id,
-        last_rank=last_rank,
-        url_policies=SOURCE_URL_POLICIES,
-    )
-
+    # The whole database operation — policy load, resolution, exact
+    # search, company trigram fallback and occurrence fall-through —
+    # runs inside run_readonly_with_retry so one shared monotonic
+    # deadline bounds zero-retry and one-retry configurations alike,
+    # and neither the fallback nor the fall-through can reset or
+    # escape the budget.
     async def _op(s: Any) -> tuple[SearchResult, dict[Any, Any], str]:
+        policy = await _load_policy(s)
         sources = await resolve_approved_sources(s, policy)
-        approved_source_ids = [sid for sid, _ in sources]
+        approved_source_ids = [sid for sid, _, _ in sources]
+        # Search mirror of the ingestion resolver (DEP-D-2026-12-08-01):
+        # approved board-engine sources render links under the same
+        # exact-host policy they persisted under. Explicit per-source
+        # registrations win over resolver-derived policies.
+        url_policies = {
+            **await build_source_url_policies(s, approved_source_ids),
+            **SOURCE_URL_POLICIES,
+        }
+        search_kwargs: _SearchKwargs = dict(
+            policy=policy,
+            q=params.q,
+            company=params.company,
+            location=params.location,
+            platform=params.platform,
+            remote=params.remote,
+            employment_type=params.employment_type,
+            salary_min=Decimal(params.salary_min) if params.salary_min else None,
+            salary_currency=params.salary_currency,
+            salary_period=params.salary_period,
+            posted_after=params.posted_after,
+            status=params.status,
+            sort=sort,
+            limit=params.limit,
+            last_sort_at=last_sort_at,
+            last_id=last_id,
+            last_rank=last_rank,
+            url_policies=url_policies,
+        )
         mode = company_mode
         result = await search_canonical_jobs(
             session=s,
@@ -640,7 +676,7 @@ async def search_jobs(
                     s,
                     policy=policy,
                     job_ids=job_ids,
-                    url_policies=SOURCE_URL_POLICIES,
+                    url_policies=url_policies,
                     approved_source_ids=approved_source_ids,
                 )
             except ServiceUnavailableError:
@@ -754,7 +790,6 @@ async def get_job(
     id: Annotated[str, Path(description="Canonical job id (UUID)")],
     _rate_limit: Annotated[None, Depends(rate_limit)],
     session: Annotated[AsyncSession, Depends(_get_search_session)],
-    policy: Annotated[PublicationPolicy, Depends(default_policy)],
     request_id: Annotated[str | None, Header(alias="X-Request-Id")] = None,
 ) -> JobDetail:
     """Retrieve one open canonical job by id.
@@ -770,8 +805,12 @@ async def get_job(
         raise BadRequestError("Malformed UUID: job id must be a valid UUID.") from exc
 
     async def _op(s: Any) -> tuple[Any, dict[Any, Any]]:
-        # Resolve approved source IDs fresh on every attempt.
-        approved_source_ids = await resolve_approved_source_ids(s, policy)
+        # Load the effective policy and resolve approved sources fresh
+        # on every attempt, in this attempt's snapshot.
+        policy = await _load_policy(s)
+        sources = await resolve_approved_sources(s, policy)
+        approved_source_ids = [sid for sid, _, _ in sources]
+        url_policies = resolve_url_policies(sources)
         try:
             job_row = await get_canonical_job(
                 s,
@@ -795,7 +834,7 @@ async def get_job(
                 s,
                 policy=policy,
                 job_ids=[job_uuid],
-                url_policies=SOURCE_URL_POLICIES,
+                url_policies=url_policies,
                 approved_source_ids=approved_source_ids,
             )
         except ServiceUnavailableError:
@@ -848,7 +887,6 @@ async def list_sources(
     _query_validation: Annotated[None, Depends(_validate_sources_query_params)],
     _rate_limit: Annotated[None, Depends(rate_limit)],
     session: Annotated[AsyncSession, Depends(_get_search_session)],
-    policy: Annotated[PublicationPolicy, Depends(default_policy)],
     request_id: Annotated[str | None, Header(alias="X-Request-Id")] = None,
 ) -> SourceList:
     """List published source platforms under the deny-by-default allowlist.
@@ -885,8 +923,11 @@ async def list_sources(
             last_source_key = str(sort_keys[0])
 
     async def _op(s: Any) -> tuple[Any, bool]:
-        # Resolve approved source IDs fresh on every attempt.
-        approved_source_ids = await resolve_approved_source_ids(s, policy)
+        # Load the effective policy and resolve approved sources fresh
+        # on every attempt, in this attempt's snapshot.
+        policy = await _load_policy(s)
+        sources = await resolve_approved_sources(s, policy)
+        approved_source_ids = [sid for sid, _, _ in sources]
         try:
             return await list_approved_sources(
                 s,
@@ -894,7 +935,10 @@ async def list_sources(
                 platform=params.platform,
                 limit=params.limit,
                 last_source_key=last_source_key,
-                url_policies=SOURCE_URL_POLICIES,
+                url_policies={
+                    **await build_source_url_policies(s, approved_source_ids),
+                    **SOURCE_URL_POLICIES,
+                },
                 approved_source_ids=approved_source_ids,
             )
         except ServiceUnavailableError:
@@ -970,7 +1014,6 @@ async def get_coverage(
     response: Response,
     _rate_limit: Annotated[None, Depends(rate_limit)],
     session: Annotated[AsyncSession, Depends(_get_search_session)],
-    policy: Annotated[PublicationPolicy, Depends(default_policy)],
     request_id: Annotated[str | None, Header(alias="X-Request-Id")] = None,
 ) -> CoverageReport:
     """Aggregated public coverage statistics.
@@ -995,6 +1038,7 @@ async def get_coverage(
     total_platforms = len(PLATFORMS)
 
     async def _op(s: Any) -> int:
+        policy = await _load_policy(s)
         return await published_platform_count(s, policy)
 
     try:

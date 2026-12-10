@@ -1,0 +1,1379 @@
+pgbench (16.15 (Ubuntu 16.15-0ubuntu0.24.04.1))
+pgbench: pghost: 127.0.0.1 pgport: 55441 nclients: 2 duration: 30 dbName: postgres
+starting vacuum...pgbench: error: ERROR:  relation "pgbench_branches" does not exist
+pgbench: detail: (ignoring this error and continuing anyway)
+pgbench: error: ERROR:  relation "pgbench_tellers" does not exist
+pgbench: detail: (ignoring this error and continuing anyway)
+pgbench: error: ERROR:  relation "pgbench_history" does not exist
+pgbench: detail: (ignoring this error and continuing anyway)
+end.
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 executing script "match_load.sql"
+pgbench: client 1 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 executing script "match_load.sql"
+pgbench: client 0 sending WITH u AS (SELECT ARRAY[1,2,3]::int[] AS ids),
+uw AS (SELECT COALESCE(sum(weight),0)::bigint AS user_w FROM weights, u WHERE skill_id = ANY(u.ids)),
+cand AS (SELECT j.id, j.sort_at, j.skill_count, j.skill_ids FROM jobs j, u
+  WHERE j.status='open' AND j.is_canonical AND j.provenance_current AND j.skill_ids && u.ids),
+scored AS (SELECT c.id, c.sort_at, c.skill_count,
+  (SELECT COALESCE(sum(w.weight),0)::bigint FROM unnest(c.skill_ids) s JOIN weights w ON w.skill_id=s, u WHERE s = ANY(u.ids)) AS matched_w,
+  (SELECT count(*)::int FROM unnest(c.skill_ids) s, u WHERE s = ANY(u.ids)) AS matched_n FROM cand c, u),
+final AS (SELECT s.id, s.sort_at, s.matched_n,
+  CASE WHEN s.skill_count < 5 THEN ((10000 * s.matched_w / uw.user_w) * s.skill_count / 5)
+       ELSE (10000 * s.matched_w / uw.user_w) END AS final_score FROM scored s, uw)
+SELECT id, final_score, matched_n, sort_at FROM final ORDER BY final_score DESC, sort_at DESC, id ASC LIMIT 5000;
+pgbench: client 0 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 1 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+pgbench: client 0 receiving
+transaction type: match_load.sql
+scaling factor: 1
+query mode: simple
+number of clients: 2
+number of threads: 2
+maximum number of tries: 1
+duration: 30 s
+number of transactions actually processed: 27
+number of failed transactions: 0 (0.000%)
+latency average = 2315.539 ms
+initial connection time = 21.480 ms
+tps = 0.863730 (without initial connection time)
