@@ -5273,3 +5273,20 @@ S1/hosted evidence; E-R06 armed; central capacity 57,649
 estimated / 53,464 conservative retained. S1 package ready
 (file 53, guard 776); dispatch remains Uzair's. Hosted
 baseline untouched.
+
+## §65. Candidate preservation landed (2026-12-10, file 55)
+
+Branch `integration-candidate-2026-12-10` created from pin
+`e17b5633`; 17 push-files batches landed, remote head
+`e26c5206ceb6557108f203619df214b9093f1007` (local head
+`b3c0fac`, manifest SHA-256 `5bd80377…`). Blob verification:
+1616/1616 (1615 manifest-parsed matches + space-path blob
+confirmed equal `2d65ae22…`). Five dictionary binary/oversize
+exclusions (dictionary_v1.json + 4 upstream archives)
+reproducible from pinned downloads + build script, blob SHAs
+in CANDIDATE_MANIFEST.txt. Snapshot sync record landed at
+`40d532e4f60c6442ad2a9293443e674e3fe7a2e5`. `main`
+(`58ba693e…`) and `final-backend-integration` (`e17b5633…`)
+unchanged; no merge/PR/workflow/deployment. Remaining gates:
+S1 dispatch (Uzair, file 53), C Gate 5 handoff (G5 freeze),
+hosted decision set.

@@ -1,6 +1,14 @@
 # 55 — Candidate preservation package (one approval card)
 
-Status: prepared; push executes on Uzair's approval card.
+Status: LANDED 2026-12-10. Branch created from pin; 17
+push-files batches (connector size limits); remote head
+`e26c5206ceb6557108f203619df214b9093f1007`, sync record at
+`40d532e4f60c6442ad2a9293443e674e3fe7a2e5`. Verification:
+1616/1616 blobs (1615 manifest-parsed + space-path blob
+confirmed equal). Five exclusions (dictionary_v1.json +
+4 upstream archives; connector size/UTF-8 limits),
+reproducible from pinned downloads + build script.
+`main` and `final-backend-integration` unchanged.
 
 ## Identity
 
