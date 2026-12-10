@@ -1,0 +1,8427 @@
+{
+ "followup": [
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 1.597,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 58.4
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.0
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.0
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.0
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.597,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 1.622,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 58.5
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.1
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.1
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.1
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.622,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 1.822,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 59.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 74.1
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 74.1
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 74.1
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.822,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "R_batch": 4.072,
+   "invocations": 4,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "elapsed_s": 56.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 95.5
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 95.5
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 95.5
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.072,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.2
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 8,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 54.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 135.7
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 135.7
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 135.7
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 140,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 6.572,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 58.3
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 1.814,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 59.3
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 74.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 74.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 74.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.814,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.6
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 1.839,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 59.4
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 74.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 74.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 74.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 1.839,
+   "invocations": 2,
+   "slots_per_inv": [
+    10,
+    10
+   ],
+   "elapsed_s": 29.7
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "R_batch": 2.039,
+   "invocations": 4,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "elapsed_s": 48.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 81.3
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 81.3
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 81.3
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.039,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 35.1
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "R_batch": 4.289,
+   "invocations": 4,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "elapsed_s": 57.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 97.0
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 97.0
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 97.0
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.289,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 41.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 8,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 55.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 137.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 137.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 137.9
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 6.789,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 59.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "R_batch": 2.416,
+   "invocations": 4,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "elapsed_s": 49.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 83.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 83.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 83.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.416,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "R_batch": 2.441,
+   "invocations": 4,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "elapsed_s": 49.8
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 84.1
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 84.1
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 84.1
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.441,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.3
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "R_batch": 2.641,
+   "invocations": 4,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "elapsed_s": 50.6
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 85.5
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 85.5
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 85.5
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 2.641,
+   "invocations": 3,
+   "slots_per_inv": [
+    9,
+    9,
+    2
+   ],
+   "elapsed_s": 36.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "R_batch": 4.891,
+   "invocations": 4,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "elapsed_s": 59.6
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 101.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 101.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 101.2
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.891,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.7
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 8,
+   "R_batch": 7.391,
+   "invocations": 4,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 57.6
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 143.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 143.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 143.9
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.391,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 57.6
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.0
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.0
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.0
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.391,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 57.6
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.0
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.0
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.0
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.391,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 57.6
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.0
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.0
+  },
+  {
+   "N_pool": 1500,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.391,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "R_batch": 4.525,
+   "invocations": 4,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "elapsed_s": 58.1
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 98.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 98.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 98.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.525,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.6
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "R_batch": 4.55,
+   "invocations": 4,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "elapsed_s": 58.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 98.8
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 98.8
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 98.8
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.55,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 42.7
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "R_batch": 4.75,
+   "invocations": 4,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3
+   ],
+   "elapsed_s": 59.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 100.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 100.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 7,
+   "slots_per_inv": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2
+   ],
+   "elapsed_s": 100.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 4.75,
+   "invocations": 3,
+   "slots_per_inv": [
+    7,
+    7,
+    6
+   ],
+   "elapsed_s": 43.2
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 8,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 56.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 140.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 140.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 140.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.0,
+   "invocations": 4,
+   "slots_per_inv": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "elapsed_s": 60.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 4,
+   "R_batch": 9.5,
+   "invocations": 4,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 54.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 270.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 270.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 270.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 8,
+   "R_batch": 9.5,
+   "invocations": 4,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 58.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 8,
+   "R_batch": 9.5,
+   "invocations": 4,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 58.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 8,
+   "R_batch": 9.5,
+   "invocations": 4,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 58.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.0
+  },
+  {
+   "N_pool": 5000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 9.5,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.0
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 8,
+   "R_batch": 7.538,
+   "invocations": 4,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 58.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.4
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.4
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.4
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.538,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 58.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.7
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.7
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.7
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.538,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 58.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.7
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.7
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.7
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.538,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 58.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.7
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.7
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs1",
+   "pairs": 1.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.538,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.7
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 8,
+   "R_batch": 7.562,
+   "invocations": 4,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 58.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.6
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.6
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 145.6
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.562,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 58.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.562,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 58.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.562,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 58.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs2_d50",
+   "pairs": 2.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.562,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 72.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 8,
+   "R_batch": 7.763,
+   "invocations": 4,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 59.0
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 147.6
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 147.6
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 10,
+   "slots_per_inv": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "elapsed_s": 147.6
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.763,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 59.0
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.763,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 59.0
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 16,
+   "R_batch": 7.763,
+   "invocations": 4,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 59.0
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs10_d90",
+   "pairs": 10.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 7.763,
+   "invocations": 5,
+   "slots_per_inv": [
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "elapsed_s": 73.8
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 4,
+   "R_batch": 10.012,
+   "invocations": 4,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 56.0
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 4,
+   "R_batch": 10.012,
+   "invocations": 4,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 56.0
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 4,
+   "R_batch": 10.012,
+   "invocations": 4,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 56.0
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 4,
+   "R_batch": 10.012,
+   "invocations": 4,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 56.0
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs100_d99",
+   "pairs": 100.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 20,
+   "R_batch": 10.012,
+   "invocations": 20,
+   "slots_per_inv": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "elapsed_s": 280.2
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  },
+  {
+   "N_pool": 10000,
+   "pairs_case": "pairs200_d995",
+   "pairs": 200.0,
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "S_skill": 0,
+   "R_batch": 12.513,
+   "invocations": 0,
+   "note": "batch reserve exceeds 12s ceiling; segment must shrink"
+  }
+ ],
+ "legacy": [
+  {
+   "N_pool": 140,
+   "rate_rps": 0.5,
+   "S_skill": 2,
+   "S_seg": 500,
+   "T": 25,
+   "R": 4.335
+  },
+  {
+   "N_pool": 140,
+   "rate_rps": 1.0,
+   "S_skill": 6,
+   "S_seg": 500,
+   "T": 25,
+   "R": 4.335
+  },
+  {
+   "N_pool": 140,
+   "rate_rps": 2.0,
+   "S_skill": 6,
+   "S_seg": 500,
+   "T": 25,
+   "R": 4.335
+  },
+  {
+   "N_pool": 140,
+   "rate_rps": 5.0,
+   "S_skill": 6,
+   "S_seg": 500,
+   "T": 25,
+   "R": 4.335
+  },
+  {
+   "N_pool": 500,
+   "rate_rps": 0.5,
+   "S_skill": 2,
+   "S_seg": 500,
+   "T": 25,
+   "R": 4.553
+  },
+  {
+   "N_pool": 500,
+   "rate_rps": 1.0,
+   "S_skill": 6,
+   "S_seg": 500,
+   "T": 25,
+   "R": 4.553
+  },
+  {
+   "N_pool": 500,
+   "rate_rps": 2.0,
+   "S_skill": 6,
+   "S_seg": 500,
+   "T": 25,
+   "R": 4.553
+  },
+  {
+   "N_pool": 500,
+   "rate_rps": 5.0,
+   "S_skill": 6,
+   "S_seg": 500,
+   "T": 25,
+   "R": 4.553
+  },
+  {
+   "N_pool": 1500,
+   "rate_rps": 0.5,
+   "S_skill": 2,
+   "S_seg": 500,
+   "T": 25,
+   "R": 5.159
+  },
+  {
+   "N_pool": 1500,
+   "rate_rps": 1.0,
+   "S_skill": 5,
+   "S_seg": 500,
+   "T": 25,
+   "R": 5.159
+  },
+  {
+   "N_pool": 1500,
+   "rate_rps": 2.0,
+   "S_skill": 5,
+   "S_seg": 500,
+   "T": 25,
+   "R": 5.159
+  },
+  {
+   "N_pool": 1500,
+   "rate_rps": 5.0,
+   "S_skill": 5,
+   "S_seg": 500,
+   "T": 25,
+   "R": 5.159
+  },
+  {
+   "N_pool": 5000,
+   "rate_rps": 0.5,
+   "S_skill": 1,
+   "S_seg": 500,
+   "T": 25,
+   "R": 7.281
+  },
+  {
+   "N_pool": 5000,
+   "rate_rps": 1.0,
+   "S_skill": 3,
+   "S_seg": 500,
+   "T": 25,
+   "R": 7.281
+  },
+  {
+   "N_pool": 5000,
+   "rate_rps": 2.0,
+   "S_skill": 3,
+   "S_seg": 500,
+   "T": 25,
+   "R": 7.281
+  },
+  {
+   "N_pool": 5000,
+   "rate_rps": 5.0,
+   "S_skill": 3,
+   "S_seg": 500,
+   "T": 25,
+   "R": 7.281
+  },
+  {
+   "N_pool": 10000,
+   "rate_rps": 0.5,
+   "S_skill": 0,
+   "S_seg": 500,
+   "T": 25,
+   "R": 10.312
+  },
+  {
+   "N_pool": 10000,
+   "rate_rps": 1.0,
+   "S_skill": 0,
+   "S_seg": 500,
+   "T": 25,
+   "R": 10.312
+  },
+  {
+   "N_pool": 10000,
+   "rate_rps": 2.0,
+   "S_skill": 0,
+   "S_seg": 500,
+   "T": 25,
+   "R": 10.312
+  },
+  {
+   "N_pool": 10000,
+   "rate_rps": 5.0,
+   "S_skill": 0,
+   "S_seg": 500,
+   "T": 25,
+   "R": 10.312
+  }
+ ],
+ "n_max": [
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 12,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 32.0,
+   "N_max_margin07": 14.9,
+   "N_max_lam0_boundary": 57.0
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 12,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 21.3,
+   "N_max_margin07": 9.9,
+   "N_max_lam0_boundary": 38.0
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 12,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 128.0,
+   "N_max_margin07": 59.6,
+   "N_max_lam0_boundary": 228.0
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 12,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 35.0,
+   "N_max_margin07": 16.3,
+   "N_max_lam0_boundary": 62.3
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 900,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "planning_0.20",
+   "f": 0.2,
+   "N_max_boundary": 70.0,
+   "N_max_margin07": 41.5,
+   "N_max_lam0_boundary": 95.0
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "spike_0.30",
+   "f": 0.3,
+   "N_max_boundary": 46.7,
+   "N_max_margin07": 27.7,
+   "N_max_lam0_boundary": 63.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "change_only_0.05",
+   "f": 0.05,
+   "N_max_boundary": 280.0,
+   "N_max_margin07": 166.0,
+   "N_max_lam0_boundary": 380.0
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 3600,
+   "N_pool": 5000,
+   "S_skill": 20,
+   "f_case": "steady_measured_0.183",
+   "f": 0.183,
+   "N_max_boundary": 76.5,
+   "N_max_margin07": 45.4,
+   "N_max_lam0_boundary": 103.8
+  }
+ ],
+ "tiers": [
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 50,
+   "W_min_boundary": 4.3,
+   "W_claims_margin07": 9,
+   "change_only_demand": 2.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 70,
+   "W_min_boundary": 6.7,
+   "W_claims_margin07": 15,
+   "change_only_demand": 3.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 110,
+   "W_min_boundary": 12.9,
+   "W_claims_margin07": 40,
+   "change_only_demand": 5.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 140,
+   "W_min_boundary": 20.0,
+   "W_claims_margin07": 108,
+   "change_only_demand": 7.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 250,
+   "W_min_boundary": 166.7,
+   "W_claims_margin07": null,
+   "change_only_demand": 12.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 500,
+   "W_min_boundary": null,
+   "W_claims_margin07": null,
+   "change_only_demand": 25.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "N": 50,
+   "W_min_boundary": 12.8,
+   "W_claims_margin07": 105,
+   "change_only_demand": 2.5,
+   "service": 11.4,
+   "service_margin07": 7.98
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "N": 70,
+   "W_min_boundary": 24.1,
+   "W_claims_margin07": null,
+   "change_only_demand": 3.5,
+   "service": 11.4,
+   "service_margin07": 7.98
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "N": 110,
+   "W_min_boundary": 122.2,
+   "W_claims_margin07": null,
+   "change_only_demand": 5.5,
+   "service": 11.4,
+   "service_margin07": 7.98
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "N": 140,
+   "W_min_boundary": null,
+   "W_claims_margin07": null,
+   "change_only_demand": 7.0,
+   "service": 11.4,
+   "service_margin07": 7.98
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "N": 250,
+   "W_min_boundary": null,
+   "W_claims_margin07": null,
+   "change_only_demand": 12.5,
+   "service": 11.4,
+   "service_margin07": 7.98
+  },
+  {
+   "rate_rps": 0.5,
+   "cycle_s": 60,
+   "S_skill": 12,
+   "N": 500,
+   "W_min_boundary": null,
+   "W_claims_margin07": null,
+   "change_only_demand": 25.0,
+   "service": 11.4,
+   "service_margin07": 7.98
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 50,
+   "W_min_boundary": 4.3,
+   "W_claims_margin07": 9,
+   "change_only_demand": 2.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 70,
+   "W_min_boundary": 6.7,
+   "W_claims_margin07": 15,
+   "change_only_demand": 3.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 110,
+   "W_min_boundary": 12.9,
+   "W_claims_margin07": 40,
+   "change_only_demand": 5.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 140,
+   "W_min_boundary": 20.0,
+   "W_claims_margin07": 108,
+   "change_only_demand": 7.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 250,
+   "W_min_boundary": 166.7,
+   "W_claims_margin07": null,
+   "change_only_demand": 12.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 500,
+   "W_min_boundary": null,
+   "W_claims_margin07": null,
+   "change_only_demand": 25.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 50,
+   "W_min_boundary": 4.3,
+   "W_claims_margin07": 9,
+   "change_only_demand": 2.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 70,
+   "W_min_boundary": 6.7,
+   "W_claims_margin07": 15,
+   "change_only_demand": 3.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 110,
+   "W_min_boundary": 12.9,
+   "W_claims_margin07": 40,
+   "change_only_demand": 5.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 140,
+   "W_min_boundary": 20.0,
+   "W_claims_margin07": 108,
+   "change_only_demand": 7.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 250,
+   "W_min_boundary": 166.7,
+   "W_claims_margin07": null,
+   "change_only_demand": 12.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 1.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 500,
+   "W_min_boundary": null,
+   "W_claims_margin07": null,
+   "change_only_demand": 25.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 50,
+   "W_min_boundary": 4.3,
+   "W_claims_margin07": 9,
+   "change_only_demand": 2.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 70,
+   "W_min_boundary": 6.7,
+   "W_claims_margin07": 15,
+   "change_only_demand": 3.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 110,
+   "W_min_boundary": 12.9,
+   "W_claims_margin07": 40,
+   "change_only_demand": 5.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 140,
+   "W_min_boundary": 20.0,
+   "W_claims_margin07": 108,
+   "change_only_demand": 7.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 250,
+   "W_min_boundary": 166.7,
+   "W_claims_margin07": null,
+   "change_only_demand": 12.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 500,
+   "W_min_boundary": null,
+   "W_claims_margin07": null,
+   "change_only_demand": 25.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 50,
+   "W_min_boundary": 4.3,
+   "W_claims_margin07": 9,
+   "change_only_demand": 2.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 70,
+   "W_min_boundary": 6.7,
+   "W_claims_margin07": 15,
+   "change_only_demand": 3.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 110,
+   "W_min_boundary": 12.9,
+   "W_claims_margin07": 40,
+   "change_only_demand": 5.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 140,
+   "W_min_boundary": 20.0,
+   "W_claims_margin07": 108,
+   "change_only_demand": 7.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 250,
+   "W_min_boundary": 166.7,
+   "W_claims_margin07": null,
+   "change_only_demand": 12.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 2.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 500,
+   "W_min_boundary": null,
+   "W_claims_margin07": null,
+   "change_only_demand": 25.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 50,
+   "W_min_boundary": 4.3,
+   "W_claims_margin07": 9,
+   "change_only_demand": 2.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 70,
+   "W_min_boundary": 6.7,
+   "W_claims_margin07": 15,
+   "change_only_demand": 3.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 110,
+   "W_min_boundary": 12.9,
+   "W_claims_margin07": 40,
+   "change_only_demand": 5.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 140,
+   "W_min_boundary": 20.0,
+   "W_claims_margin07": 108,
+   "change_only_demand": 7.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 250,
+   "W_min_boundary": 166.7,
+   "W_claims_margin07": null,
+   "change_only_demand": 12.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 300,
+   "S_skill": 20,
+   "N": 500,
+   "W_min_boundary": null,
+   "W_claims_margin07": null,
+   "change_only_demand": 25.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 50,
+   "W_min_boundary": 4.3,
+   "W_claims_margin07": 9,
+   "change_only_demand": 2.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 70,
+   "W_min_boundary": 6.7,
+   "W_claims_margin07": 15,
+   "change_only_demand": 3.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 110,
+   "W_min_boundary": 12.9,
+   "W_claims_margin07": 40,
+   "change_only_demand": 5.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 140,
+   "W_min_boundary": 20.0,
+   "W_claims_margin07": 108,
+   "change_only_demand": 7.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 250,
+   "W_min_boundary": 166.7,
+   "W_claims_margin07": null,
+   "change_only_demand": 12.5,
+   "service": 19.0,
+   "service_margin07": 13.3
+  },
+  {
+   "rate_rps": 5.0,
+   "cycle_s": 60,
+   "S_skill": 20,
+   "N": 500,
+   "W_min_boundary": null,
+   "W_claims_margin07": null,
+   "change_only_demand": 25.0,
+   "service": 19.0,
+   "service_margin07": 13.3
+  }
+ ]
+}

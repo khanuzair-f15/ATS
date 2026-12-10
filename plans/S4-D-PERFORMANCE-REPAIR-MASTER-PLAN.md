@@ -1244,6 +1244,25 @@ and an empty publication allowlist.
   cluster canonical inserted in the same transaction) is fixed by
   choosing the canonical before inserting the cluster. Evidence:
   `integration/evidence/perf-repair-2026-12-07/`.
+  **CLOSED 2026-12-08 (Track A final acceptance,
+  JI-PROMPT-2026-12-07-06):** CI verification completed — S1 run
+  47900828363 (workflow #65) at accepted baseline
+  `e17b5633cc5d720f7e91a4737274c40c62271520` completed successfully:
+  PG16.16 and PG17.12 each 247/247 DB tests twice (988 DB
+  executions total, 0 skipped/failed/errors), offline 1412 passed
+  per leg, Ruff PASS, Mypy PASS (59 files), Figma persistence
+  benchmark PASS on PG16, durable isolation, migration
+  upgrade/downgrade/re-upgrade, permissions, API readiness and
+  Phase 0 PASS (user-approved final acceptance 2026-12-08;
+  workflow conclusions, both matrix jobs and raw CI logs
+  independently verified by ChatGPT as reported by Uzair).
+  PERF-2026-12-07-01…05 are closed at code/CI level; hosted
+  behavior remains NOT verified (hosted revision 0021, extraction
+  disabled, zero publication approvals; hosted p95/500K NOT
+  MEASURED). PERF-02's residual large-board persistence-deadline
+  risk is carried open as PERF-2026-12-07-07; deferred-enrichment
+  convergence/starvation as PERF-2026-12-07-08; the distributed
+  limiter blocker PERF-2026-12-07-06 remains open. Checkpoint §37.
 - **PERF-2026-12-07-06 (distributed rate-limit exceedance,
   ACTIVATION BLOCKER, open):** the connector `TokenBucket`/
   `HostRateLimiter` state is process-local. Multiple workers or
@@ -1260,7 +1279,231 @@ and an empty publication allowlist.
   concurrency so the aggregate stays within source terms, or accept
   the aggregate posture explicitly per source in the publication
   approval review. The PERF-04 fix makes the per-process rate
-  certifiable; it does not close this item.
+  certifiable; it does not close this item. **Status 2026-12-08:
+  OPEN, ownership Track B.** Track A final acceptance at
+  `e17b5633…` (S1 run 47900828363) verifies the per-process
+  limiter only; it does not close this blocker. Extraction
+  activation remains blocked pending a Track B disposition
+  (shared limiter, bounded concurrency, or explicit per-source
+  acceptance in publication approval). Checkpoint §37. **Track B
+  status 2026-12-08 (§39):** disposition selected at Gate 1B
+  (PostgreSQL-backed per-request reservations, source+host+platform
+  domains, documented caps / 0.5 rps initial default pending U-03),
+  presented for Uzair's Gate 1B approval; Gate 1A prototypes pass
+  11/11 on disposable PG16/17. Still OPEN; activation remains
+  blocked until Gate 2 implementation + Gate 2B bounds pass.
+  **Gate 2 status 2026-12-08 (§39.3):** Gate 1B Option 1A approved
+  by Uzair with safeguards; distributed limiter implemented on
+  branch `ji-2026-12-08-01-limiter` (`f209f91` + `e4138c3`):
+  atomic multi-domain admission, claim fencing, fairness,
+  redirect/retry re-admission; 15/15 DB tests on disposable
+  PG16+PG17. Gate 2B: correctness + admission-latency bounds pass;
+  WAL 600 B/slot bound NOT MET on a lifecycle basis (2.05–2.38 KB
+  admission+cancel, 3.22 KB full lifecycle) and the 1 MiB state
+  target is infeasible at 8–10k tenants (7.44/9.28 MiB measured,
+  beta 0.547 MiB passes) — both await Uzair's bound-revision
+  decisions, neither silently relaxed. Still OPEN until Gate 2B
+  acceptance + integration (migration reservation after Track E
+  0025, S1 guard operator patch). Hosted not measured.
+- **PERF-2026-12-07-07 (large-board mandatory persistence
+  deadline risk, OPEN; ID assigned 2026-12-08 at Track A
+  closure):** -06 threads a monotonic task deadline with a
+  persistence reserve (`1.5 + 0.008n` s, from measured persist
+  cost) and a resumable budget stop that never falsely completes
+  mandatory extraction. Residual risk preserved from the -06
+  acceptance review: on sufficiently large boards, mandatory
+  persistence itself may still exceed the remaining task
+  deadline, so single-task completeness on large boards is not
+  guaranteed by the reserve estimate. Not measured at hosted
+  scale. **Ownership: Track B.** Disposition options for Track B
+  include validating the reserve against large-board persistence
+  measurements, chunked/resumable persistence, or an explicit
+  large-board policy. Checkpoint §37. **Track B status 2026-12-08
+  (§39):** Gate 3 Step 1 measurements in progress (synthetic
+  140/1,500/5,000/10,000-posting boards, disposable PG16;
+  disposable-CI Figma calibration recorded: 140 postings persist
+  156.866 ms initial / 77.080 ms refresh). Operating point requires
+  Uzair's Gate 3 Step 2 approval before staged implementation.
+  Still OPEN.
+- **PERF-2026-12-07-08 (deferred enrichment convergence and
+  starvation prevention, OPEN; ID assigned 2026-12-08 at Track A
+  closure):** -06 defers optional detail enrichment past the task
+  deadline with explicit counters (Figma benchmark: 136 of 140
+  deadline-deferred). Whether deferred enrichment reliably
+  converges (deferred postings eventually enriched) and whether
+  repeated deferral can starve individual postings indefinitely
+  is not established by -06. **Ownership: Track B.** Needs a
+  convergence/fairness disposition (requeue policy, aging, or a
+  bounded-deferral guarantee) before enrichment-dependent
+  completeness claims. Checkpoint §37. **Track B status 2026-12-08
+  (§39):** disposition designed — immediate bounded idempotent
+  follow-up tasks, round-robin/aging fairness, M26 freshness/
+  invalidation states; draft contract published at Gate 1B for
+  Tracks C/E/D; throughput model (estimated) shows enrichment
+  demand is the binding constraint at 0.5 rps. Implementation at
+  Gate 4. Still OPEN.
+- **PERF-2026-12-08-01 (suspected deduplication scaling bottleneck,
+  OPEN; root cause NOT verified; recorded 2026-12-08 at Track B Gate 3
+  preservation closeout):** Gate 3 Step 1 measurements (disposable PG16,
+  synthetic boards) separate measured persistence from modelled
+  deduplication. **Measured** (phase-isolation, dedup excluded):
+  persist+closure+commit on identical refresh 0.215 s @140, 20.49 s
+  @1,500, 37.68 s @5,000, 36.79 s @10,000; full real ingest @140 incl.
+  dedup measured 1.9 s (dedup 1.69 s of refresh). **Modelled** (dedup
+  unit-cost model, NOT end-to-end measured): dedup cost per touched job
+  rises with board size (0.728 s @1,500; 1.859 s @5,000; 2.741 s
+  @10,000), fitting a quadratic term ≈3.23e-04·N² s; modelled
+  incl.-dedup refresh totals 1,112.9 s @1,500, 9,333.3 s @5,000,
+  27,447.9 s @10,000. Suspected mechanism: unbounded same-company
+  candidate scan with per-candidate `_job_normalized` reconstruction
+  (Python ≈75% of dedup time in unit-cost samples; the `blocking_key`
+  prefilter is a code-confirmed no-op). This is a **suspected**
+  bottleneck: the quadratic fit is modelled from measured unit costs,
+  no function-level profile has been run, and VM load contention
+  affected several runs. Root cause is NOT declared verified.
+  Consequence if the model holds: the current persistence reserve
+  (`1.5 + 0.008N` s) already fails measured ex-dedup persistence at
+  1,500 contended-local (13.5 s formula vs 17.3 s min measured) and
+  cannot cover modelled dedup; PERF-2026-12-07-07's disposition must
+  therefore address dedup scaling (bound the candidate scan) and adopt
+  a re-derived reserve (candidate `0.5 + 0.0045·N + k·N²`), decided at
+  Track B Gate 3 Step 2 with profiling evidence. Dedup alone crosses
+  15 s at ≈176–413 postings contended-local (≈309–727 CI-anchored,
+  estimated).
+  Evidence: `integration/evidence/distributed-limiter-2026-12-08/gate3/`
+  (gate3_analysis.json, gate3_isolation_results.json,
+  gate3_quiet_results.json). Checkpoint §39.1.
+- **E-R01…E-R06 (Track E Phase 4 verification concerns, OPEN;
+  IDs assigned 2026-12-08 18:51 IST, checkpoint §44):**
+  E-R01 admission estimate conservativeness (realized slope
+  4,857.856 vs marginal estimate 4,592 B/posting — complete
+  reservation proof required); E-R02 deferred tombstone growth
+  boundedness at hard cap / near 400 MiB; E-R03 DB collection
+  reconciliation (339 collected vs 349 executed); E-R04
+  `artifact_history` JSONB growth/update amplification bound;
+  E-R05 persist-time claim fencing proof (E6 C1–C10); E-R06
+  `SKILL_BYTES_PER_JOB = 0` placeholder barred from
+  trigger-finalization/production claims until C M18 measured set.
+  Ownership: Track E Phase 4 (G1–G10, file 20). Checkpoint §44.
+  Dispositions at Decision-4 closeout (checkpoint §45): E-R01
+  CLOSED (residual fixed, charge 1,451 B, capacity 28,906);
+  E-R02 CLOSED (ratified, 8/8 safeguards); E-R03 CLOSED
+  (collection 391 measured); E-R05 CLOSED (Gate C 23/23 both
+  engines); E-R06 OPEN by design (G5 partial until M18).
+- **E-R07 (persistent-lock retention retry loop, FIXED
+  2026-12-09; ID assigned at remaining-findings execution,
+  checkpoint §46):** in `evict_closed_jobs` /
+  `shed_tombstone_fields` a lock-timeout batch rolls back,
+  decrements `seq` (persisted batch_seq not consumed) and calls
+  `observe(rows_selected=0, timed_out=True)`, which never seeds
+  the controller EWMA; the predictive `should_stop` therefore
+  never fires and `max_batches` never binds — under persistent
+  lock contention the run retries past its budget and claim
+  lease without bound (reproduced: no termination within 8 s
+  against a 2 s budget, disposable PG16). P2 prune shared the
+  prediction-only stop rule. Fix: hard elapsed ≥ budget stop +
+  `MAX_CONSECUTIVE_TIMEOUTS = 5` consecutive-timeout cap +
+  attempts-based `max_batches` in all three batch loops;
+  `stop_reason` recorded; rolled-back batches still consume no
+  persisted batch_seq and delete nothing (atomicity preserved).
+  Regression: `tests/db/test_retention_retry_bound.py` (2 tests,
+  PG16 pass); affected suites green (44 + 32). **PG17 verified
+  2026-12-09 (checkpoint §48): 57/57 pass** (retry-bound +
+  eviction + P2 + G4 invariants + D4 E-R01/G7/E-R02 + deferred
+  boundedness + tombstone rejoin) on fresh disposable PG17
+  17.12 @ explicit 0026; controller units 15/15. E-R07 closed
+  on both engines; hosted not measured. Ownership:
+  Track E. Checkpoint §46/§48.
+- **E-R08 (oversized-board staging exception, OPEN;
+  ID assigned 2026-12-09, checkpoint §51):** B37's
+  envelope (≤3 boards AND ≤30 MiB charges) does not
+  bound a lone board larger than the envelope admitted
+  on an empty staging system (file 32 §3 residual,
+  estimated ≈50.7 MiB drain-priced @50k); unknown-size
+  boards reserve a 10,000-posting default until
+  pagination completes (underestimate risk). Acceptance:
+  largest supported board class benchmarked incl.
+  overlapping drain (PG16+PG17); underestimate path
+  verified (top-up/deferral before physical bytes exceed
+  charged budget); global storage-aware admission proven
+  on empty staging near T-S2 (400 MiB contract not
+  bypassed); reservations bounded under retries/crashes/
+  reclamation; safe deferral with eventual progress;
+  unprocessable class → stop-and-report with supported-
+  size boundary, no silent ceiling increase. Ownership:
+  Track B (verification), Track E (freeze-term
+  consumption). Label: partial (25k measured inside
+  envelope; >25k lone peak estimated). Checkpoint §51,
+  file 33 §1.
+  **Option (a) E-side implemented + verified (2026-12-09,
+  checkpoint §53, file 35):** B43 verdict (400 MiB
+  bypassable at E-cap corpus; staging admission never
+  consulted resident corpus) → Uzair approved (a)
+  storage-aware lone cap via E footprint. E provider
+  `storage_footprint_snapshot` (resident + outstanding +
+  measured_at; B48 interface), atomic
+  `reserve_lone_board`/`revalidate_lone_board`/
+  `release_lone_board` under budget lock position 1;
+  lone cap = usable headroom to 340 MiB (400 hard never
+  bypassed); fail-closed >120 s lone staleness (general
+  S-1 900 s / drift >1 MiB unchanged); deferrals
+  storage_headroom vs oversized_blocked (supported_max
+  boundary) vs accounting_stale. Verified disposable:
+  units 21/21; DB 4/4 PG16 + 4/4 PG17 (25k/40k/60k/100k
+  × resident 100/250/320/362.4 MiB; concurrent
+  no-double-reserve; stale/drift fail-closed; growth
+  re-charge; crash-expiry reclaim). E-R08 stays OPEN
+  pending B staging-side integration + integrated
+  (E-R10) re-measurement; hosted not measured.
+- **E-R09 (capacity-formula reconciliation, EXECUTED
+  2026-12-09, checkpoint §51):** files 30/32 capacity
+  arithmetic omitted the Phase 0 fixed job-related
+  overhead F_base (byte-exact intercepts: REINDEX
+  9,846,755 B, as-generated 31,297,431 B; file 27
+  included F — pass). The 340 MiB usable budget is a
+  total-DB-size planning budget; F is not inside its
+  definition and must be subtracted. Corrected VA
+  REINDEX peak-sustainable capacity **105,219**
+  (supersedes 108,601; Δ −3,382); as-gen VA 79,468
+  (supersedes 88,193). Complete equation with every
+  component identified (file 33 §2.4): ΔF_schema,
+  m_event (retained change_event B/job — largest
+  unmeasured term; sensitivity −13,145 jobs @416
+  B/job), F_ops, T_tomb scenarios, maintenance
+  workspace (VACUUM FULL `job` ≈167 MiB @105k —
+  infeasible near budget; per-index REINDEX path
+  unproven) all named with labels. D-2 displacement
+  verdicts unchanged (cross-checked 8,444 vs C 8,430).
+  Ownership: Track E. Label: pass (reconciliation
+  executed; physical terms close under E-R10).
+- **E-R11 (generic normalized-field audit emission gap,
+  FIXED 2026-12-10, §58)**: generic ingestion updated
+  salary/location-component/remote/employment fields
+  silently while Greenhouse emitted per-field
+  change_events. Fixed to emission parity
+  (`109fbf8`) + regression test; storage cost estimated
+  (e_upd 1.9 sensitivity), E-R01 charge already covers.
+  E2 lossless index diet 0027 (`380f74f`): partial
+  idempotency uniques + drop change_event_run,
+  -12.1% maintained B/event measured both engines;
+  m_event central 1,884 post-diet (file 42).
+- **E-R10 (physical headroom verification, OPEN;
+  ID assigned 2026-12-09, checkpoint §51):** arithmetic
+  headroom "by construction" is not physical
+  verification. Integrated re-measurement must run the
+  combined system (extraction + staging + drain,
+  tombstone pressure, staging index high-water, skill
+  GIN churn + epoch publish, reservation expiry +
+  worker reclamation, delayed maintenance/bloat) with
+  per-relation decomposition on both engines, re-measure
+  the final-head two-point slope (absorbs ΔF_schema,
+  m_event), prove maintenance workspace feasibility,
+  and re-justify the staging reserve from the measured
+  combined peak. Spec: file 25 §6.5 / file 33 §4.
+  B37's local bench is not duplicated. Ownership:
+  Track E (integrated), B/C inputs. Label: not
+  measured. Blocks: G5 freeze (with E-R08, C VA set,
+  E-R01 re-proof).
 - **RM-19 (resume-matching investigation defect) CLOSED
   2026-12-07:** verification under -06 Track E established RM-19 was
   the same `_event(session, …)` defect as CI-2026-12-07-09, fixed
@@ -1280,3 +1523,24 @@ and an empty publication allowlist.
   untouched — the operator patch against remote blobs is the vehicle.
   Next: operator push → coordinator blob verification → S1
   re-dispatch → both-legs-green acceptance. Checkpoint §31.
+- **Wave 1a (JI-PROMPT-2026-12-08-03, Track D) implemented 2026-12-08:**
+  15 connectors registered disabled-by-default; coverage 26 implemented /
+  52 outstanding. M10 bounded live verification: 11 live-verified,
+  4 DOCUMENTED (hibob, gemcom, ejobsitesoftwarecom, joincom — POST/Referer
+  probes outstanding, unblock paths in wave evidence). DB collection
+  measured 277. Coverage migration `0026_wave1a_coverage` provisional
+  (reparent/renumber at integration after Track E 0025; PG16 verified,
+  PG17 NOT MEASURED locally — S1 matrix covers).
+- **DEP-D-2026-12-08-01 (tenant-host URL policy resolution) OPEN:**
+  multi-instance board engines (wpjobmanager, jobkit,
+  ejobsitesoftwarecom) need per-tenant-host URL policy resolution in the
+  ingestion template; -03's M11 zero-edit rule for `db/ingestion.py`
+  keeps ingestion fail-closed (`no_url_policy`) for them until the
+  B/E-sequenced template version lands it. Connectors validate
+  tenant-host URLs in-connector; DB tests prove fail-closed default and
+  persistence under a registered tenant-host policy. Owner: template
+  track (B/E sequence). Eightfold vanity domains likewise fail closed
+  until per-tenant policy registration.
+- **A22 post-parse bounds PARTIAL (carried):** JSON depth pre-scanned,
+  node/tree caps post-parse, lxml `huge_tree=False`; Track F -06 security
+  review owns the residual disposition.
