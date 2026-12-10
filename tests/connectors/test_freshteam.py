@@ -204,3 +204,18 @@ async def test_robots_disallowed_route_fails_closed(transport):
     async with client:
         with pytest.raises(ConnectorParseError, match="robots-disallowed"):
             await connector.list_page(tenant)
+
+
+async def test_listing_title_is_slug_form_until_detail_enrichment(transport):
+    # ERR-D-2026-117: listing titles are slug-form attributes and
+    # must never be presented as display titles; the JSON-LD title
+    # replaces them at detail time.
+    connector, tenant, client = transport(_handler())
+    async with client:
+        page = await connector.list_page(tenant)
+        first = page.postings[0]
+        assert first.title == "assistantmanager-finance"
+        assert first.raw["listing_attrs"]["data-portal-title"] == first.title
+        detail = await connector.fetch_detail(tenant, first)
+        assert detail.title == "Assistant Manager - Finance"
+        assert detail.title != first.title

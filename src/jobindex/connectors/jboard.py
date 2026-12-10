@@ -157,6 +157,7 @@ def _robots_allows(text: str, path: str) -> bool:
     best_len = -1
     allowed = True
     in_star_group = False
+    seen_user_agent = False  # pre-group rules bind as * rules (ERR-D-2026-153)
     for raw_line in text.splitlines():
         line = raw_line.split("#", 1)[0].strip()
         if not line or ":" not in line:
@@ -165,9 +166,10 @@ def _robots_allows(text: str, path: str) -> bool:
         key = key.strip().lower()
         value = value.strip()
         if key == "user-agent":
+            seen_user_agent = True
             in_star_group = value == "*"
             continue
-        if not in_star_group or key not in {"allow", "disallow"} or not value:
+        if (not in_star_group and seen_user_agent) or key not in {"allow", "disallow"} or not value:
             continue
         pattern = value
         anchored = pattern.endswith("$")

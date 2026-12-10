@@ -236,3 +236,23 @@ async def test_detail_identifier_mismatch(transport):
         posting = next(p for p in page.postings if p.external_id == "2587065")
         with pytest.raises(ConnectorParseError):
             await connector.fetch_detail(tenant, posting)
+
+
+async def test_phantom_sitemap_entry_detail_404_fails_closed(transport):
+    # ERR-D-2026-063: a phantom sitemap entry (dead job) enumerates
+    # unenriched and its detail 404 fails enrichment permanently —
+    # no posting is fabricated from the dead entry.
+    def handle(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url == DETAIL:
+            return httpx.Response(404, text="gone")
+        return _handler()(request)
+
+    connector, tenant, client = transport(handle)
+    async with client:
+        page = await connector.list_page(tenant)
+        phantom = next(p for p in page.postings if p.source_url == DETAIL)
+        assert phantom.description_html == ""
+        with pytest.raises(httpx.HTTPStatusError) as excinfo:
+            await connector.fetch_detail(tenant, phantom)
+        assert excinfo.value.response.status_code == 404

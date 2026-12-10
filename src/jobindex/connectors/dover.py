@@ -69,6 +69,14 @@ honours ``Retry-After``. All routes are GET; no POST surface exists
 (W2-M8). A22 remains partial (W2-M6): sitemap XML goes through
 ``parse_xml_bounded`` (DTD entities rejected, post-parse tree bounds)
 pending Track F's bounded-streaming disposition.
+
+The two platform sitemaps are identical for every tenant, so they
+are fetched once per process per TTL window through the shared
+document cache (ERR-D-2026-044): one admission charge for the one
+actual request, conditional revalidation on expiry, failures never
+cached. The per-tenant feed is always fetched fresh, and a stale
+sitemap can only reconcile incomplete against it (closes nothing).
+Hosted production fit remains not measured.
 """
 
 from __future__ import annotations
@@ -83,15 +91,14 @@ import httpx
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
 from jobindex.connectors.parsing import parse_json_bounded, parse_xml_bounded
+from jobindex.connectors.sitemap_engine import SHARED_SITEMAP_CACHE, SharedDocumentCache
 from jobindex.db.enums import TransportClass
 
 PLATFORM = "dover"
 _HOST = "jobs.dover.com"
 _SLUG_PATTERN = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _SLUG = re.compile(_SLUG_PATTERN)
-_UUID = re.compile(
-    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-)
+_UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _BOARD = re.compile(
     rf"https://{_HOST}/(?P<token>{_SLUG_PATTERN})(?:/(?P<job_id>[0-9a-fA-F-]{{36}}))?/?"
 )
@@ -128,6 +135,7 @@ def _robots_allows(text: str, path: str) -> bool:
     best_len = -1
     allowed = True
     in_star_group = False
+    seen_user_agent = False  # pre-group rules bind as * rules (ERR-D-2026-153)
     group_has_rules = False
     for raw_line in text.splitlines():
         line = raw_line.split("#", 1)[0].strip()
@@ -137,6 +145,7 @@ def _robots_allows(text: str, path: str) -> bool:
         field = field.strip().lower()
         value = value.strip()
         if field == "user-agent":
+            seen_user_agent = True
             if group_has_rules:
                 in_star_group = value == "*"
                 group_has_rules = False
@@ -146,7 +155,7 @@ def _robots_allows(text: str, path: str) -> bool:
         if field not in {"allow", "disallow"} or not value:
             continue
         group_has_rules = True
-        if not in_star_group:
+        if not in_star_group and seen_user_agent:
             continue
         pattern = value
         matched = _robots_match(pattern, path)
@@ -199,10 +208,10 @@ def _careers_slugs(content: bytes) -> set[str]:
     return slugs
 
 
-def _jobs_ids(content: bytes, slug: str) -> set[str]:
+def _jobs_ids(locs: list[str], slug: str) -> set[str]:
     ids: set[str] = set()
     prefix = f"https://{_HOST}/{slug}/"
-    for loc in _sitemap_locs(content):
+    for loc in locs:
         if not loc.startswith(prefix):
             continue
         job_id = loc[len(prefix) :]
@@ -284,9 +293,18 @@ class DoverConnector:
     transport = TransportClass.API_JSON
     completeness = Completeness.FULL
 
-    def __init__(self, context: ConnectorContext):
+    def __init__(
+        self,
+        context: ConnectorContext,
+        sitemap_cache: SharedDocumentCache | None = None,
+    ):
         self.context = context
         self._robots_checked = False
+        # Platform sitemaps are identical for every Dover tenant:
+        # one fetch per process per TTL window serves all tenants
+        # (ERR-D-2026-044). Admission is charged once, for the one
+        # actual request; the per-tenant feed is always fresh.
+        self._sitemap_cache = sitemap_cache if sitemap_cache is not None else SHARED_SITEMAP_CACHE
 
     def _slug(self, tenant: Tenant) -> str:
         match = _BOARD.fullmatch(tenant.entry_url)
@@ -315,9 +333,7 @@ class DoverConnector:
             if exc.response.status_code == 404:
                 self._robots_checked = True
                 return  # No robots restrictions are published.
-            raise ConnectorParseError(
-                "Dover robots state unreadable: routes fail closed"
-            ) from exc
+            raise ConnectorParseError("Dover robots state unreadable: routes fail closed") from exc
         if response.status_code != 200:
             raise ConnectorParseError("Dover robots state unreadable: routes fail closed")
         text = response.content.decode("utf-8", errors="replace")
@@ -412,16 +428,22 @@ class DoverConnector:
         if cursor is not None:
             raise ValueError("Dover feed listings have no cursor")
         await self._robots_gate()
-        careers = await self._get(f"https://{_HOST}/feed/careers_sitemap", "dover.careers")
-        if slug not in _careers_slugs(careers.content):
-            raise ConnectorParseError(
-                "Dover slug absent from careers_sitemap: invalid tenant"
-            )
-        jobs_map = await self._get(f"https://{_HOST}/feed/jobs_sitemap", "dover.sitemap")
-        sitemap_ids = _jobs_ids(jobs_map.content, slug)
-        feed = await self._get(
-            f"https://{_HOST}/feed/v1/boards/{slug}/jobs", "dover.list"
+        careers_slugs = await self._sitemap_cache.get_parsed(
+            self.context,
+            f"https://{_HOST}/feed/careers_sitemap",
+            operation="dover.careers",
+            parse=_careers_slugs,
         )
+        if slug not in careers_slugs:
+            raise ConnectorParseError("Dover slug absent from careers_sitemap: invalid tenant")
+        jobs_locs = await self._sitemap_cache.get_parsed(
+            self.context,
+            f"https://{_HOST}/feed/jobs_sitemap",
+            operation="dover.sitemap",
+            parse=_sitemap_locs,
+        )
+        sitemap_ids = _jobs_ids(jobs_locs, slug)
+        feed = await self._get(f"https://{_HOST}/feed/v1/boards/{slug}/jobs", "dover.list")
         postings = self._parse_feed(feed.content, slug)
         feed_ids = {posting.external_id for posting in postings}
         # Set-equality proof encoded for ingestion reconciliation: exact

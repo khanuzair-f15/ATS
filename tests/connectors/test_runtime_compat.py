@@ -433,3 +433,105 @@ def test_csod_declaration_pins_crawl_delay():
     # reciprocal and must never exceed 0.1 rps.
     assert CRAWL_DELAY_S == 10.0
     assert 1.0 / CRAWL_DELAY_S == pytest.approx(0.1)
+
+
+# --- Restart-recovery gaps (JI-PROMPT-2026-12-10-02) -------------------------
+
+
+async def test_icims_midwalk_crash_resume_converges(monkeypatch):
+    """Upstream 500 mid-walk kills the run; resuming from the last good
+    cursor with a healthy upstream converges with no duplicates."""
+    pages = {0: [1, 2], 1: [3, 4], 2: [5]}
+    healthy = _icims_handler(pages, 3, [1, 2, 3, 4, 5])
+
+    def crashing(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("pr") == "1":
+            return httpx.Response(500)
+        return healthy(request)
+
+    tenant = icims_discover("https://careers-benchco.icims.com")
+    context, client = _context(monkeypatch, "icims", tenant, crashing)
+    connector = IcimsConnector(context)
+    async with client:
+        first = await connector.list_page(tenant)
+        assert [p.external_id for p in first.postings] == ["1", "2"]
+        with pytest.raises((ConnectorParseError, ValueError, httpx.HTTPError)):
+            await connector.list_page(tenant, cursor=first.next_cursor)
+
+    context2, client2 = _context(monkeypatch, "icims", tenant, healthy)
+    connector2 = IcimsConnector(context2)
+    async with client2:
+        seen, last = await _walk(connector2, tenant, cursor=first.next_cursor)
+    assert seen == ["3", "4", "5"]
+    assert last.total_expected == 5
+
+
+async def test_icims_tampered_cursor_fails_closed(monkeypatch):
+    """A cursor whose seen-id set was tampered with (foreign id injected)
+    must not produce a complete listing: the terminal reconciliation
+    fails closed instead of authorizing closures on a false set."""
+    import json as _json
+
+    pages = {0: [1, 2], 1: [3, 4], 2: [5]}
+    handler = _icims_handler(pages, 3, [1, 2, 3, 4, 5])
+    tenant = icims_discover("https://careers-benchco.icims.com")
+    context, client = _context(monkeypatch, "icims", tenant, handler)
+    connector = IcimsConnector(context)
+    async with client:
+        first = await connector.list_page(tenant)
+    state = _json.loads(first.next_cursor)
+    state["ids"] = state["ids"] + ",999" if state["ids"] else "999"
+    tampered = _json.dumps(state)
+    context2, client2 = _context(monkeypatch, "icims", tenant, handler)
+    connector2 = IcimsConnector(context2)
+    async with client2:
+        with pytest.raises((ConnectorParseError, ValueError)):
+            await _walk(connector2, tenant, cursor=tampered)
+
+
+async def test_icims_deadline_segment_is_closure_ineligible(monkeypatch):
+    """Explicit closure-gate input: a non-terminal segment carries no
+    total_expected and is not last, so ingestion must treat it as
+    incomplete (closes nothing)."""
+    pages = {0: [1, 2], 1: [3]}
+    handler = _icims_handler(pages, 2, [1, 2, 3])
+    tenant = icims_discover("https://careers-benchco.icims.com")
+    context, client = _context(monkeypatch, "icims", tenant, handler)
+    connector = IcimsConnector(context)
+    async with client:
+        segment = await connector.list_page(tenant)
+    assert segment.is_last is False
+    assert segment.total_expected is None
+    assert segment.next_cursor is not None
+
+
+async def test_icims_carried_sitemap_lag_id_resolves(monkeypatch):
+    """Legitimate sitemap lag: an id collected on an earlier segment is
+    absent from the terminal sitemap but resolves as a live posting, so
+    the walk still completes (the carried-id check must not break lag
+    tolerance)."""
+    pages = {0: [1, 2], 1: [3]}
+    base = _icims_handler(pages, 2, [1, 3])  # sitemap lags id 2
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "/jobs/search" not in str(request.url) and str(request.url).endswith("in_iframe=1"):
+            job_id = str(request.url).split("/jobs/")[1].split("/")[0]
+            return httpx.Response(
+                200,
+                content=(
+                    '<html><body><script type="application/ld+json">'
+                    '{"@type":"JobPosting","title":"Job ' + job_id + '",'
+                    '"description":"<p>d</p>","datePosted":"2026-12-01T00:00:00Z",'
+                    '"hiringOrganization":{"@type":"Organization","name":"Benchco"}}'
+                    "</script></body></html>"
+                ).encode(),
+            )
+        return base(request)
+
+    tenant = icims_discover("https://careers-benchco.icims.com")
+    context, client = _context(monkeypatch, "icims", tenant, handler)
+    connector = IcimsConnector(context)
+    async with client:
+        seen, last = await _walk(connector, tenant)
+    assert seen == ["1", "2", "3"]
+    assert last.total_expected == 3

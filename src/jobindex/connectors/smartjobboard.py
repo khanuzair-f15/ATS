@@ -58,6 +58,7 @@ from jobindex.connectors.feeds import (
 from jobindex.connectors.sitemap_engine import (
     HOST_RE,
     Enumeration,
+    EnumerationCache,
     SitemapEntry,
     SitemapWalk,
     extract_jobposting,
@@ -166,7 +167,7 @@ class SmartJobBoardConnector:
 
     def __init__(self, context: ConnectorContext):
         self.context = context
-        self._enumeration: Enumeration | None = None
+        self._enum_cache: EnumerationCache[Enumeration] = EnumerationCache()
         self._rss_reconciled = False
         self._rss_only_ids: set[str] = set()
 
@@ -222,8 +223,10 @@ class SmartJobBoardConnector:
         )
 
     async def _enumerate(self, host: str, *, fresh: bool = False) -> Enumeration:
-        if self._enumeration is not None and not fresh:
-            return self._enumeration
+        if not fresh:
+            cached = self._enum_cache.get(host)
+            if cached is not None:
+                return cached
         walk = SitemapWalk()
         pending = [f"https://{host}/sitemap.xml"]
         seen_sitemaps: set[str] = set()
@@ -278,7 +281,7 @@ class SmartJobBoardConnector:
             entries=walk.sorted_entries, walk=walk, http_status=status
         )
         if not fresh:
-            self._enumeration = enumeration
+            self._enum_cache.put(host, enumeration.set_hash, enumeration)
         return enumeration
 
     async def _first_sitemap(

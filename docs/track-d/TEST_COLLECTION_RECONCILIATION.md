@@ -210,3 +210,67 @@ broad offline scope). Never sum suite totals.
   broad run 3,524/1/8 with the one timing failure solo-verified
   pass (ERR-183 class). Evidence:
   `integration/evidence/overnight-2026-12-10/d-o1-o7/`.
+
+## R-D1/R-D2/R-D3 reconciliation (JI-PROMPT-2026-12-10-02, 2026-12-10)
+
+### R-D1 — broad 3,865 vs 3,920 (55-test difference): scope, proven
+
+The frozen broad baseline (`broad-3865.txt`) was collected with
+`pytest tests --ignore=tests/db --ignore=tests/benchmarks
+--collect-only -q` (3,865 nodes). The overnight consolidated
+regression ran `pytest tests --ignore=tests/db` (3,920 collected =
+3,911 passed + 9 skipped). Re-collected both scopes at `93c8c2c`
+(environment sanitized, `PYTHONPATH=<tree>/src`):
+
+- baseline scope now: **3,865**, byte-identical to the frozen set
+  (empty diff);
+- regression scope now: **3,920**;
+- set difference: **exactly 55 nodes, all in
+  `tests/benchmarks/test_benchmark_offline.py`**, 0 nodes in the
+  reverse direction.
+
+Classification: **scope difference** (the baseline command excluded
+`tests/benchmarks`; the regression command did not) — not added
+tests, not environment, not a reporting error in either count.
+Corrected authoritative baseline: `broad-3920.txt` (SHA-256
+`ab6b2d81…`), collected with the regression scope
+`pytest tests --ignore=tests/db --collect-only -q`, which is the
+scope the broad regression actually executes. `broad-3865.txt` is
+retained with a supersession note (it remains the correct frozen
+set for its narrower scope). Evidence:
+`integration/evidence/resume-2026-12-10/r-d123/`.
+
+### R-D2 — 9 skips (supersedes the 8-skip ledger scope above)
+
+The 8-skip ledger above was measured against the 3,533-node
+baseline scope, which predated the traces freeze. The final
+regression's 9 skips (measured, `d-o6-landing/runs/broad.txt`):
+
+| # | Node ID | Condition | Prerequisite | Acceptance impact |
+|---|---|---|---|---|
+| 1 | `test_gate5_conformance.py::test_m3_admission_trace_intact` | unconditional skip (admission half) | Step 6 merged context + B limiter | none locally; §7 integrated run |
+| 2 | `test_gate5_conformance.py::test_m4_admission_charged_once` | unconditional skip (admission half) | Step 6 candidate | none locally |
+| 3 | `test_gate5_conformance.py::test_m7_refused_hop_not_admitted` | unconditional skip (admission half) | Step 6 candidate | none locally |
+| 4 | `test_gate5_conformance.py::test_m8_hop_admitted_against_destination` | unconditional skip (admission half) | Step 6 candidate | none locally |
+| 5 | `test_gate5_conformance.py::test_m14_distributed_reservation_and_shared_cooldown` | unconditional skip (distributed half) | Step 6 candidate | none locally |
+| 6 | `test_gate5_conformance.py::test_m15_persisted_cooldown_blocks_claim_until_expiry` | `skipif` no disposable loopback DSN | disposable PG @0026 | **executed 2026-12-10: PG16 pass (1.45 s), PG17 pass (1.28 s)** at `93c8c2c` |
+| 7 | `test_gate5_conformance.py::test_m15_distributed_cooldown_persistence` | unconditional skip (B half) | Step 6 candidate | none locally |
+| 8 | `test_gate5_conformance.py::test_m20_admission_floor` | unconditional skip (admission floor) | Step 6 candidate | none locally |
+| 9 | `test_gate5_traces.py::test_distributed_admission_accounting` | unconditional skip (§7.2 distributed accounting) | Step 6 candidate | none locally; ERR-192 closure path |
+
+The 9th skip is #9 — the traces file's integrated-only test, which
+the 8-skip ledger already recorded as joining at the next freeze.
+No skip marker was removed. S1 zero-skip unaffected (all 9 are in
+`tests/connectors`).
+
+### R-D3 — baseline re-verification at `93c8c2c`
+
+- connectors: collected 3,249, **byte-identical** to
+  `connectors-3249.txt` (0 removed, 0 added).
+- shared-security: collected 306, **byte-identical** to
+  `shared-security-306.txt`. The overnight 304 → 306 growth is the
+  two D-O6 prescan regression tests in `test_shared_security.py`
+  (additive; prior 304 preserved as subset, verified at the D-O6
+  freeze and unchanged since).
+- broad (baseline scope): 3,865 byte-identical; broad (regression
+  scope): 3,920 = 3,865 + 55 benchmarks (R-D1).

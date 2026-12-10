@@ -233,6 +233,15 @@ broad **3,865** (`844cc603…`), shared-security core **306**
 additive (0 removed / +2 prescan regression tests in every
 scope). The stop rule now binds against the 3,249-node set.
 
+**R-D1 correction 2026-12-10 (JI-PROMPT-2026-12-10-02):** the
+broad 3,865 baseline excluded `tests/benchmarks`; the regression
+scope (`tests --ignore=tests/db`) collects **3,920** — the
+55-node delta is exactly `tests/benchmarks/test_benchmark_offline.py`
+(scope difference, proven by set diff). Authoritative broad
+baseline is now `broad-3920.txt` (`ab6b2d81…`). Connectors 3,249
+and shared-security 306 re-verified byte-identical at `93c8c2c`.
+See `TEST_COLLECTION_RECONCILIATION.md` R-D1/R-D2/R-D3.
+
 ## 4. Caps verification — §1 encoded vs D declarations
 
 | Platform | B §1 encoding | D declaration | Verdict |
@@ -336,7 +345,7 @@ is binding (ERR-D-2026-192). No §7 execution has occurred yet.
 ## Contract pin update 2026-12-10 — V2
 
 GATE5_CONTRACTS_V3.md (B59 `88c38d7`, SHA-256
-`9747214c309f498817e72c2d64baba13b0dff94f61f91b53cef85b711a6ddc03`)
+`ad028552009c589d86cf2ab143808dd5e872b22fe5320f8310f8789e2121c882`)
 supersedes V1 (`e2c78dae…`) as the §7 execution pin. Verified by D:
 §7 is byte-identical between V1 and V2 (6,185 chars; cells M1–M20
 unchanged), so all cell mappings, test verdicts and the M4 design in
@@ -352,3 +361,6 @@ GATE5_CONTRACTS_V3 (SHA-256 9688ee29...) supersedes V2. D-verified: SHA matches;
 
 ## 10. Contract V3.1 pin (2026-12-10, B73 3492041)
 GATE5_CONTRACTS_V3.md amended to V3.1 in place (SHA-256 9747214c...; supersedes 9688ee29). D-verified: §7 byte-identical to V2/V3 (6,186 chars) — 16/20 D-side results and trace harness remain valid. B final candidate regression: offline 1,434/1,434, DB 418/420 PG16+PG17 (timing-class only). Step 6 checklist: TRACK_B_FINAL_REPORT.md. Integrated §7 execution against V3.1 remains coordinator-gated.
+
+## 11. Contract V3.2 pin (2026-12-10, B78; B closed @d659d051)
+GATE5_CONTRACTS_V3.md amended to V3.2 (SHA-256 ad028552...; supersedes V3.1 9747214c). D-verified: §7 byte-identical to V2 (6,186 chars) — 16/20 D-side results and trace harness remain valid. V3.2 records B53 partitioned_dedup as preserved experimental (OFF for beta). Integrated §7 execution against V3.2 on the assembled candidate remains the acceptance step.

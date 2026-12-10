@@ -249,3 +249,31 @@ def test_microdata_and_label_value() -> None:
     tree = parse_html_bounded(html)
     assert microdata_fields(tree)["title"] == "Engineer"
     assert label_value_fields(tree, ("Location",))["Location"] == "Berlin"
+
+
+def test_robots_pre_group_rules_bind_as_star_rules() -> None:
+    # ERR-D-2026-153: emotivtech-shaped robots.txt places Disallow
+    # lines before the first User-agent group; they must bind, not
+    # be silently dropped.
+    text = "Disallow: /search?*\nDisallow: /login\n\nUser-agent: *\nAllow: /\n"
+    assert not robots_allows(text, "/search?q=x")
+    assert not robots_allows(text, "/login")
+    assert robots_allows(text, "/job/quality/846")
+
+
+def test_robots_pre_group_allow_loses_to_longer_star_disallow() -> None:
+    text = "Allow: /jobs\n\nUser-agent: *\nDisallow: /jobs/private\n"
+    assert robots_allows(text, "/jobs")
+    assert not robots_allows(text, "/jobs/private/x")
+
+
+def test_robots_first_non_star_group_rules_still_ignored() -> None:
+    # The pre-group rule must not leak into the first named group:
+    # rules under a non-* first group stay ignored.
+    text = "User-agent: otherbot\nDisallow: /jobs\n\nUser-agent: *\nAllow: /\n"
+    assert robots_allows(text, "/jobs")
+
+
+def test_robots_pre_group_crawl_delay_binds() -> None:
+    text = "Crawl-delay: 7\n\nUser-agent: *\nAllow: /\n"
+    assert robots_crawl_delay(text) == 7.0

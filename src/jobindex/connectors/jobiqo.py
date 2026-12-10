@@ -20,7 +20,11 @@ reconciles as incomplete in ingestion and closes nothing.
 ``list_page`` fetches details in cursor pages of 20 (the shared
 detail budget class); at a 10 s crawl-delay the run budget binds
 first and convergence spans runs, with mid-convergence churn kept
-incomplete by the same arithmetic. A detail 404 skips that job while the dual-oracle
+incomplete by the same arithmetic. The dual-oracle enumeration is
+paid once per run (ERR-D-2026-144): pages slice one cached
+generation pinned by a hash-carrying cursor, a new run enumerates
+fresh, and a generation change mid-run fails closed instead of
+composing pages across generations. A detail 404 skips that job while the dual-oracle
 ``total_expected`` keeps the run incomplete; other detail
 failures fail the run closed (ConnectorParseError). ``/jobs`` with zero job links plus a
 sitemap without job URLs is a valid empty board only with positive
@@ -66,6 +70,7 @@ Step 6 decision.
 
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import re
 from dataclasses import dataclass
@@ -77,6 +82,11 @@ import httpx
 from jobindex.connectors.base import Completeness, ListingPage, RawPosting, Tenant
 from jobindex.connectors.context import ConnectorContext, ConnectorParseError
 from jobindex.connectors.parsing import parse_html_bounded, parse_json_bounded, parse_xml_bounded
+from jobindex.connectors.sitemap_engine import (
+    EnumerationCache,
+    decode_page_cursor,
+    encode_page_cursor,
+)
 from jobindex.db.enums import TransportClass
 
 PLATFORM = "jobiqo"
@@ -160,6 +170,7 @@ def _robots_allows(text: str, path: str) -> bool:
     best_len = -1
     allowed = True
     in_star_group = False
+    seen_user_agent = False  # pre-group rules bind as * rules (ERR-D-2026-153)
     for raw_line in text.splitlines():
         line = raw_line.split("#", 1)[0].strip()
         if not line or ":" not in line:
@@ -168,9 +179,10 @@ def _robots_allows(text: str, path: str) -> bool:
         key = key.strip().lower()
         value = value.strip()
         if key == "user-agent":
+            seen_user_agent = True
             in_star_group = value == "*"
             continue
-        if not in_star_group or key not in {"allow", "disallow"} or not value:
+        if (not in_star_group and seen_user_agent) or key not in {"allow", "disallow"} or not value:
             continue
         pattern = value
         anchored = pattern.endswith("$")
@@ -330,6 +342,12 @@ class JobiqoConnector:
     def __init__(self, context: ConnectorContext):
         self.context = context
         self._robots_checked = False
+        # Per-run enumeration cache (ERR-D-2026-144): one dual-oracle
+        # generation per run; cursor pages slice it instead of
+        # re-walking sitemap+pager per page.
+        self._enum_cache: EnumerationCache[tuple[dict[str, tuple[str, str | None]], int, str]] = (
+            EnumerationCache()
+        )
 
     def _host(self, tenant: Tenant) -> str:
         host = discover_board(tenant.entry_url).tenant_key
@@ -493,8 +511,14 @@ class JobiqoConnector:
 
     async def _enumerate(
         self, host: str
-    ) -> tuple[dict[str, tuple[str, str | None]], int]:
-        """Union identity map and the dual-oracle total_expected."""
+    ) -> tuple[dict[str, tuple[str, str | None]], int, str]:
+        """Union identity map, dual-oracle total, and generation hash.
+
+        The hash pins the enumeration generation (slug + lastmod
+        pairs): cursors minted against it can never slice a
+        different generation, so pages from two generations cannot
+        compose into a false FULL.
+        """
         await self._robots_gate(host)
         sitemap = await self._sitemap_jobs(host)
         pager, fingerprint = await self._pager_jobs(host)
@@ -504,7 +528,38 @@ class JobiqoConnector:
         for slug in pager:
             union.setdefault(slug, (f"https://{host}/job/{slug}", None))
         disagreement = len(set(sitemap) ^ pager)
-        return union, len(union) + disagreement
+        digest = hashlib.sha256()
+        for slug in sorted(union):
+            digest.update(slug.encode("utf-8"))
+            digest.update(b"\0")
+            digest.update((union[slug][1] or "").encode("utf-8"))
+            digest.update(b"\0")
+        return union, len(union) + disagreement, digest.hexdigest()
+
+    async def _enumeration(
+        self, host: str, *, want_hash: str | None, new_run: bool
+    ) -> tuple[dict[str, tuple[str, str | None]], int, str]:
+        """The run's enumeration generation, from cache when valid.
+
+        A new run (``cursor=None``) always enumerates fresh. A
+        resumed page reuses the cached generation when its hash
+        matches the cursor's; on a miss it re-enumerates and fails
+        closed if the fresh generation differs from the cursor's —
+        the run closes nothing and ingestion preserves the cursor.
+        The cache never authorizes closures: ``total_expected``
+        arithmetic is the enumeration's own, unchanged.
+        """
+        if not new_run:
+            cached = self._enum_cache.get(host, want_hash)
+            if cached is not None:
+                return cached
+        enumeration = await self._enumerate(host)
+        if want_hash is not None and enumeration[2] != want_hash:
+            raise ConnectorParseError(
+                "Jobiqo enumeration changed mid-run; run incomplete"
+            )
+        self._enum_cache.put(host, enumeration[2], enumeration)
+        return enumeration
 
     def _posting(
         self,
@@ -565,12 +620,22 @@ class JobiqoConnector:
 
     async def list_page(self, tenant: Tenant, cursor: str | None = None) -> ListingPage:
         host = self._host(tenant)
-        offset = 0
-        if cursor is not None:
-            if not cursor.isdigit():
-                raise ValueError("Invalid Jobiqo pagination cursor")
+        # Cursors pin (offset, generation hash) via the shared
+        # sitemap-engine codec. A legacy bare-offset cursor (minted
+        # before ERR-D-2026-144) carries no hash: it slices the
+        # fresh enumeration at its offset, exactly the pre-cache
+        # semantics, and the next cursor is hash-pinned.
+        new_run = cursor is None
+        want_hash: str | None = None
+        if new_run:
+            offset = 0
+        elif cursor is not None and cursor.isdigit():
             offset = int(cursor)
-        jobs, total_expected = await self._enumerate(host)
+        else:
+            offset, want_hash = decode_page_cursor(cursor or "")
+        jobs, total_expected, set_hash = await self._enumeration(
+            host, want_hash=want_hash, new_run=new_run
+        )
         ordered = sorted(jobs)
         if offset > len(ordered):
             raise ValueError("Invalid Jobiqo pagination cursor")
@@ -583,7 +648,7 @@ class JobiqoConnector:
         is_last = next_offset >= len(ordered)
         return ListingPage(
             postings,
-            next_cursor=None if is_last else str(next_offset),
+            next_cursor=None if is_last else encode_page_cursor(next_offset, set_hash),
             is_last=is_last,
             total_expected=total_expected,
             http_status=200,

@@ -1436,3 +1436,71 @@ state untouched (revision 0021, extraction off).
   disposition, overnight preservation push. Hosted state
   untouched (revision 0021, extraction off); `main` and
   `final-backend-integration` untouched by Track D.
+
+## Track D resume state (2026-12-10, JI-PROMPT-2026-12-10-02)
+
+- **R-D1 (broad collection) resolved:** the overnight 3,865 freeze
+  used `--ignore=tests/benchmarks` (superseded scope); the broad
+  regression scope `tests --ignore=tests/db` collects 3,920 at the
+  overnight tree — the exact 55-test difference is the benchmarks
+  node set, proven by node-ID set comparison. Authoritative
+  baselines refreshed additively through the resume (see below).
+- **R-D2 (skips) resolved:** 9 skips in the final regression = 8
+  gate5-conformance integrated-only halves + 1 §7.2 trace
+  distributed-accounting skip; the 9th (trace) postdates the
+  8-skip ledger. All 9 prerequisites are the Step 6 integrated
+  candidate; none removed to manufacture passes. S1 zero-skip
+  unaffected (DB suite 0 skipped).
+- **R-D3 (node-ID protection):** baselines refreshed by set
+  comparison at every step, 0 unexplained removals throughout.
+  Final: connectors **3,269** (`dc801b12…`), broad **3,940**
+  (`1f839534…`), shared-security **306** (`edfe879c…`,
+  byte-identical).
+- **Track F security disposition: ACCEPT** (resume register-f):
+  ERR-195/196 F-accepted (stay VERIFIED locally), ERR-202
+  FIXED → VERIFIED locally F-accepted (562-case differential
+  equivalence accepted); §7 integrated run remains closure
+  evidence; sensitive-logging partial only on hosted log-path
+  verification. A22 acceptance extended to modified code by F's
+  explicit disposition, not assumed.
+- **ERR-183 (measured, stays OPEN):** resume controlled reps —
+  PG16 5/5 pass (48.96–52.30 s), PG17 1/3; final-integration
+  full DB runs PG16 **384/384** and PG17 **384/384** (scale
+  ceilings passed both engines this run; load recorded in
+  evidence). Occurrences 27. Closure still requires integrated
+  CI disposition; 60 s assertion never weakened; uncontended
+  pass remains estimated, not measured.
+- **Resume fixes:** ERR-153 (pre-group robots rules bind
+  fail-safe as `*` rules in all 10 robots evaluators, VERIFIED
+  locally); ERR-207 (iCIMS carried-id cursor integrity —
+  tampered cursor fails closed, sitemap-lag ids resolve;
+  FIXED); ERR-203 measured potential ≤~4 s (estimated, stays
+  DEFERRED); ERR-144 FIXED (per-run EnumerationCache, Jobiqo
+  hash-pinned cursors; closure = integrated verification);
+  ERR-044 FIXED D-local (SharedDocumentCache platform-sitemap
+  sharing for Dover; closure = hosted fit + cross-process
+  decision, not closable on synthetic).
+- **Register:** 207 entries (47 high / 91 medium / 69 low;
+  VERIFIED 81, CLOSED 6, FIXED 19, TRIAGED 17, INVESTIGATING 1,
+  DEFERRED 7, BLOCKED 11, EXTERNAL_RESTRICTION 16,
+  NOT_MEASURED 45, NOT_REPRODUCIBLE 4; open 37; external
+  blockers 27). Sync pass (sequential 001…207, MD = JSON render).
+- **Gate 5:** contract **V3.2 pinned** (`ad028552`, B78; §7
+  byte-identical); 16/20 D-side halves; traces 10/55/1 over 66.
+- **Final regression (`8b8d906` = `8ac2ea7` + cherry-pick
+  `3f4649a`):** connectors 3,260 passed / 9 skipped; broad
+  (`tests --ignore=tests/db`) 3,931 / 9; tests/db @
+  `0026_wave1a_coverage` PG16 384/384, PG17 384/384 (0 skipped);
+  Ruff clean, Mypy --strict clean on touched sources. Evidence:
+  `integration/evidence/resume-2026-12-10/final-integration/`.
+- **Remaining coordinator-gated:** Step 6 landing on the
+  integrated candidate (repo-integration-candidate assembly
+  running; no completion recorded) → §7 admission halves +
+  M16–M19, integrated traces (ERR-192 closure), PERF/C-3 G6–G8,
+  ERR-183 CI disposition, ERR-144 integrated verification,
+  guard re-measure on landed tree, D-5 finalization + Uzair S1
+  dispatch; ERR-044 hosted fit + cross-process decision;
+  ERR-197 live re-verification; WeRecruit live ETag; 45
+  NOT_MEASURED; 12 Wave 4 blockers. Hosted untouched (0021,
+  extraction off); `main`/`final-backend-integration` untouched
+  by Track D.

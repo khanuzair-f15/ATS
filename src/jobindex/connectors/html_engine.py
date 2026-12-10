@@ -77,6 +77,7 @@ def robots_allows(text: str, path: str) -> bool:
     best_len = -1
     allowed = True
     in_star_group = False
+    seen_user_agent = False  # pre-group rules bind as * rules (ERR-D-2026-153)
     group_has_rules = False
     for raw_line in text.splitlines():
         line = raw_line.split("#", 1)[0].strip()
@@ -86,6 +87,7 @@ def robots_allows(text: str, path: str) -> bool:
         field = field.strip().lower()
         value = value.strip()
         if field == "user-agent":
+            seen_user_agent = True
             if group_has_rules:
                 in_star_group = value == "*"
                 group_has_rules = False
@@ -95,7 +97,7 @@ def robots_allows(text: str, path: str) -> bool:
         if field not in {"allow", "disallow"} or not value:
             continue
         group_has_rules = True
-        if not in_star_group:
+        if not in_star_group and seen_user_agent:
             continue
         matched = _robots_match(value, path)
         if matched is None:
@@ -109,6 +111,7 @@ def robots_allows(text: str, path: str) -> bool:
 def robots_crawl_delay(text: str) -> float | None:
     """``Crawl-delay`` of the ``*`` group, when published."""
     in_star_group = False
+    seen_user_agent = False  # pre-group rules bind as * rules (ERR-D-2026-153)
     group_has_rules = False
     for raw_line in text.splitlines():
         line = raw_line.split("#", 1)[0].strip()
@@ -118,6 +121,7 @@ def robots_crawl_delay(text: str) -> float | None:
         field = field.strip().lower()
         value = value.strip()
         if field == "user-agent":
+            seen_user_agent = True
             if group_has_rules:
                 in_star_group = value == "*"
                 group_has_rules = False
@@ -126,7 +130,7 @@ def robots_crawl_delay(text: str) -> float | None:
             continue
         if field in {"allow", "disallow"} and value:
             group_has_rules = True
-        if field == "crawl-delay" and in_star_group:
+        if field == "crawl-delay" and (in_star_group or not seen_user_agent):
             try:
                 return float(value)
             except ValueError:

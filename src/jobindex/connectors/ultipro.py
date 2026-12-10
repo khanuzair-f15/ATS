@@ -122,7 +122,8 @@ def _robots_decision(text: str, path: str) -> tuple[bool, float | None]:
 
     def flush() -> None:
         nonlocal crawl_delay
-        if any(a == "*" or a.lower() in "jobindex" for a in agents):
+        # Pre-group rules (no agents yet) bind as * rules (ERR-D-2026-153).
+        if not agents or any(a == "*" or a.lower() in "jobindex" for a in agents):
             rules.extend(group_rules)
             if group_delay is not None:
                 crawl_delay = group_delay
