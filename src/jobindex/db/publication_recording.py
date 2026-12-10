@@ -16,6 +16,14 @@ approval.
 Deny-by-default is preserved throughout: no records means an empty
 allowlist, the latest decision per source wins, and a revoke removes the
 source. Unknown decision values never approve (fail closed).
+
+Fold ordering (F mf1): decisions order by (decided_at, recorded_at,
+record_seq) — decision time first, so a late-recorded earlier decision
+never overrides a later one, with the identity ``record_seq`` as the
+final tie-break. Ambiguity fails closed: when the latest
+(decided_at, recorded_at) group for a source contains conflicting
+decisions, the source is not approved regardless of ``record_seq``
+order within the group.
 """
 
 from __future__ import annotations
@@ -23,7 +31,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,13 +49,18 @@ class PublicationDecision(StrEnum):
 
 
 class ApprovalRecordLike(Protocol):
-    """Structural view of a decision record for policy construction."""
+    """Structural view of a decision record for policy construction.
+
+    ``record_seq`` is the F mf1 identity column: the fold's final
+    tie-break after (decided_at, recorded_at). Records must be
+    persisted (identity assigned) to take part in the fold.
+    """
 
     source_key: str
     decision: str
     decided_at: datetime
     recorded_at: datetime
-    id: Any
+    record_seq: int
 
 
 def _require(value: str, field: str) -> str:
@@ -58,9 +71,9 @@ def _require(value: str, field: str) -> str:
     return cleaned
 
 
-def _order_key(record: ApprovalRecordLike) -> tuple[datetime, datetime, str]:
-    """Decision ordering: decided_at, then recorded_at, then id (stable)."""
-    return (record.decided_at, record.recorded_at, str(record.id))
+def _order_key(record: ApprovalRecordLike) -> tuple[datetime, datetime, int]:
+    """Decision ordering: decided_at, then recorded_at, then record_seq."""
+    return (record.decided_at, record.recorded_at, record.record_seq)
 
 
 def latest_decision_by_source(
@@ -69,8 +82,8 @@ def latest_decision_by_source(
     """Map each source_key to its latest decision record.
 
     "Latest" is by decision time (``decided_at``), tie-broken by
-    ``recorded_at`` and then ``id`` so the result is deterministic even
-    when two decisions share a timestamp.
+    ``recorded_at`` and then the identity ``record_seq``, so the
+    result is deterministic even when two decisions share a timestamp.
     """
     latest: dict[str, ApprovalRecordLike] = {}
     for record in records:
@@ -80,6 +93,27 @@ def latest_decision_by_source(
     return latest
 
 
+def _ambiguous_sources(records: list[ApprovalRecordLike]) -> frozenset[str]:
+    """Sources whose latest (decided_at, recorded_at) group conflicts.
+
+    Two decisions stamped identically but disagreeing cannot be
+    ordered by decision time; ``record_seq`` only proves write order,
+    not which decision the operator meant to be final. F mf1 fails
+    closed: such a source is excluded from approval.
+    """
+    latest_stamp: dict[str, tuple[datetime, datetime]] = {}
+    for record in records:
+        stamp = (record.decided_at, record.recorded_at)
+        current = latest_stamp.get(record.source_key)
+        if current is None or stamp > current:
+            latest_stamp[record.source_key] = stamp
+    decisions: dict[str, set[str]] = {}
+    for record in records:
+        if (record.decided_at, record.recorded_at) == latest_stamp[record.source_key]:
+            decisions.setdefault(record.source_key, set()).add(record.decision)
+    return frozenset(key for key, values in decisions.items() if len(values) > 1)
+
+
 def build_policy_from_records(
     records: Iterable[ApprovalRecordLike],
 ) -> PublicationPolicy:
@@ -87,13 +121,18 @@ def build_policy_from_records(
 
     A source is approved only when its latest decision is ``approve``;
     a latest ``revoke`` (or any unrecognized decision value) leaves it
-    unapproved. An empty record set builds the empty allowlist.
+    unapproved. A source whose latest (decided_at, recorded_at) group
+    contains conflicting decisions is ambiguous and fails closed
+    (not approved), whatever the ``record_seq`` order inside the
+    group. An empty record set builds the empty allowlist.
     """
-    latest = latest_decision_by_source(records)
+    materialized = list(records)
+    ambiguous = _ambiguous_sources(materialized)
+    latest = latest_decision_by_source(materialized)
     approved = frozenset(
         source_key
         for source_key, record in latest.items()
-        if record.decision == PublicationDecision.APPROVE
+        if record.decision == PublicationDecision.APPROVE and source_key not in ambiguous
     )
     return PublicationPolicy(approved_source_keys=approved)
 
@@ -155,14 +194,15 @@ async def list_publication_records(
 ) -> list[PublicationApprovalRecord]:
     """Audit listing of decision records in decision order.
 
-    Ordered by (decided_at, recorded_at, id) ascending so the listing
-    reads as the decision history. ``limit=None`` returns every record;
-    the default bounds an accidental unbounded audit read.
+    Ordered by (decided_at, recorded_at, record_seq) ascending so the
+    listing reads as the decision history. ``limit=None`` returns
+    every record; the default bounds an accidental unbounded audit
+    read.
     """
     stmt = select(PublicationApprovalRecord).order_by(
         PublicationApprovalRecord.decided_at,
         PublicationApprovalRecord.recorded_at,
-        PublicationApprovalRecord.id,
+        PublicationApprovalRecord.record_seq,
     )
     if source_key is not None:
         stmt = stmt.where(PublicationApprovalRecord.source_key == source_key)

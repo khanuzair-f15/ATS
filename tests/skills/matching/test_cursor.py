@@ -322,6 +322,16 @@ def test_retired_kid_rejected_and_new_mints_use_current() -> None:
     assert validate(fresh, r=new_only).kid == "kid-new"
 
 
+def test_previous_kid_without_deadline_unconstructible() -> None:
+    """F interface 3.2: a previous bundle without an explicit
+    dual-verify deadline must not exist (unbounded window)."""
+    with pytest.raises(ValueError, match="previous_valid_until"):
+        mc.KeyRing(
+            current=mc.KeyBundle(kid="kid-new", secret=b"n" * 32),
+            previous=mc.KeyBundle(kid="kid-old", secret=b"o" * 32),
+        )
+
+
 def test_previous_kid_with_unsafe_epoch_yields_epoch_code() -> None:
     """W4 order proof: MAC passes under previous kid, epoch code surfaces."""
     old_ring = mc.KeyRing(current=mc.KeyBundle(kid="kid-old", secret=SECRET1))

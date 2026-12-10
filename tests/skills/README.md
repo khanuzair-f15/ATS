@@ -8,6 +8,8 @@ Offline tests for Track C skills components (dictionary, extraction, matching).
 
 - `README.md` — this file.
 - `test_dictionary_extraction_integration.py` — T1 dictionary → T2 extraction integration over the real built dictionary v1 (Gate 2 coordinator test; asserts the DO NOT ACTIVATE review guard).
+- `test_occurrence_codec.py` — VA delta-varint codec round-trip, strict-rejection and reference-parity tests (Gate 3 VA workstream 1).
+- `test_va_ranking_parity.py` — VA differential test: job unions via direct int[] vs occurrence encode→decode→union give identical Shape A scores/orderings (Gate 3 VA workstream 1).
 
 ## Subdirectories and their responsibilities
 
@@ -40,3 +42,4 @@ Gate tests read the built v1 artefact; rebuild the dictionary before running the
 
 - 2026-12-08 — Created at Gate 2 workstream T1 (JI-PROMPT-2026-12-08-05).
 - 2026-12-08 — Coordinator added extraction/matching/fixtures entries at T2/T3 verification.
+- 2026-12-09 — VA workstream 1: occurrence codec + VA ranking parity tests added.

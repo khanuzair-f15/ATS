@@ -23,10 +23,12 @@ from sqlalchemy import (
     Computed,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     LargeBinary,
     Numeric,
+    SmallInteger,
     Text,
     UniqueConstraint,
     func,
@@ -172,6 +174,14 @@ class Source(Base):
     strategy_checkpoint: Mapped[bytes | None] = mapped_column(LargeBinary)
     strategy_status: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
+    # M23 skill permission basis (Gate 3a R-b): deny-by-default
+    # 'restricted_no_retain'; 'permitted' requires an evidence ref.
+    skill_permission_basis: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'restricted_no_retain'")
+    )
+    skill_permission_evidence_ref: Mapped[str | None] = mapped_column(Text)
+    skill_permission_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     platform: Mapped[Platform] = relationship(back_populates="sources")
 
     __table_args__ = (
@@ -179,6 +189,17 @@ class Source(Base):
         CheckConstraint(
             "NOT (config ?| ARRAY['token','password','secret','api_key','authorization'])",
             name="config_no_secrets",
+        ),
+        CheckConstraint(
+            "skill_permission_basis IN ('permitted','restricted_retain_no_use',"
+            "'restricted_no_retain')",
+            name="skill_permission_basis",
+        ),
+        CheckConstraint(
+            "skill_permission_basis <> 'permitted' OR "
+            "(skill_permission_evidence_ref IS NOT NULL AND "
+            "btrim(skill_permission_evidence_ref) <> '')",
+            name="skill_permission_evidence",
         ),
         Index("source_due", "next_due_at", postgresql_where=text("enabled")),
     )
@@ -284,6 +305,31 @@ class Job(Base):
     live_occurrence_count: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("0")
     )
+    # Skill-matching materialization (Gate 3a R-b): the derived skill-id
+    # union over eligible occurrences, fenced by skill_provenance_epoch.
+    # Written only through the recompute write path; 'current' requires
+    # the full shape below and match eligibility implies current +
+    # canonical + open (serving fails closed otherwise).
+    skill_ids: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
+    skill_dict_version: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("skill_dictionary_version.dict_version", ondelete="RESTRICT"),
+    )
+    skill_provenance_state: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'stale'")
+    )
+    skill_provenance_epoch: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    skill_input_fingerprint: Mapped[bytes | None] = mapped_column(LargeBinary)
+    skill_match_eligible: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    job_skill_count: Mapped[int] = mapped_column(
+        Integer,
+        Computed("coalesce(cardinality(skill_ids), 0)", persisted=True),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 
@@ -325,6 +371,28 @@ class Job(Base):
         CheckConstraint(
             "salary_currency IS NULL OR salary_currency ~ '^[A-Z]{3}$'",
             name="salary_currency_iso4217",
+        ),
+        CheckConstraint(
+            "skill_provenance_state IN ('current','stale','failed')",
+            name="skill_provenance_state",
+        ),
+        CheckConstraint("skill_provenance_epoch >= 0", name="skill_provenance_epoch"),
+        CheckConstraint(
+            "skill_input_fingerprint IS NULL OR octet_length(skill_input_fingerprint) = 16",
+            name="skill_fingerprint",
+        ),
+        CheckConstraint(
+            "skill_provenance_state <> 'current' OR (skill_ids IS NOT NULL AND "
+            "skill_dict_version IS NOT NULL AND skill_input_fingerprint IS NOT NULL)",
+            name="skill_current_shape",
+        ),
+        CheckConstraint(
+            "NOT skill_match_eligible OR skill_provenance_state = 'current'",
+            name="skill_eligible_implies_current",
+        ),
+        CheckConstraint(
+            "NOT skill_match_eligible OR (is_canonical AND status = 'open')",
+            name="skill_eligible_implies_canonical_open",
         ),
         Index(
             "job_one_canonical_per_cluster",
@@ -411,6 +479,23 @@ class Job(Base):
             text("id DESC"),
             postgresql_where=text("status = 'open' AND is_canonical"),
         ),
+        # Gate 3a R-b: skill matching reads only current, eligible,
+        # open, canonical jobs; the stale index feeds recompute claims.
+        Index(
+            "job_skill_ids_gin",
+            "skill_ids",
+            postgresql_using="gin",
+            postgresql_ops={"skill_ids": "gin__int_ops"},
+            postgresql_where=text(
+                "skill_provenance_state = 'current' AND skill_match_eligible "
+                "AND status = 'open' AND is_canonical"
+            ),
+        ),
+        Index(
+            "job_skill_stale",
+            "id",
+            postgresql_where=text("skill_provenance_state = 'stale' AND is_canonical"),
+        ),
     )
 
 
@@ -454,11 +539,62 @@ class JobOccurrence(Base):
     )
     is_live: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
+    # Skill extraction evidence (Gate 3a R-b, VA encoding):
+    # skill_ids_enc is the delta-varint bytea form (NULL = not extracted
+    # or M23-purged; empty bytea = success_none_recognized).
+    skill_ids_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    skill_dict_version: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("skill_dictionary_version.dict_version", ondelete="RESTRICT"),
+    )
+    skill_extraction_state: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'pending'")
+    )
+    skill_description_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
+    skill_attempts: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, server_default=text("0")
+    )
+    skill_next_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    skill_last_error_code: Mapped[str | None] = mapped_column(Text)
+    skill_purge_required: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+
     job: Mapped[Job] = relationship(back_populates="occurrences")
     fetch_run: Mapped[FetchRun | None] = relationship()
 
     __table_args__ = (
         UniqueConstraint("source_id", "external_id", name="occurrence_identity"),
+        CheckConstraint(
+            "skill_extraction_state IN ('pending','success','success_none_recognized',"
+            "'failed_transient','failed_permanent','budget_deferred',"
+            "'unavailable_retryable','unavailable_terminal','permission_blocked','outdated')",
+            name="skill_state",
+        ),
+        CheckConstraint(
+            "skill_description_hash IS NULL OR octet_length(skill_description_hash) = 16",
+            name="skill_hash",
+        ),
+        CheckConstraint("skill_attempts BETWEEN 0 AND 5", name="skill_attempts"),
+        CheckConstraint(
+            "skill_last_error_code IS NULL OR btrim(skill_last_error_code) <> ''",
+            name="skill_error_code",
+        ),
+        CheckConstraint(
+            "(skill_extraction_state <> 'success' OR (skill_ids_enc IS NOT NULL AND "
+            "octet_length(skill_ids_enc) >= 1 AND skill_dict_version IS NOT NULL AND "
+            "skill_description_hash IS NOT NULL)) AND "
+            "(skill_extraction_state <> 'success_none_recognized' OR "
+            "(skill_ids_enc IS NOT NULL AND octet_length(skill_ids_enc) = 0 AND "
+            "skill_dict_version IS NOT NULL AND skill_description_hash IS NOT NULL))",
+            name="skill_success_shape",
+        ),
+        CheckConstraint(
+            "(NOT skill_purge_required OR skill_extraction_state = 'permission_blocked') AND "
+            "(skill_extraction_state <> 'permission_blocked' OR skill_purge_required OR "
+            "(skill_ids_enc IS NULL AND skill_description_hash IS NULL))",
+            name="skill_purge_shape",
+        ),
         Index("occurrence_job_live", "job_id", postgresql_where=text("is_live")),
         Index("occurrence_source_stale", "source_id", "is_live", "last_seen_at"),
         Index("occurrence_next_check", "source_id", "last_seen_at"),
@@ -587,12 +723,17 @@ class PublicationApprovalRecord(Base):
 
     ``decided_at`` is when the decision was made; ``recorded_at`` is when
     the row was written. Both are kept so a late-recorded decision stays
-    auditable as such.
+    auditable as such. The fold orders by (decided_at, recorded_at,
+    record_seq) and fails closed on conflicting decisions sharing the
+    latest (decided_at, recorded_at) stamp (F mf1).
     """
 
     __tablename__ = "publication_approval_record"
 
     id: Mapped[uuid.UUID] = uuid_pk()
+    # F mf1: identity tie-break for the (decided_at, recorded_at,
+    # record_seq) fold ordering; uniqueness via uq_..._seq below.
+    record_seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True), nullable=False)
     platform_key: Mapped[str] = mapped_column(
         Text, ForeignKey("platform.key", ondelete="RESTRICT"), nullable=False
     )
@@ -616,12 +757,255 @@ class PublicationApprovalRecord(Base):
         CheckConstraint("btrim(decided_by) <> ''", name="decided_by_nonempty"),
         CheckConstraint("btrim(evidence_ref) <> ''", name="evidence_ref_nonempty"),
         CheckConstraint("btrim(rationale) <> ''", name="rationale_nonempty"),
+        Index("uq_publication_approval_record_seq", "record_seq", unique=True),
         Index(
             "publication_approval_record_source_latest",
             "source_key",
             text("decided_at DESC"),
             text("recorded_at DESC"),
-            text("id DESC"),
+            text("record_seq DESC"),
+        ),
+    )
+
+
+class SkillDictionaryVersion(Base):
+    """One skill-dictionary build (Gate 3a R-a, `docs/schema.md` §16).
+
+    The row is the current-version pointer instances verify against: it
+    pins the artefact SHA-256s and stage-time gate counts. Activation
+    is blocked in the database while pending-review aliases or Q1/Q6
+    gate counts are non-zero (DO NOT ACTIVATE).
+    """
+
+    __tablename__ = "skill_dictionary_version"
+
+    dict_version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'building'"))
+    normalization_version: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    esco_version: Mapped[str | None] = mapped_column(Text)
+    onet_version: Mapped[str | None] = mapped_column(Text)
+    build_manifest_sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    artifact_sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    id_registry_sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    artifact_format_version: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    skill_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    alias_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    mapping_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    pending_alias_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    gate_q1_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    gate_q6_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    licence_refs: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=text("'{}'::text[]")
+    )
+    created_at: Mapped[datetime] = created_at()
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("dict_version > 0", name="positive"),
+        CheckConstraint("status IN ('building','active','superseded','retired')", name="status"),
+        CheckConstraint("build_manifest_sha256 ~ '^[0-9a-f]{64}$'", name="manifest_hash"),
+        CheckConstraint("artifact_sha256 ~ '^[0-9a-f]{64}$'", name="artifact_hash"),
+        CheckConstraint("id_registry_sha256 ~ '^[0-9a-f]{64}$'", name="registry_hash"),
+        CheckConstraint("artifact_format_version >= 1", name="format"),
+        CheckConstraint(
+            "skill_count >= 0 AND alias_count >= 0 AND mapping_count >= 0 AND "
+            "pending_alias_count >= 0 AND gate_q1_count >= 0 AND gate_q6_count >= 0",
+            name="counts",
+        ),
+        CheckConstraint("status <> 'active' OR activated_at IS NOT NULL", name="active_stamp"),
+        CheckConstraint("status <> 'retired' OR retired_at IS NOT NULL", name="retired_stamp"),
+        Index(
+            "uq_skill_dictionary_version_one_active",
+            "status",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
+        ),
+    )
+
+
+class SkillIdRegistry(Base):
+    """Slim skill-id existence registry (`docs/schema.md` §17).
+
+    Labels/domains live in the dictionary artefact; identity windows
+    and merge targets stay in PostgreSQL so evidence arrays can be
+    validated against the dictionary version they were written under.
+    Rows are retired, never deleted.
+    """
+
+    __tablename__ = "skill_id_registry"
+
+    skill_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    introduced_in: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("skill_dictionary_version.dict_version", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    retired_in: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("skill_dictionary_version.dict_version", ondelete="RESTRICT"),
+    )
+    merged_into_skill_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey(
+            "skill_id_registry.skill_id",
+            ondelete="RESTRICT",
+            name="fk_skill_id_registry_merged_into",
+        ),
+    )
+
+    __table_args__ = (
+        CheckConstraint("skill_id > 0", name="id_positive"),
+        CheckConstraint(
+            "retired_in IS NULL OR retired_in > introduced_in",
+            name="retired_after_introduced",
+        ),
+        CheckConstraint(
+            "merged_into_skill_id IS NULL OR (merged_into_skill_id <> skill_id AND "
+            "retired_in IS NOT NULL)",
+            name="merge_target",
+        ),
+    )
+
+
+class SkillWeightsEpoch(Base):
+    """One IDF weights computation per dictionary version (§18).
+
+    Weights bytes live in artefacts; this row pins their SHA-256 and
+    the input/permission fingerprints they were computed from. Rows
+    are permanent audit evidence: a dropped epoch (outside the
+    two-epoch retention window) keeps its hashes and fingerprints.
+    """
+
+    __tablename__ = "skill_weights_epoch"
+
+    dict_version: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey(
+            "skill_dictionary_version.dict_version",
+            ondelete="RESTRICT",
+            name="fk_skill_weights_epoch_dict",
+        ),
+        primary_key=True,
+    )
+    weights_epoch: Mapped[int] = mapped_column(Integer, primary_key=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'building'"))
+    pre_suspect_status: Mapped[str | None] = mapped_column(Text)
+    formula_version: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'idf1000_ln_v1'")
+    )
+    fingerprint_version: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, server_default=text("1")
+    )
+    input_fingerprint: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    permission_fingerprint: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    df_vector_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    eligible_job_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    weights_artifact_sha256: Mapped[str | None] = mapped_column(Text)
+    weights_format_version: Mapped[int | None] = mapped_column(SmallInteger)
+    trigger_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    trigger_ref: Mapped[str | None] = mapped_column(Text)
+    computed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suspect_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    unsafe_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    unsafe_reason: Mapped[str | None] = mapped_column(Text)
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    dropped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("weights_epoch >= 0", name="number"),
+        CheckConstraint(
+            "status IN ('building','current','superseded','suspect','unsafe')", name="status"
+        ),
+        CheckConstraint("pre_suspect_status IN ('current','superseded')", name="pre_suspect"),
+        CheckConstraint(
+            "status <> 'suspect' OR pre_suspect_status IS NOT NULL", name="suspect_coherent"
+        ),
+        CheckConstraint("formula_version = 'idf1000_ln_v1'", name="formula"),
+        CheckConstraint(
+            "octet_length(input_fingerprint) = 32 AND "
+            "octet_length(permission_fingerprint) = 32 AND octet_length(df_vector_hash) = 32",
+            name="fingerprints",
+        ),
+        CheckConstraint("eligible_job_count >= 0", name="n"),
+        CheckConstraint(
+            "trigger_kind IN ('sentinel','skill_grant','skill_revoke','metadata_revoke',"
+            "'m23_change','dict_activation','freshness_refresh')",
+            name="trigger",
+        ),
+        CheckConstraint("status <> 'unsafe' OR unsafe_at IS NOT NULL", name="unsafe_stamp"),
+        CheckConstraint(
+            "status <> 'superseded' OR superseded_at IS NOT NULL", name="superseded_stamp"
+        ),
+        CheckConstraint(
+            "weights_artifact_sha256 IS NULL OR weights_artifact_sha256 ~ '^[0-9a-f]{64}$'",
+            name="weights_hash",
+        ),
+        CheckConstraint(
+            "status <> 'current' OR (weights_artifact_sha256 IS NOT NULL AND "
+            "weights_format_version IS NOT NULL)",
+            name="current_has_weights",
+        ),
+        CheckConstraint("dropped_at IS NULL OR status <> 'current'", name="dropped_not_current"),
+        CheckConstraint(
+            "dropped_at IS NULL OR weights_artifact_sha256 IS NOT NULL",
+            name="dropped_was_published",
+        ),
+        CheckConstraint("retired_at IS NULL OR dropped_at IS NOT NULL", name="retired_dropped"),
+        Index(
+            "uq_skill_weights_epoch_one_current",
+            "dict_version",
+            unique=True,
+            postgresql_where=text("status = 'current'"),
+        ),
+        Index("ix_skill_weights_epoch_dict_status", "dict_version", "status"),
+    )
+
+
+class SkillApprovalRecord(Base):
+    """One append-only skill-key approval decision (`docs/schema.md` §19).
+
+    The skill key of the two-key eligibility fold: the latest decision
+    per ``source_key`` by ``recorded_seq`` (a total order, F-C7-1)
+    wins. Rows are never updated or deleted.
+    """
+
+    __tablename__ = "skill_approval_record"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    recorded_seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True), nullable=False)
+    platform_key: Mapped[str] = mapped_column(
+        Text, ForeignKey("platform.key", ondelete="RESTRICT"), nullable=False
+    )
+    tenant_key: Mapped[str] = mapped_column(Text, nullable=False)
+    source_key: Mapped[str] = mapped_column(Text, nullable=False)
+    decision: Mapped[str] = mapped_column(Text, nullable=False)
+    decided_by: Mapped[str] = mapped_column(Text, nullable=False)
+    decided_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    evidence_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("recorded_seq", name="uq_skill_approval_record_seq"),
+        CheckConstraint("decision IN ('approve', 'revoke')", name="decision_known"),
+        CheckConstraint("btrim(tenant_key) <> ''", name="tenant_key_nonempty"),
+        CheckConstraint("btrim(source_key) <> ''", name="source_key_nonempty"),
+        CheckConstraint("btrim(decided_by) <> ''", name="decided_by_nonempty"),
+        CheckConstraint("btrim(evidence_ref) <> ''", name="evidence_ref_nonempty"),
+        CheckConstraint("btrim(rationale) <> ''", name="rationale_nonempty"),
+        Index(
+            "skill_approval_record_source_latest",
+            "source_key",
+            text("recorded_seq DESC"),
         ),
     )
 
@@ -634,5 +1018,9 @@ __all__ = [
     "JobOccurrence",
     "Platform",
     "PublicationApprovalRecord",
+    "SkillApprovalRecord",
+    "SkillDictionaryVersion",
+    "SkillIdRegistry",
+    "SkillWeightsEpoch",
     "Source",
 ]

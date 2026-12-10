@@ -9,6 +9,10 @@ from jobindex.db.models import (
     JobOccurrence,
     Platform,
     PublicationApprovalRecord,
+    SkillApprovalRecord,
+    SkillDictionaryVersion,
+    SkillIdRegistry,
+    SkillWeightsEpoch,
     Source,
 )
 
@@ -21,5 +25,9 @@ __all__ = [
     "JobOccurrence",
     "Platform",
     "PublicationApprovalRecord",
+    "SkillApprovalRecord",
+    "SkillDictionaryVersion",
+    "SkillIdRegistry",
+    "SkillWeightsEpoch",
     "Source",
 ]

@@ -1,0 +1,1079 @@
+{
+ "label": "PG17",
+ "host_load_start": [
+  1.71630859375,
+  3.71240234375,
+  4.5771484375
+ ],
+ "n_jobs": 50000,
+ "va_schema_source": "sibling delta: va/schema/va_schema_delta.sql sha256=c0f6891e8520b454faaa93b261661cb72e5d6623af37c19d669ce9b9345d818a",
+ "python_codec_source": "src/jobindex/skills/occurrence_codec.py (sibling twin)",
+ "s11_schema_sha256": "87aed91e90d7899569f5638a7d0e3a37835346a04236b89fc881d688e988d878",
+ "artifact_sha256": "3b9f3598b26131d1867cc2ff2f173c69904670f088a8e206e3c7f94af9dc984e",
+ "id_registry_sha256": "dabc05461676b589e5b17bcb6d7aa774d0c972a4392c6eca6b1098536e6f8d8e",
+ "hosted_measured": false,
+ "contention_note": "disposable loopback clusters; sibling workstreams may share host \u2014 timings contention-labelled, storage figures packed-basis",
+ "pg_version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+ "va_schema_shape": {
+  "enc_col": "skill_ids_enc",
+  "occ_has_int_array": false,
+  "decode_fn": "skill_ids_enc_decode",
+  "occ_columns": [
+   "apply_urls",
+   "external_id",
+   "first_seen_at",
+   "id",
+   "is_live",
+   "job_id",
+   "last_seen_at",
+   "skill_attempts",
+   "skill_description_hash",
+   "skill_dict_version",
+   "skill_extraction_state",
+   "skill_ids_enc",
+   "skill_last_error_code",
+   "skill_next_retry_at",
+   "skill_purge_required",
+   "source_id",
+   "source_url",
+   "title_as_posted"
+  ],
+  "decode_fn_source": "VA schema delta"
+ },
+ "fixed_va": {
+  "schema_only_bytes": 98304,
+  "v1_activation_guard": "blocked: activation blocked: 32361 pending-review aliases (DO NOT ACTIVATE)",
+  "one_dict_retention2_HEADLINE_bytes": 655360,
+  "one_dict_retention2_components": {
+   "skill_approval_record": 32768,
+   "skill_dictionary_version": 40960,
+   "skill_id_registry": 516096,
+   "skill_weights_epoch": 65536
+  },
+  "two_dict_retention2_HEADLINE_bytes": 663552,
+  "note": "v2 simulated re-issue: review-complete counts simulated; +117 registry IDs simulated; artefact bytes bundle-side"
+ },
+ "fixed_old": {
+  "schema_only_bytes": 98304,
+  "v1_activation_guard": "blocked: activation blocked: 32361 pending-review aliases (DO NOT ACTIVATE)",
+  "one_dict_retention2_HEADLINE_bytes": 655360,
+  "one_dict_retention2_components": {
+   "skill_approval_record": 32768,
+   "skill_dictionary_version": 40960,
+   "skill_id_registry": 516096,
+   "skill_weights_epoch": 65536
+  },
+  "two_dict_retention2_HEADLINE_bytes": 663552,
+  "note": "v2 simulated re-issue: review-complete counts simulated; +117 registry IDs simulated; artefact bytes bundle-side"
+ },
+ "fixed_delta_va_minus_old": {
+  "one_dict_ret2": 0,
+  "two_dict_ret2": 0
+ },
+ "fixed_verdict": {
+  "va_one_dict_ret2_mib": 0.625,
+  "va_two_dict_ret2_mib": 0.6328,
+  "ceiling_mib": 8.0,
+  "pass": true
+ },
+ "density_5911": {
+  "label": "mu6_sd2.5",
+  "n_jobs": 50000,
+  "n_occs": 54972,
+  "mean_union_skills_per_job": 5.911,
+  "occ_per_job": 1.099,
+  "stages": {
+   "s0_at_10000": {
+    "va_total": 7159808,
+    "old_total": 7159808,
+    "base_total": 6496256,
+    "va_s_per_job": 66.36,
+    "old_s_per_job": 66.36,
+    "va_minus_old_per_job": 0.0,
+    "va_gin_bytes": 16384,
+    "va_stale_idx_bytes": 303104,
+    "old_gin_bytes": 16384,
+    "old_stale_idx_bytes": 303104
+   },
+   "s0_at_50000": {
+    "va_total": 35282944,
+    "old_total": 35282944,
+    "base_total": 32145408,
+    "va_s_per_job": 62.75,
+    "old_s_per_job": 62.75,
+    "va_minus_old_per_job": 0.0,
+    "va_gin_bytes": 16384,
+    "va_stale_idx_bytes": 1433600,
+    "old_gin_bytes": 16384,
+    "old_stale_idx_bytes": 1433600
+   },
+   "s05_at_full": {
+    "va_total": 37830656,
+    "old_total": 38748160,
+    "base_total": 32145408,
+    "va_s_per_job": 113.7,
+    "old_s_per_job": 132.06,
+    "va_minus_old_per_job": -18.35,
+    "va_job_delta_per_job": 77.33,
+    "va_occ_delta_per_job": 36.37,
+    "old_job_delta_per_job": 77.33,
+    "old_occ_delta_per_job": 54.72,
+    "va_gin_bytes": 606208,
+    "va_stale_idx_bytes": 729088,
+    "old_gin_bytes": 606208,
+    "old_stale_idx_bytes": 729088,
+    "va_eligible_jobs": 13175,
+    "old_eligible_jobs": 13175
+   },
+   "s1_at_full": {
+    "va_total": 40108032,
+    "old_total": 41951232,
+    "base_total": 32145408,
+    "va_s_per_job": 159.25,
+    "old_s_per_job": 196.12,
+    "va_minus_old_per_job": -36.86,
+    "va_job_delta_per_job": 102.56,
+    "va_occ_delta_per_job": 56.69,
+    "old_job_delta_per_job": 102.56,
+    "old_occ_delta_per_job": 93.55,
+    "va_gin_bytes": 942080,
+    "va_stale_idx_bytes": 8192,
+    "old_gin_bytes": 942080,
+    "old_stale_idx_bytes": 8192,
+    "va_eligible_jobs": 26390,
+    "old_eligible_jobs": 26390
+   }
+  },
+  "s_of_p_va": {
+   "p0": 62.75,
+   "p0.5": 113.7,
+   "p1": 159.25
+  },
+  "s_of_p_old": {
+   "p0": 62.75,
+   "p0.5": 132.06,
+   "p1": 196.12
+  },
+  "va_saving_b_per_job": {
+   "p0": 0.0,
+   "p0.5": 18.36,
+   "p1": 36.87
+  },
+  "s05_linear_check_va": 111.0,
+  "sql_mean_union_va": 5.9108,
+  "roundtrip": {
+   "rows_checked": 54972,
+   "sql_encode_decode_identity_mismatches": 0,
+   "python_decode_mismatches": 0,
+   "sql_decode_mismatches": 0,
+   "reencode_identity_mismatches": 0,
+   "lossless": true,
+   "examples": []
+  },
+  "matching_latency": {
+   "resume_skill_ids": [
+    1,
+    600,
+    1241,
+    1833,
+    2476,
+    3791,
+    5284,
+    6613,
+    7694,
+    8743,
+    9915,
+    11034
+   ],
+   "runs_each": 30,
+   "query": "Shape A overlap scoring over match_eligible_job (&& GIN prefilter, overlap count, top-50)",
+   "va": {
+    "median_ms": 96.585,
+    "p95_ms": 120.401,
+    "min_ms": 61.859,
+    "max_ms": 303.504
+   },
+   "old": {
+    "median_ms": 99.437,
+    "p95_ms": 124.994,
+    "min_ms": 58.711,
+    "max_ms": 130.938
+   },
+   "results_identical": true,
+   "top50_rows": 50,
+   "median_delta_ms_va_minus_old": -2.852,
+   "va_plan_uses_gin": false,
+   "note": "interleaved VA/OLD runs; job path untouched by VA, identical results expected; times contention-labelled"
+  },
+  "decode_costs": {
+   "decode_fn": "skill_ids_enc_decode",
+   "enc_col": "skill_ids_enc",
+   "va_sql_decode": {
+    "median_ms": 923.65,
+    "rows": 54972,
+    "elements": 296421,
+    "rows_per_sec": 59516
+   },
+   "old_sql_array_scan": {
+    "median_ms": 16.46,
+    "rows": 54972,
+    "elements": 296421,
+    "rows_per_sec": 3338878
+   },
+   "python_codec_decode": {
+    "rows": 54972,
+    "elements": 296421,
+    "enc_bytes_total": 475820,
+    "avg_enc_bytes_per_occ": 8.66,
+    "median_s": 0.3667,
+    "rows_per_sec": 149917,
+    "mib_per_sec": 1.24
+   },
+   "old_avg_array_bytes_per_occ": 42.38521429091174,
+   "va_avg_enc_column_bytes_per_occ": 9.6556792548934
+  },
+  "recompute": {
+   "va_recompute_source": "sibling view job_occurrence_decoded_skill_ids",
+   "va": {
+    "ms": 1886.5,
+    "jobs_checked": 50000,
+    "mismatches": 0
+   },
+   "old": {
+    "ms": 617.6,
+    "jobs_checked": 50000,
+    "mismatches": 0
+   },
+   "note": "rebuild job unions from decoded occ arrays (SQL path), equality vs stored unions"
+  },
+  "churn": {
+   "occ_rewrites": 6000,
+   "job_union_rewrites": 5472,
+   "wave": "add one deterministic skill per target occ; unions recomputed in Python (identical logical wave VA vs OLD)",
+   "va": {
+    "wal_bytes": 10156616,
+    "wave_ms": 1879.9,
+    "job_total_before": 25354240,
+    "job_total_after": 28352512,
+    "job_growth_bytes": 2998272,
+    "occ_total_before": 14753792,
+    "occ_total_after": 15933440,
+    "occ_growth_bytes": 1179648,
+    "job_total_after_vacuum": 28483584,
+    "occ_total_after_vacuum": 15941632,
+    "gin_before": 942080,
+    "gin_after_wave": 1384448,
+    "gin_after_reindex": 1015808,
+    "reindex_ms": 281.6,
+    "reindex_workspace_approx_bytes": 1015808
+   },
+   "old": {
+    "wal_bytes": 7841088,
+    "wave_ms": 1542.3,
+    "job_total_before": 25354240,
+    "job_total_after": 28352512,
+    "job_growth_bytes": 2998272,
+    "occ_total_before": 16596992,
+    "occ_total_after": 17997824,
+    "occ_growth_bytes": 1400832,
+    "job_total_after_vacuum": 28483584,
+    "occ_total_after_vacuum": 18006016,
+    "gin_before": 942080,
+    "gin_after_wave": 1384448,
+    "gin_after_reindex": 1015808,
+    "reindex_ms": 278.3,
+    "reindex_workspace_approx_bytes": 1015808
+   },
+   "wal_delta_va_minus_old": 2315528,
+   "occ_growth_delta_va_minus_old": -221184,
+   "note": "WAL = pg_wal_lsn_diff across the wave transaction (background WAL noise possible, labelled); growth pre-VACUUM"
+  },
+  "recompute_after_churn": {
+   "va_recompute_source": "sibling view job_occurrence_decoded_skill_ids",
+   "va": {
+    "ms": 2193.6,
+    "jobs_checked": 50000,
+    "mismatches": 0
+   },
+   "old": {
+    "ms": 528.6,
+    "jobs_checked": 50000,
+    "mismatches": 0
+   },
+   "note": "rebuild job unions from decoded occ arrays (SQL path), equality vs stored unions"
+  },
+  "trigger_probes": [
+   {
+    "probe": "va_invalid_skill_id_999999",
+    "rejected": true,
+    "detail": "P0001 skill_id 999999 not valid for dict_version 1"
+   },
+   {
+    "probe": "va_malformed_truncated_varint",
+    "rejected": true,
+    "detail": "P0001 skill_ids_enc malformed: truncated varint at end of input"
+   },
+   {
+    "probe": "va_malformed_overlong_varint",
+    "rejected": true,
+    "detail": "P0001 skill_ids_enc malformed: non-canonical overlong varint for delta 1"
+   },
+   {
+    "probe": "va_malformed_zero_delta",
+    "rejected": true,
+    "detail": "P0001 skill_ids_enc malformed: zero delta (IDs must be positive and strictly increasing)"
+   },
+   {
+    "probe": "va_malformed_trailing_truncation",
+    "rejected": true,
+    "detail": "P0001 skill_ids_enc malformed: truncated varint at end of input"
+   },
+   {
+    "probe": "va_job_invalid_skill_id",
+    "rejected": true,
+    "detail": "P0001 skill_id 999999 not valid for dict_version 1"
+   },
+   {
+    "probe": "old_job_invalid_skill_id",
+    "rejected": true,
+    "detail": "P0001 skill_id 999999 not valid for dict_version 1"
+   },
+   {
+    "probe": "old_occ_invalid_skill_id",
+    "rejected": true,
+    "detail": "P0001 skill_id 999999 not valid for dict_version 1"
+   },
+   {
+    "probe": "va_valid_rewrite_accepted",
+    "rejected": false,
+    "detail": "accepted then rolled back"
+   },
+   {
+    "probe": "va_purge_shape_blocked_without_purge",
+    "rejected": true,
+    "detail": "23514 new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_purge_shape\"\nDETAIL:  Failing row contains (e7e7a920-c68e-19f2-b2d5-12dd1bacc012, 73a2bd89-f8d6-7f14-7252-cfd23f6469b3, d09118be-b93d-fba1-b009-bf2f2f5773e1, ext-0-0, , {}, , 2026-12-09 14:03:29.025196+00,"
+   },
+   {
+    "probe": "va_purge_flow",
+    "rejected": false,
+    "detail": "purge accepted, enc+hash NULL, rolled back"
+   }
+  ]
+ },
+ "density_8494_w1": {
+  "label": "mu8.5_sd3.0_W1",
+  "n_jobs": 50000,
+  "n_occs": 55102,
+  "mean_union_skills_per_job": 8.494,
+  "occ_per_job": 1.102,
+  "stages": {
+   "s0_at_10000": {
+    "va_total": 7159808,
+    "old_total": 7159808,
+    "base_total": 6496256,
+    "va_s_per_job": 66.36,
+    "old_s_per_job": 66.36,
+    "va_minus_old_per_job": 0.0,
+    "va_gin_bytes": 16384,
+    "va_stale_idx_bytes": 303104,
+    "old_gin_bytes": 16384,
+    "old_stale_idx_bytes": 303104
+   },
+   "s0_at_50000": {
+    "va_total": 35307520,
+    "old_total": 35307520,
+    "base_total": 32169984,
+    "va_s_per_job": 62.75,
+    "old_s_per_job": 62.75,
+    "va_minus_old_per_job": 0.0,
+    "va_gin_bytes": 16384,
+    "va_stale_idx_bytes": 1433600,
+    "old_gin_bytes": 16384,
+    "old_stale_idx_bytes": 1433600
+   },
+   "s05_at_full": {
+    "va_total": 38543360,
+    "old_total": 39657472,
+    "base_total": 32169984,
+    "va_s_per_job": 127.47,
+    "old_s_per_job": 149.75,
+    "va_minus_old_per_job": -22.28,
+    "va_job_delta_per_job": 89.95,
+    "va_occ_delta_per_job": 37.52,
+    "old_job_delta_per_job": 89.95,
+    "old_occ_delta_per_job": 59.8,
+    "va_gin_bytes": 737280,
+    "va_stale_idx_bytes": 729088,
+    "old_gin_bytes": 737280,
+    "old_stale_idx_bytes": 729088,
+    "va_eligible_jobs": 13413,
+    "old_eligible_jobs": 13413
+   },
+   "s1_at_full": {
+    "va_total": 41590784,
+    "old_total": 43827200,
+    "base_total": 32169984,
+    "va_s_per_job": 188.42,
+    "old_s_per_job": 233.14,
+    "va_minus_old_per_job": -44.73,
+    "va_job_delta_per_job": 129.43,
+    "va_occ_delta_per_job": 58.98,
+    "old_job_delta_per_job": 129.43,
+    "old_occ_delta_per_job": 103.71,
+    "va_gin_bytes": 1253376,
+    "va_stale_idx_bytes": 8192,
+    "old_gin_bytes": 1253376,
+    "old_stale_idx_bytes": 8192,
+    "va_eligible_jobs": 26838,
+    "old_eligible_jobs": 26838
+   }
+  },
+  "s_of_p_va": {
+   "p0": 62.75,
+   "p0.5": 127.47,
+   "p1": 188.42
+  },
+  "s_of_p_old": {
+   "p0": 62.75,
+   "p0.5": 149.75,
+   "p1": 233.14
+  },
+  "va_saving_b_per_job": {
+   "p0": 0.0,
+   "p0.5": 22.28,
+   "p1": 44.72
+  },
+  "s05_linear_check_va": 125.58,
+  "sql_mean_union_va": 8.49436,
+  "roundtrip": {
+   "rows_checked": 55102,
+   "sql_encode_decode_identity_mismatches": 0,
+   "python_decode_mismatches": 0,
+   "sql_decode_mismatches": 0,
+   "reencode_identity_mismatches": 0,
+   "lossless": true,
+   "examples": []
+  },
+  "matching_latency": {
+   "resume_skill_ids": [
+    1,
+    600,
+    1241,
+    1833,
+    2476,
+    3791,
+    5284,
+    6613,
+    7694,
+    8743,
+    9915,
+    11034
+   ],
+   "runs_each": 30,
+   "query": "Shape A overlap scoring over match_eligible_job (&& GIN prefilter, overlap count, top-50)",
+   "va": {
+    "median_ms": 128.641,
+    "p95_ms": 267.472,
+    "min_ms": 92.755,
+    "max_ms": 334.096
+   },
+   "old": {
+    "median_ms": 130.937,
+    "p95_ms": 193.633,
+    "min_ms": 96.053,
+    "max_ms": 333.165
+   },
+   "results_identical": true,
+   "top50_rows": 50,
+   "median_delta_ms_va_minus_old": -2.296,
+   "va_plan_uses_gin": false,
+   "note": "interleaved VA/OLD runs; job path untouched by VA, identical results expected; times contention-labelled"
+  },
+  "decode_costs": {
+   "decode_fn": "skill_ids_enc_decode",
+   "enc_col": "skill_ids_enc",
+   "va_sql_decode": {
+    "median_ms": 1444.34,
+    "rows": 55102,
+    "elements": 426727,
+    "rows_per_sec": 38150
+   },
+   "old_sql_array_scan": {
+    "median_ms": 33.44,
+    "rows": 55102,
+    "elements": 426727,
+    "rows_per_sec": 1647918
+   },
+   "python_codec_decode": {
+    "rows": 55102,
+    "elements": 426727,
+    "enc_bytes_total": 657901,
+    "avg_enc_bytes_per_occ": 11.94,
+    "median_s": 0.5822,
+    "rows_per_sec": 94639,
+    "mib_per_sec": 1.08
+   },
+   "old_avg_array_bytes_per_occ": 51.92831476171464,
+   "va_avg_enc_column_bytes_per_occ": 12.93969365903234
+  },
+  "recompute": {
+   "va_recompute_source": "sibling view job_occurrence_decoded_skill_ids",
+   "va": {
+    "ms": 3262.2,
+    "jobs_checked": 50000,
+    "mismatches": 0
+   },
+   "old": {
+    "ms": 1528.2,
+    "jobs_checked": 50000,
+    "mismatches": 0
+   },
+   "note": "rebuild job unions from decoded occ arrays (SQL path), equality vs stored unions"
+  },
+  "churn": {
+   "occ_rewrites": 6000,
+   "job_union_rewrites": 5471,
+   "wave": "add one deterministic skill per target occ; unions recomputed in Python (identical logical wave VA vs OLD)",
+   "va": {
+    "wal_bytes": 7807232,
+    "wave_ms": 3045.3,
+    "job_total_before": 26697728,
+    "job_total_after": 29925376,
+    "job_growth_bytes": 3227648,
+    "occ_total_before": 14893056,
+    "occ_total_after": 16097280,
+    "occ_growth_bytes": 1204224,
+    "job_total_after_vacuum": 30023680,
+    "occ_total_after_vacuum": 16105472,
+    "gin_before": 1253376,
+    "gin_after_wave": 1835008,
+    "gin_after_reindex": 1327104,
+    "reindex_ms": 410.2,
+    "reindex_workspace_approx_bytes": 1327104
+   },
+   "old": {
+    "wal_bytes": 8046768,
+    "wave_ms": 2441.6,
+    "job_total_before": 26697728,
+    "job_total_after": 29925376,
+    "job_growth_bytes": 3227648,
+    "occ_total_before": 17129472,
+    "occ_total_after": 18579456,
+    "occ_growth_bytes": 1449984,
+    "job_total_after_vacuum": 30023680,
+    "occ_total_after_vacuum": 18587648,
+    "gin_before": 1253376,
+    "gin_after_wave": 1835008,
+    "gin_after_reindex": 1327104,
+    "reindex_ms": 598.3,
+    "reindex_workspace_approx_bytes": 1327104
+   },
+   "wal_delta_va_minus_old": -239536,
+   "occ_growth_delta_va_minus_old": -245760,
+   "note": "WAL = pg_wal_lsn_diff across the wave transaction (background WAL noise possible, labelled); growth pre-VACUUM"
+  },
+  "recompute_after_churn": {
+   "va_recompute_source": "sibling view job_occurrence_decoded_skill_ids",
+   "va": {
+    "ms": 2703.0,
+    "jobs_checked": 50000,
+    "mismatches": 0
+   },
+   "old": {
+    "ms": 1272.0,
+    "jobs_checked": 50000,
+    "mismatches": 0
+   },
+   "note": "rebuild job unions from decoded occ arrays (SQL path), equality vs stored unions"
+  },
+  "trigger_probes": [
+   {
+    "probe": "va_invalid_skill_id_999999",
+    "rejected": true,
+    "detail": "P0001 skill_id 999999 not valid for dict_version 1"
+   },
+   {
+    "probe": "va_malformed_truncated_varint",
+    "rejected": true,
+    "detail": "P0001 skill_ids_enc malformed: truncated varint at end of input"
+   },
+   {
+    "probe": "va_malformed_overlong_varint",
+    "rejected": true,
+    "detail": "P0001 skill_ids_enc malformed: non-canonical overlong varint for delta 1"
+   },
+   {
+    "probe": "va_malformed_zero_delta",
+    "rejected": true,
+    "detail": "P0001 skill_ids_enc malformed: zero delta (IDs must be positive and strictly increasing)"
+   },
+   {
+    "probe": "va_malformed_trailing_truncation",
+    "rejected": true,
+    "detail": "P0001 skill_ids_enc malformed: truncated varint at end of input"
+   },
+   {
+    "probe": "va_job_invalid_skill_id",
+    "rejected": true,
+    "detail": "P0001 skill_id 999999 not valid for dict_version 1"
+   },
+   {
+    "probe": "old_job_invalid_skill_id",
+    "rejected": true,
+    "detail": "P0001 skill_id 999999 not valid for dict_version 1"
+   },
+   {
+    "probe": "old_occ_invalid_skill_id",
+    "rejected": true,
+    "detail": "P0001 skill_id 999999 not valid for dict_version 1"
+   },
+   {
+    "probe": "va_valid_rewrite_accepted",
+    "rejected": false,
+    "detail": "accepted then rolled back"
+   },
+   {
+    "probe": "va_purge_shape_blocked_without_purge",
+    "rejected": true,
+    "detail": "23514 new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_purge_shape\"\nDETAIL:  Failing row contains (3b30d015-aa9c-b3c9-400d-18f99c925256, 1cfffb45-dded-654b-7703-4119bf6b2ca9, 92094f43-ab93-4a9d-0b4e-d537e92f6b44, ext-0-0, , {}, , 2026-12-09 14:05:33.301199+00,"
+   },
+   {
+    "probe": "va_purge_flow",
+    "rejected": false,
+    "detail": "purge accepted, enc+hash NULL, rolled back"
+   }
+  ]
+ },
+ "epoch_spot_check": {
+  "va": {
+   "v1_epoch2_current": "current",
+   "v1_epoch1_superseded_recent": "superseded_safe",
+   "v1_epoch999_unknown": "unknown",
+   "after_publish3_epoch3": "current",
+   "after_publish3_epoch2": "superseded_safe",
+   "after_publish3_epoch1_dropped": "retired"
+  },
+  "old": {
+   "v1_epoch2_current": "current",
+   "v1_epoch1_superseded_recent": "superseded_safe",
+   "v1_epoch999_unknown": "unknown",
+   "after_publish3_epoch3": "current",
+   "after_publish3_epoch2": "superseded_safe",
+   "after_publish3_epoch1_dropped": "retired"
+  },
+  "va_equals_old": true,
+  "note": "probe epoch 3 published after fixed measurement; servability semantics must be unchanged by VA"
+ },
+ "marginal_verdict": {
+  "density_5911": {
+   "va_s_of_p": {
+    "p0": 62.75,
+    "p0.5": 113.7,
+    "p1": 159.25
+   },
+   "old_s_of_p": {
+    "p0": 62.75,
+    "p0.5": 132.06,
+    "p1": 196.12
+   },
+   "va_saving_b_per_job": {
+    "p0": 0.0,
+    "p0.5": 18.36,
+    "p1": 36.87
+   },
+   "va_s1_pass_200": true,
+   "old_s1_pass_200": true
+  },
+  "density_8494_w1": {
+   "va_s_of_p": {
+    "p0": 62.75,
+    "p0.5": 127.47,
+    "p1": 188.42
+   },
+   "old_s_of_p": {
+    "p0": 62.75,
+    "p0.5": 149.75,
+    "p1": 233.14
+   },
+   "va_saving_b_per_job": {
+    "p0": 0.0,
+    "p0.5": 22.28,
+    "p1": 44.72
+   },
+   "va_s1_pass_200": true,
+   "old_s1_pass_200": false
+  },
+  "ceiling_b_per_job": 200
+ },
+ "displacement": {
+  "one_dict_ret2_HEADLINE": {
+   "density_5911": {
+    "va": {
+     "p0": {
+      "D1_avg400": 2118,
+      "marginal_400": 2250,
+      "marginal_340": 1915,
+      "reindex_340": 3093,
+      "s_b_per_job": 62.75,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p0.5": {
+      "D1_avg400": 3645,
+      "marginal_400": 3866,
+      "marginal_340": 3267,
+      "reindex_340": 5317,
+      "s_b_per_job": 113.7,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p1": {
+      "D1_avg400": 4975,
+      "marginal_400": 5272,
+      "marginal_340": 4444,
+      "reindex_340": 7238,
+      "s_b_per_job": 159.25,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     }
+    },
+    "old": {
+     "p0": {
+      "D1_avg400": 2118,
+      "marginal_400": 2250,
+      "marginal_340": 1915,
+      "reindex_340": 3093,
+      "s_b_per_job": 62.75,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p0.5": {
+      "D1_avg400": 4185,
+      "marginal_400": 4437,
+      "marginal_340": 3745,
+      "reindex_340": 6099,
+      "s_b_per_job": 132.06,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p1": {
+      "D1_avg400": 6029,
+      "marginal_400": 6384,
+      "marginal_340": 5374,
+      "reindex_340": 8750,
+      "s_b_per_job": 196.12,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     }
+    }
+   },
+   "density_8494_w1": {
+    "va": {
+     "p0": {
+      "D1_avg400": 2118,
+      "marginal_400": 2250,
+      "marginal_340": 1915,
+      "reindex_340": 3093,
+      "s_b_per_job": 62.75,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p0.5": {
+      "D1_avg400": 4051,
+      "marginal_400": 4295,
+      "marginal_340": 3626,
+      "reindex_340": 5904,
+      "s_b_per_job": 127.47,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p1": {
+      "D1_avg400": 5811,
+      "marginal_400": 6153,
+      "marginal_340": 5182,
+      "reindex_340": 8437,
+      "s_b_per_job": 188.42,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     }
+    },
+    "old": {
+     "p0": {
+      "D1_avg400": 2118,
+      "marginal_400": 2250,
+      "marginal_340": 1915,
+      "reindex_340": 3093,
+      "s_b_per_job": 62.75,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p0.5": {
+      "D1_avg400": 4700,
+      "marginal_400": 4982,
+      "marginal_340": 4201,
+      "reindex_340": 6843,
+      "s_b_per_job": 149.75,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p1": {
+      "D1_avg400": 7067,
+      "marginal_400": 7477,
+      "marginal_340": 6290,
+      "reindex_340": 10229,
+      "s_b_per_job": 233.14,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     }
+    }
+   }
+  },
+  "two_dict_ret2_HEADLINE": {
+   "density_5911": {
+    "va": {
+     "p0": {
+      "D1_avg400": 2121,
+      "marginal_400": 2252,
+      "marginal_340": 1917,
+      "reindex_340": 3096,
+      "s_b_per_job": 62.75,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p0.5": {
+      "D1_avg400": 3647,
+      "marginal_400": 3868,
+      "marginal_340": 3270,
+      "reindex_340": 5320,
+      "s_b_per_job": 113.7,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p1": {
+      "D1_avg400": 4977,
+      "marginal_400": 5274,
+      "marginal_340": 4446,
+      "reindex_340": 7241,
+      "s_b_per_job": 159.25,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     }
+    },
+    "old": {
+     "p0": {
+      "D1_avg400": 2121,
+      "marginal_400": 2252,
+      "marginal_340": 1917,
+      "reindex_340": 3096,
+      "s_b_per_job": 62.75,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p0.5": {
+      "D1_avg400": 4187,
+      "marginal_400": 4439,
+      "marginal_340": 3747,
+      "reindex_340": 6102,
+      "s_b_per_job": 132.06,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p1": {
+      "D1_avg400": 6031,
+      "marginal_400": 6386,
+      "marginal_340": 5377,
+      "reindex_340": 8753,
+      "s_b_per_job": 196.12,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     }
+    }
+   },
+   "density_8494_w1": {
+    "va": {
+     "p0": {
+      "D1_avg400": 2121,
+      "marginal_400": 2252,
+      "marginal_340": 1917,
+      "reindex_340": 3096,
+      "s_b_per_job": 62.75,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p0.5": {
+      "D1_avg400": 4053,
+      "marginal_400": 4297,
+      "marginal_340": 3628,
+      "reindex_340": 5907,
+      "s_b_per_job": 127.47,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p1": {
+      "D1_avg400": 5813,
+      "marginal_400": 6156,
+      "marginal_340": 5184,
+      "reindex_340": 8440,
+      "s_b_per_job": 188.42,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     }
+    },
+    "old": {
+     "p0": {
+      "D1_avg400": 2121,
+      "marginal_400": 2252,
+      "marginal_340": 1917,
+      "reindex_340": 3096,
+      "s_b_per_job": 62.75,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p0.5": {
+      "D1_avg400": 4703,
+      "marginal_400": 4984,
+      "marginal_340": 4203,
+      "reindex_340": 6845,
+      "s_b_per_job": 149.75,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     },
+     "p1": {
+      "D1_avg400": 7069,
+      "marginal_400": 7479,
+      "marginal_340": 6292,
+      "reindex_340": 10232,
+      "s_b_per_job": 233.14,
+      "pass": {
+       "D1_avg400": true,
+       "marginal_400": true,
+       "marginal_340": true,
+       "reindex_340": true
+      },
+      "all_pass": true
+     }
+    }
+   }
+  }
+ },
+ "host_load_end": [
+  6.6162109375,
+  4.42041015625,
+  4.5537109375
+ ]
+}

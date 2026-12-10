@@ -140,18 +140,31 @@ class KeyBundle:
 
 @dataclass(frozen=True)
 class KeyRing:
-    """Current kid plus an optional previous kid inside its rotation window."""
+    """Current kid plus an optional previous kid inside its rotation window.
+
+    A previous bundle without an explicit ``previous_valid_until``
+    deadline is unconstructible (F interface section 3.2: dual-verify
+    window is at most 24 h; an unbounded window must not exist).
+    """
 
     current: KeyBundle
     previous: KeyBundle | None = None
     previous_valid_until: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.previous is not None and self.previous_valid_until is None:
+            raise ValueError(
+                "previous kid requires an explicit previous_valid_until deadline"
+            )
+        if self.previous is not None and self.previous.kid == self.current.kid:
+            raise ValueError("previous kid must differ from current kid")
 
     def lookup(self, kid: str, now: float) -> KeyBundle | None:
         """Return the bundle for ``kid`` if servable at ``now``, else None."""
         if kid == self.current.kid:
             return self.current
         if self.previous is not None and kid == self.previous.kid:
-            if self.previous_valid_until is None or now <= self.previous_valid_until:
+            if self.previous_valid_until is not None and now <= self.previous_valid_until:
                 return self.previous
         return None
 

@@ -147,6 +147,9 @@ agree row-for-row, so the two cannot drift.
 | `max_concurrency` | `int not null default 1` | |
 | `enabled` | `boolean not null default true` | |
 | `config` | `jsonb not null default '{}'` | **never contains secrets** (ADR 0005) |
+| `skill_permission_basis` | `text not null default 'restricted_no_retain'` | M23 basis: `permitted` / `restricted_retain_no_use` / `restricted_no_retain` (CHECK) |
+| `skill_permission_evidence_ref` | `text` | required non-blank when basis is `permitted` (CHECK) |
+| `skill_permission_updated_at` | `timestamptz` | last M23 basis change |
 | `created_at` / `updated_at` | `timestamptz` | |
 
 ```sql
@@ -154,6 +157,12 @@ UNIQUE (platform_key, tenant_key);
 CREATE INDEX source_due ON source (next_due_at) WHERE enabled;
 ALTER TABLE source ADD CONSTRAINT config_no_secrets
   CHECK (NOT (config ?| ARRAY['token','password','secret','api_key','authorization']));
+-- Gate 3a R-b (M23): only 'permitted' sources may feed skill matching.
+ALTER TABLE source ADD CONSTRAINT ck_source_skill_permission_basis
+  CHECK (skill_permission_basis IN ('permitted','restricted_retain_no_use','restricted_no_retain'));
+ALTER TABLE source ADD CONSTRAINT ck_source_skill_permission_evidence
+  CHECK (skill_permission_basis <> 'permitted'
+         OR (skill_permission_evidence_ref IS NOT NULL AND btrim(skill_permission_evidence_ref) <> ''));
 ```
 
 Secrets are resolved from the environment keyed by `source.id` (ADR 0005). A test
@@ -200,6 +209,13 @@ row; there is no random-key race (review C1).
 | `sort_at` | `timestamptz generated always as (coalesce(posted_at, first_seen_at)) stored` | keyset pagination (review C11) |
 | `search_tsv_approved` | `tsvector generated` | approved fields only; excludes description_text |
 | `live_occurrence_count` | `integer not null default 0` | parent-row live-occurrence counter; maintained by liveness trigger (P12) |
+| `skill_ids` | `integer[]` | derived skill-id union over eligible occurrences; null until materialized |
+| `skill_dict_version` | `integer references skill_dictionary_version(dict_version)` | dictionary version the union was materialized under |
+| `skill_provenance_state` | `text not null default 'stale'` | `current` / `stale` / `failed` (CHECK) |
+| `skill_provenance_epoch` | `integer not null default 0` | recompute CAS fence; advances on every stale-mark |
+| `skill_input_fingerprint` | `bytea` | 16-byte input fingerprint; required when `current` (CHECK) |
+| `skill_match_eligible` | `boolean not null default false` | implies `current` + canonical + open (CHECK) |
+| `job_skill_count` | `integer generated always as (coalesce(cardinality(skill_ids), 0)) stored` | |
 | `created_at` / `updated_at` | `timestamptz` | |
 
 ```sql
@@ -238,6 +254,14 @@ CREATE INDEX job_cluster_members ON job (cluster_id)
 -- these the whole disjunction degrades to a post-scan filter.
 CREATE INDEX job_keyword_location_trgm ON job USING gin (location_raw gin_trgm_ops);
 CREATE INDEX job_keyword_company_trgm ON job USING gin (company gin_trgm_ops);
+
+-- Gate 3a R-b: skill matching reads only current, eligible, open,
+-- canonical jobs (intarray GIN); the stale index feeds recompute claims.
+CREATE INDEX job_skill_ids_gin ON job USING gin (skill_ids gin__int_ops)
+  WHERE skill_provenance_state = 'current' AND skill_match_eligible
+    AND status = 'open' AND is_canonical;
+CREATE INDEX job_skill_stale ON job (id)
+  WHERE skill_provenance_state = 'stale' AND is_canonical;
 ```
 
 ### The dedup model, stated correctly (review C2)
@@ -340,6 +364,14 @@ CREATE TRIGGER job_first_seen_guard BEFORE UPDATE ON job
 | `last_verification_status` | `verification_status` | enum, not free text |
 | `is_live` | `boolean not null default true` | guarded by deferred trigger (§8) |
 | `fetch_run_id` | `uuid references fetch_run(id)` | **the fetch run that recorded this occurrence**; null for legacy rows |
+| `skill_ids_enc` | `bytea` | VA delta-varint skill ids; null = not extracted or M23-purged, empty bytea = none recognized |
+| `skill_dict_version` | `integer references skill_dictionary_version(dict_version)` | dictionary version the evidence was extracted under |
+| `skill_extraction_state` | `text not null default 'pending'` | extraction lifecycle state (CHECK) |
+| `skill_description_hash` | `bytea` | 16-byte hash of the extracted description (CHECK) |
+| `skill_attempts` | `smallint not null default 0` | 0–5 (CHECK) |
+| `skill_next_retry_at` | `timestamptz` | next extraction retry time |
+| `skill_last_error_code` | `text` | non-blank when set (CHECK) |
+| `skill_purge_required` | `boolean not null default false` | M23 purge pending; implies `permission_blocked` (CHECK) |
 
 ```sql
 UNIQUE (source_id, external_id);
@@ -673,6 +705,7 @@ records. Keyed by stable public identity (`platform_key` + `tenant_key` →
 | Column | Type | Notes |
 |---|---|---|
 | `id` | `uuid not null default gen_random_uuid()` | primary key |
+| `record_seq` | `bigint not null generated always as identity` | F mf1 fold tie-break; unique (`uq_publication_approval_record_seq`) |
 | `platform_key` | `text not null references platform(key)` | decision cannot name an unregistered platform |
 | `tenant_key` | `text not null` | non-blank (CHECK) |
 | `source_key` | `text not null` | computed public key (`platform-tenant`, escaped) |
@@ -689,7 +722,139 @@ raises, so history cannot be rewritten. RLS is enabled with no policies and
 all privileges are revoked from PUBLIC/`anon`/`authenticated`/`search_reader`
 (Data API defense in depth, as in migration 0021). Index
 `publication_approval_record_source_latest (source_key, decided_at DESC,
-recorded_at DESC, id DESC)` serves latest-decision lookups.
+recorded_at DESC, record_seq DESC)` serves latest-decision lookups.
+
+The fold orders decisions by (decided_at, recorded_at, record_seq) and
+fails closed on ambiguity: conflicting decisions sharing the latest
+(decided_at, recorded_at) stamp leave the source unapproved (F mf1).
 
 Migration 0022 is prepared and disposable-DB tested locally; applying it to
 the hosted project requires separate approval.
+
+---
+
+## 16. `skill_dictionary_version` — dictionary build registry (Gate 3a R-a)
+
+One row per skill-dictionary build. The row is the current-version pointer
+instances verify against: it pins the artefact SHA-256s and the stage-time
+gate counts. At most one row is `active`
+(`uq_skill_dictionary_version_one_active`). Activation is blocked in the
+database while `pending_alias_count`, `gate_q1_count`, or `gate_q6_count`
+is non-zero (DO NOT ACTIVATE).
+
+| Column | Type | Notes |
+|---|---|---|
+| `dict_version` | `integer not null` | primary key; > 0 (CHECK) |
+| `status` | `text not null default 'building'` | `building` / `active` / `superseded` / `retired` (CHECK) |
+| `normalization_version` | `smallint not null` | |
+| `esco_version` | `text` | ESCO release the build drew from |
+| `onet_version` | `text` | O*NET release the build drew from |
+| `build_manifest_sha256` | `text not null` | 64-hex SHA-256 (CHECK) |
+| `artifact_sha256` | `text not null` | 64-hex SHA-256 (CHECK) |
+| `id_registry_sha256` | `text not null` | 64-hex SHA-256 (CHECK) |
+| `artifact_format_version` | `smallint not null` | >= 1 (CHECK) |
+| `skill_count` | `integer not null` | >= 0 (CHECK) |
+| `alias_count` | `integer not null` | >= 0 (CHECK) |
+| `mapping_count` | `integer not null` | >= 0 (CHECK) |
+| `pending_alias_count` | `integer not null` | pending-review aliases; blocks activation when > 0 |
+| `gate_q1_count` | `integer not null` | Q1 segregated mappings; blocks activation when > 0 |
+| `gate_q6_count` | `integer not null` | Q6 ambiguous forms; blocks activation when > 0 |
+| `licence_refs` | `text[] not null default '{}'` | licence references for the build inputs |
+| `created_at` | `timestamptz not null default now()` | |
+| `activated_at` | `timestamptz` | required when `active` (CHECK) |
+| `superseded_at` | `timestamptz` | |
+| `retired_at` | `timestamptz` | required when `retired` (CHECK) |
+
+RLS is enabled deny-by-default with SELECT-only policies for
+`search_reader` and `skill_worker`.
+
+---
+
+## 17. `skill_id_registry` — slim skill-id existence registry (Gate 3a R-a)
+
+Labels and domains live in the dictionary artefact; identity windows and
+merge targets stay in PostgreSQL so evidence arrays can be validated
+against the dictionary version they were written under. Rows are retired,
+never deleted; `skill_id`/`introduced_in` are immutable and `retired_in`
+is set-once (trigger-enforced).
+
+| Column | Type | Notes |
+|---|---|---|
+| `skill_id` | `integer not null` | primary key; > 0 (CHECK) |
+| `introduced_in` | `integer not null references skill_dictionary_version(dict_version)` | first dictionary version containing the id |
+| `retired_in` | `integer references skill_dictionary_version(dict_version)` | > `introduced_in` when set (CHECK) |
+| `merged_into_skill_id` | `integer references skill_id_registry(skill_id)` | merge target; requires `retired_in` (CHECK) |
+
+RLS is enabled deny-by-default with SELECT-only policies for
+`search_reader` and `skill_worker`.
+
+---
+
+## 18. `skill_weights_epoch` — IDF weights epoch registry (Gate 3a R-a)
+
+One row per weights computation for a dictionary version. Weights bytes
+live in artefacts; the row pins their SHA-256 and the input/permission
+fingerprints they were computed from. Rows are permanent audit evidence:
+an epoch dropped outside the two-epoch retention window keeps its hashes
+and fingerprints. At most one epoch per dictionary version is `current`
+(`uq_skill_weights_epoch_one_current`).
+
+| Column | Type | Notes |
+|---|---|---|
+| `dict_version` | `integer not null references skill_dictionary_version(dict_version)` | primary key (with `weights_epoch`) |
+| `weights_epoch` | `integer not null` | primary key; >= 0 (CHECK) |
+| `status` | `text not null default 'building'` | `building` / `current` / `superseded` / `suspect` / `unsafe` (CHECK) |
+| `pre_suspect_status` | `text` | `current` / `superseded` (CHECK); required when `suspect` |
+| `formula_version` | `text not null default 'idf1000_ln_v1'` | pinned formula (CHECK) |
+| `fingerprint_version` | `smallint not null default 1` | |
+| `input_fingerprint` | `bytea not null` | 32 bytes (CHECK) |
+| `permission_fingerprint` | `bytea not null` | 32 bytes (CHECK) |
+| `df_vector_hash` | `bytea not null` | 32 bytes (CHECK) |
+| `eligible_job_count` | `integer not null` | N the weights were computed over; >= 0 (CHECK) |
+| `weights_artifact_sha256` | `text` | 64-hex SHA-256 when set (CHECK); set-once |
+| `weights_format_version` | `smallint` | |
+| `trigger_kind` | `text not null` | what triggered the computation (CHECK) |
+| `trigger_ref` | `text` | |
+| `computed_at` | `timestamptz not null default now()` | |
+| `superseded_at` | `timestamptz` | required when `superseded` (CHECK) |
+| `suspect_at` | `timestamptz` | |
+| `unsafe_at` | `timestamptz` | required when `unsafe` (CHECK) |
+| `unsafe_reason` | `text` | |
+| `retired_at` | `timestamptz` | requires `dropped_at` (CHECK) |
+| `dropped_at` | `timestamptz` | artefact dropped (retention); set-once, never `current` |
+
+RLS is enabled deny-by-default with SELECT-only policies for
+`search_reader` and `skill_worker`. Index
+`ix_skill_weights_epoch_dict_status (dict_version, status)` serves epoch
+lookups.
+
+---
+
+## 19. `skill_approval_record` — append-only skill-key decisions (Gate 3a R-a)
+
+The skill key of the two-key eligibility fold: one row per skill
+approve/revoke decision for a source. The latest decision per `source_key`
+by `recorded_seq` — a total order (F-C7-1) — wins; the publication key
+keeps its (decided_at, recorded_at, record_seq) ordering (§15), and the
+divergence is flagged for Gate 3b confirmation. Keyed by stable public
+identity (`platform_key` + `tenant_key` → `source_key`), not `source.id`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `uuid not null default gen_random_uuid()` | primary key |
+| `recorded_seq` | `bigint not null generated always as identity` | fold total order; unique (`uq_skill_approval_record_seq`) |
+| `platform_key` | `text not null references platform(key)` | decision cannot name an unregistered platform |
+| `tenant_key` | `text not null` | non-blank (CHECK) |
+| `source_key` | `text not null` | computed public key (`platform-tenant`, escaped) |
+| `decision` | `text not null` | `approve` or `revoke` (CHECK) |
+| `decided_by` | `text not null` | non-blank (CHECK) |
+| `decided_at` | `timestamptz not null default now()` | when the decision was made |
+| `evidence_ref` | `text not null` | checklist/evidence reference, non-blank (CHECK) |
+| `rationale` | `text not null` | non-blank (CHECK) |
+| `recorded_at` | `timestamptz not null default now()` | when the row was written |
+
+Append-only is enforced in the database (BEFORE UPDATE OR DELETE trigger
+raises). RLS is enabled deny-by-default; `search_reader` has no access and
+`skill_worker` reads SELECT-only. Index
+`skill_approval_record_source_latest (source_key, recorded_seq DESC)`
+serves latest-decision lookups.

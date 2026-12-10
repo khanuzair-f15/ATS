@@ -1,0 +1,821 @@
+{
+  "engine": 16,
+  "pg_version": "PostgreSQL 16.16 (Ubuntu 16.16-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+  "schema": "migrated 0034_c_skill_evidence (integrated chain)",
+  "harness_notes": [
+    "spec-API serving: frozen cursor/keyset/IDF code over match_eligible_job + migrated epoch registry; weights artefacts are harness df snapshots per published epoch",
+    "cursor job_id carries uuid.int (F-3B-7: production uuid<->cursor encoding to pin at Gate 3c)",
+    "C7 scale corpus materialized by owner fixture write (labelled; GIN maintained by index)",
+    "ALTER ROLE skill_worker/search_reader LOGIN on disposable cluster only"
+  ],
+  "suites": {
+    "fold": {
+      "passed": 9,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "FOLD_no_conflation",
+          "check": "publication fold decided_at-primary: later-decided approve wins",
+          "verdict": "PASS",
+          "detail": "pub=True"
+        },
+        {
+          "case": "FOLD_no_conflation",
+          "check": "skill fold recorded_seq total order: later-recorded revoke wins",
+          "verdict": "PASS",
+          "detail": "skill=revoke"
+        },
+        {
+          "case": "FOLD_no_conflation",
+          "check": "folds diverge on identical stamps (no conflation)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "FOLD_no_conflation",
+          "check": "two-key AND: skill revoke blocks eligibility despite pub approve",
+          "verdict": "PASS",
+          "detail": "[]"
+        },
+        {
+          "case": "FOLD_no_conflation",
+          "check": "publication ambiguity (same-stamp conflict) fails closed",
+          "verdict": "PASS",
+          "detail": "pub=False"
+        },
+        {
+          "case": "FOLD_no_conflation",
+          "check": "skill fold same-stamp: recorded_seq latest decides (revoke)",
+          "verdict": "PASS",
+          "detail": "skill=revoke"
+        },
+        {
+          "case": "FOLD_no_conflation",
+          "check": "skill fold ordering is recorded_seq total order (approval_fold.py, no decided_at ordering key)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "FOLD_no_conflation",
+          "check": "publication fold ordering is (decided_at, recorded_at, record_seq) (publication_recording.py, distinct function)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "FOLD_no_conflation",
+          "check": "two-key eligibility composes distinct folds (pub policy imported, skill fold separate; no shared ordering)",
+          "verdict": "PASS",
+          "detail": ""
+        }
+      ]
+    },
+    "p4": {
+      "passed": 14,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "P4_batch_versioning",
+          "check": "segments 1-2 extracted+materialized under v11 (20 jobs)",
+          "verdict": "PASS",
+          "detail": "done=20"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "rows carry dict_version=11 they were extracted under",
+          "verdict": "PASS",
+          "detail": "20"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "flip stale-marks all 20 v11-materialized jobs",
+          "verdict": "PASS",
+          "detail": "20"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "no v11 job served post-flip (currency predicate)",
+          "verdict": "PASS",
+          "detail": "0"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "stale-pin (v11) recompute write fenced post-flip (0 rows)",
+          "verdict": "PASS",
+          "detail": "n=0"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "success->outdated re-eligibility exact (21 v11 rows)",
+          "verdict": "PASS",
+          "detail": "21"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "batch resumes under v12: all 40 materialized",
+          "verdict": "PASS",
+          "detail": "done=40"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "no mixed-version materialization (all rows v12 {1,3})",
+          "verdict": "PASS",
+          "detail": "0"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "all 40 serving under v12",
+          "verdict": "PASS",
+          "detail": "40"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "mid-segment flip blocks on in-flight segment job lock (serialization, no torn flip)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "mid-segment flip: in-flight v12 recompute fenced (0 rows)",
+          "verdict": "PASS",
+          "detail": "n=0"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "in-flight row retains its extraction stamp v12 (not rewritten)",
+          "verdict": "PASS",
+          "detail": "12"
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "flipped-back job not served until reprocessed under v11",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "P4_batch_versioning",
+          "check": "reprocess under v11 restores serving {1,2}",
+          "verdict": "PASS",
+          "detail": "[1, 2]"
+        }
+      ]
+    },
+    "p11": {
+      "passed": 10,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "P11_generation_fencing",
+          "check": "claim CAS: exactly one worker wins generation 1",
+          "verdict": "PASS",
+          "detail": "g1=1 gb=None"
+        },
+        {
+          "case": "P11_generation_fencing",
+          "check": "second claim supersedes: generation 2",
+          "verdict": "PASS",
+          "detail": "2"
+        },
+        {
+          "case": "P11_generation_fencing",
+          "check": "stale generation write fenced (no overwrite)",
+          "verdict": "PASS",
+          "detail": "None"
+        },
+        {
+          "case": "P11_generation_fencing",
+          "check": "current generation write lands (exactly one durable write)",
+          "verdict": "PASS",
+          "detail": "5f234c51-8945-4cb7-aa2c-20756702d6c5"
+        },
+        {
+          "case": "P11_generation_fencing",
+          "check": "durable evidence is generation-2 write {1,4}",
+          "verdict": "PASS",
+          "detail": "[1, 4]"
+        },
+        {
+          "case": "P11_generation_fencing",
+          "check": "post-success retry fenced (state no longer attemptable)",
+          "verdict": "PASS",
+          "detail": "None"
+        },
+        {
+          "case": "P11_generation_fencing",
+          "check": "hash-pin fence: content change mid-flight fences write",
+          "verdict": "PASS",
+          "detail": "None"
+        },
+        {
+          "case": "P11_generation_fencing",
+          "check": "dict-pin fence: non-active dict_version write fenced",
+          "verdict": "PASS",
+          "detail": "None"
+        },
+        {
+          "case": "P11_generation_fencing",
+          "check": "attempts cap: claim at 5 refused (bounded per scope)",
+          "verdict": "PASS",
+          "detail": "None"
+        },
+        {
+          "case": "P11_generation_fencing",
+          "check": "schema CHECK backstop: attempts=6 rejected",
+          "verdict": "PASS",
+          "detail": "new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_attempts\"\nDETAIL:  Failing row contains (2b288836-44d1-4515-bae3-20c14e90a89a, 1a6b4d9f-90d0-5542-ab9b-efef4d54"
+        }
+      ]
+    },
+    "p9": {
+      "passed": 12,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "P9_tombstones",
+          "check": "evicted job excluded from serving at close commit",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "closed_evicted tombstone write accepted (S-5 shape)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "kind conflation rejected: closed_evicted + deferred_reason",
+          "verdict": "PASS",
+          "detail": "new row for relation \"job_tombstone\" violates check constraint \"ck_job_tombstone_closed_evicted_fields\"\nDETAIL:  Failing row contains (ca98ab7a-5658-4a57-99a2-4d5a511135cf, x1, closed_evicted, active,"
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "kind conflation rejected: quota_deferred + closure evidence",
+          "verdict": "PASS",
+          "detail": "new row for relation \"job_tombstone\" violates check constraint \"ck_job_tombstone_quota_deferred_fields\"\nDETAIL:  Failing row contains (ca98ab7a-5658-4a57-99a2-4d5a511135cf, x2, quota_deferred, active,"
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "recompute after eviction: 0 rows, no resurrection",
+          "verdict": "PASS",
+          "detail": "n=0"
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "evicted job stays deleted",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "re-admitted job starts uneligible with no inherited evidence",
+          "verdict": "PASS",
+          "detail": "{'skill_ids': None, 'skill_dict_version': None, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 1, 'skill_match_eligible': False, 'status': 'open', 'is_canonical': True, 'live_occurrence_count': 1}"
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "quota_deferred tombstone write accepted (S-5 shape)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "shed stage1 with description_hash retained rejected",
+          "verdict": "PASS",
+          "detail": "new row for relation \"job_tombstone\" violates check constraint \"ck_job_tombstone_shed_stage1_drops_description\"\nDETAIL:  Failing row contains (ca98ab7a-5658-4a57-99a2-4d5a511135cf, p9a-1, closed_evict"
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "shed stage1 after dropping description_hash accepted",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "tombstone schema carries no skill columns",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "P9_tombstones",
+          "check": "reader denied job_tombstone (deny-by-default)",
+          "verdict": "PASS",
+          "detail": "permission denied for table job_tombstone"
+        }
+      ]
+    },
+    "x1": {
+      "passed": 10,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "X1_transitions",
+          "check": "transition table exact over 140 (state,event) pairs (78 legal / 62 rejected)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X1_transitions",
+          "check": "terminal states: no retry edge, never eligible",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X1_transitions",
+          "check": "5 transient failures: attempts=5, eligibility exhausted",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X1_transitions",
+          "check": "dict bump starts fresh attempt scope (pending, attempts=0)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X1_transitions",
+          "check": "content change starts fresh attempt scope",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X1_transitions",
+          "check": "dict bump: success -> outdated (re-eligible)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X1_transitions",
+          "check": "permission grant: blocked -> pending; withdrawal purges",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X1_transitions",
+          "check": "legal edges persist (pending->budget_deferred->failed_transient)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X1_transitions",
+          "check": "unknown state rejected by CHECK",
+          "verdict": "PASS",
+          "detail": "new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_state\"\nDETAIL:  Failing row contains (8faa45e4-7813-4267-a289-bd940d697b2d, 5780b690-c742-5741-8349-271293aef6d"
+        },
+        {
+          "case": "X1_transitions",
+          "check": "success without evidence rejected (shape CHECK)",
+          "verdict": "PASS",
+          "detail": "new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_success_shape\"\nDETAIL:  Failing row contains (8faa45e4-7813-4267-a289-bd940d697b2d, 5780b690-c742-5741-8349-271"
+        }
+      ]
+    },
+    "x3": {
+      "passed": 4,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "X3_convergence",
+          "check": "convergence: all 250 postings extracted under 20/run budget",
+          "verdict": "PASS",
+          "detail": "extracted=250 runs=13"
+        },
+        {
+          "case": "X3_convergence",
+          "check": "oldest-first priority exact (extraction order = age order)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X3_convergence",
+          "check": "bounded convergence (<=20 runs for 250 @20/run + arrivals)",
+          "verdict": "PASS",
+          "detail": "runs=13"
+        },
+        {
+          "case": "X3_convergence",
+          "check": "deferral consumes no attempts",
+          "verdict": "PASS",
+          "detail": "0"
+        }
+      ]
+    },
+    "x4": {
+      "passed": 3,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "X4_limiter_mapping",
+          "check": "limiter rejection -> budget_deferred from every attemptable state, attempts preserved, still eligible",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X4_limiter_mapping",
+          "check": "limiter rejection never resurrects terminal states",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "X4_limiter_mapping",
+          "check": "budget_deferred is not skip-current and stays eligible",
+          "verdict": "PASS",
+          "detail": ""
+        }
+      ]
+    },
+    "c123": {
+      "passed": 22,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "C1_tamper",
+          "check": "F vector: cursor_key",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C1_tamper",
+          "check": "F vector: fingerprint_key",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C1_tamper",
+          "check": "F vector: fingerprint {1,2,3} dv=8",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C1_tamper",
+          "check": "F vector: filter hash",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C1_tamper",
+          "check": "F vector: cursor (dated)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C1_tamper",
+          "check": "untampered cursor validates vs migrated epoch registry",
+          "verdict": "PASS",
+          "detail": "state=current"
+        },
+        {
+          "case": "C1_tamper",
+          "check": "every single-field tamper rejected as MATCH_CURSOR_INVALID",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C1_tamper",
+          "check": "filter change -> SKILL_SET_CHANGED",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C1_tamper",
+          "check": "skill-set change -> SKILL_SET_CHANGED (fingerprint)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C1_tamper",
+          "check": "formula change -> SKILL_SET_CHANGED",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C1_tamper",
+          "check": "parameter enumeration: all result-affecting params bound",
+          "verdict": "PASS",
+          "detail": "{'skill_ids', 'dict_version', 'weight_epoch', 'formula_version', 'filters', 'sort_mode'}"
+        },
+        {
+          "case": "C1_tamper",
+          "check": "MAC-valid cursor for unretained dict -> DICT_RETIRED",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C2_cross_session",
+          "check": "same skill set, different sessions -> different fingerprints",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C2_cross_session",
+          "check": "cross-session cursor rejected (SKILL_SET_CHANGED)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C2_cross_session",
+          "check": "unsalted/short-salt fingerprint construction absent (raises)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C2_cross_session",
+          "check": "domain separation: cursor_key != fingerprint_key",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C2_cross_session",
+          "check": "fingerprint cannot replay as MAC",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C3_kid_rotation",
+          "check": "previous kid validates inside 24h dual-verify window",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C3_kid_rotation",
+          "check": "retired kid rejected after window (INVALID restart)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C3_kid_rotation",
+          "check": "compromise revocation: immediate INVALID restart",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C3_kid_rotation",
+          "check": "unbounded previous-kid window unconstructible (KeyRing fix)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C3_kid_rotation",
+          "check": "salt rotation invalidates prior cursors (SKILL_SET_CHANGED)",
+          "verdict": "PASS",
+          "detail": ""
+        }
+      ]
+    },
+    "oracle": {
+      "passed": 9,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "E3E4E7E8_oracle",
+          "check": "phase1 B-only: 57 query executions at epoch2",
+          "verdict": "PASS",
+          "detail": "57"
+        },
+        {
+          "case": "E3E4E7E8_oracle",
+          "check": "weights identical with restricted corpus present (df excludes R)",
+          "verdict": "PASS",
+          "detail": "n 120->120"
+        },
+        {
+          "case": "E3E4E7E8_oracle",
+          "check": "E3/E7 epoch2: B+R responses byte-identical to B-only (restricted jobs added, no republish)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "E3E4E7E8_oracle",
+          "check": "E3/E4: B-only re-run byte-identical to B+R at epochs 3+2 (current + servable historical)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "E3E4E7E8_oracle",
+          "check": "E8: error body identical with/without restricted probes",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "E3E4E7E8_oracle",
+          "check": "epoch2 retired after epoch4 publish (2-epoch retention)",
+          "verdict": "PASS",
+          "detail": "retired"
+        },
+        {
+          "case": "E3E4E7E8_oracle",
+          "check": "E3/E4/E7: epoch4+epoch3 B+R byte-identical to B+B2-only (128 executions)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "E3E4E7E8_oracle",
+          "check": "E2/E8: retired-epoch cursor -> EPOCH_RETIRED restart, no page",
+          "verdict": "PASS",
+          "detail": "400"
+        },
+        {
+          "case": "E3E4E7E8_oracle",
+          "check": "restricted-only skill 9: zero results, no restricted ref leaks",
+          "verdict": "PASS",
+          "detail": ""
+        }
+      ]
+    },
+    "c4c7": {
+      "passed": 8,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "C4_keyset_null_walk",
+          "check": "5,000-job scale corpus serving",
+          "verdict": "PASS",
+          "detail": "5000"
+        },
+        {
+          "case": "C4_keyset_null_walk",
+          "check": "reference order has 5,000 candidates",
+          "verdict": "PASS",
+          "detail": "5000"
+        },
+        {
+          "case": "C4_keyset_null_walk",
+          "check": "full keyset walk = reference order (no dups/skips)",
+          "verdict": "PASS",
+          "detail": "walked=5000 pages=21"
+        },
+        {
+          "case": "C4_keyset_null_walk",
+          "check": "NULL block follows dated rows within every score group",
+          "verdict": "PASS",
+          "detail": "nulls=500"
+        },
+        {
+          "case": "C4_keyset_null_walk",
+          "check": "real job.sort_at is GENERATED NOT NULL (NULL region unreachable via column; predicate proven over synthetic NULLs)",
+          "verdict": "PASS",
+          "detail": "ALWAYS/NO"
+        },
+        {
+          "case": "C4_keyset_null_walk",
+          "check": "Python keyset reference order = SQL order (uuid.int ordering)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C7_deep_page_parity",
+          "check": "deep-page buffers 5884 <= 1.5x first-page buffers 16135 (M21)",
+          "verdict": "PASS",
+          "detail": "first=16135 deep=5884"
+        },
+        {
+          "case": "C7_deep_page_parity",
+          "check": "deep page = reference ranks 4000..4019",
+          "verdict": "PASS",
+          "detail": ""
+        }
+      ]
+    },
+    "c5": {
+      "passed": 5,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "C5_midwalk_stability",
+          "check": "epoch5 superseded_safe after epoch6 publish (walk may continue)",
+          "verdict": "PASS",
+          "detail": "superseded_safe"
+        },
+        {
+          "case": "C5_midwalk_stability",
+          "check": "mid-walk: evicted upcoming absent, returned eviction harmless, no duplicates",
+          "verdict": "PASS",
+          "detail": "walked=137"
+        },
+        {
+          "case": "C5_midwalk_stability",
+          "check": "walk completes on pinned epoch5 snapshot (order = epoch5 order)",
+          "verdict": "PASS",
+          "detail": "walked[:12]=['c5-58', 'c5-56', 'c5-54', 'c5-52', 'c5-50', 'c5-48', 'c5-46', 'c5-44', 'c5-42', 'c5-40', 'c5-38', 'c5-36'] expected[:12]=['c5-58', 'c5-56', 'c5-54', 'c5-52', 'c5-50', 'c5-48', 'c5-46', 'c5-44', 'c5-42', 'c5-40', 'c5-38', 'c5-36']"
+        },
+        {
+          "case": "C5_midwalk_stability",
+          "check": "new top-rank job inserted before cursor not revisited",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C5_midwalk_stability",
+          "check": "epoch retired mid-walk: clean restart, never mixes epochs",
+          "verdict": "PASS",
+          "detail": "state=retired st=400"
+        }
+      ]
+    },
+    "c8": {
+      "passed": 8,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "C8_admission_interplay",
+          "check": "baseline page1 served with cursor",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C8_admission_interplay",
+          "check": "admission slots 0+1 acquired (global PG bound)",
+          "verdict": "PASS",
+          "detail": "0,1"
+        },
+        {
+          "case": "C8_admission_interplay",
+          "check": "admission full -> 503 MATCH_ADMISSION_FULL (distinguishable)",
+          "verdict": "PASS",
+          "detail": "st=503"
+        },
+        {
+          "case": "C8_admission_interplay",
+          "check": "rejected request does not invalidate epoch",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C8_admission_interplay",
+          "check": "same cursor succeeds on retry after slot release",
+          "verdict": "PASS",
+          "detail": "st=200"
+        },
+        {
+          "case": "C8_admission_interplay",
+          "check": "suspect epoch page-1 -> 503 MATCH_EPOCH_RECOMPUTING (QF-13a)",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "C8_admission_interplay",
+          "check": "cursor pinned to suspect epoch -> EPOCH_UNSAFE restart",
+          "verdict": "PASS",
+          "detail": "st=400"
+        },
+        {
+          "case": "C8_admission_interplay",
+          "check": "suspect resolved: same cursor serves again",
+          "verdict": "PASS",
+          "detail": "st=200"
+        }
+      ]
+    },
+    "ks": {
+      "passed": 7,
+      "failed": 0,
+      "checks": [
+        {
+          "case": "KS_kill_switch",
+          "check": "pre-kill-switch page served",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "KS_kill_switch",
+          "check": "kill-switch: revoked source jobs excluded at commit (stale-mark)",
+          "verdict": "PASS",
+          "detail": "0"
+        },
+        {
+          "case": "KS_kill_switch",
+          "check": "kill-switch: page-1 during suspect recomputation -> 503",
+          "verdict": "PASS",
+          "detail": ""
+        },
+        {
+          "case": "KS_kill_switch",
+          "check": "kill-switch: in-flight cursor -> EPOCH_UNSAFE restart",
+          "verdict": "PASS",
+          "detail": "st=400"
+        },
+        {
+          "case": "KS_kill_switch",
+          "check": "post-recompute: old-epoch cursor restarts, never served stale",
+          "verdict": "PASS",
+          "detail": "st=400"
+        },
+        {
+          "case": "KS_kill_switch",
+          "check": "post-kill-switch epoch serves without revoked-source jobs",
+          "verdict": "PASS",
+          "detail": "st=200 refs=['c5-new', 'c5-58', 'c5-56', 'c5-54', 'c5-50']"
+        },
+        {
+          "case": "KS_kill_switch",
+          "check": "epoch-0 sentinel (N=0): 200 empty, no invented weights",
+          "verdict": "PASS",
+          "detail": ""
+        }
+      ]
+    }
+  },
+  "totals": {
+    "passed": 121,
+    "failed": 0
+  }
+}

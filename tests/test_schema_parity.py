@@ -161,6 +161,10 @@ S1_TABLES = {
 # documented in docs/schema.md and held to the same column parity.
 POST_S1_TABLES = {
     "publication_approval_record",  # migration 0022 (Phase H U-16), schema.md §15
+    "skill_dictionary_version",  # Gate 3a R-a (migration 0033), schema.md §16
+    "skill_id_registry",  # Gate 3a R-a (migration 0033), schema.md §17
+    "skill_weights_epoch",  # Gate 3a R-a (migration 0033), schema.md §18
+    "skill_approval_record",  # Gate 3a R-a (migration 0033), schema.md §19
 }
 
 # Columns that exist in the ORM but are not in the doc's column tables
@@ -914,6 +918,15 @@ def _orm_index_definitions() -> dict[str, dict[str, IndexDefinition]]:
     return result
 
 
+# Gate 3a R-b indexes whose migration (0034_c_skill_evidence) is authored
+# but not yet in the accepted lineage: the F mf1 chain it descends from
+# lands before C at integration, at which point these join the lineage
+# and this exemption must be removed (the comparator then checks them).
+PENDING_LINEAGE_INDEXES = {
+    "job": {"job_skill_ids_gin", "job_skill_stale"},
+}
+
+
 def _index_parity_mismatches(
     lineage: dict[str, dict[str, IndexDefinition]],
     orm: dict[str, dict[str, IndexDefinition]],
@@ -927,6 +940,8 @@ def _index_parity_mismatches(
                 mismatches.append(f"{table}.{name}: in lineage DDL, missing from ORM")
                 continue
             if name not in lineage_defs:
+                if name in PENDING_LINEAGE_INDEXES.get(table, set()):
+                    continue
                 mismatches.append(f"{table}.{name}: in ORM, absent from lineage DDL")
                 continue
             expected, actual = lineage_defs[name], orm_defs[name]

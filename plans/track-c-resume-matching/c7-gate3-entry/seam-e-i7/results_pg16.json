@@ -1,0 +1,229 @@
+{
+  "engine": 16,
+  "checks": [
+    {
+      "case": "X1_bare_close",
+      "check": "bare close of eligible job violates CHECK",
+      "verdict": "PASS",
+      "detail": "new row for relation \"job\" violates check constraint \"ck_job_skill_eligible_implies_canonical_open\"\nDETAIL:  Failing row contains (47c66d25-8aab-4bc7-aab0-5bc36"
+    },
+    {
+      "case": "X1_bare_close",
+      "check": "job unchanged after aborted close (open/current/eligible)",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'current', 'skill_provenance_epoch': 2, 'skill_match_eligible': True, 'status': 'open', 'is_canonical': True}"
+    },
+    {
+      "case": "X2_same_tx_ordering",
+      "check": "close-then-clear in ONE tx aborts at close statement (CHECK immediate)",
+      "verdict": "PASS",
+      "detail": "new row for relation \"job\" violates check constraint \"ck_job_skill_eligible_implies_canonical_open\"\nDETAIL:  Failing row contains (86cb1605-0663-4cf7-bf29-00b28"
+    },
+    {
+      "case": "X2_same_tx_ordering",
+      "check": "tx rolled back fully (still open/current/eligible)",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'current', 'skill_provenance_epoch': 2, 'skill_match_eligible': True, 'status': 'open', 'is_canonical': True}"
+    },
+    {
+      "case": "X2_same_tx_ordering",
+      "check": "clear-then-close in one tx passes every statement boundary",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'status': 'closed', 'is_canonical': True}"
+    },
+    {
+      "case": "X3_composed_single_stmt",
+      "check": "single-statement close+clear+stale+epoch+1 passes",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'status': 'closed', 'is_canonical': True}"
+    },
+    {
+      "case": "X3_composed_single_stmt",
+      "check": "excluded from serving view",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "X4_bulk_bare",
+      "check": "bulk complete-listing close (E persist shape) blocked by CHECK",
+      "verdict": "PASS",
+      "detail": "new row for relation \"job\" violates check constraint \"ck_job_skill_eligible_implies_canonical_open\"\nDETAIL:  Failing row contains (eb183a5c-0cf2-4214-aeca-9cbd2"
+    },
+    {
+      "case": "X4_bulk_bare",
+      "check": "no partial bulk close (all 5 still open)",
+      "verdict": "PASS",
+      "detail": "5"
+    },
+    {
+      "case": "X9_async_negative_control",
+      "check": "deferred-hook design: close tx aborts, hook unreachable",
+      "verdict": "PASS",
+      "detail": "new row for relation \"job\" violates check constraint \"ck_job_skill_eligible_implies_canonical_open\"\nDETAIL:  Failing row contains (5e14a069-39e4-47d3-accc-405ca"
+    },
+    {
+      "case": "X9_async_negative_control",
+      "check": "job still serving with pre-close state (stale-data consequence)",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "X9_async_negative_control",
+      "check": "no committed closed+eligible state exists for async repair",
+      "verdict": "PASS",
+      "detail": "0"
+    },
+    {
+      "case": "X11pre_recompute_on_closed",
+      "check": "pre-seam recompute_write(eligible=true) on closed job raises CHECK",
+      "verdict": "PASS",
+      "detail": "new row for relation \"job\" violates check constraint \"ck_job_skill_eligible_implies_canonical_open\"\nDETAIL:  Failing row contains (180fac22-afef-48f1-aa86-4d8b3"
+    },
+    {
+      "case": "X5_seam_bare_close",
+      "check": "bare E close passes; eligibility cleared in same row write",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'status': 'closed', 'is_canonical': True}"
+    },
+    {
+      "case": "X5_seam_bare_close",
+      "check": "stale-marked with epoch exactly +1 (R1+R2 composition)",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'status': 'closed', 'is_canonical': True}"
+    },
+    {
+      "case": "X5_seam_bare_close",
+      "check": "excluded from serving view at commit",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "X6_canonical_shapes",
+      "check": "merge loser de-canonicalized: cleared+stale+epoch+1",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'status': 'open', 'is_canonical': False}"
+    },
+    {
+      "case": "X6_canonical_shapes",
+      "check": "promotion does not auto-eligible (stays stale until recompute)",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'status': 'open', 'is_canonical': True}"
+    },
+    {
+      "case": "X6_canonical_shapes",
+      "check": "promoted job not serving before recompute",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "X6_canonical_shapes",
+      "check": "recompute after promotion restores serving",
+      "verdict": "PASS",
+      "detail": "[1, 2]"
+    },
+    {
+      "case": "X7_reopen",
+      "check": "reopen does not auto-eligible (stale until recompute)",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'status': 'open', 'is_canonical': True}"
+    },
+    {
+      "case": "X7_reopen",
+      "check": "recompute after reopen restores serving",
+      "verdict": "PASS",
+      "detail": "[1, 2]"
+    },
+    {
+      "case": "X8_seam_bulk",
+      "check": "bulk close: all 5 cleared+stale+epoch+1 in one statement",
+      "verdict": "PASS",
+      "detail": "[{'id': UUID('f10c983d-dc5d-42eb-b9ef-da329ab55cf0'), 'skill_match_eligible': False, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3}, {'id': UUID('c2d2c707-dc5c-441a-8614-d0fb2bca758a'"
+    },
+    {
+      "case": "X8_seam_bulk",
+      "check": "none serving after bulk close",
+      "verdict": "PASS",
+      "detail": "0"
+    },
+    {
+      "case": "X10_close_vs_recompute",
+      "check": "A: close bumps epoch -> in-flight recompute CAS fenced (0 rows)",
+      "verdict": "PASS",
+      "detail": "0"
+    },
+    {
+      "case": "X10_close_vs_recompute",
+      "check": "A: job remains closed/stale/ineligible (no resurrection)",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'status': 'closed', 'is_canonical': True}"
+    },
+    {
+      "case": "X10_close_vs_recompute",
+      "check": "B: recompute-first then close -> cleared, epoch = write+1",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 4, 'skill_match_eligible': False, 'status': 'closed', 'is_canonical': True}"
+    },
+    {
+      "case": "X10_close_vs_recompute",
+      "check": "reader sees pre-close state while close tx uncommitted",
+      "verdict": "PASS",
+      "detail": "open"
+    },
+    {
+      "case": "X10_close_vs_recompute",
+      "check": "no closed+eligible state observable after commit",
+      "verdict": "PASS",
+      "detail": "0"
+    },
+    {
+      "case": "X10_close_vs_recompute",
+      "check": "closed job excluded from serving view",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "X11_recompute_clamp",
+      "check": "recompute_write on closed job: clamped, no exception, union materialized",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'current', 'skill_provenance_epoch': 4, 'skill_match_eligible': False, 'status': 'closed', 'is_canonical': True}"
+    },
+    {
+      "case": "X11_recompute_clamp",
+      "check": "closed job still excluded from serving view",
+      "verdict": "PASS",
+      "detail": ""
+    },
+    {
+      "case": "X12_interrupted_close",
+      "check": "rolled-back close leaves no partial stale/epoch state",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'current', 'skill_provenance_epoch': 2, 'skill_match_eligible': True, 'status': 'open', 'is_canonical': True}"
+    },
+    {
+      "case": "X13_epoch_exactness",
+      "check": "close of already-stale job: no spurious epoch bump",
+      "verdict": "PASS",
+      "detail": "3->3"
+    },
+    {
+      "case": "X13_epoch_exactness",
+      "check": "current job close: epoch exactly +1 (seam+guard no double bump)",
+      "verdict": "PASS",
+      "detail": "2->3"
+    },
+    {
+      "case": "X14_mixed_persist_tx",
+      "check": "occ-write then close: passes, closed+stale+ineligible",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 3, 'skill_match_eligible': False, 'status': 'closed', 'is_canonical': True}"
+    },
+    {
+      "case": "X14_mixed_persist_tx",
+      "check": "close then occ-write: passes, closed+stale+ineligible",
+      "verdict": "PASS",
+      "detail": "{'skill_ids': [1, 2], 'skill_dict_version': 11, 'skill_provenance_state': 'stale', 'skill_provenance_epoch': 4, 'skill_match_eligible': False, 'status': 'closed', 'is_canonical': True}"
+    }
+  ],
+  "passed": 37,
+  "failed": 0
+}

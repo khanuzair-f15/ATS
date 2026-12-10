@@ -12,6 +12,9 @@ implemented here yet.
 ## Files contained in this directory
 
 - `__init__.py` — package marker and scope statement.
+- `occurrence_codec.py` — VA delta-varint codec for occurrence skill
+  evidence (`job_occurrence.skill_ids_enc` bytea; strict encode/decode,
+  NULL vs empty-bytea semantics documented in the module).
 - `README.md` — this file.
 
 ## Subdirectories and their responsibilities
@@ -62,3 +65,6 @@ Dictionary build commands are documented in `data/skill_dictionary/README.md`.
 
 - 2026-12-08 — Package created at Gate 2 launch (JI-PROMPT-2026-12-08-05,
   Gate 1 accepted: V1/matching accepted; D-2 bands under revision).
+- 2026-12-09 — VA workstream 1: `occurrence_codec.py` added (delta-varint
+  occurrence evidence codec; schema delta under
+  `plans/track-c-resume-matching/c7-gate3-entry/va/schema/`).
