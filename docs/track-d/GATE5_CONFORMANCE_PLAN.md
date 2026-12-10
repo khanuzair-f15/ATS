@@ -336,7 +336,7 @@ is binding (ERR-D-2026-192). No §7 execution has occurred yet.
 ## Contract pin update 2026-12-10 — V2
 
 GATE5_CONTRACTS_V3.md (B59 `88c38d7`, SHA-256
-`9688ee2920ef62353aed343fdaf33830279ab4b4cfb403501d18ea73b1a7f1ab`)
+`9747214c309f498817e72c2d64baba13b0dff94f61f91b53cef85b711a6ddc03`)
 supersedes V1 (`e2c78dae…`) as the §7 execution pin. Verified by D:
 §7 is byte-identical between V1 and V2 (6,185 chars; cells M1–M20
 unchanged), so all cell mappings, test verdicts and the M4 design in
@@ -349,3 +349,6 @@ cross-check remains the §7 integrated-candidate step (ERR-189/190/
 
 ## 9. Contract V3 pin (2026-12-10, B70 dd1ce47)
 GATE5_CONTRACTS_V3 (SHA-256 9688ee29...) supersedes V2. D-verified: SHA matches; §7 byte-identical V2->V3 (6,186 chars) — the 16/20 D-side results and trace harness remain valid against V3. §1 adds B60 poll-token semantics (poll caps gate poll initiation only; pagination/detail are rate-governed, not poll-capped) and B65 limiter fixes. Trace implication: §7.2 admission expectations must charge pagination/detail attempts to rate domains only, never to poll-cap buckets; D-side trace assertions already model per-attempt rate accounting (poll-cap charging was never asserted D-side), so no trace change is required — the integrated trace run must assert the poll-token rule explicitly.
+
+## 10. Contract V3.1 pin (2026-12-10, B73 3492041)
+GATE5_CONTRACTS_V3.md amended to V3.1 in place (SHA-256 9747214c...; supersedes 9688ee29). D-verified: §7 byte-identical to V2/V3 (6,186 chars) — 16/20 D-side results and trace harness remain valid. B final candidate regression: offline 1,434/1,434, DB 418/420 PG16+PG17 (timing-class only). Step 6 checklist: TRACK_B_FINAL_REPORT.md. Integrated §7 execution against V3.1 remains coordinator-gated.
