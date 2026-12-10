@@ -1,0 +1,3154 @@
+[
+ {
+  "skill_id": 1,
+  "concept_key": "onet:1cadcam unigraphics",
+  "label": "1CadCam Unigraphics",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "1CadCam Unigraphics",
+    "normalized": "1cadcam unigraphics",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 2,
+  "concept_key": "onet:3d graphics software",
+  "label": "3D graphics software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "3D graphics software",
+    "normalized": "3d graphics software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 3,
+  "concept_key": "onet:3d systems geomagic design x",
+  "label": "3D Systems Geomagic Design X",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "3D Systems Geomagic Design X",
+    "normalized": "3d systems geomagic design x",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 4,
+  "concept_key": "onet:3m electronic monitoring",
+  "label": "3M Electronic Monitoring",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "3M Electronic Monitoring",
+    "normalized": "3m electronic monitoring",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 5,
+  "concept_key": "onet:3m encoder",
+  "label": "3M Encoder",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "3M Encoder",
+    "normalized": "3m encoder",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 6,
+  "concept_key": "onet:3m post it app",
+  "label": "3M Post-it App",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "3M Post-it App",
+    "normalized": "3m post it app",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 7,
+  "concept_key": "onet:3pl central",
+  "label": "3PL Central",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "3PL Central",
+    "normalized": "3pl central",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 8,
+  "concept_key": "onet:5am glassbox translational research",
+  "label": "5AM Glassbox Translational Research",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "5AM Glassbox Translational Research",
+    "normalized": "5am glassbox translational research",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 9,
+  "concept_key": "onet:a la mode wintotal",
+  "label": "a la mode WinTOTAL",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "a la mode WinTOTAL",
+    "normalized": "a la mode wintotal",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 10,
+  "concept_key": "onet:a mathematical programming language ampl",
+  "label": "A mathematical programming language AMPL",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "A mathematical programming language AMPL",
+    "normalized": "a mathematical programming language ampl",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 11,
+  "concept_key": "onet:a programming language apl",
+  "label": "A programming language APL",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "A programming language APL",
+    "normalized": "a programming language apl",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 12,
+  "concept_key": "onet:a systems jobview",
+  "label": "A-Systems JobView",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "A-Systems JobView",
+    "normalized": "a systems jobview",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 13,
+  "concept_key": "onet:ab initio",
+  "label": "Ab Initio",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Ab Initio",
+    "normalized": "ab initio",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 14,
+  "concept_key": "onet:abacusnext hotdocs",
+  "label": "AbacusNext HotDocs",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AbacusNext HotDocs",
+    "normalized": "abacusnext hotdocs",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 15,
+  "concept_key": "onet:abc compiler",
+  "label": "ABC Compiler",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ABC Compiler",
+    "normalized": "abc compiler",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 16,
+  "concept_key": "onet:abc the aspectbench compiler for aspectj",
+  "label": "ABC: the AspectBench Compiler for AspectJ",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ABC: the AspectBench Compiler for AspectJ",
+    "normalized": "abc the aspectbench compiler for aspectj",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 17,
+  "concept_key": "onet:accellos real dispatch",
+  "label": "Accellos Real Dispatch",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Accellos Real Dispatch",
+    "normalized": "accellos real dispatch",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 18,
+  "concept_key": "onet:accelrys cerius2",
+  "label": "Accelrys Cerius2",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Accelrys Cerius2",
+    "normalized": "accelrys cerius2",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 19,
+  "concept_key": "onet:access management software",
+  "label": "Access management software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Access management software",
+    "normalized": "access management software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 20,
+  "concept_key": "onet:access software airpax",
+  "label": "Access Software AIRPAX",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Access Software AIRPAX",
+    "normalized": "access software airpax",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 21,
+  "concept_key": "onet:accessdata ftk",
+  "label": "AccessData FTK",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AccessData FTK",
+    "normalized": "accessdata ftk",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 22,
+  "concept_key": "onet:account management software",
+  "label": "Account management software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Account management software",
+    "normalized": "account management software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 23,
+  "concept_key": "onet:accounts payable software",
+  "label": "Accounts payable software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Accounts payable software",
+    "normalized": "accounts payable software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 24,
+  "concept_key": "onet:accounts receivable software",
+  "label": "Accounts receivable software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Accounts receivable software",
+    "normalized": "accounts receivable software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 25,
+  "concept_key": "onet:accurate nxg",
+  "label": "Accurate NXG",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Accurate NXG",
+    "normalized": "accurate nxg",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 26,
+  "concept_key": "onet:acd systems canvas",
+  "label": "ACD Systems Canvas",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ACD Systems Canvas",
+    "normalized": "acd systems canvas",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 27,
+  "concept_key": "onet:acom solutions rapid emr",
+  "label": "ACOM Solutions RAPID EMR",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ACOM Solutions RAPID EMR",
+    "normalized": "acom solutions rapid emr",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 28,
+  "concept_key": "onet:acornsystems corporate performance management",
+  "label": "AcornSystems Corporate Performance Management",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AcornSystems Corporate Performance Management",
+    "normalized": "acornsystems corporate performance management",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 29,
+  "concept_key": "onet:acrendo medical software ob/gyn emr",
+  "label": "Acrendo Medical Software Ob/Gyn EMR",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Acrendo Medical Software Ob/Gyn EMR",
+    "normalized": "acrendo medical software ob/gyn emr",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 30,
+  "concept_key": "onet:acronis recovery expert",
+  "label": "Acronis Recovery Expert",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Acronis Recovery Expert",
+    "normalized": "acronis recovery expert",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 31,
+  "concept_key": "onet:acs technologies headmaster",
+  "label": "ACS Technologies HeadMaster",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ACS Technologies HeadMaster",
+    "normalized": "acs technologies headmaster",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 32,
+  "concept_key": "onet:act",
+  "label": "Act!",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Act!",
+    "normalized": "act",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 33,
+  "concept_key": "onet:act premium",
+  "label": "ACT! Premium",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ACT! Premium",
+    "normalized": "act premium",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 34,
+  "concept_key": "onet:actionware",
+  "label": "ActionWare",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ActionWare",
+    "normalized": "actionware",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 35,
+  "concept_key": "onet:active directory software",
+  "label": "Active directory software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Active directory software",
+    "normalized": "active directory software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 36,
+  "concept_key": "onet:actsoft comet tracker",
+  "label": "Actsoft Comet Tracker",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Actsoft Comet Tracker",
+    "normalized": "actsoft comet tracker",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 37,
+  "concept_key": "onet:actuate birt",
+  "label": "Actuate BIRT",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Actuate BIRT",
+    "normalized": "actuate birt",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 38,
+  "concept_key": "onet:acuitypro",
+  "label": "AcuityPro",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AcuityPro",
+    "normalized": "acuitypro",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 39,
+  "concept_key": "onet:ada",
+  "label": "Ada",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Ada",
+    "normalized": "ada",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 40,
+  "concept_key": "onet:adaptasoft cyberpay",
+  "label": "AdaptaSoft CyberPay",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AdaptaSoft CyberPay",
+    "normalized": "adaptasoft cyberpay",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 41,
+  "concept_key": "onet:addison health systems writepad ehr",
+  "label": "Addison Health Systems WritePad EHR",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Addison Health Systems WritePad EHR",
+    "normalized": "addison health systems writepad ehr",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 42,
+  "concept_key": "onet:address management system ams",
+  "label": "Address Management System AMS",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Address Management System AMS",
+    "normalized": "address management system ams",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 43,
+  "concept_key": "onet:adeptia etl suite",
+  "label": "Adeptia ETL Suite",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adeptia ETL Suite",
+    "normalized": "adeptia etl suite",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 44,
+  "concept_key": "onet:aderant compulaw",
+  "label": "Aderant CompuLaw",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Aderant CompuLaw",
+    "normalized": "aderant compulaw",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 45,
+  "concept_key": "onet:adi smartbol",
+  "label": "ADi SmartBOL",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADi SmartBOL",
+    "normalized": "adi smartbol",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 46,
+  "concept_key": "onet:adl data systems optimumclinicals electronic health record",
+  "label": "ADL Data Systems OptimumClinicals Electronic Health Record",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADL Data Systems OptimumClinicals Electronic Health Record",
+    "normalized": "adl data systems optimumclinicals electronic health record",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 47,
+  "concept_key": "onet:ado.net",
+  "label": "ADO.NET",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADO.NET",
+    "normalized": "ado.net",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 48,
+  "concept_key": "onet:adobe acrobat",
+  "label": "Adobe Acrobat",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Acrobat",
+    "normalized": "adobe acrobat",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 49,
+  "concept_key": "onet:adobe acrobat reader",
+  "label": "Adobe Acrobat Reader",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Acrobat Reader",
+    "normalized": "adobe acrobat reader",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 50,
+  "concept_key": "onet:adobe acrobat writer",
+  "label": "Adobe Acrobat Writer",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Acrobat Writer",
+    "normalized": "adobe acrobat writer",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 51,
+  "concept_key": "onet:adobe actionscript",
+  "label": "Adobe ActionScript",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe ActionScript",
+    "normalized": "adobe actionscript",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 52,
+  "concept_key": "onet:adobe after effects",
+  "label": "Adobe After Effects",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe After Effects",
+    "normalized": "adobe after effects",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 53,
+  "concept_key": "onet:adobe air",
+  "label": "Adobe AIR",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe AIR",
+    "normalized": "adobe air",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 54,
+  "concept_key": "onet:adobe analytics",
+  "label": "Adobe Analytics",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Analytics",
+    "normalized": "adobe analytics",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 55,
+  "concept_key": "onet:adobe audition",
+  "label": "Adobe Audition",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Audition",
+    "normalized": "adobe audition",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 56,
+  "concept_key": "onet:adobe captivate",
+  "label": "Adobe Captivate",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Captivate",
+    "normalized": "adobe captivate",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 57,
+  "concept_key": "onet:adobe coldfusion",
+  "label": "Adobe ColdFusion",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe ColdFusion",
+    "normalized": "adobe coldfusion",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 58,
+  "concept_key": "onet:adobe creative cloud software",
+  "label": "Adobe Creative Cloud software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Creative Cloud software",
+    "normalized": "adobe creative cloud software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 59,
+  "concept_key": "onet:adobe director",
+  "label": "Adobe Director",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Director",
+    "normalized": "adobe director",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 60,
+  "concept_key": "onet:adobe distiller",
+  "label": "Adobe Distiller",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Distiller",
+    "normalized": "adobe distiller",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 61,
+  "concept_key": "onet:adobe dreamweaver",
+  "label": "Adobe Dreamweaver",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Dreamweaver",
+    "normalized": "adobe dreamweaver",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 62,
+  "concept_key": "onet:adobe experience manager aem",
+  "label": "Adobe Experience Manager (AEM)",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Experience Manager (AEM)",
+    "normalized": "adobe experience manager aem",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 63,
+  "concept_key": "onet:adobe flex",
+  "label": "Adobe Flex",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Flex",
+    "normalized": "adobe flex",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 64,
+  "concept_key": "onet:adobe framemaker",
+  "label": "Adobe FrameMaker",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe FrameMaker",
+    "normalized": "adobe framemaker",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 65,
+  "concept_key": "onet:adobe freehand mx",
+  "label": "Adobe FreeHand MX",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe FreeHand MX",
+    "normalized": "adobe freehand mx",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 66,
+  "concept_key": "onet:adobe illustrator",
+  "label": "Adobe Illustrator",
+  "source_class": "cc_by_4_0+onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Illustrator",
+    "normalized": "adobe illustrator",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Illustrator CC",
+    "normalized": "adobe illustrator cc",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Illustrator CS3",
+    "normalized": "adobe illustrator cs3",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Illustrator CS4",
+    "normalized": "adobe illustrator cs4",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Illustrator CS5",
+    "normalized": "adobe illustrator cs5",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Illustrator CS6",
+    "normalized": "adobe illustrator cs6",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 67,
+  "concept_key": "onet:adobe imageready",
+  "label": "Adobe ImageReady",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe ImageReady",
+    "normalized": "adobe imageready",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 68,
+  "concept_key": "onet:adobe incopy",
+  "label": "Adobe InCopy",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe InCopy",
+    "normalized": "adobe incopy",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 69,
+  "concept_key": "onet:adobe indesign",
+  "label": "Adobe InDesign",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe InDesign",
+    "normalized": "adobe indesign",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 70,
+  "concept_key": "onet:adobe lifecycle enterprise suite",
+  "label": "Adobe LifeCycle Enterprise Suite",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe LifeCycle Enterprise Suite",
+    "normalized": "adobe lifecycle enterprise suite",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 71,
+  "concept_key": "onet:adobe livemotion",
+  "label": "Adobe LiveMotion",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe LiveMotion",
+    "normalized": "adobe livemotion",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 72,
+  "concept_key": "onet:adobe macromedia homesite",
+  "label": "Adobe Macromedia HomeSite",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Macromedia HomeSite",
+    "normalized": "adobe macromedia homesite",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 73,
+  "concept_key": "onet:adobe pagemaker",
+  "label": "Adobe PageMaker",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe PageMaker",
+    "normalized": "adobe pagemaker",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 74,
+  "concept_key": "onet:adobe photoshop",
+  "label": "Adobe Photoshop",
+  "source_class": "cc_by_4_0+onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Photoshop",
+    "normalized": "adobe photoshop",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Photoshop CC",
+    "normalized": "adobe photoshop cc",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Photoshop CS3",
+    "normalized": "adobe photoshop cs3",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Photoshop CS4",
+    "normalized": "adobe photoshop cs4",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Photoshop CS5",
+    "normalized": "adobe photoshop cs5",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Photoshop CS6",
+    "normalized": "adobe photoshop cs6",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Adobe Photoshop Elements",
+    "normalized": "adobe photoshop elements",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 75,
+  "concept_key": "onet:adobe photoshop lightroom",
+  "label": "Adobe Photoshop Lightroom",
+  "source_class": "cc_by_4_0+onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Photoshop Lightroom",
+    "normalized": "adobe photoshop lightroom",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 76,
+  "concept_key": "onet:adobe postscript",
+  "label": "Adobe PostScript",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe PostScript",
+    "normalized": "adobe postscript",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 77,
+  "concept_key": "onet:adobe premiere pro",
+  "label": "Adobe Premiere Pro",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Premiere Pro",
+    "normalized": "adobe premiere pro",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 78,
+  "concept_key": "onet:adobe presenter",
+  "label": "Adobe Presenter",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe Presenter",
+    "normalized": "adobe presenter",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 79,
+  "concept_key": "onet:adobe robohelp",
+  "label": "Adobe RoboHelp",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe RoboHelp",
+    "normalized": "adobe robohelp",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 80,
+  "concept_key": "onet:adobe xd",
+  "label": "Adobe XD",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Adobe XD",
+    "normalized": "adobe xd",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 81,
+  "concept_key": "onet:adp enterprise etime",
+  "label": "ADP Enterprise eTIME",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADP Enterprise eTIME",
+    "normalized": "adp enterprise etime",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 82,
+  "concept_key": "onet:adp enterprise hr",
+  "label": "ADP Enterprise HR",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADP Enterprise HR",
+    "normalized": "adp enterprise hr",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 83,
+  "concept_key": "onet:adp etime",
+  "label": "ADP eTIME",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADP eTIME",
+    "normalized": "adp etime",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 84,
+  "concept_key": "onet:adp ezlabormanager",
+  "label": "ADP ezLaborManager",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADP ezLaborManager",
+    "normalized": "adp ezlabormanager",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 85,
+  "concept_key": "onet:adp hr/benefits solution",
+  "label": "ADP HR/Benefits Solution",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADP HR/Benefits Solution",
+    "normalized": "adp hr/benefits solution",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 86,
+  "concept_key": "onet:adp pay expert",
+  "label": "ADP Pay eXpert",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADP Pay eXpert",
+    "normalized": "adp pay expert",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 87,
+  "concept_key": "onet:adp software",
+  "label": "ADP software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADP software",
+    "normalized": "adp software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 88,
+  "concept_key": "onet:adp workforce now",
+  "label": "ADP Workforce Now",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ADP Workforce Now",
+    "normalized": "adp workforce now",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 89,
+  "concept_key": "onet:adrelevance",
+  "label": "AdRelevance",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AdRelevance",
+    "normalized": "adrelevance",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 90,
+  "concept_key": "onet:adsense tracker",
+  "label": "AdSense Tracker",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AdSense Tracker",
+    "normalized": "adsense tracker",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 91,
+  "concept_key": "onet:advanced business application programming abap",
+  "label": "Advanced business application programming ABAP",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Advanced business application programming ABAP",
+    "normalized": "advanced business application programming abap",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 92,
+  "concept_key": "onet:advanced portfolio technologies report builder",
+  "label": "Advanced Portfolio Technologies Report Builder",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Advanced Portfolio Technologies Report Builder",
+    "normalized": "advanced portfolio technologies report builder",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 93,
+  "concept_key": "onet:advanced portfolio technologies simulator",
+  "label": "Advanced Portfolio Technologies Simulator",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Advanced Portfolio Technologies Simulator",
+    "normalized": "advanced portfolio technologies simulator",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 94,
+  "concept_key": "onet:advanced retail management systems retail pro",
+  "label": "Advanced Retail Management Systems Retail Pro",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Advanced Retail Management Systems Retail Pro",
+    "normalized": "advanced retail management systems retail pro",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 95,
+  "concept_key": "onet:advanced technologies class act",
+  "label": "Advanced Technologies Class Act",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Advanced Technologies Class Act",
+    "normalized": "advanced technologies class act",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 96,
+  "concept_key": "onet:advantage software psych advantage",
+  "label": "Advantage Software Psych Advantage",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Advantage Software Psych Advantage",
+    "normalized": "advantage software psych advantage",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 97,
+  "concept_key": "onet:aec software fasttrack schedule",
+  "label": "AEC Software FastTrack Schedule",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AEC Software FastTrack Schedule",
+    "normalized": "aec software fasttrack schedule",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 98,
+  "concept_key": "onet:aeronautical charts",
+  "label": "Aeronautical charts",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Aeronautical charts",
+    "normalized": "aeronautical charts",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 99,
+  "concept_key": "onet:aeroplanner",
+  "label": "AeroPlanner",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AeroPlanner",
+    "normalized": "aeroplanner",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 100,
+  "concept_key": "onet:aestiva purchase order",
+  "label": "Aestiva Purchase Order",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Aestiva Purchase Order",
+    "normalized": "aestiva purchase order",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 101,
+  "concept_key": "onet:aetherpalm infusicalc",
+  "label": "AetherPalm InfusiCalc",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AetherPalm InfusiCalc",
+    "normalized": "aetherpalm infusicalc",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 102,
+  "concept_key": "onet:affiliated computer services acs firehouse",
+  "label": "Affiliated Computer Services ACS FIREHOUSE",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Affiliated Computer Services ACS FIREHOUSE",
+    "normalized": "affiliated computer services acs firehouse",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 103,
+  "concept_key": "onet:after the deadline",
+  "label": "After the Deadline",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "After the Deadline",
+    "normalized": "after the deadline",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 104,
+  "concept_key": "onet:ag leader technology sms advanced",
+  "label": "Ag Leader Technology SMS Advanced",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Ag Leader Technology SMS Advanced",
+    "normalized": "ag leader technology sms advanced",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 105,
+  "concept_key": "onet:agile product lifecyle management plm",
+  "label": "Agile Product Lifecyle Management PLM",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Agile Product Lifecyle Management PLM",
+    "normalized": "agile product lifecyle management plm",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 106,
+  "concept_key": "onet:agilent chemstation",
+  "label": "Agilent ChemStation",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Agilent ChemStation",
+    "normalized": "agilent chemstation",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 107,
+  "concept_key": "onet:agilent technologies genespring gx",
+  "label": "Agilent Technologies GeneSpring GX",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Agilent Technologies GeneSpring GX",
+    "normalized": "agilent technologies genespring gx",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 108,
+  "concept_key": "onet:agisoft metashape",
+  "label": "Agisoft Metashape",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Agisoft Metashape",
+    "normalized": "agisoft metashape",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 109,
+  "concept_key": "onet:ahrefs site explorer",
+  "label": "Ahrefs Site Explorer",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Ahrefs Site Explorer",
+    "normalized": "ahrefs site explorer",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 110,
+  "concept_key": "onet:air dispersion modeling software",
+  "label": "Air dispersion modeling software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Air dispersion modeling software",
+    "normalized": "air dispersion modeling software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 111,
+  "concept_key": "onet:airdata",
+  "label": "Airdata",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Airdata",
+    "normalized": "airdata",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 112,
+  "concept_key": "onet:airline pilots daily aviation log ppc",
+  "label": "Airline Pilots Daily Aviation Log PPC",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Airline Pilots Daily Aviation Log PPC",
+    "normalized": "airline pilots daily aviation log ppc",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 113,
+  "concept_key": "onet:airsmith flightprompt",
+  "label": "AirSmith FlightPrompt",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AirSmith FlightPrompt",
+    "normalized": "airsmith flightprompt",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 114,
+  "concept_key": "onet:airtable",
+  "label": "Airtable",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Airtable",
+    "normalized": "airtable",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 115,
+  "concept_key": "onet:ajax",
+  "label": "AJAX",
+  "source_class": "cc_by_4_0+onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AJAX",
+    "normalized": "ajax",
+    "match_mode": "token",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Asynchronous Javascript and XML",
+    "normalized": "asynchronous javascript and xml",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 116,
+  "concept_key": "onet:alchemy systems sistem",
+  "label": "Alchemy Systems SISTEM",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Alchemy Systems SISTEM",
+    "normalized": "alchemy systems sistem",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 117,
+  "concept_key": "onet:aldelo systems aldelo for restaurants pro",
+  "label": "Aldelo Systems Aldelo for Restaurants Pro",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Aldelo Systems Aldelo for Restaurants Pro",
+    "normalized": "aldelo systems aldelo for restaurants pro",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 118,
+  "concept_key": "onet:algorithmic language algol",
+  "label": "Algorithmic language ALGOL",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Algorithmic language ALGOL",
+    "normalized": "algorithmic language algol",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 119,
+  "concept_key": "onet:alk technologies pc*miler",
+  "label": "ALK Technologies PC*Miler",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ALK Technologies PC*Miler",
+    "normalized": "alk technologies pc*miler",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 120,
+  "concept_key": "onet:allaire coldfusion",
+  "label": "Allaire ColdFusion",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Allaire ColdFusion",
+    "normalized": "allaire coldfusion",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 121,
+  "concept_key": "onet:allscripts ehr",
+  "label": "Allscripts EHR",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Allscripts EHR",
+    "normalized": "allscripts ehr",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 122,
+  "concept_key": "onet:allscripts healthcare automation software",
+  "label": "Allscripts healthcare automation software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Allscripts healthcare automation software",
+    "normalized": "allscripts healthcare automation software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 123,
+  "concept_key": "onet:allscripts pm",
+  "label": "Allscripts PM",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Allscripts PM",
+    "normalized": "allscripts pm",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 124,
+  "concept_key": "onet:allscripts professional ehr",
+  "label": "Allscripts Professional EHR",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Allscripts Professional EHR",
+    "normalized": "allscripts professional ehr",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 125,
+  "concept_key": "onet:allscripts professional pm",
+  "label": "Allscripts Professional PM",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Allscripts Professional PM",
+    "normalized": "allscripts professional pm",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 126,
+  "concept_key": "onet:allscripts sunrise",
+  "label": "Allscripts Sunrise",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Allscripts Sunrise",
+    "normalized": "allscripts sunrise",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 127,
+  "concept_key": "onet:alpha software alpha five",
+  "label": "Alpha Software Alpha Five",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Alpha Software Alpha Five",
+    "normalized": "alpha software alpha five",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 128,
+  "concept_key": "onet:alteer office",
+  "label": "Alteer Office",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Alteer Office",
+    "normalized": "alteer office",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 129,
+  "concept_key": "onet:altera quartus ii",
+  "label": "Altera Quartus II",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Altera Quartus II",
+    "normalized": "altera quartus ii",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 130,
+  "concept_key": "onet:alteryx software",
+  "label": "Alteryx software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Alteryx software",
+    "normalized": "alteryx software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 131,
+  "concept_key": "onet:altia design",
+  "label": "Altia Design",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Altia Design",
+    "normalized": "altia design",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 132,
+  "concept_key": "onet:altova mapforce",
+  "label": "Altova MapForce",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Altova MapForce",
+    "normalized": "altova mapforce",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 133,
+  "concept_key": "onet:amadeus crs",
+  "label": "Amadeus CRS",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amadeus CRS",
+    "normalized": "amadeus crs",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 134,
+  "concept_key": "onet:amazing charts",
+  "label": "Amazing Charts",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amazing Charts",
+    "normalized": "amazing charts",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 135,
+  "concept_key": "onet:amazon data pipeline",
+  "label": "Amazon Data Pipeline",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amazon Data Pipeline",
+    "normalized": "amazon data pipeline",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 136,
+  "concept_key": "onet:amazon dynamodb",
+  "label": "Amazon DynamoDB",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amazon DynamoDB",
+    "normalized": "amazon dynamodb",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 137,
+  "concept_key": "onet:amazon elastic compute cloud ec2",
+  "label": "Amazon Elastic Compute Cloud EC2",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amazon Elastic Compute Cloud EC2",
+    "normalized": "amazon elastic compute cloud ec2",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 138,
+  "concept_key": "onet:amazon kinesis",
+  "label": "Amazon Kinesis",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amazon Kinesis",
+    "normalized": "amazon kinesis",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 139,
+  "concept_key": "onet:amazon redshift",
+  "label": "Amazon Redshift",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amazon Redshift",
+    "normalized": "amazon redshift",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 140,
+  "concept_key": "onet:amazon simple storage service s3",
+  "label": "Amazon Simple Storage Service S3",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amazon Simple Storage Service S3",
+    "normalized": "amazon simple storage service s3",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 141,
+  "concept_key": "onet:amazon web services aws cloudformation",
+  "label": "Amazon Web Services AWS CloudFormation",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amazon Web Services AWS CloudFormation",
+    "normalized": "amazon web services aws cloudformation",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 142,
+  "concept_key": "onet:amazon web services aws sagemaker",
+  "label": "Amazon Web Services AWS SageMaker",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amazon Web Services AWS SageMaker",
+    "normalized": "amazon web services aws sagemaker",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 143,
+  "concept_key": "onet:amazon web services aws software",
+  "label": "Amazon Web Services AWS software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amazon Web Services AWS software",
+    "normalized": "amazon web services aws software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 144,
+  "concept_key": "onet:ambient design artrage",
+  "label": "Ambient Design ArtRage",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Ambient Design ArtRage",
+    "normalized": "ambient design artrage",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 145,
+  "concept_key": "onet:american medical association codemanager",
+  "label": "American Medical Association CodeManager",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "American Medical Association CodeManager",
+    "normalized": "american medical association codemanager",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 146,
+  "concept_key": "onet:american national standards institute ansi c",
+  "label": "American National Standards Institute ANSI C",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "American National Standards Institute ANSI C",
+    "normalized": "american national standards institute ansi c",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 147,
+  "concept_key": "onet:american precision instruments regit",
+  "label": "American Precision Instruments Regit",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "American Precision Instruments Regit",
+    "normalized": "american precision instruments regit",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 148,
+  "concept_key": "onet:american sign language browser",
+  "label": "American Sign Language Browser",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "American Sign Language Browser",
+    "normalized": "american sign language browser",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 149,
+  "concept_key": "onet:amg teleran salesinsync",
+  "label": "AMG Teleran SalesInSync",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AMG Teleran SalesInSync",
+    "normalized": "amg teleran salesinsync",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 150,
+  "concept_key": "onet:amkai amkaicharts",
+  "label": "Amkai AmkaiCharts",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Amkai AmkaiCharts",
+    "normalized": "amkai amkaicharts",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 151,
+  "concept_key": "onet:ams services ams sagitta",
+  "label": "AMS Services AMS Sagitta",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AMS Services AMS Sagitta",
+    "normalized": "ams services ams sagitta",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 152,
+  "concept_key": "onet:analyse it",
+  "label": "Analyse-it",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Analyse-it",
+    "normalized": "analyse it",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 153,
+  "concept_key": "onet:analyzerxl",
+  "label": "AnalyzerXL",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AnalyzerXL",
+    "normalized": "analyzerxl",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 154,
+  "concept_key": "onet:anasazi software client data system",
+  "label": "Anasazi Software Client Data System",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Anasazi Software Client Data System",
+    "normalized": "anasazi software client data system",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 155,
+  "concept_key": "onet:annuities analysis software",
+  "label": "Annuities analysis software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Annuities analysis software",
+    "normalized": "annuities analysis software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 156,
+  "concept_key": "onet:ansible software",
+  "label": "Ansible software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Ansible software",
+    "normalized": "ansible software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 157,
+  "concept_key": "onet:ansoft simplorer",
+  "label": "Ansoft Simplorer",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Ansoft Simplorer",
+    "normalized": "ansoft simplorer",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 158,
+  "concept_key": "onet:ansys fluent",
+  "label": "Ansys Fluent",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Ansys Fluent",
+    "normalized": "ansys fluent",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 159,
+  "concept_key": "onet:ansys ls dyna",
+  "label": "ANSYS LS-DYNA",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ANSYS LS-DYNA",
+    "normalized": "ansys ls dyna",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 160,
+  "concept_key": "onet:ansys multiphysics",
+  "label": "ANSYS Multiphysics",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ANSYS Multiphysics",
+    "normalized": "ansys multiphysics",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 161,
+  "concept_key": "onet:ansys simulation software",
+  "label": "ANSYS simulation software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "ANSYS simulation software",
+    "normalized": "ansys simulation software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 162,
+  "concept_key": "onet:antek healthware labdaq",
+  "label": "Antek HealthWare LabDAQ",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Antek HealthWare LabDAQ",
+    "normalized": "antek healthware labdaq",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 163,
+  "concept_key": "onet:anti spyware software",
+  "label": "Anti-spyware software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Anti-spyware software",
+    "normalized": "anti spyware software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 164,
+  "concept_key": "onet:antivirus software",
+  "label": "Antivirus software",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Antivirus software",
+    "normalized": "antivirus software",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": [
+   "generic_category_candidate"
+  ]
+ },
+ {
+  "skill_id": 165,
+  "concept_key": "onet:aol mapquest",
+  "label": "AOL MapQuest",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "AOL MapQuest",
+    "normalized": "aol mapquest",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 166,
+  "concept_key": "onet:apache airflow",
+  "label": "Apache Airflow",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Airflow",
+    "normalized": "apache airflow",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 167,
+  "concept_key": "onet:apache ant",
+  "label": "Apache Ant",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Ant",
+    "normalized": "apache ant",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 168,
+  "concept_key": "onet:apache avro",
+  "label": "Apache Avro",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Avro",
+    "normalized": "apache avro",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 169,
+  "concept_key": "onet:apache cassandra",
+  "label": "Apache Cassandra",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Cassandra",
+    "normalized": "apache cassandra",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 170,
+  "concept_key": "onet:apache flume",
+  "label": "Apache Flume",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Flume",
+    "normalized": "apache flume",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 171,
+  "concept_key": "onet:apache groovy",
+  "label": "Apache Groovy",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Groovy",
+    "normalized": "apache groovy",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 172,
+  "concept_key": "onet:apache hadoop",
+  "label": "Apache Hadoop",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Hadoop",
+    "normalized": "apache hadoop",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 173,
+  "concept_key": "onet:apache hbase",
+  "label": "Apache HBase",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache HBase",
+    "normalized": "apache hbase",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 174,
+  "concept_key": "onet:apache hive",
+  "label": "Apache Hive",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Hive",
+    "normalized": "apache hive",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 175,
+  "concept_key": "onet:apache http server",
+  "label": "Apache HTTP Server",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache HTTP Server",
+    "normalized": "apache http server",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 176,
+  "concept_key": "onet:apache jmeter",
+  "label": "Apache JMeter",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache JMeter",
+    "normalized": "apache jmeter",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 177,
+  "concept_key": "onet:apache kafka",
+  "label": "Apache Kafka",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Kafka",
+    "normalized": "apache kafka",
+    "match_mode": "context_required",
+    "context_rule_ref": "tech-neighbour"
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 178,
+  "concept_key": "onet:apache mahout",
+  "label": "Apache Mahout",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Mahout",
+    "normalized": "apache mahout",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 179,
+  "concept_key": "onet:apache maven",
+  "label": "Apache Maven",
+  "source_class": "cc_by_4_0+onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Maven",
+    "normalized": "apache maven",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Maven",
+    "normalized": "maven",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 180,
+  "concept_key": "onet:apache mxnet",
+  "label": "Apache MXNet",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache MXNet",
+    "normalized": "apache mxnet",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 181,
+  "concept_key": "onet:apache oozie",
+  "label": "Apache Oozie",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Oozie",
+    "normalized": "apache oozie",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 182,
+  "concept_key": "onet:apache pig",
+  "label": "Apache Pig",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Pig",
+    "normalized": "apache pig",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 183,
+  "concept_key": "onet:apache solr",
+  "label": "Apache Solr",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Solr",
+    "normalized": "apache solr",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 184,
+  "concept_key": "onet:apache spark",
+  "label": "Apache Spark",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Spark",
+    "normalized": "apache spark",
+    "match_mode": "context_required",
+    "context_rule_ref": "tech-neighbour"
+   }
+  ],
+  "flags": [
+   "ambiguous_form:apache spark"
+  ]
+ },
+ {
+  "skill_id": 185,
+  "concept_key": "onet:apache sqoop",
+  "label": "Apache Sqoop",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Sqoop",
+    "normalized": "apache sqoop",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 186,
+  "concept_key": "onet:apache struts",
+  "label": "Apache Struts",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Struts",
+    "normalized": "apache struts",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 187,
+  "concept_key": "onet:apache subversion svn",
+  "label": "Apache Subversion SVN",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Subversion SVN",
+    "normalized": "apache subversion svn",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 188,
+  "concept_key": "onet:apache tomcat",
+  "label": "Apache Tomcat",
+  "source_class": "cc_by_4_0+onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apache Tomcat",
+    "normalized": "apache tomcat",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 189,
+  "concept_key": "onet:apatar",
+  "label": "Apatar",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apatar",
+    "normalized": "apatar",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 190,
+  "concept_key": "onet:appium",
+  "label": "Appium",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Appium",
+    "normalized": "appium",
+    "match_mode": "token",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 191,
+  "concept_key": "onet:apple appleworks",
+  "label": "Apple AppleWorks",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apple AppleWorks",
+    "normalized": "apple appleworks",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 192,
+  "concept_key": "onet:apple cocoa",
+  "label": "Apple Cocoa",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apple Cocoa",
+    "normalized": "apple cocoa",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 193,
+  "concept_key": "onet:apple dvd studio pro",
+  "label": "Apple DVD Studio Pro",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apple DVD Studio Pro",
+    "normalized": "apple dvd studio pro",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 194,
+  "concept_key": "onet:apple final cut express",
+  "label": "Apple Final Cut Express",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apple Final Cut Express",
+    "normalized": "apple final cut express",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 195,
+  "concept_key": "onet:apple final cut pro",
+  "label": "Apple Final Cut Pro",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apple Final Cut Pro",
+    "normalized": "apple final cut pro",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 196,
+  "concept_key": "onet:apple idvd",
+  "label": "Apple iDVD",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apple iDVD",
+    "normalized": "apple idvd",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 197,
+  "concept_key": "onet:apple imovie",
+  "label": "Apple iMovie",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apple iMovie",
+    "normalized": "apple imovie",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 198,
+  "concept_key": "onet:apple ios",
+  "label": "Apple iOS",
+  "source_class": "cc_by_4_0+onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apple iOS",
+    "normalized": "apple ios",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "AppleiOS",
+    "normalized": "appleios",
+    "match_mode": "token",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "iOS",
+    "normalized": "ios",
+    "match_mode": "token",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "IPad OS",
+    "normalized": "ipad os",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Iphone os",
+    "normalized": "iphone os",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "IPod Touch OS",
+    "normalized": "ipod touch os",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "Mac OS X",
+    "normalized": "mac os x",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   },
+   {
+    "surface_form": "OS X iPhone",
+    "normalized": "os x iphone",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 199,
+  "concept_key": "onet:apple iphoto",
+  "label": "Apple iPhoto",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apple iPhoto",
+    "normalized": "apple iphoto",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ },
+ {
+  "skill_id": 200,
+  "concept_key": "onet:apple iwork",
+  "label": "Apple iWork",
+  "source_class": "onet_cc_by_4_0",
+  "aliases": [
+   {
+    "surface_form": "Apple iWork",
+    "normalized": "apple iwork",
+    "match_mode": "ngram",
+    "context_rule_ref": null
+   }
+  ],
+  "flags": []
+ }
+]

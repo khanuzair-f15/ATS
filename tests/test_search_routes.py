@@ -39,6 +39,20 @@ from jobindex.db.search import (
 @pytest.fixture(autouse=True)
 def local_search(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("JOBINDEX_SEARCH_LIMITER_MODE", "local")
+    # Offline default: the record-backed effective policy loads as
+    # deny-all unless a test stubs a specific policy via
+    # _override_policy. The no-overrides DB acceptance suite proves
+    # the real view-backed wiring.
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.load_effective_policy",
+        AsyncMock(return_value=PublicationPolicy()),
+    )
+    monkeypatch.setattr(
+        "jobindex.api.search_routes.resolve_approved_sources",
+        AsyncMock(return_value=[]),
+    )
 
 
 @pytest.fixture
@@ -134,9 +148,20 @@ def _override_search_session(app: FastAPI, session: Any) -> None:
 
 
 def _override_policy(app: FastAPI, policy: PublicationPolicy) -> None:
-    from jobindex.api.search_routes import default_policy
+    """Stub the per-request effective-policy load (offline seam).
 
-    app.dependency_overrides[default_policy] = lambda: policy
+    Production routes load the record-backed policy inside the search
+    transaction; offline tests substitute the loader result. The
+    no-overrides DB acceptance suite proves the real wiring.
+    """
+    from unittest.mock import AsyncMock, patch
+
+    patcher = patch(
+        "jobindex.api.search_routes.load_effective_policy",
+        new=AsyncMock(return_value=policy),
+    )
+    patcher.start()
+    app.state._policy_patcher = patcher
 
 
 def _override_cursor_secret(app: FastAPI, secret: str = "test-secret") -> None:  # noqa: S107 - test-only secret
@@ -151,8 +176,35 @@ def _override_cursor_secret(app: FastAPI, secret: str = "test-secret") -> None: 
 
 def _clear_overrides(app: FastAPI) -> None:
     app.dependency_overrides.clear()
+    patcher = getattr(app.state, "_policy_patcher", None)
+    if patcher is not None:
+        patcher.stop()
+        app.state._policy_patcher = None
     DEFAULT_LIMITER.reset("search:anonymous")
     DEFAULT_LIMITER.reset("search:testclient")
+
+
+def _mock_url_policy_build(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """Mock the DEP-D-01 search-mirror policy build at its real contract.
+
+    Routes await ``build_source_url_policies(session, approved_ids)``
+    per attempt and merge its result under ``SOURCE_URL_POLICIES``
+    (explicit registrations win). Route tests that stub the other
+    database functions must stub this one too — leaving it live runs
+    ``session.execute`` against mock sessions. Returns the list of
+    sessions the build was called with, for per-attempt assertions.
+    The empty dict is faithful for these tests: their approved source
+    is greenhouse-acme, whose fixed policy arrives via
+    ``SOURCE_URL_POLICIES`` exactly as in production merging.
+    """
+    calls: list[Any] = []
+
+    async def _build(session: Any, approved_source_ids: Any) -> dict[str, Any]:
+        calls.append(session)
+        return {}
+
+    monkeypatch.setattr("jobindex.api.search_routes.build_source_url_policies", _build)
+    return calls
 
 
 # ---------------------------------------------------------------------------
@@ -578,7 +630,7 @@ async def test_job_detail_not_found_404(
     async def mock_resolve_source_ids(*args, **kwargs):
         return []
     monkeypatch.setattr(
-        "jobindex.api.search_routes.resolve_approved_source_ids",
+        "jobindex.api.search_routes.resolve_approved_sources",
         mock_resolve_source_ids,
     )
 
@@ -967,6 +1019,10 @@ async def test_deployment_entrypoint_rejects_local_opt_in(monkeypatch):
     for key in ("VERCEL", "VERCEL_ENV", "VERCEL_URL", "VERCEL_TARGET_ENV", "NODE_ENV"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("JOBINDEX_SEARCH_LIMITER_MODE", "local")
+    # Production settings resolve lazily (require_* raise at use), so
+    # the limiter dependency reaches its own fail-closed check even
+    # with no search env configured. The conftest mock mirrors that
+    # laziness (ERR-D-2026-185); no search env is set here on purpose.
     async with AsyncClient(transport=ASGITransport(app=hosted_app), base_url="http://test") as c:
         for path in ("/v1/jobs", f"/v1/jobs/{uuid4()}", "/v1/sources", "/v1/coverage"):
             response = await c.get(path)
@@ -1481,11 +1537,12 @@ async def test_retry_reresolves_approved_sources_on_fresh_session(
 
     async def mock_resolve(session: Any, policy: Any):
         resolve_calls.append(session)
-        return [(_uuid4(), "greenhouse")]
+        return [(_uuid4(), "greenhouse", "greenhouse-acme")]
 
     monkeypatch.setattr(
         "jobindex.api.search_routes.resolve_approved_sources", mock_resolve
     )
+    policy_build_calls = _mock_url_policy_build(monkeypatch)
 
     search_calls = 0
 
@@ -1511,6 +1568,9 @@ async def test_retry_reresolves_approved_sources_on_fresh_session(
         # opens a fresh helper session and re-resolves on it.
         assert resolve_calls[0] is mock_session
         assert resolve_calls[1:] == handed_out
+        # DEP-D-01 mirror: the per-source URL policies are rebuilt on
+        # each attempt's session, never carried across the retry.
+        assert policy_build_calls == resolve_calls
     finally:
         _clear_overrides(app)
 
@@ -1569,7 +1629,7 @@ async def test_zero_retry_search_bounded_by_deadline(
     async def mock_resolve(session, policy):
         from uuid import uuid4 as _uuid4
 
-        return [(_uuid4(), "greenhouse")]
+        return [(_uuid4(), "greenhouse", "greenhouse-acme")]
 
     async def slow_search(*args, **kwargs):
         await asyncio.sleep(2.0)
@@ -1578,6 +1638,7 @@ async def test_zero_retry_search_bounded_by_deadline(
     monkeypatch.setattr(
         "jobindex.api.search_routes.resolve_approved_sources", mock_resolve
     )
+    _mock_url_policy_build(monkeypatch)
     monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", slow_search)
 
     try:
@@ -1608,7 +1669,7 @@ async def test_company_fallback_shares_deadline(
     async def mock_resolve(session, policy):
         from uuid import uuid4 as _uuid4
 
-        return [(_uuid4(), "greenhouse")]
+        return [(_uuid4(), "greenhouse", "greenhouse-acme")]
 
     modes: list = []
 
@@ -1620,6 +1681,7 @@ async def test_company_fallback_shares_deadline(
     monkeypatch.setattr(
         "jobindex.api.search_routes.resolve_approved_sources", mock_resolve
     )
+    _mock_url_policy_build(monkeypatch)
     monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", slow_search)
 
     try:
@@ -1655,7 +1717,8 @@ async def test_occurrence_fallthrough_uses_fresh_authorization(
 
     async def mock_resolve(session, policy):
         resolve_calls.append(session)
-        return [(id_first if len(resolve_calls) == 1 else id_second, "greenhouse")]
+        chosen = id_first if len(resolve_calls) == 1 else id_second
+        return [(chosen, "greenhouse", "greenhouse-acme")]
 
     search_calls = 0
 
@@ -1720,6 +1783,7 @@ async def test_occurrence_fallthrough_uses_fresh_authorization(
     monkeypatch.setattr(
         "jobindex.api.search_routes.resolve_approved_sources", mock_resolve
     )
+    _mock_url_policy_build(monkeypatch)
     monkeypatch.setattr("jobindex.api.search_routes.search_canonical_jobs", flaky_search)
     monkeypatch.setattr(
         "jobindex.api.search_routes.get_occurrences_for_jobs", mock_occurrences
@@ -1752,7 +1816,7 @@ async def test_statement_timeout_not_retried_at_route(
     async def mock_resolve(session, policy):
         from uuid import uuid4 as _uuid4
 
-        return [(_uuid4(), "greenhouse")]
+        return [(_uuid4(), "greenhouse", "greenhouse-acme")]
 
     calls = 0
 
@@ -1764,6 +1828,7 @@ async def test_statement_timeout_not_retried_at_route(
     monkeypatch.setattr(
         "jobindex.api.search_routes.resolve_approved_sources", mock_resolve
     )
+    _mock_url_policy_build(monkeypatch)
     monkeypatch.setattr(
         "jobindex.api.search_routes.search_canonical_jobs", timing_out_search
     )
@@ -1793,14 +1858,14 @@ async def test_job_detail_bounded_by_deadline(
     _q27_fake_sessions(monkeypatch)
 
     async def mock_resolve_ids(session, policy):
-        return [_uuid4()]
+        return [(_uuid4(), "greenhouse", "greenhouse-acme")]
 
     async def slow_get_job(*args, **kwargs):
         await asyncio.sleep(2.0)
         return None
 
     monkeypatch.setattr(
-        "jobindex.api.search_routes.resolve_approved_source_ids", mock_resolve_ids
+        "jobindex.api.search_routes.resolve_approved_sources", mock_resolve_ids
     )
     monkeypatch.setattr("jobindex.api.search_routes.get_canonical_job", slow_get_job)
 

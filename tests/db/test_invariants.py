@@ -16,6 +16,7 @@ All tests require a live PostgreSQL database (marked with @pytest.mark.db).
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -1902,7 +1903,8 @@ async def test_occurrence_identity_unique(db_session, test_source) -> None:
 
 
 async def test_change_event_idempotent(db_session, test_source) -> None:
-    """Test change_event UNIQUE(occurrence_id, field, new_value, fetch_run_id)."""
+    """Test change_event idempotency (0027 partial unique indexes):
+    content fields unique per (occurrence, field, fetch_run)."""
     job = Job(
         origin_source_id=test_source.id,
         origin_external_id="ext-change",
@@ -1956,6 +1958,62 @@ async def test_change_event_idempotent(db_session, test_source) -> None:
     )
     db_session.add(event2)
 
+    with pytest.raises(IntegrityError):
+        await db_session.commit()
+
+
+async def test_change_event_status_double_transition_same_run(db_session, test_source) -> None:
+    """0027: open->stale->closed in one run emits two status events;
+    the status partial index (keyed by new_value) admits both while a
+    duplicated transition is still rejected."""
+    job = Job(
+        origin_source_id=test_source.id,
+        origin_external_id="ext-change-status",
+        title="Status Test",
+        company="Test Co",
+        company_normalized="test co",
+        content_hash=b"hashstatus",
+    )
+    db_session.add(job)
+    await db_session.flush()
+    occurrence = JobOccurrence(
+        job_id=job.id,
+        source_id=test_source.id,
+        external_id="ext-occ-status",
+        source_url="https://test.example.com/occ-status",
+        apply_urls=["https://test.example.com/apply"],
+        title_as_posted="Status Test",
+        last_seen_at=datetime.now(UTC),
+    )
+    db_session.add(occurrence)
+    await db_session.flush()
+    fetch_run = FetchRun(source_id=test_source.id, started_at=datetime.now(UTC))
+    db_session.add(fetch_run)
+    await db_session.flush()
+
+    for old, new in (("open", "stale"), ("stale", "closed")):
+        db_session.add(
+            ChangeEvent(
+                job_id=job.id,
+                occurrence_id=occurrence.id,
+                fetch_run_id=fetch_run.id,
+                field="status",
+                old_value=old,
+                new_value=new,
+            )
+        )
+    await db_session.commit()  # both transitions admitted
+
+    db_session.add(
+        ChangeEvent(
+            job_id=job.id,
+            occurrence_id=occurrence.id,
+            fetch_run_id=fetch_run.id,
+            field="status",
+            old_value="stale",
+            new_value="closed",
+        )
+    )
     with pytest.raises(IntegrityError):
         await db_session.commit()
 
@@ -2266,26 +2324,64 @@ async def test_platform_transport_seed(db_session) -> None:
 async def test_platform_coverage_matches_evidence(db_session) -> None:
     """Verify coverage_state matches recorded evidence (WS2 D1 + Phase H).
 
-    Greenhouse is verified (S3 live runs); the S7 C1 tranche is
-    implemented; every other platform stays outstanding.
+    Evidence anchors, independent of the seed data itself:
+
+    - Greenhouse is verified (S3 live runs).
+    - A platform may claim implemented/verified only while a connector
+      is actually registered for it, and every registered connector's
+      platform must claim implemented/verified — DB coverage and code
+      evidence cannot drift apart in either direction.
+    - Counts match the regenerated coverage evidence
+      (docs/coverage.md, JI-PROMPT-2026-12-09-03): 1 verified,
+      65 implemented, 12 outstanding.
+    - The outstanding set is exactly the 12 Wave 4 BLOCKED platforms.
     """
+    from jobindex.connectors.registry import list_connectors
+
     result = await db_session.execute(select(Platform))
-    for platform in result.scalars().all():
+    platforms = result.scalars().all()
+    for platform in platforms:
         assert platform.coverage_reason is not None
-        if platform.key == "greenhouse":
-            assert platform.coverage_state == CoverageState.VERIFIED
-        elif platform.key in {
-            "ashby",
-            "breezyhr",
-            "comeet",
-            "leverco",
-            "manatal",
-            "personio",
-            "pinpoint",
-            "recruitee",
-            "smartrecruiters",
-            "workable",
-        }:
-            assert platform.coverage_state == CoverageState.IMPLEMENTED
-        else:
-            assert platform.coverage_state == CoverageState.OUTSTANDING
+
+    by_key = {platform.key: platform for platform in platforms}
+    assert by_key["greenhouse"].coverage_state == CoverageState.VERIFIED
+
+    claimed = {
+        platform.key
+        for platform in platforms
+        if platform.coverage_state
+        in (CoverageState.IMPLEMENTED, CoverageState.VERIFIED)
+    }
+    registered = set(list_connectors())
+    assert claimed == registered, (
+        f"coverage claims without registered connectors: "
+        f"{sorted(claimed - registered)}; registered connectors whose "
+        f"platform does not claim implemented/verified: "
+        f"{sorted(registered - claimed)}"
+    )
+
+    counts = Counter(platform.coverage_state for platform in platforms)
+    assert counts[CoverageState.VERIFIED] == 1, dict(counts)
+    assert counts[CoverageState.IMPLEMENTED] == 65, dict(counts)
+    assert counts[CoverageState.OUTSTANDING] == 12, dict(counts)
+
+    outstanding = {
+        platform.key
+        for platform in platforms
+        if platform.coverage_state == CoverageState.OUTSTANDING
+    }
+    assert outstanding == {
+        # Wave 4 BLOCKED (JI-PROMPT-2026-12-09-03 D-E restricted packs)
+        "brassring",
+        "careersitecloud",
+        "ejobboard",
+        "jobboardcom",
+        "jobboardfire",
+        "jobboardio",
+        "kulaai",
+        "paradox",
+        "paycor",
+        "rival",
+        "talentreef",
+        "wileymadgex",
+    }, sorted(outstanding)

@@ -1,0 +1,3266 @@
+{
+ "environment": "disposable local PG16.16 (55446) + PG17.12 (55447), loopback HTTP sinks 18081/18082, hosted NOT measured",
+ "note": "pg16_run2 scenario 2_delayed_dispatch_2.0s discarded: harness class-split bug removed the delay hook for that run; rerun valid in pg16_run3",
+ "runs": [
+  {
+   "scenario": "1_concurrency_4w_x5_strict1s",
+   "server_receive": {
+    "n_sends": 20,
+    "gaps": [
+     1.0091,
+     1.0129,
+     1.0785,
+     1.0242,
+     1.0669,
+     1.0022,
+     1.0108,
+     1.0228,
+     1.0155,
+     1.0805,
+     1.067,
+     1.0132,
+     1.0326,
+     1.0661,
+     1.0059,
+     1.0142,
+     1.0686,
+     1.0121,
+     1.0039
+    ],
+    "min_gap": 1.0022,
+    "p1_gap": 1.0022,
+    "p50_gap": 1.0155,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 20,
+    "gaps": [
+     1.0097,
+     1.0133,
+     1.0776,
+     1.0251,
+     1.0668,
+     1.0027,
+     1.0093,
+     1.0218,
+     1.0152,
+     1.0817,
+     1.0682,
+     1.0132,
+     1.0255,
+     1.0705,
+     1.0093,
+     1.0137,
+     1.0111,
+     1.0658,
+     1.0046
+    ],
+    "min_gap": 1.0027,
+    "p1_gap": 1.0027,
+    "p50_gap": 1.0152,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 20,
+    "gaps": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "receives": [
+    {
+     "mono": 1632.048219013,
+     "wall": 1796725156.0014164,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1633.082339436,
+     "wall": 1796725157.0355375,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1634.090914331,
+     "wall": 1796725158.044112,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1635.178538376,
+     "wall": 1796725159.131736,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1636.184484801,
+     "wall": 1796725160.1376822,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1637.323880883,
+     "wall": 1796725161.2770789,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1638.299038289,
+     "wall": 1796725162.252236,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1639.31016468,
+     "wall": 1796725163.2633624,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1640.320731842,
+     "wall": 1796725164.273929,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1641.376137996,
+     "wall": 1796725165.3293357,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1642.40337503,
+     "wall": 1796725166.3565724,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1643.415279156,
+     "wall": 1796725167.3684766,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1542.080046213,
+     "wall": 1796725066.033244,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1543.08972318,
+     "wall": 1796725067.0429206,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1544.103031582,
+     "wall": 1796725068.0562294,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1545.180651539,
+     "wall": 1796725069.1338491,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1546.205764108,
+     "wall": 1796725070.158962,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1547.272551305,
+     "wall": 1796725071.2257493,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1548.275240436,
+     "wall": 1796725072.228438,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1549.28455478,
+     "wall": 1796725073.2377527,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1550.306385739,
+     "wall": 1796725074.2595835,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1551.321559978,
+     "wall": 1796725075.2747579,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1552.403299441,
+     "wall": 1796725076.356497,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1553.471465155,
+     "wall": 1796725077.424663,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1554.484648379,
+     "wall": 1796725078.4378462,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1555.510155539,
+     "wall": 1796725079.4633534,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1556.58063391,
+     "wall": 1796725080.5338311,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1557.589975144,
+     "wall": 1796725081.5431728,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1558.603703085,
+     "wall": 1796725082.556901,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1559.614809295,
+     "wall": 1796725083.568007,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1560.680615952,
+     "wall": 1796725084.6338136,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1561.685221356,
+     "wall": 1796725085.6384194,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    4.74,
+    5.32,
+    4.09
+   ],
+   "run_tag": "pg16_run1"
+  },
+  {
+   "scenario": "1b_concurrency_2w_x2_strict10s",
+   "server_receive": {
+    "n_sends": 4,
+    "gaps": [
+     10.0106,
+     10.0028,
+     10.0045
+    ],
+    "min_gap": 10.0028,
+    "p1_gap": 10.0028,
+    "p50_gap": 10.0045,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 10.0
+   },
+   "client_send": {
+    "n_sends": 4,
+    "gaps": [
+     10.0101,
+     10.0039,
+     10.0047
+    ],
+    "min_gap": 10.0039,
+    "p1_gap": 10.0039,
+    "p50_gap": 10.0047,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 10.0
+   },
+   "admission_slots": {
+    "n_sends": 4,
+    "gaps": [
+     10.0,
+     10.0,
+     10.0
+    ],
+    "min_gap": 10.0,
+    "p1_gap": 10.0,
+    "p50_gap": 10.0,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 10.0
+   },
+   "receives": [
+    {
+     "mono": 1632.048219013,
+     "wall": 1796725156.0014164,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1633.082339436,
+     "wall": 1796725157.0355375,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1634.090914331,
+     "wall": 1796725158.044112,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1635.178538376,
+     "wall": 1796725159.131736,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1636.184484801,
+     "wall": 1796725160.1376822,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1637.323880883,
+     "wall": 1796725161.2770789,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1638.299038289,
+     "wall": 1796725162.252236,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1639.31016468,
+     "wall": 1796725163.2633624,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1640.320731842,
+     "wall": 1796725164.273929,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1641.376137996,
+     "wall": 1796725165.3293357,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1642.40337503,
+     "wall": 1796725166.3565724,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1643.415279156,
+     "wall": 1796725167.3684766,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1562.190766304,
+     "wall": 1796725086.143964,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1572.200822181,
+     "wall": 1796725096.1540198,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1582.204689649,
+     "wall": 1796725106.1578872,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1592.209369836,
+     "wall": 1796725116.1625674,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    4.93,
+    5.31,
+    4.12
+   ],
+   "run_tag": "pg16_run1"
+  },
+  {
+   "scenario": "2_delayed_dispatch_0.5s",
+   "server_receive": {
+    "n_sends": 9,
+    "gaps": [
+     1.0094,
+     1.0726,
+     0.9956,
+     1.0059,
+     1.0174,
+     1.0019,
+     1.1064,
+     0.9877
+    ],
+    "min_gap": 0.9877,
+    "p1_gap": 0.9877,
+    "p50_gap": 1.0094,
+    "violations_below_nominal": 2,
+    "violations_below_nominal_minus_5ms": 1,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 9,
+    "gaps": [
+     1.0093,
+     1.0681,
+     1.0004,
+     1.0059,
+     1.0095,
+     1.0084,
+     1.1009,
+     0.9945
+    ],
+    "min_gap": 0.9945,
+    "p1_gap": 0.9945,
+    "p50_gap": 1.0093,
+    "violations_below_nominal": 1,
+    "violations_below_nominal_minus_5ms": 1,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 9,
+    "gaps": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "limiter_stats": [
+    {
+     "admission_attempts": 3,
+     "admissions": 3,
+     "rejections": 0,
+     "readmits": 0,
+     "fairness_waits": 0,
+     "revalidation_txns": 56,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 13
+    },
+    {
+     "admission_attempts": 3,
+     "admissions": 3,
+     "rejections": 0,
+     "readmits": 0,
+     "fairness_waits": 0,
+     "revalidation_txns": 55,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 13
+    },
+    {
+     "admission_attempts": 3,
+     "admissions": 3,
+     "rejections": 0,
+     "readmits": 0,
+     "fairness_waits": 0,
+     "revalidation_txns": 42,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 13
+    }
+   ],
+   "receives": [
+    {
+     "mono": 1632.048219013,
+     "wall": 1796725156.0014164,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1633.082339436,
+     "wall": 1796725157.0355375,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1634.090914331,
+     "wall": 1796725158.044112,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1635.178538376,
+     "wall": 1796725159.131736,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1636.184484801,
+     "wall": 1796725160.1376822,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1637.323880883,
+     "wall": 1796725161.2770789,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1638.299038289,
+     "wall": 1796725162.252236,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1639.31016468,
+     "wall": 1796725163.2633624,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1640.320731842,
+     "wall": 1796725164.273929,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1641.376137996,
+     "wall": 1796725165.3293357,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1642.40337503,
+     "wall": 1796725166.3565724,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1643.415279156,
+     "wall": 1796725167.3684766,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1593.205305683,
+     "wall": 1796725117.1585035,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1594.214620658,
+     "wall": 1796725118.1678183,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1595.282756116,
+     "wall": 1796725119.2359538,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1596.283167453,
+     "wall": 1796725120.2363653,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1597.289105515,
+     "wall": 1796725121.2423031,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1598.2986069,
+     "wall": 1796725122.2518046,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1599.30698484,
+     "wall": 1796725123.2601826,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1600.407884648,
+     "wall": 1796725124.3610823,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1601.402403451,
+     "wall": 1796725125.355601,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    4.86,
+    5.28,
+    4.13
+   ],
+   "run_tag": "pg16_run1"
+  },
+  {
+   "scenario": "2_delayed_dispatch_2.0s",
+   "server_receive": {
+    "n_sends": 9,
+    "gaps": [
+     1.0821,
+     1.017,
+     1.096,
+     0.9887,
+     1.0157,
+     1.071,
+     1.0868,
+     1.0067
+    ],
+    "min_gap": 0.9887,
+    "p1_gap": 0.9887,
+    "p50_gap": 1.071,
+    "violations_below_nominal": 1,
+    "violations_below_nominal_minus_5ms": 1,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 9,
+    "gaps": [
+     1.0785,
+     1.0219,
+     1.0877,
+     1.0,
+     1.0127,
+     1.0725,
+     1.026,
+     1.0675
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0675,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 9,
+    "gaps": [
+     1.0285,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "limiter_stats": [
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 10,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    },
+    {
+     "admission_attempts": 5,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 1,
+     "revalidation_txns": 11,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    },
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 25,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    }
+   ],
+   "receives": [
+    {
+     "mono": 1632.048219013,
+     "wall": 1796725156.0014164,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1633.082339436,
+     "wall": 1796725157.0355375,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1634.090914331,
+     "wall": 1796725158.044112,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1635.178538376,
+     "wall": 1796725159.131736,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1636.184484801,
+     "wall": 1796725160.1376822,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1637.323880883,
+     "wall": 1796725161.2770789,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1638.299038289,
+     "wall": 1796725162.252236,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1639.31016468,
+     "wall": 1796725163.2633624,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1640.320731842,
+     "wall": 1796725164.273929,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1641.376137996,
+     "wall": 1796725165.3293357,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1642.40337503,
+     "wall": 1796725166.3565724,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1643.415279156,
+     "wall": 1796725167.3684766,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1605.408934422,
+     "wall": 1796725129.3621316,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1606.487475941,
+     "wall": 1796725130.4406738,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1607.50941361,
+     "wall": 1796725131.4626114,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1608.597097885,
+     "wall": 1796725132.550296,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1609.597147289,
+     "wall": 1796725133.5503452,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1610.609837054,
+     "wall": 1796725134.5630345,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1611.682295222,
+     "wall": 1796725135.6354928,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1612.708289843,
+     "wall": 1796725136.6614878,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1613.77579732,
+     "wall": 1796725137.728995,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    4.89,
+    5.27,
+    4.14
+   ],
+   "run_tag": "pg16_run1"
+  },
+  {
+   "scenario": "3_process_stall_sigstop_2.5s",
+   "stop_duration_s": 2.719,
+   "server_receive": {
+    "n_sends": 6,
+    "gaps": [
+     2.8855,
+     1.0266,
+     0.9893,
+     1.0134,
+     1.008
+    ],
+    "min_gap": 0.9893,
+    "p1_gap": 0.9893,
+    "p50_gap": 1.0134,
+    "violations_below_nominal": 1,
+    "violations_below_nominal_minus_5ms": 1,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 6,
+    "gaps": [
+     1.084,
+     2.8226,
+     1.0,
+     1.0,
+     1.0911
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.084,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "worker_exit": 0,
+   "receives": [
+    {
+     "mono": 1632.048219013,
+     "wall": 1796725156.0014164,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1633.082339436,
+     "wall": 1796725157.0355375,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1634.090914331,
+     "wall": 1796725158.044112,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1635.178538376,
+     "wall": 1796725159.131736,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1636.184484801,
+     "wall": 1796725160.1376822,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1637.323880883,
+     "wall": 1796725161.2770789,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1638.299038289,
+     "wall": 1796725162.252236,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1639.31016468,
+     "wall": 1796725163.2633624,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1640.320731842,
+     "wall": 1796725164.273929,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1641.376137996,
+     "wall": 1796725165.3293357,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1642.40337503,
+     "wall": 1796725166.3565724,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1643.415279156,
+     "wall": 1796725167.3684766,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1625.890133412,
+     "wall": 1796725149.8433313,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1627.901527624,
+     "wall": 1796725151.8547256,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1628.91281077,
+     "wall": 1796725152.8660085,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    6.61,
+    5.64,
+    4.27
+   ],
+   "run_tag": "pg16_run1"
+  },
+  {
+   "scenario": "4_simultaneous_wakeup_cooldown_release_6w",
+   "server_receive": {
+    "n_sends": 12,
+    "gaps": [
+     1.0341,
+     1.0086,
+     1.0876,
+     1.0059,
+     1.1394,
+     0.9752,
+     1.0111,
+     1.0106,
+     1.0554,
+     1.0272,
+     1.0119
+    ],
+    "min_gap": 0.9752,
+    "p1_gap": 0.9752,
+    "p50_gap": 1.0119,
+    "violations_below_nominal": 1,
+    "violations_below_nominal_minus_5ms": 1,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 12,
+    "gaps": [
+     1.0338,
+     1.0098,
+     1.0861,
+     1.0074,
+     1.1046,
+     1.0094,
+     1.0115,
+     1.011,
+     1.052,
+     1.0302,
+     1.012
+    ],
+    "min_gap": 1.0074,
+    "p1_gap": 1.0074,
+    "p50_gap": 1.012,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 12,
+    "gaps": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "receives": [
+    {
+     "mono": 1632.048219013,
+     "wall": 1796725156.0014164,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1633.082339436,
+     "wall": 1796725157.0355375,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1634.090914331,
+     "wall": 1796725158.044112,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1635.178538376,
+     "wall": 1796725159.131736,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1636.184484801,
+     "wall": 1796725160.1376822,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1637.323880883,
+     "wall": 1796725161.2770789,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1638.299038289,
+     "wall": 1796725162.252236,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1639.31016468,
+     "wall": 1796725163.2633624,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1640.320731842,
+     "wall": 1796725164.273929,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1641.376137996,
+     "wall": 1796725165.3293357,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1642.40337503,
+     "wall": 1796725166.3565724,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1643.415279156,
+     "wall": 1796725167.3684766,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1632.044891164,
+     "wall": 1796725155.9980884,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1633.078672218,
+     "wall": 1796725157.0318701,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1634.088468875,
+     "wall": 1796725158.0416663,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1635.17461222,
+     "wall": 1796725159.12781,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1636.181983161,
+     "wall": 1796725160.1351807,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1637.286590838,
+     "wall": 1796725161.2397888,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1638.295952993,
+     "wall": 1796725162.2491508,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1639.307494486,
+     "wall": 1796725163.2606921,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1640.31847604,
+     "wall": 1796725164.271674,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1641.370443639,
+     "wall": 1796725165.3236413,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1642.400618727,
+     "wall": 1796725166.3538165,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1643.412634271,
+     "wall": 1796725167.3658319,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    7.59,
+    5.9,
+    4.38
+   ],
+   "run_tag": "pg16_run1"
+  },
+  {
+   "scenario": "6_retry_429_and_5xx",
+   "server_receive": {
+    "n_sends": 4,
+    "gaps": [
+     2.1057,
+     1.0085,
+     1.0046
+    ],
+    "min_gap": 1.0046,
+    "p1_gap": 1.0046,
+    "p50_gap": 1.0085,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 4,
+    "gaps": [
+     2.1651,
+     1.0069,
+     1.0097
+    ],
+    "min_gap": 1.0069,
+    "p1_gap": 1.0069,
+    "p50_gap": 1.0097,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 4,
+    "gaps": [
+     2.1131,
+     1.0325,
+     1.0458
+    ],
+    "min_gap": 1.0325,
+    "p1_gap": 1.0325,
+    "p50_gap": 1.0458,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "cooldowns_set": 0,
+   "receives": [
+    {
+     "mono": 1773.610960317,
+     "wall": 1796725297.5641577,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1774.687260315,
+     "wall": 1796725298.6404583,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1775.701467274,
+     "wall": 1796725299.6546648,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1776.70668748,
+     "wall": 1796725300.6598847,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1777.792615272,
+     "wall": 1796725301.745813,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1778.80754805,
+     "wall": 1796725302.7607455,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1779.877313591,
+     "wall": 1796725303.830511,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1780.893096393,
+     "wall": 1796725304.8462937,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1781.904531216,
+     "wall": 1796725305.857729,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1782.976558559,
+     "wall": 1796725306.9297562,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1783.990385348,
+     "wall": 1796725307.9435833,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1785.098285621,
+     "wall": 1796725309.0514834,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1712.603149734,
+     "wall": 1796725236.5563474,
+     "url": "http://127.0.0.1:18081/flaky429"
+    },
+    {
+     "mono": 1714.768242019,
+     "wall": 1796725238.7214398,
+     "url": "http://127.0.0.1:18081/flaky429"
+    },
+    {
+     "mono": 1715.775096976,
+     "wall": 1796725239.7282944,
+     "url": "http://127.0.0.1:18081/flaky500"
+    },
+    {
+     "mono": 1716.784759311,
+     "wall": 1796725240.7379572,
+     "url": "http://127.0.0.1:18081/flaky500"
+    }
+   ],
+   "loadavg_after": [
+    7.38,
+    6.23,
+    4.62
+   ],
+   "run_tag": "pg16_run2"
+  },
+  {
+   "scenario": "1_concurrency_4w_x5_strict1s",
+   "server_receive": {
+    "n_sends": 20,
+    "gaps": [
+     1.0164,
+     1.0609,
+     1.0161,
+     1.0173,
+     1.0612,
+     1.0191,
+     1.0262,
+     1.0037,
+     1.0034,
+     1.0637,
+     1.0077,
+     1.0045,
+     1.0091,
+     1.0607,
+     1.0106,
+     1.0118,
+     1.0041,
+     1.0748,
+     1.0215
+    ],
+    "min_gap": 1.0034,
+    "p1_gap": 1.0034,
+    "p50_gap": 1.0164,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 20,
+    "gaps": [
+     1.0156,
+     1.0583,
+     1.0196,
+     1.0174,
+     1.0075,
+     1.0733,
+     1.0209,
+     1.0088,
+     1.0035,
+     1.0637,
+     1.0082,
+     1.0046,
+     1.0082,
+     1.0022,
+     1.07,
+     1.0081,
+     1.0079,
+     1.0203,
+     1.0743
+    ],
+    "min_gap": 1.0022,
+    "p1_gap": 1.0022,
+    "p50_gap": 1.0156,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 20,
+    "gaps": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "receives": [
+    {
+     "mono": 1773.610960317,
+     "wall": 1796725297.5641577,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1774.687260315,
+     "wall": 1796725298.6404583,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1775.701467274,
+     "wall": 1796725299.6546648,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1776.70668748,
+     "wall": 1796725300.6598847,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1777.792615272,
+     "wall": 1796725301.745813,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1778.80754805,
+     "wall": 1796725302.7607455,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1779.877313591,
+     "wall": 1796725303.830511,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1780.893096393,
+     "wall": 1796725304.8462937,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1781.904531216,
+     "wall": 1796725305.857729,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1782.976558559,
+     "wall": 1796725306.9297562,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1783.990385348,
+     "wall": 1796725307.9435833,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1785.098285621,
+     "wall": 1796725309.0514834,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1738.59435484,
+     "wall": 1796725262.5475526,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1739.609935909,
+     "wall": 1796725263.5631337,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1740.668252697,
+     "wall": 1796725264.6214504,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1741.68783181,
+     "wall": 1796725265.6410296,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1742.705235702,
+     "wall": 1796725266.6584332,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1743.712692992,
+     "wall": 1796725267.665891,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1744.785959743,
+     "wall": 1796725268.7391572,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1745.806908639,
+     "wall": 1796725269.7601063,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1746.815668983,
+     "wall": 1796725270.7688665,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1747.819134208,
+     "wall": 1796725271.772332,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1748.882803881,
+     "wall": 1796725272.8360016,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1749.890956954,
+     "wall": 1796725273.8441546,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1750.895518773,
+     "wall": 1796725274.8487165,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1751.903730584,
+     "wall": 1796725275.8569283,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1752.905902841,
+     "wall": 1796725276.8591006,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1753.97586021,
+     "wall": 1796725277.929058,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1754.983920815,
+     "wall": 1796725278.9371183,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1755.991856592,
+     "wall": 1796725279.9450543,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1757.012124828,
+     "wall": 1796725280.9653225,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1758.086422905,
+     "wall": 1796725282.0396206,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    6.9,
+    6.26,
+    4.7
+   ],
+   "run_tag": "pg16_run2"
+  },
+  {
+   "scenario": "4_simultaneous_wakeup_cooldown_release_6w",
+   "server_receive": {
+    "n_sends": 12,
+    "gaps": [
+     1.0763,
+     1.0142,
+     1.0052,
+     1.0859,
+     1.0149,
+     1.0698,
+     1.0158,
+     1.0114,
+     1.072,
+     1.0138,
+     1.1079
+    ],
+    "min_gap": 1.0052,
+    "p1_gap": 1.0052,
+    "p50_gap": 1.0158,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 12,
+    "gaps": [
+     1.0672,
+     1.0212,
+     1.004,
+     1.0705,
+     1.0295,
+     1.0735,
+     1.0139,
+     1.0116,
+     1.0728,
+     1.0101,
+     1.1058
+    ],
+    "min_gap": 1.004,
+    "p1_gap": 1.004,
+    "p50_gap": 1.0295,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 12,
+    "gaps": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "receives": [
+    {
+     "mono": 1773.610960317,
+     "wall": 1796725297.5641577,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1774.687260315,
+     "wall": 1796725298.6404583,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1775.701467274,
+     "wall": 1796725299.6546648,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1776.70668748,
+     "wall": 1796725300.6598847,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1777.792615272,
+     "wall": 1796725301.745813,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1778.80754805,
+     "wall": 1796725302.7607455,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1779.877313591,
+     "wall": 1796725303.830511,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1780.893096393,
+     "wall": 1796725304.8462937,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1781.904531216,
+     "wall": 1796725305.857729,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1782.976558559,
+     "wall": 1796725306.9297562,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1783.990385348,
+     "wall": 1796725307.9435833,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1785.098285621,
+     "wall": 1796725309.0514834,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1773.608405927,
+     "wall": 1796725297.5616035,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1774.67564368,
+     "wall": 1796725298.6288412,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1775.696891544,
+     "wall": 1796725299.650089,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1776.700909939,
+     "wall": 1796725300.6541076,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1777.771399856,
+     "wall": 1796725301.7245977,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1778.800929888,
+     "wall": 1796725302.754128,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1779.874425371,
+     "wall": 1796725303.8276231,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1780.888341224,
+     "wall": 1796725304.8415387,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1781.899911099,
+     "wall": 1796725305.853109,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1782.972700144,
+     "wall": 1796725306.9258983,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1783.982753216,
+     "wall": 1796725307.9359508,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1785.088585498,
+     "wall": 1796725309.0417833,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    7.57,
+    6.48,
+    4.81
+   ],
+   "run_tag": "pg16_run2"
+  },
+  {
+   "scenario": "2_delayed_dispatch_2.0s",
+   "server_receive": {
+    "n_sends": 9,
+    "gaps": [
+     0.9336,
+     1.0006,
+     1.0682,
+     1.0128,
+     1.0593,
+     1.042,
+     1.012,
+     1.0077
+    ],
+    "min_gap": 0.9336,
+    "p1_gap": 0.9336,
+    "p50_gap": 1.0128,
+    "violations_below_nominal": 1,
+    "violations_below_nominal_minus_5ms": 1,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 9,
+    "gaps": [
+     1.0272,
+     1.0033,
+     1.0101,
+     1.0716,
+     1.0447,
+     1.0561,
+     1.0123,
+     1.0078
+    ],
+    "min_gap": 1.0033,
+    "p1_gap": 1.0033,
+    "p50_gap": 1.0272,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 9,
+    "gaps": [
+     1.0158,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "limiter_stats": [
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 7,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    },
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 22,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    },
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 29,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    }
+   ],
+   "receives": [
+    {
+     "mono": 2003.606108146,
+     "wall": 1796725527.5593057,
+     "port": 18082,
+     "path": "/ok"
+    },
+    {
+     "mono": 2004.61198074,
+     "wall": 1796725528.5651782,
+     "port": 18081,
+     "path": "/redir-same"
+    },
+    {
+     "mono": 2005.646671778,
+     "wall": 1796725529.5998697,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 2006.713066046,
+     "wall": 1796725530.666264,
+     "port": 18081,
+     "path": "/redir-other"
+    },
+    {
+     "mono": 2007.704112523,
+     "wall": 1796725531.6573102,
+     "port": 18082,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1981.868853409,
+     "wall": 1796725505.8220515,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1982.89608875,
+     "wall": 1796725506.8492863,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1983.899387336,
+     "wall": 1796725507.8525853,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1984.909514578,
+     "wall": 1796725508.8627124,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1985.981111296,
+     "wall": 1796725509.9343088,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1987.025778791,
+     "wall": 1796725510.9789765,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1988.081849311,
+     "wall": 1796725512.035047,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1989.094132536,
+     "wall": 1796725513.0473304,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1990.101883016,
+     "wall": 1796725514.0550807,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    3.09,
+    5.08,
+    4.61
+   ],
+   "run_tag": "pg16_run3"
+  },
+  {
+   "scenario": "3_process_stall_sigstop_2.5s",
+   "stop_duration_s": 2.628,
+   "server_receive": {
+    "n_sends": 6,
+    "gaps": [
+     1.0112,
+     1.0407,
+     1.1288,
+     0.9836,
+     1.0164
+    ],
+    "min_gap": 0.9836,
+    "p1_gap": 0.9836,
+    "p50_gap": 1.0164,
+    "violations_below_nominal": 1,
+    "violations_below_nominal_minus_5ms": 1,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 6,
+    "gaps": [
+     1.0098,
+     1.0096,
+     1.0,
+     1.1298,
+     1.0242
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0098,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "worker_exit": 0,
+   "receives": [
+    {
+     "mono": 2003.606108146,
+     "wall": 1796725527.5593057,
+     "port": 18082,
+     "path": "/ok"
+    },
+    {
+     "mono": 2004.61198074,
+     "wall": 1796725528.5651782,
+     "port": 18081,
+     "path": "/redir-same"
+    },
+    {
+     "mono": 2005.646671778,
+     "wall": 1796725529.5998697,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 2006.713066046,
+     "wall": 1796725530.666264,
+     "port": 18081,
+     "path": "/redir-other"
+    },
+    {
+     "mono": 2007.704112523,
+     "wall": 1796725531.6573102,
+     "port": 18082,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1994.915352541,
+     "wall": 1796725518.8685503,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1995.925695678,
+     "wall": 1796725519.8788936,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1996.940727133,
+     "wall": 1796725520.8939252,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    2.71,
+    4.9,
+    4.56
+   ],
+   "run_tag": "pg16_run3"
+  },
+  {
+   "scenario": "5_claim_loss",
+   "stale_worker_raised": true,
+   "sends_baseline": 1,
+   "sends_after_stale_attempt": 1,
+   "sends_total": 2,
+   "server_receive": {
+    "n_sends": 2,
+    "gaps": [
+     2.0074
+    ],
+    "min_gap": 2.0074,
+    "p1_gap": 2.0074,
+    "p50_gap": 2.0074,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 2,
+    "gaps": [
+     2.0158
+    ],
+    "min_gap": 2.0158,
+    "p1_gap": 2.0158,
+    "p50_gap": 2.0158,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "reservation_states": {
+    "cancelled": 1,
+    "completed": 2
+   },
+   "stale_fences": 1,
+   "receives": [
+    {
+     "mono": 2003.606108146,
+     "wall": 1796725527.5593057,
+     "port": 18082,
+     "path": "/ok"
+    },
+    {
+     "mono": 2004.61198074,
+     "wall": 1796725528.5651782,
+     "port": 18081,
+     "path": "/redir-same"
+    },
+    {
+     "mono": 2005.646671778,
+     "wall": 1796725529.5998697,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 2006.713066046,
+     "wall": 1796725530.666264,
+     "port": 18081,
+     "path": "/redir-other"
+    },
+    {
+     "mono": 2007.704112523,
+     "wall": 1796725531.6573102,
+     "port": 18082,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 2001.297555887,
+     "wall": 1796725525.2507536,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 2003.305284344,
+     "wall": 1796725527.2584822,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    2.71,
+    4.9,
+    4.56
+   ],
+   "run_tag": "pg16_run3"
+  },
+  {
+   "scenario": "7_redirects_same_and_cross_host",
+   "sink1_receive": {
+    "n_sends": 3,
+    "gaps": [
+     1.0347,
+     1.0664
+    ],
+    "min_gap": 1.0347,
+    "p1_gap": 1.0347,
+    "p50_gap": 1.0664,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "sink2_receive": {
+    "n_sends": 2,
+    "gaps": [
+     4.098
+    ],
+    "min_gap": 4.098,
+    "p1_gap": 4.098,
+    "p50_gap": 4.098,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots_all": {
+    "n_sends": 5,
+    "gaps": [
+     1.0181,
+     1.0066,
+     1.0247,
+     1.0459
+    ],
+    "min_gap": 1.0066,
+    "p1_gap": 1.0066,
+    "p50_gap": 1.0247,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "receives": [
+    {
+     "mono": 2003.606108146,
+     "wall": 1796725527.5593057,
+     "port": 18082,
+     "path": "/ok"
+    },
+    {
+     "mono": 2004.61198074,
+     "wall": 1796725528.5651782,
+     "port": 18081,
+     "path": "/redir-same"
+    },
+    {
+     "mono": 2005.646671778,
+     "wall": 1796725529.5998697,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 2006.713066046,
+     "wall": 1796725530.666264,
+     "port": 18081,
+     "path": "/redir-other"
+    },
+    {
+     "mono": 2007.704112523,
+     "wall": 1796725531.6573102,
+     "port": 18082,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 2003.602257373,
+     "wall": 1796725527.5554552,
+     "url": "http://127.0.0.1:18082/ok"
+    },
+    {
+     "mono": 2004.609078909,
+     "wall": 1796725528.5622768,
+     "url": "http://127.0.0.1:18081/redir-same"
+    },
+    {
+     "mono": 2005.636124055,
+     "wall": 1796725529.589322,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 2006.684503235,
+     "wall": 1796725530.6377008,
+     "url": "http://127.0.0.1:18081/redir-other"
+    },
+    {
+     "mono": 2007.697426269,
+     "wall": 1796725531.6506238,
+     "url": "http://127.0.0.1:18082/ok"
+    }
+   ],
+   "loadavg_after": [
+    2.73,
+    4.87,
+    4.55
+   ],
+   "run_tag": "pg16_run3"
+  },
+  {
+   "scenario": "2_delayed_dispatch_2.0s_margin0.03",
+   "server_receive": {
+    "n_sends": 9,
+    "gaps": [
+     1.0906,
+     1.0942,
+     1.1096,
+     1.0943,
+     1.0946,
+     1.109,
+     1.1042,
+     1.0973
+    ],
+    "min_gap": 1.0906,
+    "p1_gap": 1.0906,
+    "p50_gap": 1.0973,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 9,
+    "gaps": [
+     1.0945,
+     1.0956,
+     1.1046,
+     1.0961,
+     1.0976,
+     1.1074,
+     1.1026,
+     1.0924
+    ],
+    "min_gap": 1.0924,
+    "p1_gap": 1.0924,
+    "p50_gap": 1.0976,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 9,
+    "gaps": [
+     1.0519,
+     1.03,
+     1.03,
+     1.03,
+     1.03,
+     1.03,
+     1.03,
+     1.03
+    ],
+    "min_gap": 1.03,
+    "p1_gap": 1.03,
+    "p50_gap": 1.03,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "limiter_stats": [
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 16,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    },
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 24,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    },
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 39,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    }
+   ],
+   "receives": [
+    {
+     "mono": 1820.103190095,
+     "wall": 1796725344.056388,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1821.21865524,
+     "wall": 1796725345.1718528,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1822.389452628,
+     "wall": 1796725346.3426504,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1823.50744453,
+     "wall": 1796725347.460642,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1824.682304508,
+     "wall": 1796725348.6355023,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1825.80423148,
+     "wall": 1796725349.7574294,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1826.975676188,
+     "wall": 1796725350.928874,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1828.080835031,
+     "wall": 1796725352.0340323,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1829.191075823,
+     "wall": 1796725353.1442735,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1806.991350856,
+     "wall": 1796725330.9445484,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1808.085828076,
+     "wall": 1796725332.039026,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1809.181399185,
+     "wall": 1796725333.1345968,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1810.286047403,
+     "wall": 1796725334.239245,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1811.382132362,
+     "wall": 1796725335.33533,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1812.479686475,
+     "wall": 1796725336.4328837,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1813.587089142,
+     "wall": 1796725337.540287,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1814.689695628,
+     "wall": 1796725338.6428933,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1815.782108583,
+     "wall": 1796725339.7353065,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    5.68,
+    6.13,
+    4.76
+   ],
+   "run_tag": "pg16_margin"
+  },
+  {
+   "scenario": "2_delayed_dispatch_2.0s_margin0.1",
+   "server_receive": {
+    "n_sends": 9,
+    "gaps": [
+     1.1155,
+     1.1708,
+     1.118,
+     1.1749,
+     1.1219,
+     1.1714,
+     1.1052,
+     1.1102
+    ],
+    "min_gap": 1.1052,
+    "p1_gap": 1.1052,
+    "p50_gap": 1.1219,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 9,
+    "gaps": [
+     1.1129,
+     1.1736,
+     1.1208,
+     1.1732,
+     1.1199,
+     1.1707,
+     1.1104,
+     1.1057
+    ],
+    "min_gap": 1.1057,
+    "p1_gap": 1.1057,
+    "p50_gap": 1.1208,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 9,
+    "gaps": [
+     1.1,
+     1.1,
+     1.1,
+     1.1,
+     1.1,
+     1.1,
+     1.1,
+     1.1
+    ],
+    "min_gap": 1.1,
+    "p1_gap": 1.1,
+    "p50_gap": 1.1,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "limiter_stats": [
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 9,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    },
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 15,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    },
+    {
+     "admission_attempts": 4,
+     "admissions": 4,
+     "rejections": 0,
+     "readmits": 1,
+     "fairness_waits": 0,
+     "revalidation_txns": 19,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 17
+    }
+   ],
+   "receives": [
+    {
+     "mono": 1820.103190095,
+     "wall": 1796725344.056388,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1821.21865524,
+     "wall": 1796725345.1718528,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1822.389452628,
+     "wall": 1796725346.3426504,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1823.50744453,
+     "wall": 1796725347.460642,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1824.682304508,
+     "wall": 1796725348.6355023,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1825.80423148,
+     "wall": 1796725349.7574294,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1826.975676188,
+     "wall": 1796725350.928874,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1828.080835031,
+     "wall": 1796725352.0340323,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1829.191075823,
+     "wall": 1796725353.1442735,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1820.097138854,
+     "wall": 1796725344.0503368,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1821.210084631,
+     "wall": 1796725345.1632822,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1822.383727164,
+     "wall": 1796725346.336925,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1823.504575989,
+     "wall": 1796725347.457774,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1824.677753626,
+     "wall": 1796725348.6309514,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1825.79762801,
+     "wall": 1796725349.7508256,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1826.968311698,
+     "wall": 1796725350.9215093,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1828.078666901,
+     "wall": 1796725352.0318646,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1829.18437687,
+     "wall": 1796725353.1375747,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    6.36,
+    6.27,
+    4.82
+   ],
+   "run_tag": "pg16_margin"
+  },
+  {
+   "scenario": "1_concurrency_4w_x5_strict1s",
+   "server_receive": {
+    "n_sends": 20,
+    "gaps": [
+     0.9409,
+     1.0657,
+     1.0115,
+     1.1451,
+     1.1072,
+     1.0317,
+     1.0097,
+     1.0949,
+     1.0021,
+     1.0368,
+     1.049,
+     1.0189,
+     1.0955,
+     1.0026,
+     1.015,
+     1.0028,
+     1.0717,
+     1.0054,
+     1.016
+    ],
+    "min_gap": 0.9409,
+    "p1_gap": 0.9409,
+    "p50_gap": 1.0189,
+    "violations_below_nominal": 1,
+    "violations_below_nominal_minus_5ms": 1,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 20,
+    "gaps": [
+     0.9464,
+     1.0662,
+     1.011,
+     1.1338,
+     1.1139,
+     1.0369,
+     1.009,
+     1.0881,
+     1.0041,
+     1.0413,
+     1.0021,
+     1.0623,
+     1.0942,
+     1.0083,
+     1.014,
+     1.004,
+     1.0696,
+     1.0048,
+     1.0135
+    ],
+    "min_gap": 0.9464,
+    "p1_gap": 0.9464,
+    "p50_gap": 1.014,
+    "violations_below_nominal": 1,
+    "violations_below_nominal_minus_5ms": 1,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 20,
+    "gaps": [
+     1.0977,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "receives": [
+    {
+     "mono": 1889.68196966,
+     "wall": 1796725413.6351676,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1890.704205616,
+     "wall": 1796725414.6574035,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1891.703958235,
+     "wall": 1796725415.657156,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1898.944159693,
+     "wall": 1796725422.8973575,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1899.976459306,
+     "wall": 1796725423.9296567,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1900.992418673,
+     "wall": 1796725424.9456167,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1856.3679545,
+     "wall": 1796725380.3211527,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1857.314353051,
+     "wall": 1796725381.2675505,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1858.380553628,
+     "wall": 1796725382.3337512,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1859.391543264,
+     "wall": 1796725383.3447409,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1860.52530593,
+     "wall": 1796725384.4785116,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1861.639204976,
+     "wall": 1796725385.592403,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1862.676135933,
+     "wall": 1796725386.6293337,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1863.685176055,
+     "wall": 1796725387.6383739,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1864.773303055,
+     "wall": 1796725388.7265007,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1865.777431174,
+     "wall": 1796725389.7306292,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1866.818776528,
+     "wall": 1796725390.7719743,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1867.820834333,
+     "wall": 1796725391.7740319,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1868.883108594,
+     "wall": 1796725392.836306,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1869.977294226,
+     "wall": 1796725393.9304924,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1870.985589332,
+     "wall": 1796725394.938787,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1871.999545876,
+     "wall": 1796725395.952744,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1873.003552583,
+     "wall": 1796725396.9567504,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1874.073194499,
+     "wall": 1796725398.0263922,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1875.077996138,
+     "wall": 1796725399.0312207,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1876.09152445,
+     "wall": 1796725400.044722,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    4.84,
+    5.95,
+    4.79
+   ],
+   "run_tag": "pg17_run1"
+  },
+  {
+   "scenario": "2_delayed_dispatch_2.0s",
+   "server_receive": {
+    "n_sends": 9,
+    "gaps": [
+     0.9995,
+     1.0059,
+     1.0176,
+     1.0662,
+     1.0108,
+     1.0023,
+     1.0133,
+     1.0949
+    ],
+    "min_gap": 0.9995,
+    "p1_gap": 0.9995,
+    "p50_gap": 1.0133,
+    "violations_below_nominal": 1,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "client_send": {
+    "n_sends": 9,
+    "gaps": [
+     1.0058,
+     1.0062,
+     1.0137,
+     1.0668,
+     1.0083,
+     1.0073,
+     1.0141,
+     1.093
+    ],
+    "min_gap": 1.0058,
+    "p1_gap": 1.0058,
+    "p50_gap": 1.0137,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 9,
+    "gaps": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min_gap": 1.0,
+    "p1_gap": 1.0,
+    "p50_gap": 1.0,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "limiter_stats": [
+    {
+     "admission_attempts": 3,
+     "admissions": 3,
+     "rejections": 0,
+     "readmits": 0,
+     "fairness_waits": 0,
+     "revalidation_txns": 13,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 13
+    },
+    {
+     "admission_attempts": 3,
+     "admissions": 3,
+     "rejections": 0,
+     "readmits": 0,
+     "fairness_waits": 0,
+     "revalidation_txns": 19,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 13
+    },
+    {
+     "admission_attempts": 4,
+     "admissions": 3,
+     "rejections": 0,
+     "readmits": 0,
+     "fairness_waits": 1,
+     "revalidation_txns": 18,
+     "cooldowns_set": 0,
+     "dispatches": 3,
+     "stale_fences": 0,
+     "transactions": 13
+    }
+   ],
+   "receives": [
+    {
+     "mono": 1889.68196966,
+     "wall": 1796725413.6351676,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1890.704205616,
+     "wall": 1796725414.6574035,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1891.703958235,
+     "wall": 1796725415.657156,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1898.944159693,
+     "wall": 1796725422.8973575,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1899.976459306,
+     "wall": 1796725423.9296567,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1900.992418673,
+     "wall": 1796725424.9456167,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1876.981273052,
+     "wall": 1796725400.934471,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1877.987118225,
+     "wall": 1796725401.9403162,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1878.993345741,
+     "wall": 1796725402.9465435,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1880.007029356,
+     "wall": 1796725403.9602273,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1881.073854399,
+     "wall": 1796725405.027052,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1882.082126861,
+     "wall": 1796725406.0353248,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1883.089475388,
+     "wall": 1796725407.0427911,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1884.103607144,
+     "wall": 1796725408.056805,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1885.196566037,
+     "wall": 1796725409.149764,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    4.61,
+    5.89,
+    4.78
+   ],
+   "run_tag": "pg17_run1"
+  },
+  {
+   "scenario": "3_process_stall_sigstop_2.5s",
+   "stop_duration_s": 2.676,
+   "server_receive": {
+    "n_sends": 6,
+    "gaps": [
+     1.0222,
+     0.9998,
+     7.2402,
+     1.0323,
+     1.016
+    ],
+    "min_gap": 0.9998,
+    "p1_gap": 0.9998,
+    "p50_gap": 1.0222,
+    "violations_below_nominal": 1,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "admission_slots": {
+    "n_sends": 6,
+    "gaps": [
+     1.0858,
+     1.0159,
+     7.2278,
+     1.017,
+     1.0365
+    ],
+    "min_gap": 1.0159,
+    "p1_gap": 1.0159,
+    "p50_gap": 1.0365,
+    "violations_below_nominal": 0,
+    "violations_below_nominal_minus_5ms": 0,
+    "nominal_spacing_s": 1.0
+   },
+   "worker_exit": 0,
+   "receives": [
+    {
+     "mono": 1889.68196966,
+     "wall": 1796725413.6351676,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1890.704205616,
+     "wall": 1796725414.6574035,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1891.703958235,
+     "wall": 1796725415.657156,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1898.944159693,
+     "wall": 1796725422.8973575,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1899.976459306,
+     "wall": 1796725423.9296567,
+     "port": 18081,
+     "path": "/ok"
+    },
+    {
+     "mono": 1900.992418673,
+     "wall": 1796725424.9456167,
+     "port": 18081,
+     "path": "/ok"
+    }
+   ],
+   "sends": [
+    {
+     "mono": 1898.939246988,
+     "wall": 1796725422.892448,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1899.973757015,
+     "wall": 1796725423.9269545,
+     "url": "http://127.0.0.1:18081/ok"
+    },
+    {
+     "mono": 1900.98365192,
+     "wall": 1796725424.9368496,
+     "url": "http://127.0.0.1:18081/ok"
+    }
+   ],
+   "loadavg_after": [
+    4.37,
+    5.73,
+    4.75
+   ],
+   "run_tag": "pg17_run1"
+  }
+ ]
+}
