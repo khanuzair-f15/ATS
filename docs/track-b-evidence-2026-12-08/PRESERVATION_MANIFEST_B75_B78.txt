@@ -1,0 +1,18 @@
+#PRESERVATION_MANIFEST_B75_B78
+#remote_base=2fbe74374f4b26faf20f02a79f96c0ebac798dea
+#note=consolidated_batch_B75_B76_B77_B78_single_push_approval
+#carried=B75-B78
+#format=blob_sha<TAB>path
+c9f8a1df83a39afbe43194801507188934f9dbed	IMPLEMENTATION_CHECKPOINT.md
+63229781d867fdc474a2e7cba640b8b17c3320cf	docs/track-b-evidence-2026-12-08/ACCEPTANCE_MATRIX.md
+c671da0251536abd37d60678f6ac0c94f0685568	docs/track-b-evidence-2026-12-08/GATE5_CONTRACTS_V3.md
+cf1137d19874fa603a2ea594e9772660c30226fa	docs/track-b-evidence-2026-12-08/TRACK_B_FINAL_REPORT.md
+3baeef33f6294ccec40ee880609b49e122345296	docs/track-b-evidence-2026-12-08/TRACK_B_HANDOFF.md
+73c5d9a770d68e925eaa4bb205f57f7b9a0d853a	docs/track-b-evidence-2026-12-08/gate2b-spacing/ADDENDUM_RESTART_SPACING.md
+ad3c161221d879e99b61cf61b158a97a572a807b	docs/track-b-evidence-2026-12-08/gate2b-spacing/README.md
+156233418ac1107118c9df3154719f399ceb5179	docs/track-b-evidence-2026-12-08/gate2b/README.md
+03ffe6973325cd91dfe6595ef5eb45d9efc60712	docs/track-b-evidence-2026-12-08/gate2b/RETRY_AFTER_POLICY.md
+4bf8b9c5253e1bc02adf9b5265b72b5b3d5d9e6e	migrations/versions/0036_retry_after_quarantine.py
+d389eac55853f690a7dbe963486e3596342dbb53	src/jobindex/cloud/ratelimit.py
+5639512c7f8d405a3dfe390032e6f1db3805791a	tests/db/test_ratelimit_db.py
+372a9072b2a40ba8ff67bc24bd167ed05441f130	tests/db/test_retry_after_quarantine_db.py

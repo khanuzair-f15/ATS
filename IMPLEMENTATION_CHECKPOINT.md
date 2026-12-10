@@ -3401,3 +3401,166 @@ ADDENDUM_STORAGE_COORD.md + prefix_bench_b55.{py,json}.
   matching; + manifest itself = 54 push files); secret scan
   CLEAN (53 files, 6 pattern classes, 0 hits). Manifest SHA-256
   in B74 commit message (self-reference avoided).
+
+### 39.74 B60–B74 preservation + deletions LANDED + verified (2026-12-10)
+
+- Push ae287a7a15a7d31e6dc8531d2189e5b7f8f2bfa6: verify_tree
+  53/53 matched, 0 mismatch; manifest blob a6bc46d1… exact.
+- Deletions: c981a814 (0033_storage_footprint) + 2fbe7437
+  (0034_e_s1_contract). verify_tree @2fbe7437: 53/53; both stale
+  files ABSENT; 0033_lone_reservation_token, 0034_poll_anchor,
+  0035_reconcile_sweep present. Remote tree is a runnable chain.
+- Final remote HEAD: 2fbe74374f4b26faf20f02a79f96c0ebac798dea.
+  Remote verified: B1–B74 (B75 checkpoint-only rides next batch).
+- Acceptance matrix: remote-chain-integrity BLOCKED → PASS
+  (31 PASS local / 11 PARTIAL / 1 BLOCKED / 3 NOT MEASURED).
+- Remaining: B53 adoption decision (Uzair); B35 controlled-load
+  timing (integration gate); integrated Step 6; hosted set.
+
+### 39.75 Restart-spacing investigation (PERF-2026-12-10-14, B76, 2026-12-10)
+
+- Verdict: HARNESS measurement-basis defect, not a pacing
+  violation. Instrumented reproduction (PG16): slot gap 1.000 s
+  and persisted tokens=0 in every run; send2 never before slot2;
+  the old elapsed metric subtracted first-dispatch latency
+  (slot→send lag + finish txn) from measured spacing, failing
+  at 0.729/0.774 s under contention (suite: 0.10 s) while all
+  pacing invariants held. Send-gap bunching bounded by
+  late-dispatch expiry ordering (observed min 0.815 s).
+- Fix (test-only): slot-anchored assertions (tokens==0;
+  slot2-slot1>=0.999; send2>=slot2-0.05; send2-slot1>=0.999) —
+  strictly stronger than the 0.8 s elapsed proxy, contention-
+  immune. No product code change; no bound weakened.
+- Verification: PG16 restart+spacing PASS; fixed test 4/4 under
+  contention; ratelimit file 20/20 PG16 + 20/20 PG17 (one
+  transient overlapping-domains batch failure, 4 passes since,
+  contention-class pre-existing); gate5+pollcap 11/11 PG16.
+- Evidence: gate2b-spacing/ADDENDUM_RESTART_SPACING.md.
+  Controlled-load integration re-verification + hosted spacing
+  re-measurement remain required.
+
+### 39.76 Retry-After fail-closed quarantine (B77, 2026-12-10)
+
+- PERF-2026-12-10-15: `note_rate_limited` truncated persisted
+  Retry-After at 86,400 s (B14 sanity cap) — shared domains
+  could resume before a valid upstream restriction expired.
+  Fixed per Uzair Decision 3 (2026-12-10): valid values beyond
+  the threshold persist in full as quarantine
+  (`quarantine_reason=retry_after_exceeds_sanity_cap`, migration
+  0036 provisional); >30 days also sets
+  `quarantine_review_required` (fail-closed, operator-visible
+  via new `domain_status`); duration = upstream value itself,
+  no truncation, no early release. Malformed/absent/non-finite
+  values take the bounded 1.0 s default and never quarantine.
+  Quarantine fields follow the GREATEST-winning expiry (single
+  candidate instant via CTE); `prune()` clears bookkeeping only
+  after expiry.
+- Verification (disposable PG16 :55507 + PG17 :55508, chain to
+  0036): quarantine suite 9/9 both engines — full-value
+  persistence, cross-worker block (4 concurrent attempts),
+  restart persistence, expiry release, no-shortening, review
+  flag, malformed set, HTTP-date form. Regressions PG16:
+  ratelimit+gate5+pollcap+walopt+correctness 49/49. 0036
+  down/up cycle PASS. Ruff + strict mypy clean.
+- Evidence: gate2b/RETRY_AFTER_POLICY.md. Hosted NOT measured.
+- Merge-time: GATE5_CONTRACTS_V3.1 §1 "86,400 s sanity cap"
+  wording is superseded by this policy — amend at next contract
+  supersession; PERF-2026-12-10-14 (B76) register row merges
+  alongside -15.
+
+### 39.77 Uzair acceptance + decisions (2026-12-10 16:46 IST)
+
+- Overnight execution + B1–B74 preservation ACCEPTED (remote
+  2fbe7437 independently confirmed; main + final-backend-
+  integration unchanged; push/deletions NOT repeated).
+- D1 B53: formula + node-cap approved as preserved experimental
+  research ONLY; permanent adoption NOT approved;
+  partitioned_dedup OFF for beta; default adaptive reserve +
+  blocking + backoff + coverage-limited + reclamation retained;
+  no universal liveness claim. Future adoption prerequisites:
+  wall-clock reserve validation; fail-closed unstable/truncated
+  frontier handling; deadline+memory enforcement DURING
+  expansion; explicit component-signature memory bounds;
+  exactness + interruption-safety verification; E storage
+  accounting; integrated + hosted verification. Reached-node
+  term, quadratic-memory finding, truncated-frontier limits,
+  durable cursor design preserved as future items. No new
+  architecture phase now.
+- D2 regression: 1,434/1,434 + 418/420 accepted as substantial
+  local verification; suite NOT declared unconditionally green;
+  4 failures + B35 timing retained for controlled-load
+  integration verification; restart-spacing 0.10 s vs 0.8 s
+  investigated as potential pacing violation (B76).
+- D3 Retry-After: shared domain never resumes before valid
+  Retry-After expiry; values >86,400 s → fail-closed
+  cooldown/quarantine, never silent truncation; malformed
+  bounded separately (B77).
+- D4 docs reconciled (B78): stale pending-push/deletion/matrix
+  statements removed; matrix 31/11/1/3/0; classifications
+  distinguished from the 4 test failures; B75+docs preserved via
+  consolidation, no unnecessary micro-push.
+- D5 coordinator handoff for integration preparation; 291-file
+  divergence retained, no blind merge; checklist: controlled-
+  load regression PG16+PG17, B35 timing, route-aware
+  conformance, actual transport spacing, cross-system
+  deadlock, full integrated migration chain, E canonical
+  retention replacements, C adaptive sizing, D PERF/connector
+  harnesses, B61 sweep sizing within task deadline, final role
+  privileges + SEC-18 timeout, hosted measurements.
+- Final status: core COMPLETE; local verification
+  SUBSTANTIALLY COMPLETE with retained timing failures;
+  preservation COMPLETE through B74; handoff ACCEPTED FOR
+  PREPARATION; integrated + hosted acceptance PENDING;
+  activation NOT APPROVED.
+
+### 39.78 B78 closeout: merge + reconciliation + preservation batch (2026-12-10)
+
+- Merge: B77 (53acebf) merged into gate5 candidate (fc74cc6).
+  Conflicts: checkpoint section ordering resolved 39.75 (B76)
+  -> 39.76 (B77) -> 39.77 (acceptance); PERF register rows -14
+  and -15 both retained (register complete -01..-15, each once).
+  Merge verification PG16 (port 55509, disposable chain to
+  0036): ratelimit + rate_limiter + retry_after_quarantine +
+  gate5 + pollcap 44/44 PASS.
+- Documentation reconciliation (Decision 4):
+  TRACK_B_FINAL_REPORT.md — stale pending-push / pending-
+  deletion / earlier-matrix statements removed; final status
+  block recorded (core COMPLETE; local verification
+  SUBSTANTIALLY COMPLETE with retained timing failures;
+  preservation COMPLETE through B74; handoff ACCEPTED FOR
+  PREPARATION; integrated + hosted PENDING; activation NOT
+  APPROVED); matrix 31 PASS local / 11 PARTIAL / 1 BLOCKED /
+  3 NOT MEASURED / 0 FAIL classifications, explicitly
+  distinguished from the four actual regression test failures
+  (Section 11); D1 B53 disposition + adoption prerequisites,
+  D2 disposition incl. B76 verdict, D3 B77 quarantine policy
+  recorded; Section 19 aligned to the Decision 5 checklist.
+  ACCEPTANCE_MATRIX.md — classifications unchanged; stale
+  B53-pending wording replaced; classification-vs-test-failure
+  distinction noted. GATE5_CONTRACTS_V3.md amended to V3.2
+  (SHA-256 ad028552009c589d86cf2ab143808dd5e872b22fe5320f8310f8789e2121c882):
+  Section 1 quarantine policy supersedes the 86,400 s sanity-
+  cap wording; B53 experimental-research-only status +
+  prerequisites (Sections 2B/4B); B76 verdict; base state
+  @2fbe7437; V3.1 banner-marked superseded, retained;
+  consumers pin V3.2.
+- Coordinator handoff (Decision 5): TRACK_B_HANDOFF.md —
+  final status block; remote head 2fbe7437; milestone register
+  B75-B78; migration table extended to 0036; Section 6
+  checklist items 16-24 added (B35 timing, route-aware
+  conformance, actual transport spacing, quarantine
+  re-verification, E canonical retention replacements, C
+  adaptive sizing, B61 sweep sizing within task deadline,
+  final role privileges + SEC-18, hosted measurements);
+  291-file divergence retained, no blind merge; PERF register
+  complete -01..-15.
+- Preservation batch (Decisions 4/5): B75-B78 consolidated —
+  PRESERVATION_MANIFEST_B75_B78.txt, 13 entries (+ manifest =
+  14 push files) vs remote 2fbe7437 contents; secret scan
+  clean; manifest SHA-256 in the B78 commit message
+  (self-reference avoided). Push NOT issued by B78 (single
+  consolidated approval at parent). No micro-push.
+- Final status stands as Section 39.77. Remaining: B75-B78
+  push approval (Uzair); Step 6 integration preparation
+  (coordinator); controlled-load regression + B35 timing;
+  hosted set. Hosted NOT measured.

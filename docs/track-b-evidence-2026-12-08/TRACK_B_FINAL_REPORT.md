@@ -1,29 +1,41 @@
 # Track B — Final Report (JI-PROMPT-2026-12-08-01)
 
-Overnight directive §19 deliverable, 2026-12-10. Final candidate:
-B73 `3492041` on `ji-2026-12-08-01-gate5` (+ B74 final packaging).
-Contract pin: GATE5_CONTRACTS_V3.md **V3.1**. Acceptance matrix:
+Overnight directive §19 deliverable, 2026-12-10; reconciled at
+B78 closeout under Uzair's acceptance decisions of 2026-12-10
+16:46 IST (§39.77). Candidate: B76 `aba40c6` + B77 `53acebf`
+merged `fc74cc6` + B78 closeout on `ji-2026-12-08-01-gate5`
+(B73 `3492041` was the V3.1 final candidate). Contract pin:
+GATE5_CONTRACTS_V3.md **V3.2**. Acceptance matrix:
 ACCEPTANCE_MATRIX.md (46 rows). Hosted production throughout:
 revision 0021, 152 jobs, extraction off, zero publication
 approvals. **Nothing hosted is measured in Track B.**
 
 ## 1. Executive completion verdict
 
-Track B is **implementation complete and locally verified** as an
-integration-ready candidate, with three evidence-supported
-remainders that are not local defects: (a) B53 partitioned-reserve
-adoption awaits Uzair's approval (flag OFF); (b) B35 conflict-free
-dedup timing needs a controlled-load integrated run; (c) the
-remote stale-migration deletions await a fresh approval card.
-Integrated (Step 6) and hosted verification remain outstanding by
-design and are separately gated. Track B is **not**
-activation-ready and is not claimed as such.
+Uzair accepted the overnight execution and the completed B1–B74
+preservation on 2026-12-10 (independent GitHub verification:
+`track-b/gate2-limiter-2026-12-08` @
+`2fbe74374f4b26faf20f02a79f96c0ebac798dea`; final report, matrix,
+contract and corrected migrations present; both stale migration
+files absent; main and final-backend-integration unchanged). The
+B60–B74 preservation push and the stale-migration deletions are
+landed — neither is pending, and neither is repeated.
+
+Final status (Decision 5): Track B core implementation —
+**COMPLETE**. Local verification — **SUBSTANTIALLY COMPLETE**,
+with explicitly retained timing failures and acceptance
+conditions (§11). GitHub preservation — **COMPLETE through B74**
+(B75–B78 ride the consolidated batch in §17). Integration
+handoff — **ACCEPTED FOR PREPARATION**. Integrated acceptance —
+**PENDING**. Hosted acceptance — **PENDING**. Activation
+readiness — **NOT APPROVED**.
 
 State distinctions: implementation complete — yes (authorized
-scope); locally verified — yes (disposable PG16+PG17); remotely
-preserved — B1–B62 verified, B60–B74 package prepared (push
-pending approval); integration-ready — yes; integrated — no;
-hosted verified — no; activation-ready — no.
+scope); locally verified — substantially (disposable PG16+PG17;
+§11 dispositions); remotely preserved — B1–B74 verified
+@2fbe7437, B75–B78 in the consolidated batch; integration-ready
+— yes; integrated — no; hosted verified — no;
+activation-ready — no.
 
 ## 2. Initial vs final track state
 
@@ -53,8 +65,13 @@ Gate 5 V1→V2; B57 route-aware caps (R1–R5); B58 chain correction
 sweep + pricing (0035); B62–B66 preservation + migration
 verification; B64 storage lifecycle; B65 correctness sweep;
 B67–B68 unified candidate; B69–B72 Workstream F repairs; B73
-full regression; B74 final packaging (this report). Earlier
-milestones B1–B50: see TRACK_B_HANDOFF.md milestone register.
+full regression; B74 final packaging (this report). B75 post-push
+verification @2fbe7437; B76 restart-spacing investigation
+(PERF-2026-12-10-14); B77 Retry-After fail-closed quarantine
+(PERF-2026-12-10-15, migration 0036 provisional); B78 closeout —
+merge, documentation reconciliation, coordinator handoff,
+consolidated preservation batch. Earlier milestones B1–B50: see
+TRACK_B_HANDOFF.md milestone register.
 
 ## 4. Newly discovered issues (overnight)
 
@@ -66,6 +83,12 @@ canonical-collision abort (B54), poll-cap floor defect (B60),
 schema-parity drift (B69). ERR-D-2026-183 (D-owned) tracked, not
 B-owned.
 
+Post-acceptance (B76/B77, §39.75–§39.76): PERF-2026-12-10-14 —
+restart-spacing regression elapsed 0.10 s vs ≥0.8 s, investigated
+as a potential pacing violation; verdict: harness
+measurement-basis defect (§11). PERF-2026-12-10-15 — persisted
+Retry-After silently truncated at the 86,400 s sanity cap.
+
 ## 5. Repaired issues
 
 All PERF-2026-12-10-01…13 fixed locally with pre-fix reproduction
@@ -75,20 +98,32 @@ poll-token semantics; B69 schema parity 16/16. Original failure
 evidence retained in the register, FULL_REGRESSION.md and
 checkpoint §§39.66–39.72.
 
+PERF-2026-12-10-14 fixed (B76, test-only): slot-anchored
+assertions replace the elapsed proxy; no product code change, no
+bound weakened (§11). PERF-2026-12-10-15 fixed (B77): valid
+Retry-After values beyond 86,400 s persist in full as a
+fail-closed quarantine (`quarantine_reason`, >30-day review
+flag, migration 0036 provisional); malformed values bounded,
+never quarantine; cross-worker + restart + expiry verified 9/9
+PG16+PG17 (gate2b/RETRY_AFTER_POLICY.md). Merge verification at
+B78: ratelimit+retry-after+gate5+pollcap 44/44 PG16 (chain to
+0036).
+
 ## 6. Remaining blockers
 
-1. **B53 adoption approval (Uzair)** — formula + envelope in §7–8;
-   flag OFF until approved.
-2. **B35 controlled-load timing (coordinator)** — dedup-phase
+1. **B35 controlled-load timing (coordinator)** — dedup-phase
    ratios 1.52–1.63 under VM contention; uncontended integrated
-   run required (matrix BLOCKED).
-3. **Remote stale-migration deletions (Uzair/coordinator)** —
-   remote `0033_storage_footprint.py`/`0034_e_s1_contract.py`
-   deletion approval expired unanswered; remote tree is not a
-   runnable chain until re-issued (matrix BLOCKED, §39.68).
-4. Integrated Step 6 + hosted verification sets (§19–20).
-5. `note_rate_limited` uncapped-return vs 86,400 s cap — policy
-   decision not taken (PARTIAL).
+   run required (matrix BLOCKED — the one BLOCKED row).
+2. **Four retained regression timing failures** — controlled-load
+   integration verification required (§11); the suite is not
+   declared unconditionally green.
+3. Integrated Step 6 + hosted verification sets (§19–20).
+
+Resolved since the V3.1 report: B53 disposition decided
+(experimental research only, §7–8); stale-migration deletions
+landed (`c981a814`, `2fbe7437` — remote tree is a runnable
+chain); `note_rate_limited` Retry-After policy decided and
+implemented (B77, §5).
 
 ## 7. B53 proposed reserve formula
 
@@ -111,6 +146,24 @@ segments, CPU basis; coverage 130/131 (99.2%), in-envelope
 implemented): add a reached-node term (per_node 0.0053) to widen
 the diverse envelope ~4×. Full derivation:
 gate3-phased/ADDENDUM_PARTITION_RESERVE.md.
+
+**Disposition (Uzair Decision 1, 2026-12-10):** the formula and
+node-cap implementation are approved as preserved experimental
+research only. Permanent adoption is NOT approved;
+`partitioned_dedup` stays OFF for beta. The existing approved
+default adaptive reserve, structural blocking, bounded backoff,
+coverage-limited status and storage reclamation are retained. No
+universal oversized-pool liveness is claimed. The reached-node
+cost term, quadratic-memory finding, truncated-frontier
+limitations and durable component-cursor design are preserved as
+future development items. Before any future adoption, require:
+wall-clock-based reserve validation; fail-closed handling of
+unstable or truncated frontier estimates; deadline and memory
+enforcement during expansion, not merely after fetching;
+explicit bounds on component-signature memory; exactness and
+interruption-safety verification; Track E storage accounting;
+integrated and hosted verification. No new architecture phase is
+commissioned.
 
 ## 8. Supported candidate-pool operating envelope
 
@@ -183,6 +236,42 @@ files); secret scan clean (629 files). Timing suites require
 controlled-load re-verification at the integration gate — the
 PASS-local verdict carries that caveat explicitly.
 
+**Disposition (Uzair Decision 2, 2026-12-10):** the offline
+1,434/1,434 and PG16/PG17 418/420 results are accepted as
+evidence of substantial local verification. The full regression
+suite is NOT declared unconditionally green. All four failed
+executions and the B35 timing requirement are retained for
+controlled-load integration verification. No transport-spacing or
+quota compliance assertion is weakened.
+
+The restart-spacing failure (0.10 s vs ≥0.8 s) was investigated
+as a potential actual pacing violation (B76,
+PERF-2026-12-10-14). Instrumented reproduction on disposable
+PG16 (transport-level send timestamps + persisted row state)
+proved a harness measurement-basis defect: slot gap was exactly
+1.000 s and the bucket persisted consumed in every run, failing
+or passing, and the second send never preceded its slot; the old
+elapsed metric subtracted first-dispatch latency (slot→send lag
++ finish transaction) from the measured spacing. The test now
+asserts the invariants directly (persisted `tokens == 0.0`;
+`slot2 − slot1 ≥ 0.999`; `send2 ≥ slot2 − 0.05`;
+`send2 − slot1 ≥ 0.999`) — strictly stronger than the 0.8 s
+elapsed proxy. Verification: fixed test PASS solo and 4/4 under
+contention; ratelimit file 20/20 PG16 + 20/20 PG17;
+gate5+pollcap 11/11. The remaining three timing failures retain
+their recorded mechanisms and require controlled-load
+re-verification; hosted spacing re-measurement remains required.
+
+**Matrix classifications vs test failures.** The acceptance
+matrix (§15) classifies 46 requirement rows: 31 PASS local /
+11 PARTIAL / 1 BLOCKED / 3 NOT MEASURED / 0 FAIL. These are
+requirement-row verdicts, not test counts: the 0 FAIL
+classification coexists with the four actual regression test
+failures above because those failures are recorded inside the
+affected rows' evidence and dispositions (timing-class, retained
+for controlled-load re-verification), not as requirement
+failures. Neither number may be read as the other.
+
 ## 12. Complete migration sequence
 
 Provisional allocation (central renumbering at integration):
@@ -191,12 +280,14 @@ Provisional allocation (central renumbering at integration):
 0029 WAL opt → 0030 staged ingestion → 0031 partitioned-dedup
 proto + blocking → 0032 staging bound → 0033 lone reservation
 token (guarded FK to E tables) → 0034 poll anchor → 0035
-reconcile sweep. Verified: fresh install, upgrade, downgrade,
+reconcile sweep → 0036 Retry-After quarantine (B77,
+provisional). Verified: fresh install, upgrade, downgrade,
 re-upgrade, predecessor upgrade, schema/ORM/index/constraint/
 trigger/RLS parity, both role orders, PG16+PG17
-(gate5/MIGRATION_VERIFICATION.md; B63 matrix; B71 FK re-cycle).
-Remote tree caveat: stale remote 0033/0034 files pending
-deletion approval (§6.3).
+(gate5/MIGRATION_VERIFICATION.md; B63 matrix; B71 FK re-cycle;
+0036 down/up cycle PASS at B77). Remote tree: stale 0033/0034
+files deleted (`c981a814`, `2fbe7437`); remote @2fbe7437 is a
+runnable chain through 0035; 0036 rides the B75–B78 batch.
 
 ## 13. Effective privilege verification
 
@@ -211,10 +302,10 @@ integrated verification at Step 6.
 
 ## 14. Cross-track dependency status
 
-- **C:** DEP-C-32 locally supported (adaptive sizing contract V3.1
+- **C:** DEP-C-32 locally supported (adaptive sizing contract V3.2
   §2; C aligned, fixed-500 not an approved mode); DEP-C-33
   f=0.20 planning (estimated); segment re-proof at Step 6.
-- **D:** §2.6 matrix (20 cells) republished in V3.1 §7; R1–R5
+- **D:** §2.6 matrix (20 cells) republished in V3.2 §7; R1–R5
   encodings landed B57; D cross-checks at §7 execution; G6/G7/G8
   close on integrated harness runs; ERR-D-2026-183 open until
   integrated CI.
@@ -225,35 +316,43 @@ integrated verification at Step 6.
 - **F:** SEC-11 local inputs supported; SEC-18 locally verified
   (14.5 s basis; hosted rollback unmeasured); privilege matrix
   delivered; SEC-08 remains a hosted activation blocker (F).
-- **Coordinator:** Step 6 sequencing (A→B→E landings), central
+- **Coordinator:** integration preparation handoff accepted
+  (Decision 5, §19); Step 6 sequencing (A→B→E landings), central
   migration allocation, S1 guard re-measure (420 DB measured
   here; cumulative re-measure on integrated candidate, never
-  summed), stale-deletion re-issue.
+  summed).
 
 ## 15. Versioned contract references
 
-GATE5_CONTRACTS_V3.md **V3.1** (B74 amendment; V3 B70, V2 B59
-`30b7a817…`, V1 B56/B57 `e2c78dae…` — superseded, retained).
-Consumers pin V3.1. §1 limiter, §2A adaptive sizing, §2B
-partitioned (experimental, flag OFF, adoption PENDING), §3
-persistence, §4 dedup (C-3 conflict-freedom; recall trade-off
-530→53 false merges / 0→35 false splits / recall 1.000→0.735 on
-synthetic corpus — not production proof), §5 enrichment, §6
-storage admission, §7 §2.6 matrix, §8 invariants (merged lock
-order, migration allocation), §9 versioning. Acceptance matrix:
-46 rows — 30 PASS local / 11 PARTIAL / 2 BLOCKED / 3 NOT
-MEASURED / 0 FAIL / 0 NOT RUN.
+GATE5_CONTRACTS_V3.md **V3.2** (B78 amendment; V3.1 B74
+superseded, retained; V3 B70, V2 B59 `30b7a817…`, V1 B56/B57
+`e2c78dae…` — superseded, retained). Consumers pin V3.2. §1
+limiter (incl. B77 Retry-After quarantine), §2A adaptive sizing,
+§2B partitioned (experimental research only, flag OFF, adoption
+NOT approved), §3 persistence, §4 dedup (C-3 conflict-freedom;
+recall trade-off 530→53 false merges / 0→35 false splits /
+recall 1.000→0.735 on synthetic corpus — not production proof),
+§5 enrichment, §6 storage admission, §7 §2.6 matrix, §8
+invariants (merged lock order, migration allocation), §9
+versioning. Acceptance matrix: 46 rows — 31 PASS local /
+11 PARTIAL / 1 BLOCKED / 3 NOT MEASURED / 0 FAIL / 0 NOT RUN
+classifications (distinct from the four regression test
+failures, §11).
 
 ## 16. Exact local and remote SHAs
 
-- Final candidate: B73 `3492041` (+ B74 packaging commit).
+- Candidate: B76 `aba40c6` + B77 `53acebf` merged `fc74cc6` +
+  B78 closeout (this reconciliation; SHA in git log). V3.1 final
+  candidate: B73 `3492041` (+ B74 packaging).
 - Unified candidate: B68 `d7960d77`. Gate 0 pin:
   `e17b5633cc5d720f7e91a4737274c40c62271520`; main
   `58ba693eab9ca00247d7d00be57c3cf749f409ac` (untouched).
 - Remote `track-b/gate2-limiter-2026-12-08`: B1–B50 @
   `3bb9c3a7dc182c969b608080d7200c1dfe8cac64`; B51–B62 @
   `734b22b9579f78e09cb8398e5598e19a2e968fb2` (32/32 verified).
-  B60–B74: package prepared (§17), push pending approval.
+  B60–B74 @ `ae287a7a15a7d31e6dc8531d2189e5b7f8f2bfa6` (53/53
+  verified); stale-migration deletions c981a814 + 2fbe7437;
+  final remote HEAD `2fbe74374f4b26faf20f02a79f96c0ebac798dea`.
 - Base divergence: 291 pre-B18 pin-lineage files + remote-only
   LICENSE — milestone preservation, not base replacement;
   coordinator disposition at integration (no blind merge).
@@ -262,48 +361,66 @@ MEASURED / 0 FAIL / 0 NOT RUN.
 
 All pushes raw-byte push-files, one card per consolidated batch,
 100% verify_tree against frozen manifests: B4-G2 16/16 …
-B46–B50 9/9 @3bb9c3a7; B51–B62 32/32 @734b22b9. B60–B74
-package: manifest PRESERVATION_MANIFEST_B60_B73.txt (parser-safe
-header; secret scan clean; remote base re-verified fresh
-@734b22b9, no drift). **Remote stale 0033/0034 deletions still
-pending approval** — the B60–B74 push does not delete them; the
-remote chain becomes runnable only after that separate approved
-deletion lands and re-verifies.
+B46–B50 9/9 @3bb9c3a7; B51–B62 32/32 @734b22b9; B60–B74 53/53
+@ae287a7a (manifest blob a6bc46d1…). Stale-migration deletions
+landed: c981a814 (0033_storage_footprint) + 2fbe7437
+(0034_e_s1_contract); verify_tree @2fbe7437: manifest 53/53, both
+stale files ABSENT, 0033_lone_reservation_token +
+0034_poll_anchor + 0035_reconcile_sweep present — remote tree is
+a runnable chain. Final remote HEAD
+2fbe74374f4b26faf20f02a79f96c0ebac798dea. B75–B78 (post-push
+verification, B76 test fix, B77 quarantine, B78 reconciliation)
+are packaged as one consolidated preservation batch
+(`PRESERVATION_MANIFEST_B75_B78.txt`, checkpoint §39.78) awaiting
+the single push approval in §18 — no micro-push.
 
 ## 18. Remaining approval requirements
 
-1. B53 partitioned-reserve adoption (formula + envelope, §7–8)
-   — Uzair. Until then flag OFF, §2A sizing governs.
-2. B60–B74 preservation push card — Uzair (single push-files).
-3. Remote stale-migration deletions re-issue — Uzair/coordinator.
-4. Step 6 integration sequence + S1 dispatch — coordinator/Uzair.
-5. Hosted activation set (migrations 0022–0024 hosted, SEC-08,
+1. B75–B78 consolidated preservation push — Uzair (single
+   push-files card; manifest in checkpoint §39.78). No other
+   preservation push or deletion is pending.
+2. Step 6 integration sequence + S1 dispatch — coordinator/Uzair.
+3. Hosted activation set (migrations 0022–0024 hosted, SEC-08,
    extraction, publication) — separately gated, none authorized
    by this report.
-6. `note_rate_limited` cap policy — Uzair/coordinator.
+4. Any future B53 adoption — Uzair, only after the §7
+   prerequisites are met. Until then flag OFF, §2A sizing
+   governs.
 
 ## 19. Integrated Step 6 acceptance checklist
 
-- [ ] A→B→E landings reconciled (B base divergence disposition;
-      checkpoint single-source; migration central allocation
-      0025 E → B 0026–0035 renumbered).
-- [ ] Remote stale 0033/0034 deletions landed + chain re-verified.
-- [ ] Cumulative S1 guard re-measured on integrated candidate
-      (420 DB B-side measured; never summed).
-- [ ] D §7 matrix M1–M20 on integrated candidate (incl. live-gzip
-      M4, route-aware traces over 66, shared-security suite).
-- [ ] D PERF harness G6/G7/G8 incl. conflict-freedom cases;
-      Greenhouse closure equivalence re-run.
-- [ ] B35 timing under controlled load (§2C.3); timing suites
-      re-verified controlled-load.
-- [ ] Cross-system deadlock re-proof (§1C.7); full-chain
-      migration cycle on integrated tree.
-- [ ] E confirmations: D-E-37 resident parity, PERF-13 mirror in
-      retention.py, E-R10, reconcile cadence alignment.
-- [ ] C segment-level re-proof (DEP-C-32) on integrated candidate.
-- [ ] Sweep batch sizing per-company; one-off sweep scheduled
-      (not hosted) with WAL/storage priced.
-- [ ] F SEC-11/SEC-18 integrated inputs re-verified.
+Coordinator handoff accepted for integration preparation
+(Decision 5). The 291-file base-lineage divergence is retained;
+the preservation branch must not be blindly merged. All
+permanent problem IDs and original failure evidence remain
+preserved. The integration acceptance checklist retains:
+
+- [ ] Full controlled-load regression on PG16 and PG17
+      (incl. the four retained timing failures, §11).
+- [ ] B35 timing verification under controlled load (§2C.3).
+- [ ] Route-aware limiter conformance.
+- [ ] Actual transport spacing (incl. restart-spacing
+      re-verification, PERF-2026-12-10-14).
+- [ ] Cross-system deadlock verification (§1C.7).
+- [ ] Full integrated migration chain (central allocation;
+      0025 E → B 0026–0036 renumbered; cumulative S1 guard
+      re-measured on the integrated candidate — 420 DB B-side
+      measured, never summed).
+- [ ] Track E canonical retention replacements (D-E-37 resident
+      parity, PERF-13 mirror in retention.py, E-R10, reconcile
+      cadence alignment; vendored `storage_admission.py`
+      replaced).
+- [ ] Track C adaptive sizing verification (DEP-C-32 segment
+      re-proof on the integrated candidate).
+- [ ] Track D PERF and connector conformance harnesses (§7
+      matrix M1–M20 incl. live-gzip M4 and route-aware traces
+      over 66; PERF G6/G7/G8 incl. conflict-freedom cases;
+      Greenhouse closure equivalence re-run).
+- [ ] B61 reconciliation sweep sizing within the actual task
+      deadline (per-company batch sizing; one-off sweep scheduled
+      with WAL/storage priced; not hosted).
+- [ ] Final role privileges and SEC-18 timeout verification.
+- [ ] Hosted measurement requirements (§20).
 
 ## 20. Hosted activation verification checklist
 
@@ -316,8 +433,9 @@ deletion lands and re-verifies.
 - [ ] Extraction activation + publication approvals (separate).
 - [ ] Hosted TTL vs staging duration (PERF-08 remainder);
       drain window/TTL re-measurement.
-- [ ] B53 wall-basis re-measurement hosted before any partitioned
-      activation (only if adopted).
+- [ ] B53 adoption prerequisites (§7) incl. wall-clock reserve
+      validation and hosted re-measurement — only if a future
+      adoption is pursued and separately approved.
 
 ## 21. Continuation and reproduction instructions
 

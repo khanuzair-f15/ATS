@@ -3,20 +3,39 @@
 Prepared 2026-12-09 under Uzair Decision 5 (2026-12-09 14:58 IST);
 reconciled 2026-12-09 under the final decisions (17:57 IST, §39.35);
 updated through B50+ under Uzair Decision 5 (2026-12-09 23:48 IST,
-Gate 5 contract publication); reconciled through **B74**
-(2026-12-10 overnight directive: unified candidate B68 `d7960d77`
-+ Workstream F repairs B69–B72 + full regression B73 `3492041`
-+ final packaging B74, on `ji-2026-12-08-01-gate5`, worktree
-`track-b-gate5`). The final report is
+Gate 5 contract publication); reconciled through **B78** (2026-12-10: overnight directive
+candidate B73 `3492041` + B74 packaging; B75 post-push
+verification; B76 restart-spacing investigation; B77 Retry-After
+quarantine; B78 closeout under Uzair's acceptance decisions
+§39.77, on `ji-2026-12-08-01-gate5`, worktree `track-b-gate5`).
+The final report is
 [TRACK_B_FINAL_REPORT.md](TRACK_B_FINAL_REPORT.md).
 The normative contract pin is now
-[GATE5_CONTRACTS_V3.md](GATE5_CONTRACTS_V3.md) **V3.1** (V2 `30b7a817…`
-and V1 `e2c78dae…` superseded, retained for audit); the cumulative
-acceptance matrix is [ACCEPTANCE_MATRIX.md](ACCEPTANCE_MATRIX.md).
-Remote verified through B62 @ `734b22b9` (32/32, §39.68); stale
-remote migration-file deletions blocked on an expired approval
-card (§39.68). B63–B70 ride the next consolidated preservation
-batch.
+[GATE5_CONTRACTS_V3.md](GATE5_CONTRACTS_V3.md) **V3.2** (V3.1
+superseded by the B78 amendment, retained for audit; V2
+`30b7a817…` and V1 `e2c78dae…` superseded); the cumulative
+acceptance matrix is [ACCEPTANCE_MATRIX.md](ACCEPTANCE_MATRIX.md)
+(46 rows: 31 PASS local / 11 PARTIAL / 1 BLOCKED / 3 NOT
+MEASURED / 0 FAIL classifications — distinct from the four
+retained regression timing failures). Remote verified through
+**B74** @ `2fbe74374f4b26faf20f02a79f96c0ebac798dea` (B60–B74
+53/53 @ `ae287a7a`; stale-migration deletions `c981a814` +
+`2fbe7437` landed; remote tree is a runnable chain; main and
+final-backend-integration unchanged). B75–B78 ride the
+consolidated preservation batch (§39.78).
+
+**Final status (Uzair, 2026-12-10):** Track B core
+implementation — **COMPLETE**. Local verification —
+**SUBSTANTIALLY COMPLETE**, with explicitly retained timing
+failures and acceptance conditions. GitHub preservation —
+**COMPLETE through B74**. Integration handoff — **ACCEPTED FOR
+PREPARATION** (this document transfers the candidate to the
+master coordinator). Integrated acceptance — **PENDING**.
+Hosted acceptance — **PENDING**. Activation readiness — **NOT
+APPROVED**. The 291-file base-lineage divergence is retained;
+do not blindly merge the preservation branch (§1.2). All
+permanent problem IDs and original failure evidence remain
+preserved.
 
 **Status vocabulary:** pass / fail / partial / estimated /
 not measured / blocked. Every claim below is labelled. **Hosted
@@ -32,10 +51,11 @@ PERF-2026-12-08-01…04 found during execution. Prompt approved
 2026-12-08 01:02 IST with amendments M22–M29; verbatim approved
 prompt: `docs/track-b-evidence-2026-12-08/APPROVED_PROMPT_JI-PROMPT-2026-12-08-01.md`.
 Authoritative running record: `IMPLEMENTATION_CHECKPOINT.md` §39
-(§39.1–§39.71; §39.57 Gate 5 publication, §39.61 V2
-reconciliation, §39.71 V3 + acceptance matrix). B28–B70 results
-are folded in below; B53's partitioned reserve returned a fitted
-formula + envelope with **adoption approval pending** — see §10.
+(§39.1–§39.78; §39.57 Gate 5 publication, §39.61 V2
+reconciliation, §39.71 V3 + acceptance matrix, §39.77 Uzair
+acceptance decisions). B28–B78 results are folded in below;
+B53's partitioned reserve is approved as preserved experimental
+research only — permanent adoption NOT approved — see §10.
 
 **Gate 0 pin:** `final-backend-integration` @
 `e17b5633cc5d720f7e91a4737274c40c62271520`; `main` @
@@ -59,7 +79,7 @@ JI-PROMPT-2026-12-09-01 thereafter). Sync record:
 | Branch | Remote head | Contents |
 |---|---|---|
 | `track-b/gate1b-b1-2026-12-08` | `32b74765…` (coordinator head after B4) | B1–B4 (Gate 1A/1B/3 Step 1 evidence) |
-| `track-b/gate2-limiter-2026-12-08` | `3bb9c3a7dc182c969b608080d7200c1dfe8cac64` | B4-G2…B50 cumulative (see §1.2) |
+| `track-b/gate2-limiter-2026-12-08` | `2fbe74374f4b26faf20f02a79f96c0ebac798dea` | B4-G2…B74 cumulative (see §1.2); runnable chain |
 | `final-backend-integration` | `e17b5633…` (pin; untouched by Track B) | integration base |
 | `main` | `58ba693e…` (untouched) | — |
 
@@ -127,7 +147,7 @@ states (recorded §39.29/§39.33).
 | B50 | B46–B49 preservation package (§39.51) | `66830c0` | `3bb9c3a7dc182c969b608080d7200c1dfe8cac64` | remotely verified (9/9 + manifest blob; parent `227dd2be…`) |
 | B51 | B46–B50 landed record (§39.52) | `f1545d9` | — | local; rides next batch |
 | B52 | Uzair decisions 2026-12-09 23:48 recorded (§39.53) | `cae4071` | — | local; rides next batch |
-| B53 | Partitioned reserve re-derivation: fitted `R_part`, frontier-closure admission, `node_cap` revalidation (§39.54) | `4f40c06` | — | merged B67; flag OFF; **adoption approval pending** |
+| B53 | Partitioned reserve re-derivation: fitted `R_part`, frontier-closure admission, `node_cap` revalidation (§39.54) | `4f40c06` | `ae287a7a` (B60–B74 batch) | merged B67; flag OFF; **approved as experimental research only (2026-12-10); adoption NOT approved** |
 | B54 | B35 convergence + `_apply_partition` fix + reconciliation plan (§39.55) | `ffeb45f` | — | local; merged B59 |
 | B55 | Storage coordination: cadence refresh, token-carry fixes, reclamation, prefix costs (§39.56) | `34dc000` | — | local; merged B59 |
 | B56 | Gate 5 contract publication V1 + handoff update (§39.57) | `21a1948` | — | local; superseded by V2 |
@@ -140,14 +160,18 @@ states (recorded §39.29/§39.33).
 | B63 | Migration & schema verification, full chain matrix PG16+PG17 (§39.65) | `de1dd84` | — | local |
 | B64 | Storage lifecycle vs E S-1; PERF-2026-12-10-06…09 fixes (§39.66) | `68673d3` | — | local |
 | B65 | Workstream B correctness sweep; PERF-2026-12-10-01…05 fixes (§39.67) | `bc0c7bd` | — | local |
-| B66 | B51–B62 post-push verification; stale-migration deletion BLOCKED (§39.68) | `f6b5138` | — | local; deletion approval pending |
+| B66 | B51–B62 post-push verification; stale-migration deletion BLOCKED (§39.68) | `f6b5138` | — | local; deletion later landed `c981a814`/`2fbe7437` (B75) |
 | B67/B68 | Unified candidate assembly: B60+B61+B53 merges, 0034/0035 renumbering (§39.69) | `d7960d77` | — | local candidate |
 | B69 | Workstream F repairs: PERF-2026-12-10-10…12 + schema parity (§39.70) | `e177783` | — | local |
 | B70 | Gate 5 V3 supersession + acceptance matrix + handoff (§39.71) | `dd1ce47` | — | local; V3.1 amendment B74 |
 | B71 | B63 invariants at head 0035; FK re-cycle (§39.72) | `2746982` | — | local |
 | B72 | PERF-2026-12-10-13 SUSET GUC fix (§39.71 F) | `513862e` | — | local |
 | B73 | Workstream F full regression evidence (§39.72) | `3492041` | — | local final candidate |
-| B74 | Final packaging: PERF renumbering, matrix/V3.1, preservation manifest, final report (§39.73) | (this commit) | — | local; push pending approval |
+| B74 | Final packaging: PERF renumbering, matrix/V3.1, preservation manifest, final report (§39.73) | `42da6a6` | `ae287a7a` | remotely verified 53/53 (B75) |
+| B75 | B60–B74 preservation + deletions verified @2fbe7437; matrix 31/11/1/3 (§39.74) | `a5c406e` | — | local; B75–B78 batch |
+| B76 | Restart-spacing investigation: harness basis defect, slot-anchored assertions (§39.75) | `aba40c6` | — | local; B75–B78 batch |
+| B77 | Retry-After fail-closed quarantine, migration 0036 provisional (§39.76) | `53acebf` | — | local; merged `fc74cc6`; B75–B78 batch |
+| B78 | Closeout: merge verification, V3.2, report/matrix/handoff reconciliation, preservation batch (§39.78) | (this commit) | — | local; push approval pending (§18 of final report) |
 
 Merge commit `6f233b4` joins `ji-2026-12-08-01-phase-d` (B19/B20)
 into the main Track B branch. Workstream branches (local):
@@ -193,7 +217,10 @@ ingestion order: **-02 (Track E) → -01 (Track B) → -05 (Track C)
 | 6 | `0030_staged_ingestion` | B | `0029_limiter_wal_opt` | `ingest_generation`, `ingest_staged_posting` (RLS + revokes) |
 | 7 | `0031_partitioned_dedup_proto` | B | `0030_staged_ingestion` | B36: `blocked_reason/blocked_pool_size/blocked_attempts/next_retry_at` on `ingest_generation`; `job.dedup_prefix` + `dedup_token_count` + GIN (prototype; §3.3) |
 | 8 | `0032_staging_bound` | B | `0031_partitioned_dedup_proto` | B37: `reserved_bytes/admission_requested_at/admission_deferrals/drain_until/last_progress_at` + 2 partial indexes. **Renumbered** from `0031_staging_bound` at the B44 merge (B36 took 0031); §39.38 "0031" references superseded |
-| 9 | `0033_lone_reservation_token` | B | `0032_staging_bound` | B58 (head): B-owned storage-deferral + lone-token columns + guarded FK to E's `storage_admission_reservation`. B48 `0033_storage_footprint` and B49 `0034_e_s1_contract` **deleted** — E `0025` canonical S-1 schema; no B migration creates E tables |
+| 9 | `0033_lone_reservation_token` | B | `0032_staging_bound` | B58: B-owned storage-deferral + lone-token columns + guarded FK to E's `storage_admission_reservation`. B48 `0033_storage_footprint` and B49 `0034_e_s1_contract` **deleted** — E `0025` canonical S-1 schema; no B migration creates E tables |
+| 10 | `0034_poll_anchor` | B | `0033_lone_reservation_token` | B60: `rate_domain.last_poll_at` poll-initiation anchor |
+| 11 | `0035_reconcile_sweep` | B | `0034_poll_anchor` | B61: `dedup_reconcile_checkpoint` sweep checkpoint |
+| 12 | `0036_retry_after_quarantine` | B | `0035_reconcile_sweep` | B77 (provisional): `rate_domain.quarantine_reason` + `quarantine_review_required` (PERF-2026-12-10-15) |
 
 Verification (local, disposable): every B migration up/down/re-up
 **pass** PG16; PG17: 0027 (B16), 0029 (B14), 0030 (B20), chain
@@ -331,11 +358,16 @@ persist; persist-side fencing is enforced by Track E's
 `validate_persist_claim` share-lock before job locks.
 
 **Cooldowns.** `note_rate_limited` persists the **full**
-Retry-After on the domain (86,400 s sanity cap replaces the
-earlier 300 s cap — B14 Decision 3), so no worker sharing the
-domain can dispatch early; cross-worker block regression-tested
-PG16+PG17. Storage fail-closed defers new postings; the rate
-slot is not refunded (Gate C).
+Retry-After on the domain (B14 Decision 3), so no worker sharing
+the domain can dispatch early. Valid values beyond 86,400 s
+persist in full as a fail-closed quarantine (B77,
+PERF-2026-12-10-15; `quarantine_reason`, >30-day review flag,
+migration 0036 provisional) — never silently truncated;
+malformed values take a bounded 1.0 s default and never
+quarantine. Cross-worker block, restart persistence and expiry
+release regression-tested PG16+PG17 (9/9 both engines). Storage
+fail-closed defers new postings; the rate slot is not refunded
+(Gate C).
 
 **Fairness.** Round-robin + 30 s aging across sources.
 Opportunistic pruning; reservation retention 600 s, waiter
@@ -768,6 +800,8 @@ recorded for completeness.
 | PERF-2026-12-10-11 | Staged segment persist never revalidated task-queue claim (claim steal committed jobs) | **FIXED locally (B69)**: `_lock_generation` fences on token mismatch; regression PASS | Integrated verification |
 | PERF-2026-12-10-12 | Staged crash outcome PARTIAL for zero-page/zero-found errors | **FIXED locally (B69)**: FAILURE parity with non-staged path; regression PASS | Integrated verification |
 | PERF-2026-12-10-13 | Admission timeouts set SUSET `deadlock_timeout` GUC — admission crashed for non-superuser roles (vendored E module) | **FIXED locally (B72)**: SET removed; 40P01 classified as admission timeout; storage suites 45/45 PG16 | E mirrors in canonical `retention.py`; integrated verification |
+| PERF-2026-12-10-14 | Restart-spacing regression elapsed 0.10 s vs ≥0.8 s (Workstream F) — investigated as potential pacing violation | **Harness defect, FIXED (B76)**: instrumented reproduction proved slot gap 1.000 s + persisted bucket + no early dispatch in every run; elapsed metric subtracted first-dispatch latency. Slot-anchored assertions replace it (strictly stronger); ratelimit 20/20 PG16+PG17 | Controlled-load integration re-verification; hosted spacing re-measurement |
+| PERF-2026-12-10-15 | Persisted Retry-After silently truncated at the 86,400 s sanity cap — shared domains could resume before a valid upstream restriction expired | **FIXED locally (B77)**: valid values beyond the threshold persist in full as fail-closed quarantine (`quarantine_reason`, >30 d review flag, migration 0036); malformed values bounded, never quarantine; cross-worker + restart + expiry verified 9/9 PG16+PG17 | Integrated cross-worker re-verification (Step 6); hosted re-measurement |
 | C-3 amendment (B35) | Pairwise connected-components semantics let unknown-attribute bridges merge components with known hard-attribute conflicts (530 false-merge pairs on synthetic corpus) | **Policy amended + implemented locally** (component-level conflict-freedom, 0.85 retained); synthetic-corpus trade-off: false merges 530→53, false splits 0→35, recall 1.000→0.735 — **synthetic evidence, not production-quality proof**; convergence across histories verified (B54) | Integrated Step 6 conflict-freedom cases (G6/G7) + production matching-quality measurement on real boards; untouched-cluster reconciliation per B54 plan (no hosted backfill authorized) |
 
 D reproduced PERF-02/-03/-04 on clean candidate `25aed6d` @0026
@@ -896,13 +930,16 @@ supplies the candidate + contracts). B-side acceptance items:
    integrated candidate (B 288-era + B35–B49 suites + D growth);
    S1 guard updated by the operator patch to the measured
    cumulative number. Never sum per-track counts.
-6. **Full-chain migration verification:** E 0025 → B
-   0026→0027→0028→0029→0030→0031→0032→0033 on the
-   integrated lineage, up/down/re-up PG16+PG17 (closes the
-   0029-on-0027 fixture caveat; final numbers at allocation).
-7. **Suite re-verification at the integration gate:** fairness
-   flake + 3 environment errors (B16) and full DB suite under
-   controlled load; timing results recorded with load.
+6. **Full integrated migration chain:** E 0025 → B
+   0026→…→0036 (0036 provisional) on the integrated lineage,
+   up/down/re-up PG16+PG17 (closes the 0029-on-0027 fixture
+   caveat; final numbers at central allocation).
+7. **Full controlled-load regression on PG16 and PG17:**
+   fairness flake + 3 environment errors (B16), the four
+   retained Workstream F timing failures, and the full DB suite
+   under controlled load; timing results recorded with load.
+   The suite is not declared unconditionally green until this
+   passes (Uzair Decision 2).
 8. **Cross-system deadlock test** (E Phase 4, merged lock
    order) on the integrated candidate — B14 PASS (10/10
    PG16+PG17, counters 0) must be re-proven integrated.
@@ -928,12 +965,19 @@ supplies the candidate + contracts). B-side acceptance items:
     before Step 6 G6/G7 closure; reconciliation plan for
     untouched pre-amendment clusters decided (no hosted
     backfill).
-13. **Oversized-pool relief (B36):** blocking behaviour is
-    implemented and locally verified; partitioned adoption
-    requires the re-derivation's approved formula + envelope,
-    backfill gate, E prefix-cost accounting (~100 B/job), and
-    hosted re-measurement. Until then explicit blocking
-    records, bounded retries, coverage limitation exposed.
+13. **Oversized-pool relief (B36/B53):** blocking behaviour is
+    implemented and locally verified; B53 is approved as
+    preserved experimental research only (adoption NOT approved,
+    flag OFF for beta). Any future adoption requires:
+    wall-clock-based reserve validation; fail-closed handling of
+    unstable or truncated frontier estimates; deadline and
+    memory enforcement during expansion, not merely after
+    fetching; explicit bounds on component-signature memory;
+    exactness and interruption-safety verification; Track E
+    storage accounting (~100 B/job planning bound + backfill);
+    integrated and hosted verification. Until then explicit
+    blocking records, bounded retries, coverage limitation
+    exposed; no universal liveness claimed.
 14. **Storage admission (B37/B49):** all admission/growth paths
     consume E's reservation contract integrated; cadence
     alignment (300 s reconcile vs 120 s freshness) implemented
@@ -942,6 +986,31 @@ supplies the candidate + contracts). B-side acceptance items:
 15. **D-5 operator action** (D-owned, noted): `GRANT SELECT
     (tenant_status) ON source TO search_reader` rides the D-5
     patch before S1 dispatch.
+16. **B35 timing verification** under controlled load (§2C.3;
+    matrix BLOCKED row) — distinct from item 12's semantic
+    re-verification.
+17. **Route-aware limiter conformance** on the integrated
+    candidate (B57 encodings; §1 route-aware domains).
+18. **Actual transport spacing:** strict-spacing re-measurement
+    incl. restart behaviour (B76 slot-anchored assertions;
+    PERF-2026-12-10-14); no spacing or quota assertion weakened.
+19. **Retry-After quarantine re-verification:** cross-worker
+    block, restart persistence, expiry release and
+    no-shortening on the integrated candidate (B77,
+    PERF-2026-12-10-15) before integrated acceptance.
+20. **Track E canonical retention replacements:** vendored
+    `storage_admission.py` replaced by E's `retention.py` with
+    semantics parity re-proven (D-E-37 resident, D-E-38 SUSET).
+21. **Track C adaptive sizing verification:** DEP-C-32 segment
+    re-proof against V3.2 §2A on the integrated candidate.
+22. **B61 reconciliation sweep sizing within the actual task
+    deadline:** per-company batch sizing (500-cluster batches
+    exceed 15 s uncontended); one-off sweep + backstop scheduled
+    with WAL/storage priced; no hosted sweep without approval.
+23. **Final role privileges and SEC-18 timeout verification**
+    on the integrated candidate (non-superuser roles; 14.5 s
+    local basis; hosted rollback re-measurement in §7).
+24. **Hosted measurement requirements** (§7) retained in full.
 
 ---
 
@@ -1190,8 +1259,10 @@ relaxed. Full evidence: checkpoint §39.30–§39.53; addenda in
   0.002378F + 0.1834T + 0.03387P_est)` (CPU 130/131, in-envelope
   123/123); `node_cap` revalidation blocks oversized components
   before union writes; single-posting 5,001-node closure blocks
-  explicitly — universal liveness NOT claimed. **Adoption
-  approval PENDING; flag OFF.**
+  explicitly — universal liveness NOT claimed. **Approved
+  2026-12-10 as preserved experimental research only; permanent
+  adoption NOT approved; flag OFF for beta** (prerequisites §6
+  item 13).
 - **B60 — poll-token semantics (§39.62):** poll caps govern
   initiations only (`0034_poll_anchor`); pre-B60 every-request
   deferral defect fixed; pollcap 5/5 PG16, 11/11 PG17 spot.
@@ -1217,17 +1288,24 @@ relaxed. Full evidence: checkpoint §39.30–§39.53; addenda in
 
 **Remaining (explicit classifications; not results):**
 
-- **B53 adoption decision:** proposed formula + envelope await
-  Uzair's approval; flag OFF until then. Classification:
-  decision packet.
+- **B53 disposition:** approved as preserved experimental
+  research only; permanent adoption NOT approved; flag OFF for
+  beta. Classification: decided (Uzair Decision 1).
 - **Full regression:** complete (B73): 1,854 collected; offline
-  1,434/1,434; DB 418/420 PG16 + 418/420 PG17, 4 timing failures
-  solo-passed with mechanisms recorded. Timing suites need
-  controlled-load re-verification at the integration gate.
-  Classification: locally verified with timing caveat.
-- **Stale remote migration deletions:** approval card expired;
-  re-issue pending (§39.68). Classification: blocked on
-  approval.
+  1,434/1,434; DB 418/420 PG16 + 418/420 PG17. Accepted as
+  substantial local verification; suite NOT declared
+  unconditionally green; all four timing failures retained for
+  controlled-load integration verification (Decision 2).
+  Restart-spacing failure resolved as harness basis defect
+  (B76, PERF-2026-12-10-14). Classification: locally verified
+  with retained timing failures.
+- **Retry-After policy:** decided and implemented (B77,
+  PERF-2026-12-10-15): fail-closed quarantine beyond 86,400 s;
+  cross-worker verified 9/9 PG16+PG17. Classification: locally
+  verified; integrated re-verification outstanding.
+- **Stale remote migration deletions:** landed (`c981a814`,
+  `2fbe7437`); remote tree is a runnable chain. Classification:
+  complete.
 - **B35 controlled-load timing:** ratios 1.52–1.63 contended;
   uncontended integrated run required (§2C.3). Classification:
   integrated verification.

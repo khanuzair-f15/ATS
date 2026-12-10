@@ -11,3 +11,8 @@ measurement harness (spacing/WAL evidence lives in `../gate2b-spacing/`,
   found (poll floor blocked pagination/detail) and fixed with
   poll-initiation token semantics + `last_poll_at` anchor (B60,
   2026-12-10).
+- `RETRY_AFTER_POLICY.md` — Retry-After fail-closed quarantine:
+  valid values beyond 86,400 s persist in full (PERF-2026-12-10-15
+  truncation defect fixed), >30 days flags operator review,
+  malformed values bounded and never quarantine; cross-worker
+  verification PG16+PG17 (B77, 2026-12-10).

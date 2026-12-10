@@ -7,6 +7,7 @@ Start with REPORT.md. Hosted behaviour NOT measured.
 ## Inventory
 
 - REPORT.md — verdicts in the three M28 classifications, mechanism, candidate fix
+- ADDENDUM_RESTART_SPACING.md — PERF-2026-12-10-14 restart-spacing investigation (B76): harness measurement-basis verdict with instrumented reproduction
 - spacing_harness.py — harness (sinks, scenarios 1–7, margin experiment, worker3 subprocess mode)
 - spacing_results.json — consolidated runs (per-scenario gaps, raw receive/send timestamps, load)
 - spacing_results_part1.json / _part3.json / _part4.json / _part5.json — per-run raw outputs (part3's 2b run discarded, see REPORT.md)

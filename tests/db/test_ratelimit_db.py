@@ -310,16 +310,45 @@ async def test_stale_worker_fencing(limiter_env, db_session_commit) -> None:
 
 @pytest.mark.asyncio
 async def test_restart_no_fresh_burst(limiter_env) -> None:
+    """Persisted bucket state survives a fresh limiter instance.
+
+    PERF-2026-12-10-14: the original assertion measured elapsed
+    time from *after* the first dispatch's cleanup, so first-send
+    latency (slot-to-send lag + finish transaction) was subtracted
+    from the measured spacing and the test flaked to 0.10 s under
+    suite contention while every pacing invariant held. The
+    assertions below measure the invariants themselves, anchored
+    on admission slots and transport-level send timestamps (B6
+    methodology): the persisted bucket is consumed, the second
+    slot is priced a full refill interval after the first, and
+    the second send never precedes its slot.
+    """
     factory = limiter_env
     configs = [DomainConfig("host:api.example.com", "host", rate_rps=1.0, burst=1)]
     first = _TestLimiter(factory, configs)
-    async with first.acquire(URL):
-        pass
+    async with first.acquire(URL) as permit1:
+        send1 = time.time()
+        slot1 = permit1.dispatch_at.timestamp()
+    row = await _domain_row(factory, "host:api.example.com")
+    assert float(row["tokens"]) == 0.0  # bucket consumed, persisted
     second = _TestLimiter(factory, configs)  # fresh process-equivalent state
-    start = time.monotonic()
-    async with second.acquire(URL, deadline=time.monotonic() + 5):
-        pass
-    assert time.monotonic() - start >= 0.8
+    async with second.acquire(URL, deadline=time.monotonic() + 5) as permit2:
+        send2 = time.time()
+        slot2 = permit2.dispatch_at.timestamp()
+    # No fresh burst: the restarted limiter's slot is a full
+    # refill interval (1 s at 1 rps) after the first slot.
+    assert slot2 - slot1 >= 0.999
+    # No early dispatch: the send never precedes its slot
+    # (DB-clock revalidation guard), so the second send is at
+    # least a full interval after the first slot.
+    assert send2 >= slot2 - 0.05
+    assert send2 - slot1 >= 0.999
+    # The send-to-send gap is slot spacing minus the first
+    # send's slot lag (bounded by the late-dispatch expiry rule:
+    # a first send delayed to the second slot expires and
+    # re-reserves instead). It is recorded for evidence; the
+    # slot-anchored assertions above are the invariant.
+    assert send2 > send1
 
 
 @pytest.mark.asyncio
