@@ -1,0 +1,558 @@
+{
+ "waves": [
+  {
+   "wave": 0,
+   "events": 8000,
+   "total": 2318336,
+   "source": "run.log"
+  },
+  {
+   "wave": 1,
+   "events": 13196,
+   "total": 4579328,
+   "source": "run.log"
+  },
+  {
+   "wave": 2,
+   "events": 19342,
+   "total": 7389184,
+   "source": "run.log"
+  },
+  {
+   "wave": 3,
+   "events": 20803,
+   "total": 7970816,
+   "source": "run.log"
+  },
+  {
+   "wave": 4,
+   "events": 24235,
+   "total": 9478144,
+   "source": "run.log"
+  },
+  {
+   "wave": 5,
+   "events": 27637,
+   "total": 11051008,
+   "source": "run.log"
+  },
+  {
+   "wave": 6,
+   "events": 29909,
+   "total": 12050432,
+   "source": "run.log"
+  },
+  {
+   "wave": 7,
+   "events": 32586,
+   "total": 12664832,
+   "by_status": {
+    "open": 7200,
+    "stale": 800
+   },
+   "source": "resume run 1 log"
+  },
+  {
+   "heap": 6701056,
+   "total": 16498688,
+   "idx": 9756672,
+   "toast": 0,
+   "events": 36039,
+   "jobs": 8000,
+   "db_bytes": 74375695,
+   "by_field": {
+    "location_raw": 4035,
+    "apply_urls": 4604,
+    "description_hash": 9196,
+    "title": 8604,
+    "status": 9600
+   },
+   "by_status": {
+    "closed": 800,
+    "open": 7200
+   },
+   "wave": 8,
+   "now": "2026-03-02T00:00:00+00:00"
+  },
+  {
+   "heap": 7012352,
+   "total": 16883712,
+   "idx": 9830400,
+   "toast": 0,
+   "events": 37517,
+   "jobs": 8000,
+   "db_bytes": 75571727,
+   "by_field": {
+    "location_raw": 4249,
+    "apply_urls": 4864,
+    "description_hash": 9732,
+    "title": 9072,
+    "status": 9600
+   },
+   "by_status": {
+    "closed": 800,
+    "open": 7200
+   },
+   "wave": 9,
+   "now": "2026-03-09T00:00:00+00:00"
+  },
+  {
+   "heap": 7028736,
+   "total": 16924672,
+   "idx": 9854976,
+   "toast": 0,
+   "events": 37896,
+   "jobs": 8000,
+   "db_bytes": 76463127,
+   "by_field": {
+    "location_raw": 4300,
+    "apply_urls": 4928,
+    "description_hash": 9864,
+    "title": 9204,
+    "status": 9600
+   },
+   "by_status": {
+    "open": 7200,
+    "closed": 800
+   },
+   "wave": 10,
+   "now": "2026-03-16T00:00:00+00:00"
+  },
+  {
+   "heap": 7045120,
+   "total": 17031168,
+   "idx": 9945088,
+   "toast": 0,
+   "events": 38696,
+   "jobs": 8000,
+   "db_bytes": 76553239,
+   "by_field": {
+    "location_raw": 4300,
+    "apply_urls": 4928,
+    "description_hash": 9864,
+    "title": 9204,
+    "status": 10400
+   },
+   "by_status": {
+    "open": 6400,
+    "stale": 800,
+    "closed": 800
+   },
+   "wave": 11,
+   "now": "2026-03-23T00:00:00+00:00"
+  },
+  {
+   "heap": 7135232,
+   "total": 17154048,
+   "idx": 9977856,
+   "toast": 0,
+   "events": 39496,
+   "jobs": 8000,
+   "db_bytes": 76733463,
+   "by_field": {
+    "location_raw": 4300,
+    "apply_urls": 4928,
+    "description_hash": 9864,
+    "title": 9204,
+    "status": 11200
+   },
+   "by_status": {
+    "open": 6400,
+    "closed": 1600
+   },
+   "wave": 12,
+   "now": "2026-03-30T00:00:00+00:00"
+  },
+  {
+   "heap": 7135232,
+   "total": 17154048,
+   "idx": 9977856,
+   "toast": 0,
+   "events": 39496,
+   "jobs": 8000,
+   "db_bytes": 76030479,
+   "by_field": {
+    "location_raw": 4300,
+    "apply_urls": 4928,
+    "description_hash": 9864,
+    "title": 9204,
+    "status": 11200
+   },
+   "by_status": {
+    "closed": 1600,
+    "open": 6400
+   },
+   "wave": 13,
+   "now": "2026-04-06T00:00:00+00:00"
+  },
+  {
+   "heap": 7135232,
+   "total": 17154048,
+   "idx": 9977856,
+   "toast": 0,
+   "events": 39496,
+   "jobs": 8000,
+   "db_bytes": 76323863,
+   "by_field": {
+    "location_raw": 4300,
+    "apply_urls": 4928,
+    "description_hash": 9864,
+    "title": 9204,
+    "status": 11200
+   },
+   "by_status": {
+    "closed": 1600,
+    "open": 6400
+   },
+   "wave": 14,
+   "now": "2026-04-13T00:00:00+00:00"
+  }
+ ],
+ "meta": {
+  "sources": 4,
+  "per_source": 2000,
+  "jobs_planned": 8000,
+  "t0": "2026-01-05T00:00:00+00:00",
+  "wave_days": 7,
+  "seed": 20261128,
+  "resume_note": "waves 0-6 from first run; VACUUM fix + waves extended to 14 for closure lag"
+ },
+ "maintained_mid": {
+  "heap": 5357568,
+  "total": 10690560,
+  "idx": 5292032,
+  "toast": 0,
+  "events": 29909,
+  "jobs": 8000,
+  "db_bytes": 68639767
+ },
+ "pre_retention_raw": {
+  "heap": 7135232,
+  "total": 17154048,
+  "idx": 9977856,
+  "toast": 0,
+  "events": 39496,
+  "jobs": 8000,
+  "db_bytes": 76323863
+ },
+ "maintained_final": {
+  "heap": 7135232,
+  "total": 14172160,
+  "idx": 6995968,
+  "toast": 0,
+  "events": 39496,
+  "jobs": 8000,
+  "db_bytes": 73341975
+ },
+ "class_pre_retention": {
+  "eligible": {
+   "jobs": 800,
+   "events": 4000,
+   "mean_ev": 5.264,
+   "p50": 5.0,
+   "p95": 7.0,
+   "mx": 7
+  },
+  "longlived": {
+   "jobs": 400,
+   "events": 6896,
+   "mean_ev": 17.466357308584687,
+   "p50": 17.0,
+   "p95": 20.0,
+   "mx": 20
+  },
+  "recent_closed": {
+   "jobs": 800,
+   "events": 5524,
+   "mean_ev": 7.362780593772628,
+   "p50": 7.0,
+   "p95": 9.0,
+   "mx": 9
+  },
+  "stable": {
+   "jobs": 2800,
+   "events": 2800,
+   "mean_ev": 1.0,
+   "p50": 1.0,
+   "p95": 1.0,
+   "mx": 1
+  },
+  "upd1": {
+   "jobs": 1200,
+   "events": 3600,
+   "mean_ev": 3.444444444444444,
+   "p50": 3.0,
+   "p95": 5.0,
+   "mx": 5
+  },
+  "upd3": {
+   "jobs": 1200,
+   "events": 8200,
+   "mean_ev": 7.560975609756097,
+   "p50": 9.0,
+   "p95": 9.0,
+   "mx": 9
+  },
+  "upd5": {
+   "jobs": 800,
+   "events": 8476,
+   "mean_ev": 10.784332232184992,
+   "p50": 11.0,
+   "p95": 13.0,
+   "mx": 13
+  }
+ },
+ "field_widths": {
+  "location_raw": {
+   "n": 4300,
+   "avg_col_bytes": 134.9879069767442,
+   "avg_old_len": 14.18,
+   "avg_new_len": 14.18
+  },
+  "apply_urls": {
+   "n": 4928,
+   "avg_col_bytes": 236.1038961038961,
+   "avg_old_len": 65.0257711038961,
+   "avg_new_len": 65.0257711038961
+  },
+  "description_hash": {
+   "n": 9864,
+   "avg_col_bytes": 240.0,
+   "avg_old_len": 64.0,
+   "avg_new_len": 64.0
+  },
+  "title": {
+   "n": 9204,
+   "avg_col_bytes": 174.47892220773576,
+   "avg_old_len": 37.627661886136465,
+   "avg_new_len": 37.627661886136465
+  },
+  "status": {
+   "n": 11200,
+   "avg_col_bytes": 106.28571428571429,
+   "avg_old_len": 4.5,
+   "avg_new_len": 4.428571428571429
+  }
+ },
+ "class_field_events": {
+  "eligible": {
+   "apply_urls": 264,
+   "description_hash": 536,
+   "location_raw": 264,
+   "status": 2400,
+   "title": 536
+  },
+  "longlived": {
+   "apply_urls": 1192,
+   "description_hash": 2408,
+   "location_raw": 1024,
+   "status": 400,
+   "title": 1872
+  },
+  "recent_closed": {
+   "apply_urls": 536,
+   "description_hash": 1056,
+   "location_raw": 476,
+   "status": 2400,
+   "title": 1056
+  },
+  "stable": {
+   "status": 2800
+  },
+  "upd1": {
+   "apply_urls": 400,
+   "description_hash": 800,
+   "location_raw": 400,
+   "status": 1200,
+   "title": 800
+  },
+  "upd3": {
+   "apply_urls": 1200,
+   "description_hash": 2400,
+   "location_raw": 1000,
+   "status": 1200,
+   "title": 2400
+  },
+  "upd5": {
+   "apply_urls": 1336,
+   "description_hash": 2664,
+   "location_raw": 1136,
+   "status": 800,
+   "title": 2540
+  }
+ },
+ "status_transitions": {
+  "open->stale": 1600,
+  "NULL->open": 8000,
+  "stale->closed": 1600
+ },
+ "closure_times": {
+  "eligible": "2026-12-09 17:32:45.019236+00:00",
+  "recent_closed": "2026-12-09 17:43:41.729574+00:00"
+ },
+ "p2": {
+  "report": {
+   "rows_selected": 1600,
+   "rows_locked": 1600,
+   "skipped_locked": 0,
+   "skipped_reopened": 0,
+   "pruned": 1600,
+   "change_events_unlinked": 9524,
+   "lock_timeouts": 0,
+   "est_bytes_reclaimed": 1233600,
+   "batches": 11,
+   "scan_complete": true,
+   "stop_reason": null
+  },
+  "before": {
+   "heap": 7135232,
+   "total": 14172160,
+   "idx": 6995968,
+   "toast": 0,
+   "events": 39496,
+   "jobs": 8000,
+   "db_bytes": 73341975
+  },
+  "after_raw": {
+   "heap": 8503296,
+   "total": 17563648,
+   "idx": 9019392,
+   "toast": 0,
+   "events": 39496,
+   "jobs": 8000,
+   "db_bytes": 76733463
+  },
+  "after_maintained": {
+   "heap": 8503296,
+   "total": 15450112,
+   "idx": 6905856,
+   "toast": 0,
+   "events": 39496,
+   "jobs": 8000,
+   "db_bytes": 74619927
+  },
+  "occ_before": 8000,
+  "occ_after": 6400,
+  "unlinked_before": 0,
+  "unlinked_after": 9524
+ },
+ "class_post_retention": {
+  "longlived": {
+   "jobs": 400,
+   "events": 6896,
+   "mean_ev": 17.466357308584687,
+   "p50": 17.0,
+   "p95": 20.0,
+   "mx": 20
+  },
+  "recent_closed": {
+   "jobs": 800,
+   "events": 5524,
+   "mean_ev": 7.362780593772628,
+   "p50": 7.0,
+   "p95": 9.0,
+   "mx": 9
+  },
+  "stable": {
+   "jobs": 2800,
+   "events": 2800,
+   "mean_ev": 1.0,
+   "p50": 1.0,
+   "p95": 1.0,
+   "mx": 1
+  },
+  "upd1": {
+   "jobs": 1200,
+   "events": 3600,
+   "mean_ev": 3.444444444444444,
+   "p50": 3.0,
+   "p95": 5.0,
+   "mx": 5
+  },
+  "upd3": {
+   "jobs": 1200,
+   "events": 8200,
+   "mean_ev": 7.560975609756097,
+   "p50": 9.0,
+   "p95": 9.0,
+   "mx": 9
+  },
+  "upd5": {
+   "jobs": 800,
+   "events": 8476,
+   "mean_ev": 10.784332232184992,
+   "p50": 11.0,
+   "p95": 13.0,
+   "mx": 13
+  }
+ },
+ "final": {
+  "heap": 8503296,
+  "total": 14843904,
+  "idx": 6299648,
+  "toast": 0,
+  "events": 35496,
+  "jobs": 7200,
+  "db_bytes": 74374167
+ },
+ "final_status": {
+  "closed": 800,
+  "open": 6400
+ },
+ "p1": {
+  "report": {
+   "rows_selected": 800,
+   "rows_locked": 800,
+   "skipped_locked": 0,
+   "skipped_reopened": 0,
+   "evicted": 800,
+   "promotions": 0,
+   "tombstones_written": 800,
+   "clusters_deleted": 0,
+   "change_events_deleted": 4000,
+   "lock_timeouts": 0,
+   "est_bytes_reclaimed": 801600,
+   "batches": 9,
+   "scan_complete": true,
+   "blocked": false,
+   "blocked_reason": null,
+   "pressure_band": "normal"
+  },
+  "eligible_closed_before": 800,
+  "before": {
+   "heap": 8503296,
+   "total": 15450112,
+   "idx": 6905856,
+   "toast": 0,
+   "events": 39496,
+   "jobs": 8000,
+   "db_bytes": 74628119
+  },
+  "after_raw": {
+   "heap": 8503296,
+   "total": 15450112,
+   "idx": 6905856,
+   "toast": 0,
+   "events": 35496,
+   "jobs": 7200,
+   "db_bytes": 74980375
+  },
+  "after_maintained": {
+   "heap": 8503296,
+   "total": 14843904,
+   "idx": 6299648,
+   "toast": 0,
+   "events": 35496,
+   "jobs": 7200,
+   "db_bytes": 74374167
+  },
+  "tombstones": 800,
+  "captured_event_count_sum": 4000
+ },
+ "greenhouse_side_sample": {
+  "seed_300": 300,
+  "salary_update_300": 600,
+  "title_update_300": 900,
+  "description_update_300": 600
+ }
+}

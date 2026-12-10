@@ -1,0 +1,1818 @@
+{
+ "db": "jobindex_maint_feas_20261209",
+ "port": 55436,
+ "migrations": [
+  "0025_storage_retention",
+  "0026_fetch_run_deferred_overflow"
+ ],
+ "revision": "0026_fetch_run_deferred_overflow",
+ "server_version": "16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+ "autovacuum_defaults": {
+  "av": "on",
+  "sf": "0.2"
+ },
+ "baseline_125k_0026": {
+  "db_bytes": 338918423,
+  "counts": {
+   "job": 125000,
+   "job_occurrence": 180199
+  },
+  "relations": [
+   {
+    "relname": "job",
+    "t": 208642048,
+    "h": 137969664,
+    "i": 70598656
+   },
+   {
+    "relname": "job_occurrence",
+    "t": 118603776,
+    "h": 67051520,
+    "i": 51544064
+   },
+   {
+    "relname": "job_cluster",
+    "t": 2293760,
+    "h": 1269760,
+    "i": 983040
+   },
+   {
+    "relname": "source",
+    "t": 122880,
+    "h": 40960,
+    "i": 49152
+   },
+   {
+    "relname": "platform",
+    "t": 73728,
+    "h": 24576,
+    "i": 16384
+   },
+   {
+    "relname": "serverless_task_queue",
+    "t": 57344,
+    "h": 0,
+    "i": 49152
+   },
+   {
+    "relname": "fetch_run",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   },
+   {
+    "relname": "job_tombstone",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   }
+  ],
+  "indexes": [
+   {
+    "indexrelname": "occurrence_identity",
+    "relname": "job_occurrence",
+    "s": 15785984
+   },
+   {
+    "indexrelname": "job_origin_identity",
+    "relname": "job",
+    "s": 10936320
+   },
+   {
+    "indexrelname": "job_keyword_location_trgm",
+    "relname": "job",
+    "s": 10846208
+   },
+   {
+    "indexrelname": "job_location_trgm",
+    "relname": "job",
+    "s": 8503296
+   },
+   {
+    "indexrelname": "occurrence_source_live_order",
+    "relname": "job_occurrence",
+    "s": 7954432
+   },
+   {
+    "indexrelname": "occurrence_source_stale",
+    "relname": "job_occurrence",
+    "s": 7831552
+   },
+   {
+    "indexrelname": "job_status_sort",
+    "relname": "job",
+    "s": 6234112
+   },
+   {
+    "indexrelname": "occurrence_next_check",
+    "relname": "job_occurrence",
+    "s": 6086656
+   },
+   {
+    "indexrelname": "job_occurrence_pkey",
+    "relname": "job_occurrence",
+    "s": 5709824
+   },
+   {
+    "indexrelname": "job_company_trgm",
+    "relname": "job",
+    "s": 5488640
+   },
+   {
+    "indexrelname": "job_keyword_company_trgm",
+    "relname": "job",
+    "s": 5488640
+   },
+   {
+    "indexrelname": "job_occurrence_job",
+    "relname": "job_occurrence",
+    "s": 4636672
+   },
+   {
+    "indexrelname": "job_sort",
+    "relname": "job",
+    "s": 4079616
+   },
+   {
+    "indexrelname": "job_pkey",
+    "relname": "job",
+    "s": 3964928
+   },
+   {
+    "indexrelname": "job_search_tsv_approved_gin",
+    "relname": "job",
+    "s": 3833856
+   },
+   {
+    "indexrelname": "occurrence_job_live",
+    "relname": "job_occurrence",
+    "s": 3530752
+   },
+   {
+    "indexrelname": "job_remote_type_sort",
+    "relname": "job",
+    "s": 3489792
+   },
+   {
+    "indexrelname": "job_open_liveness",
+    "relname": "job",
+    "s": 2228224
+   },
+   {
+    "indexrelname": "job_search_open_canonical_gin",
+    "relname": "job",
+    "s": 2162688
+   },
+   {
+    "indexrelname": "job_salary_floor",
+    "relname": "job",
+    "s": 1916928
+   },
+   {
+    "indexrelname": "job_remote_type",
+    "relname": "job",
+    "s": 622592
+   },
+   {
+    "indexrelname": "job_one_canonical_per_cluster",
+    "relname": "job",
+    "s": 491520
+   },
+   {
+    "indexrelname": "job_cluster_members",
+    "relname": "job",
+    "s": 311296
+   },
+   {
+    "indexrelname": "occurrence_fetch_run",
+    "relname": "job_occurrence",
+    "s": 8192
+   }
+  ],
+  "tuples": [
+   {
+    "relname": "job",
+    "n_live_tup": 0,
+    "n_dead_tup": 0
+   },
+   {
+    "relname": "job_occurrence",
+    "n_live_tup": 0,
+    "n_dead_tup": 0
+   }
+  ]
+ },
+ "churn1_delete_s": 21.82,
+ "churn1_job_update0_s": 36.58,
+ "churn1_job_update1_s": 56.43,
+ "churn1_job_update2_s": 79.07,
+ "bloated_105219": {
+  "db_bytes": 520158231,
+  "counts": {
+   "job": 105219,
+   "job_occurrence": 151750
+  },
+  "relations": [
+   {
+    "relname": "job",
+    "t": 293134336,
+    "h": 137969664,
+    "i": 155090944
+   },
+   {
+    "relname": "job_occurrence",
+    "t": 214286336,
+    "h": 111837184,
+    "i": 102391808
+   },
+   {
+    "relname": "job_cluster",
+    "t": 2293760,
+    "h": 1269760,
+    "i": 983040
+   },
+   {
+    "relname": "source",
+    "t": 122880,
+    "h": 40960,
+    "i": 49152
+   },
+   {
+    "relname": "platform",
+    "t": 73728,
+    "h": 24576,
+    "i": 16384
+   },
+   {
+    "relname": "serverless_task_queue",
+    "t": 57344,
+    "h": 0,
+    "i": 49152
+   },
+   {
+    "relname": "fetch_run",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   },
+   {
+    "relname": "job_tombstone",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   }
+  ],
+  "indexes": [
+   {
+    "indexrelname": "occurrence_identity",
+    "relname": "job_occurrence",
+    "s": 31055872
+   },
+   {
+    "indexrelname": "job_keyword_location_trgm",
+    "relname": "job",
+    "s": 22192128
+   },
+   {
+    "indexrelname": "job_origin_identity",
+    "relname": "job",
+    "s": 21831680
+   },
+   {
+    "indexrelname": "job_location_trgm",
+    "relname": "job",
+    "s": 17154048
+   },
+   {
+    "indexrelname": "occurrence_source_live_order",
+    "relname": "job_occurrence",
+    "s": 15892480
+   },
+   {
+    "indexrelname": "occurrence_source_stale",
+    "relname": "job_occurrence",
+    "s": 15630336
+   },
+   {
+    "indexrelname": "job_status_sort",
+    "relname": "job",
+    "s": 13656064
+   },
+   {
+    "indexrelname": "job_keyword_company_trgm",
+    "relname": "job",
+    "s": 13475840
+   },
+   {
+    "indexrelname": "job_company_trgm",
+    "relname": "job",
+    "s": 13475840
+   },
+   {
+    "indexrelname": "occurrence_next_check",
+    "relname": "job_occurrence",
+    "s": 12140544
+   },
+   {
+    "indexrelname": "job_occurrence_pkey",
+    "relname": "job_occurrence",
+    "s": 11386880
+   },
+   {
+    "indexrelname": "job_search_tsv_approved_gin",
+    "relname": "job",
+    "s": 11010048
+   },
+   {
+    "indexrelname": "job_occurrence_job",
+    "relname": "job_occurrence",
+    "s": 9248768
+   },
+   {
+    "indexrelname": "job_sort",
+    "relname": "job",
+    "s": 8126464
+   },
+   {
+    "indexrelname": "job_pkey",
+    "relname": "job",
+    "s": 7913472
+   },
+   {
+    "indexrelname": "job_search_open_canonical_gin",
+    "relname": "job",
+    "s": 7282688
+   },
+   {
+    "indexrelname": "occurrence_job_live",
+    "relname": "job_occurrence",
+    "s": 7028736
+   },
+   {
+    "indexrelname": "job_remote_type_sort",
+    "relname": "job",
+    "s": 6946816
+   },
+   {
+    "indexrelname": "job_open_liveness",
+    "relname": "job",
+    "s": 4423680
+   },
+   {
+    "indexrelname": "job_salary_floor",
+    "relname": "job",
+    "s": 4415488
+   },
+   {
+    "indexrelname": "job_remote_type",
+    "relname": "job",
+    "s": 1482752
+   },
+   {
+    "indexrelname": "job_one_canonical_per_cluster",
+    "relname": "job",
+    "s": 958464
+   },
+   {
+    "indexrelname": "job_cluster_members",
+    "relname": "job",
+    "s": 598016
+   },
+   {
+    "indexrelname": "occurrence_fetch_run",
+    "relname": "job_occurrence",
+    "s": 8192
+   }
+  ],
+  "tuples": [
+   {
+    "relname": "job",
+    "n_live_tup": 105219,
+    "n_dead_tup": 134062
+   },
+   {
+    "relname": "job_occurrence",
+    "n_live_tup": 151750,
+    "n_dead_tup": 148449
+   }
+  ]
+ },
+ "vacuum": {
+  "duration_s": 83.7,
+  "temp_bytes_delta": 0
+ },
+ "after_vacuum": {
+  "db_bytes": 520166423,
+  "counts": {
+   "job": 105219,
+   "job_occurrence": 151750
+  },
+  "relations": [
+   {
+    "relname": "job",
+    "t": 293134336,
+    "h": 137969664,
+    "i": 155090944
+   },
+   {
+    "relname": "job_occurrence",
+    "t": 214294528,
+    "h": 111837184,
+    "i": 102391808
+   },
+   {
+    "relname": "job_cluster",
+    "t": 2293760,
+    "h": 1269760,
+    "i": 983040
+   },
+   {
+    "relname": "source",
+    "t": 122880,
+    "h": 40960,
+    "i": 49152
+   },
+   {
+    "relname": "platform",
+    "t": 73728,
+    "h": 24576,
+    "i": 16384
+   },
+   {
+    "relname": "serverless_task_queue",
+    "t": 57344,
+    "h": 0,
+    "i": 49152
+   },
+   {
+    "relname": "fetch_run",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   },
+   {
+    "relname": "job_tombstone",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   }
+  ],
+  "indexes": [
+   {
+    "indexrelname": "occurrence_identity",
+    "relname": "job_occurrence",
+    "s": 31055872
+   },
+   {
+    "indexrelname": "job_keyword_location_trgm",
+    "relname": "job",
+    "s": 22192128
+   },
+   {
+    "indexrelname": "job_origin_identity",
+    "relname": "job",
+    "s": 21831680
+   },
+   {
+    "indexrelname": "job_location_trgm",
+    "relname": "job",
+    "s": 17154048
+   },
+   {
+    "indexrelname": "occurrence_source_live_order",
+    "relname": "job_occurrence",
+    "s": 15892480
+   },
+   {
+    "indexrelname": "occurrence_source_stale",
+    "relname": "job_occurrence",
+    "s": 15630336
+   },
+   {
+    "indexrelname": "job_status_sort",
+    "relname": "job",
+    "s": 13656064
+   },
+   {
+    "indexrelname": "job_keyword_company_trgm",
+    "relname": "job",
+    "s": 13475840
+   },
+   {
+    "indexrelname": "job_company_trgm",
+    "relname": "job",
+    "s": 13475840
+   },
+   {
+    "indexrelname": "occurrence_next_check",
+    "relname": "job_occurrence",
+    "s": 12140544
+   },
+   {
+    "indexrelname": "job_occurrence_pkey",
+    "relname": "job_occurrence",
+    "s": 11386880
+   },
+   {
+    "indexrelname": "job_search_tsv_approved_gin",
+    "relname": "job",
+    "s": 11010048
+   },
+   {
+    "indexrelname": "job_occurrence_job",
+    "relname": "job_occurrence",
+    "s": 9248768
+   },
+   {
+    "indexrelname": "job_sort",
+    "relname": "job",
+    "s": 8126464
+   },
+   {
+    "indexrelname": "job_pkey",
+    "relname": "job",
+    "s": 7913472
+   },
+   {
+    "indexrelname": "job_search_open_canonical_gin",
+    "relname": "job",
+    "s": 7282688
+   },
+   {
+    "indexrelname": "occurrence_job_live",
+    "relname": "job_occurrence",
+    "s": 7028736
+   },
+   {
+    "indexrelname": "job_remote_type_sort",
+    "relname": "job",
+    "s": 6946816
+   },
+   {
+    "indexrelname": "job_open_liveness",
+    "relname": "job",
+    "s": 4423680
+   },
+   {
+    "indexrelname": "job_salary_floor",
+    "relname": "job",
+    "s": 4415488
+   },
+   {
+    "indexrelname": "job_remote_type",
+    "relname": "job",
+    "s": 1482752
+   },
+   {
+    "indexrelname": "job_one_canonical_per_cluster",
+    "relname": "job",
+    "s": 958464
+   },
+   {
+    "indexrelname": "job_cluster_members",
+    "relname": "job",
+    "s": 598016
+   },
+   {
+    "indexrelname": "occurrence_fetch_run",
+    "relname": "job_occurrence",
+    "s": 8192
+   }
+  ],
+  "tuples": [
+   {
+    "relname": "job",
+    "n_live_tup": 105219,
+    "n_dead_tup": 0
+   },
+   {
+    "relname": "job_occurrence",
+    "n_live_tup": 151750,
+    "n_dead_tup": 0
+   }
+  ]
+ },
+ "after_vacuum_reuse_wave": {
+  "db_bytes": 521206807,
+  "counts": {
+   "job": 105219,
+   "job_occurrence": 151750
+  },
+  "relations": [
+   {
+    "relname": "job",
+    "t": 294174720,
+    "h": 137969664,
+    "i": 156131328
+   },
+   {
+    "relname": "job_occurrence",
+    "t": 214294528,
+    "h": 111837184,
+    "i": 102391808
+   },
+   {
+    "relname": "job_cluster",
+    "t": 2293760,
+    "h": 1269760,
+    "i": 983040
+   },
+   {
+    "relname": "source",
+    "t": 122880,
+    "h": 40960,
+    "i": 49152
+   },
+   {
+    "relname": "platform",
+    "t": 73728,
+    "h": 24576,
+    "i": 16384
+   },
+   {
+    "relname": "serverless_task_queue",
+    "t": 57344,
+    "h": 0,
+    "i": 49152
+   },
+   {
+    "relname": "fetch_run",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   },
+   {
+    "relname": "job_tombstone",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   }
+  ],
+  "indexes": [
+   {
+    "indexrelname": "occurrence_identity",
+    "relname": "job_occurrence",
+    "s": 31055872
+   },
+   {
+    "indexrelname": "job_keyword_location_trgm",
+    "relname": "job",
+    "s": 22347776
+   },
+   {
+    "indexrelname": "job_origin_identity",
+    "relname": "job",
+    "s": 21831680
+   },
+   {
+    "indexrelname": "job_location_trgm",
+    "relname": "job",
+    "s": 17293312
+   },
+   {
+    "indexrelname": "occurrence_source_live_order",
+    "relname": "job_occurrence",
+    "s": 15892480
+   },
+   {
+    "indexrelname": "occurrence_source_stale",
+    "relname": "job_occurrence",
+    "s": 15630336
+   },
+   {
+    "indexrelname": "job_company_trgm",
+    "relname": "job",
+    "s": 13746176
+   },
+   {
+    "indexrelname": "job_keyword_company_trgm",
+    "relname": "job",
+    "s": 13746176
+   },
+   {
+    "indexrelname": "job_status_sort",
+    "relname": "job",
+    "s": 13656064
+   },
+   {
+    "indexrelname": "occurrence_next_check",
+    "relname": "job_occurrence",
+    "s": 12140544
+   },
+   {
+    "indexrelname": "job_occurrence_pkey",
+    "relname": "job_occurrence",
+    "s": 11386880
+   },
+   {
+    "indexrelname": "job_search_tsv_approved_gin",
+    "relname": "job",
+    "s": 11214848
+   },
+   {
+    "indexrelname": "job_occurrence_job",
+    "relname": "job_occurrence",
+    "s": 9248768
+   },
+   {
+    "indexrelname": "job_sort",
+    "relname": "job",
+    "s": 8126464
+   },
+   {
+    "indexrelname": "job_pkey",
+    "relname": "job",
+    "s": 7913472
+   },
+   {
+    "indexrelname": "job_search_open_canonical_gin",
+    "relname": "job",
+    "s": 7282688
+   },
+   {
+    "indexrelname": "occurrence_job_live",
+    "relname": "job_occurrence",
+    "s": 7028736
+   },
+   {
+    "indexrelname": "job_remote_type_sort",
+    "relname": "job",
+    "s": 6946816
+   },
+   {
+    "indexrelname": "job_open_liveness",
+    "relname": "job",
+    "s": 4423680
+   },
+   {
+    "indexrelname": "job_salary_floor",
+    "relname": "job",
+    "s": 4415488
+   },
+   {
+    "indexrelname": "job_remote_type",
+    "relname": "job",
+    "s": 1482752
+   },
+   {
+    "indexrelname": "job_one_canonical_per_cluster",
+    "relname": "job",
+    "s": 958464
+   },
+   {
+    "indexrelname": "job_cluster_members",
+    "relname": "job",
+    "s": 598016
+   },
+   {
+    "indexrelname": "occurrence_fetch_run",
+    "relname": "job_occurrence",
+    "s": 8192
+   }
+  ],
+  "tuples": [
+   {
+    "relname": "job",
+    "n_live_tup": 105219,
+    "n_dead_tup": 20000
+   },
+   {
+    "relname": "job_occurrence",
+    "n_live_tup": 151750,
+    "n_dead_tup": 0
+   }
+  ]
+ },
+ "pre_reindex": {
+  "db_bytes": 521575447,
+  "counts": {
+   "job": 105219,
+   "job_occurrence": 141750
+  },
+  "relations": [
+   {
+    "relname": "job",
+    "t": 294543360,
+    "h": 137969664,
+    "i": 156499968
+   },
+   {
+    "relname": "job_occurrence",
+    "t": 214294528,
+    "h": 111837184,
+    "i": 102391808
+   },
+   {
+    "relname": "job_cluster",
+    "t": 2293760,
+    "h": 1269760,
+    "i": 983040
+   },
+   {
+    "relname": "source",
+    "t": 122880,
+    "h": 40960,
+    "i": 49152
+   },
+   {
+    "relname": "platform",
+    "t": 73728,
+    "h": 24576,
+    "i": 16384
+   },
+   {
+    "relname": "serverless_task_queue",
+    "t": 57344,
+    "h": 0,
+    "i": 49152
+   },
+   {
+    "relname": "fetch_run",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   },
+   {
+    "relname": "job_tombstone",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   }
+  ],
+  "indexes": [
+   {
+    "indexrelname": "occurrence_identity",
+    "relname": "job_occurrence",
+    "s": 31055872
+   },
+   {
+    "indexrelname": "job_keyword_location_trgm",
+    "relname": "job",
+    "s": 22347776
+   },
+   {
+    "indexrelname": "job_origin_identity",
+    "relname": "job",
+    "s": 21831680
+   },
+   {
+    "indexrelname": "job_location_trgm",
+    "relname": "job",
+    "s": 17293312
+   },
+   {
+    "indexrelname": "occurrence_source_live_order",
+    "relname": "job_occurrence",
+    "s": 15892480
+   },
+   {
+    "indexrelname": "occurrence_source_stale",
+    "relname": "job_occurrence",
+    "s": 15630336
+   },
+   {
+    "indexrelname": "job_company_trgm",
+    "relname": "job",
+    "s": 13746176
+   },
+   {
+    "indexrelname": "job_keyword_company_trgm",
+    "relname": "job",
+    "s": 13746176
+   },
+   {
+    "indexrelname": "job_status_sort",
+    "relname": "job",
+    "s": 13656064
+   },
+   {
+    "indexrelname": "occurrence_next_check",
+    "relname": "job_occurrence",
+    "s": 12140544
+   },
+   {
+    "indexrelname": "job_occurrence_pkey",
+    "relname": "job_occurrence",
+    "s": 11386880
+   },
+   {
+    "indexrelname": "job_search_tsv_approved_gin",
+    "relname": "job",
+    "s": 11272192
+   },
+   {
+    "indexrelname": "job_occurrence_job",
+    "relname": "job_occurrence",
+    "s": 9248768
+   },
+   {
+    "indexrelname": "job_sort",
+    "relname": "job",
+    "s": 8126464
+   },
+   {
+    "indexrelname": "job_pkey",
+    "relname": "job",
+    "s": 7913472
+   },
+   {
+    "indexrelname": "job_search_open_canonical_gin",
+    "relname": "job",
+    "s": 7585792
+   },
+   {
+    "indexrelname": "occurrence_job_live",
+    "relname": "job_occurrence",
+    "s": 7028736
+   },
+   {
+    "indexrelname": "job_remote_type_sort",
+    "relname": "job",
+    "s": 6946816
+   },
+   {
+    "indexrelname": "job_open_liveness",
+    "relname": "job",
+    "s": 4423680
+   },
+   {
+    "indexrelname": "job_salary_floor",
+    "relname": "job",
+    "s": 4415488
+   },
+   {
+    "indexrelname": "job_remote_type",
+    "relname": "job",
+    "s": 1490944
+   },
+   {
+    "indexrelname": "job_one_canonical_per_cluster",
+    "relname": "job",
+    "s": 958464
+   },
+   {
+    "indexrelname": "job_cluster_members",
+    "relname": "job",
+    "s": 598016
+   },
+   {
+    "indexrelname": "occurrence_fetch_run",
+    "relname": "job_occurrence",
+    "s": 8192
+   }
+  ],
+  "tuples": [
+   {
+    "relname": "job",
+    "n_live_tup": 105219,
+    "n_dead_tup": 50000
+   },
+   {
+    "relname": "job_occurrence",
+    "n_live_tup": 141750,
+    "n_dead_tup": 10000
+   }
+  ]
+ },
+ "reindex": {
+  "occurrence_identity": {
+   "index_before": 31055872,
+   "index_after": 12427264,
+   "db_before": 521575447,
+   "db_after": 502955031,
+   "db_peak_sampled": 534002711,
+   "workspace_peak_minus_before": 12427264,
+   "duration_s": 3.08,
+   "temp_bytes_delta": 10944512,
+   "probe_ops": 18,
+   "probe_max_ms": 779.9,
+   "probe_errors": 0,
+   "probe_s": 3.08
+  },
+  "job_keyword_location_trgm": {
+   "index_before": 22347776,
+   "index_after": 6684672,
+   "db_before": 502955031,
+   "db_after": 487267351,
+   "db_peak_sampled": 509639703,
+   "workspace_peak_minus_before": 6684672,
+   "duration_s": 7.46,
+   "temp_bytes_delta": 0,
+   "probe_ops": 65,
+   "probe_max_ms": 183.8,
+   "probe_errors": 0,
+   "probe_s": 7.48
+  },
+  "job_origin_identity": {
+   "index_before": 21831680,
+   "index_after": 9207808,
+   "db_before": 487267351,
+   "db_after": 474643479,
+   "db_peak_sampled": 496475159,
+   "workspace_peak_minus_before": 9207808,
+   "duration_s": 1.83,
+   "temp_bytes_delta": 8110080,
+   "probe_ops": 14,
+   "probe_max_ms": 165.1,
+   "probe_errors": 0,
+   "probe_s": 1.83
+  },
+  "job_location_trgm": {
+   "index_before": 17293312,
+   "index_after": 4440064,
+   "db_before": 474643479,
+   "db_after": 461773847,
+   "db_peak_sampled": 479083543,
+   "workspace_peak_minus_before": 4440064,
+   "duration_s": 7.16,
+   "temp_bytes_delta": 0,
+   "probe_ops": 52,
+   "probe_max_ms": 245.7,
+   "probe_errors": 0,
+   "probe_s": 7.18
+  }
+ },
+ "after_reindex": {
+  "db_bytes": 461773847,
+  "counts": {
+   "job": 105219,
+   "job_occurrence": 141750
+  },
+  "relations": [
+   {
+    "relname": "job",
+    "t": 253353984,
+    "h": 137969664,
+    "i": 115310592
+   },
+   {
+    "relname": "job_occurrence",
+    "t": 195665920,
+    "h": 111837184,
+    "i": 83763200
+   },
+   {
+    "relname": "job_cluster",
+    "t": 2293760,
+    "h": 1269760,
+    "i": 983040
+   },
+   {
+    "relname": "source",
+    "t": 122880,
+    "h": 40960,
+    "i": 49152
+   },
+   {
+    "relname": "platform",
+    "t": 73728,
+    "h": 24576,
+    "i": 16384
+   },
+   {
+    "relname": "serverless_task_queue",
+    "t": 57344,
+    "h": 0,
+    "i": 49152
+   },
+   {
+    "relname": "fetch_run",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   },
+   {
+    "relname": "job_tombstone",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   }
+  ],
+  "indexes": [
+   {
+    "indexrelname": "occurrence_source_live_order",
+    "relname": "job_occurrence",
+    "s": 15892480
+   },
+   {
+    "indexrelname": "occurrence_source_stale",
+    "relname": "job_occurrence",
+    "s": 15630336
+   },
+   {
+    "indexrelname": "job_keyword_company_trgm",
+    "relname": "job",
+    "s": 13746176
+   },
+   {
+    "indexrelname": "job_company_trgm",
+    "relname": "job",
+    "s": 13746176
+   },
+   {
+    "indexrelname": "job_status_sort",
+    "relname": "job",
+    "s": 13656064
+   },
+   {
+    "indexrelname": "occurrence_identity",
+    "relname": "job_occurrence",
+    "s": 12427264
+   },
+   {
+    "indexrelname": "occurrence_next_check",
+    "relname": "job_occurrence",
+    "s": 12140544
+   },
+   {
+    "indexrelname": "job_occurrence_pkey",
+    "relname": "job_occurrence",
+    "s": 11386880
+   },
+   {
+    "indexrelname": "job_search_tsv_approved_gin",
+    "relname": "job",
+    "s": 11272192
+   },
+   {
+    "indexrelname": "job_occurrence_job",
+    "relname": "job_occurrence",
+    "s": 9248768
+   },
+   {
+    "indexrelname": "job_origin_identity",
+    "relname": "job",
+    "s": 9207808
+   },
+   {
+    "indexrelname": "job_sort",
+    "relname": "job",
+    "s": 8126464
+   },
+   {
+    "indexrelname": "job_pkey",
+    "relname": "job",
+    "s": 7913472
+   },
+   {
+    "indexrelname": "job_search_open_canonical_gin",
+    "relname": "job",
+    "s": 7585792
+   },
+   {
+    "indexrelname": "occurrence_job_live",
+    "relname": "job_occurrence",
+    "s": 7028736
+   },
+   {
+    "indexrelname": "job_remote_type_sort",
+    "relname": "job",
+    "s": 6946816
+   },
+   {
+    "indexrelname": "job_keyword_location_trgm",
+    "relname": "job",
+    "s": 6684672
+   },
+   {
+    "indexrelname": "job_location_trgm",
+    "relname": "job",
+    "s": 4440064
+   },
+   {
+    "indexrelname": "job_open_liveness",
+    "relname": "job",
+    "s": 4423680
+   },
+   {
+    "indexrelname": "job_salary_floor",
+    "relname": "job",
+    "s": 4415488
+   },
+   {
+    "indexrelname": "job_remote_type",
+    "relname": "job",
+    "s": 1490944
+   },
+   {
+    "indexrelname": "job_one_canonical_per_cluster",
+    "relname": "job",
+    "s": 958464
+   },
+   {
+    "indexrelname": "job_cluster_members",
+    "relname": "job",
+    "s": 598016
+   },
+   {
+    "indexrelname": "occurrence_fetch_run",
+    "relname": "job_occurrence",
+    "s": 8192
+   }
+  ],
+  "tuples": [
+   {
+    "relname": "job",
+    "n_live_tup": 105219,
+    "n_dead_tup": 50000
+   },
+   {
+    "relname": "job_occurrence",
+    "n_live_tup": 141750,
+    "n_dead_tup": 10149
+   }
+  ]
+ },
+ "regrowth": {
+  "regrowth_round1": {
+   "duration_s": 66.05
+  },
+  "regrowth_round2": {
+   "duration_s": 82.3
+  }
+ },
+ "regrowth_round1": {
+  "db_bytes": 466525207,
+  "counts": {
+   "job": 105219,
+   "job_occurrence": 140150
+  },
+  "relations": [
+   {
+    "relname": "job",
+    "t": 258105344,
+    "h": 137969664,
+    "i": 120061952
+   },
+   {
+    "relname": "job_occurrence",
+    "t": 195665920,
+    "h": 111837184,
+    "i": 83763200
+   },
+   {
+    "relname": "job_cluster",
+    "t": 2293760,
+    "h": 1269760,
+    "i": 983040
+   },
+   {
+    "relname": "source",
+    "t": 122880,
+    "h": 40960,
+    "i": 49152
+   },
+   {
+    "relname": "platform",
+    "t": 73728,
+    "h": 24576,
+    "i": 16384
+   },
+   {
+    "relname": "serverless_task_queue",
+    "t": 57344,
+    "h": 0,
+    "i": 49152
+   },
+   {
+    "relname": "fetch_run",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   },
+   {
+    "relname": "job_tombstone",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   }
+  ],
+  "indexes": [
+   {
+    "indexrelname": "occurrence_source_live_order",
+    "relname": "job_occurrence",
+    "s": 15892480
+   },
+   {
+    "indexrelname": "occurrence_source_stale",
+    "relname": "job_occurrence",
+    "s": 15630336
+   },
+   {
+    "indexrelname": "job_company_trgm",
+    "relname": "job",
+    "s": 13746176
+   },
+   {
+    "indexrelname": "job_keyword_company_trgm",
+    "relname": "job",
+    "s": 13746176
+   },
+   {
+    "indexrelname": "job_status_sort",
+    "relname": "job",
+    "s": 13656064
+   },
+   {
+    "indexrelname": "occurrence_identity",
+    "relname": "job_occurrence",
+    "s": 12427264
+   },
+   {
+    "indexrelname": "occurrence_next_check",
+    "relname": "job_occurrence",
+    "s": 12140544
+   },
+   {
+    "indexrelname": "job_occurrence_pkey",
+    "relname": "job_occurrence",
+    "s": 11386880
+   },
+   {
+    "indexrelname": "job_search_tsv_approved_gin",
+    "relname": "job",
+    "s": 11337728
+   },
+   {
+    "indexrelname": "job_keyword_location_trgm",
+    "relname": "job",
+    "s": 9510912
+   },
+   {
+    "indexrelname": "job_occurrence_job",
+    "relname": "job_occurrence",
+    "s": 9248768
+   },
+   {
+    "indexrelname": "job_origin_identity",
+    "relname": "job",
+    "s": 9207808
+   },
+   {
+    "indexrelname": "job_sort",
+    "relname": "job",
+    "s": 8126464
+   },
+   {
+    "indexrelname": "job_pkey",
+    "relname": "job",
+    "s": 7913472
+   },
+   {
+    "indexrelname": "job_search_open_canonical_gin",
+    "relname": "job",
+    "s": 7585792
+   },
+   {
+    "indexrelname": "occurrence_job_live",
+    "relname": "job_occurrence",
+    "s": 7028736
+   },
+   {
+    "indexrelname": "job_remote_type_sort",
+    "relname": "job",
+    "s": 6946816
+   },
+   {
+    "indexrelname": "job_location_trgm",
+    "relname": "job",
+    "s": 6283264
+   },
+   {
+    "indexrelname": "job_open_liveness",
+    "relname": "job",
+    "s": 4423680
+   },
+   {
+    "indexrelname": "job_salary_floor",
+    "relname": "job",
+    "s": 4423680
+   },
+   {
+    "indexrelname": "job_remote_type",
+    "relname": "job",
+    "s": 1499136
+   },
+   {
+    "indexrelname": "job_one_canonical_per_cluster",
+    "relname": "job",
+    "s": 958464
+   },
+   {
+    "indexrelname": "job_cluster_members",
+    "relname": "job",
+    "s": 598016
+   },
+   {
+    "indexrelname": "occurrence_fetch_run",
+    "relname": "job_occurrence",
+    "s": 8192
+   }
+  ],
+  "tuples": [
+   {
+    "relname": "job",
+    "n_live_tup": 105219,
+    "n_dead_tup": 55260
+   },
+   {
+    "relname": "job_occurrence",
+    "n_live_tup": 140150,
+    "n_dead_tup": 19749
+   }
+  ]
+ },
+ "regrowth_round2": {
+  "db_bytes": 475331607,
+  "counts": {
+   "job": 105219,
+   "job_occurrence": 138550
+  },
+  "relations": [
+   {
+    "relname": "job",
+    "t": 266911744,
+    "h": 137969664,
+    "i": 128868352
+   },
+   {
+    "relname": "job_occurrence",
+    "t": 195665920,
+    "h": 111837184,
+    "i": 83763200
+   },
+   {
+    "relname": "job_cluster",
+    "t": 2293760,
+    "h": 1269760,
+    "i": 983040
+   },
+   {
+    "relname": "source",
+    "t": 122880,
+    "h": 40960,
+    "i": 49152
+   },
+   {
+    "relname": "platform",
+    "t": 73728,
+    "h": 24576,
+    "i": 16384
+   },
+   {
+    "relname": "serverless_task_queue",
+    "t": 57344,
+    "h": 0,
+    "i": 49152
+   },
+   {
+    "relname": "fetch_run",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   },
+   {
+    "relname": "job_tombstone",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   }
+  ],
+  "indexes": [
+   {
+    "indexrelname": "job_keyword_location_trgm",
+    "relname": "job",
+    "s": 16449536
+   },
+   {
+    "indexrelname": "occurrence_source_live_order",
+    "relname": "job_occurrence",
+    "s": 15892480
+   },
+   {
+    "indexrelname": "occurrence_source_stale",
+    "relname": "job_occurrence",
+    "s": 15630336
+   },
+   {
+    "indexrelname": "job_company_trgm",
+    "relname": "job",
+    "s": 13746176
+   },
+   {
+    "indexrelname": "job_keyword_company_trgm",
+    "relname": "job",
+    "s": 13746176
+   },
+   {
+    "indexrelname": "job_status_sort",
+    "relname": "job",
+    "s": 13656064
+   },
+   {
+    "indexrelname": "occurrence_identity",
+    "relname": "job_occurrence",
+    "s": 12427264
+   },
+   {
+    "indexrelname": "occurrence_next_check",
+    "relname": "job_occurrence",
+    "s": 12140544
+   },
+   {
+    "indexrelname": "job_occurrence_pkey",
+    "relname": "job_occurrence",
+    "s": 11386880
+   },
+   {
+    "indexrelname": "job_search_tsv_approved_gin",
+    "relname": "job",
+    "s": 11337728
+   },
+   {
+    "indexrelname": "job_occurrence_job",
+    "relname": "job_occurrence",
+    "s": 9248768
+   },
+   {
+    "indexrelname": "job_origin_identity",
+    "relname": "job",
+    "s": 9207808
+   },
+   {
+    "indexrelname": "job_location_trgm",
+    "relname": "job",
+    "s": 8126464
+   },
+   {
+    "indexrelname": "job_sort",
+    "relname": "job",
+    "s": 8126464
+   },
+   {
+    "indexrelname": "job_pkey",
+    "relname": "job",
+    "s": 7913472
+   },
+   {
+    "indexrelname": "job_search_open_canonical_gin",
+    "relname": "job",
+    "s": 7585792
+   },
+   {
+    "indexrelname": "occurrence_job_live",
+    "relname": "job_occurrence",
+    "s": 7028736
+   },
+   {
+    "indexrelname": "job_remote_type_sort",
+    "relname": "job",
+    "s": 6946816
+   },
+   {
+    "indexrelname": "job_open_liveness",
+    "relname": "job",
+    "s": 4423680
+   },
+   {
+    "indexrelname": "job_salary_floor",
+    "relname": "job",
+    "s": 4423680
+   },
+   {
+    "indexrelname": "job_remote_type",
+    "relname": "job",
+    "s": 1499136
+   },
+   {
+    "indexrelname": "job_one_canonical_per_cluster",
+    "relname": "job",
+    "s": 958464
+   },
+   {
+    "indexrelname": "job_cluster_members",
+    "relname": "job",
+    "s": 598016
+   },
+   {
+    "indexrelname": "occurrence_fetch_run",
+    "relname": "job_occurrence",
+    "s": 8192
+   }
+  ],
+  "tuples": [
+   {
+    "relname": "job",
+    "n_live_tup": 105219,
+    "n_dead_tup": 60520
+   },
+   {
+    "relname": "job_occurrence",
+    "n_live_tup": 138550,
+    "n_dead_tup": 29349
+   }
+  ]
+ },
+ "vacuum_full_job": {
+  "db_before": 475331607,
+  "db_peak_sampled": 589495319,
+  "workspace_peak_minus_before": 114163712,
+  "duration_s": 30.12,
+  "temp_bytes_delta": 29212672,
+  "probe_ops": 1,
+  "probe_max_ms": 30624.0,
+  "probe_errors": 0,
+  "probe_s": 30.67
+ },
+ "after_vacuum_full_job": {
+  "db_bytes": 322583575,
+  "counts": {
+   "job": 105219,
+   "job_occurrence": 138550
+  },
+  "relations": [
+   {
+    "relname": "job_occurrence",
+    "t": 195665920,
+    "h": 111837184,
+    "i": 83763200
+   },
+   {
+    "relname": "job",
+    "t": 114139136,
+    "h": 58695680,
+    "i": 55435264
+   },
+   {
+    "relname": "job_cluster",
+    "t": 2293760,
+    "h": 1269760,
+    "i": 983040
+   },
+   {
+    "relname": "source",
+    "t": 122880,
+    "h": 40960,
+    "i": 49152
+   },
+   {
+    "relname": "platform",
+    "t": 73728,
+    "h": 24576,
+    "i": 16384
+   },
+   {
+    "relname": "serverless_task_queue",
+    "t": 57344,
+    "h": 0,
+    "i": 49152
+   },
+   {
+    "relname": "fetch_run",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   },
+   {
+    "relname": "job_tombstone",
+    "t": 49152,
+    "h": 0,
+    "i": 40960
+   }
+  ],
+  "indexes": [
+   {
+    "indexrelname": "occurrence_source_live_order",
+    "relname": "job_occurrence",
+    "s": 15892480
+   },
+   {
+    "indexrelname": "occurrence_source_stale",
+    "relname": "job_occurrence",
+    "s": 15630336
+   },
+   {
+    "indexrelname": "occurrence_identity",
+    "relname": "job_occurrence",
+    "s": 12427264
+   },
+   {
+    "indexrelname": "occurrence_next_check",
+    "relname": "job_occurrence",
+    "s": 12140544
+   },
+   {
+    "indexrelname": "job_occurrence_pkey",
+    "relname": "job_occurrence",
+    "s": 11386880
+   },
+   {
+    "indexrelname": "job_origin_identity",
+    "relname": "job",
+    "s": 9412608
+   },
+   {
+    "indexrelname": "job_occurrence_job",
+    "relname": "job_occurrence",
+    "s": 9248768
+   },
+   {
+    "indexrelname": "occurrence_job_live",
+    "relname": "job_occurrence",
+    "s": 7028736
+   },
+   {
+    "indexrelname": "job_keyword_location_trgm",
+    "relname": "job",
+    "s": 6553600
+   },
+   {
+    "indexrelname": "job_status_sort",
+    "relname": "job",
+    "s": 5431296
+   },
+   {
+    "indexrelname": "job_company_trgm",
+    "relname": "job",
+    "s": 4825088
+   },
+   {
+    "indexrelname": "job_keyword_company_trgm",
+    "relname": "job",
+    "s": 4825088
+   },
+   {
+    "indexrelname": "job_location_trgm",
+    "relname": "job",
+    "s": 4415488
+   },
+   {
+    "indexrelname": "job_pkey",
+    "relname": "job",
+    "s": 3530752
+   },
+   {
+    "indexrelname": "job_sort",
+    "relname": "job",
+    "s": 3522560
+   },
+   {
+    "indexrelname": "job_remote_type_sort",
+    "relname": "job",
+    "s": 2981888
+   },
+   {
+    "indexrelname": "job_search_tsv_approved_gin",
+    "relname": "job",
+    "s": 2916352
+   },
+   {
+    "indexrelname": "job_open_liveness",
+    "relname": "job",
+    "s": 1949696
+   },
+   {
+    "indexrelname": "job_search_open_canonical_gin",
+    "relname": "job",
+    "s": 1875968
+   },
+   {
+    "indexrelname": "job_salary_floor",
+    "relname": "job",
+    "s": 1777664
+   },
+   {
+    "indexrelname": "job_remote_type",
+    "relname": "job",
+    "s": 581632
+   },
+   {
+    "indexrelname": "job_one_canonical_per_cluster",
+    "relname": "job",
+    "s": 516096
+   },
+   {
+    "indexrelname": "job_cluster_members",
+    "relname": "job",
+    "s": 319488
+   },
+   {
+    "indexrelname": "occurrence_fetch_run",
+    "relname": "job_occurrence",
+    "s": 8192
+   }
+  ],
+  "tuples": [
+   {
+    "relname": "job",
+    "n_live_tup": 105219,
+    "n_dead_tup": 60520
+   },
+   {
+    "relname": "job_occurrence",
+    "n_live_tup": 138550,
+    "n_dead_tup": 29350
+   }
+  ]
+ }
+}

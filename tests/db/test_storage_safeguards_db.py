@@ -116,7 +116,7 @@ async def _set_budget(
     reconcile_at: datetime | None,
     reserved_bytes: int = 0,
 ) -> None:
-    relation_bytes: dict = {}
+    relation_bytes: dict = {"_staging_bytes_at_measurement": 0}
     if reconcile_at is not None:
         relation_bytes["_full_reconcile"] = {
             "at": reconcile_at.isoformat(),

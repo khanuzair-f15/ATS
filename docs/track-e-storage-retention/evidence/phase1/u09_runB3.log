@@ -1,0 +1,25 @@
+[2026-12-07T21:59:01.931203+00:00] cluster gate: 55442 /home/hatch/workspace/jobindex-q22/integration/evidence/storage-retention-2026-12-08/harness/pg16-fresh 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+[2026-12-07T21:59:03.135489+00:00] pre-drop jobindex_benchmark_disposable state: 0/0 ver=0024_s7_coverage
+[2026-12-07T21:59:05.379191+00:00] dropped jobindex_benchmark_disposable (if existed)
+[2026-12-07T21:59:06.100449+00:00] recreated jobindex_benchmark_disposable empty
+[2026-12-07T21:59:06.100800+00:00] run: /home/hatch/workspace/jobindex-q22/venv/bin/python -m alembic upgrade 0024_s7_coverage
+[2026-12-07T21:59:09.165252+00:00] alembic ok: 0024_s7_coverage, jobs=0
+[2026-12-07T21:59:09.165457+00:00] run (background, deadline 14400s): /home/hatch/workspace/jobindex-q22/venv/bin/python scripts/benchmark/generate_dataset.py
+[2026-12-07T21:59:39.167145+00:00] gen progress @30s: {"stage": "generating", "elapsed_s": 22.311, "target_jobs": 125000, "copied_batches": {"job": 4, "job_occurrence": 4}, "copied_rows": {"job": 25036, "job_occurrence": 40000}, "generated_jobs": 30000, "committed": false, "copy_seconds": {"job_copy": 4.321748083000102, "job_occurrence_copy": 12.965462
+[2026-12-07T22:00:09.167634+00:00] gen progress @60s: {"stage": "generating", "elapsed_s": 50.641, "target_jobs": 125000, "copied_batches": {"job": 9, "job_occurrence": 9}, "copied_rows": {"job": 56383, "job_occurrence": 90000}, "generated_jobs": 60000, "committed": false, "copy_seconds": {"job_copy": 10.063751580000144, "job_occurrence_copy": 31.05592
+[2026-12-07T22:00:39.168200+00:00] gen progress @90s: {"stage": "generating", "elapsed_s": 85.011, "target_jobs": 125000, "copied_batches": {"job": 14, "job_occurrence": 14}, "copied_rows": {"job": 87593, "job_occurrence": 140000}, "generated_jobs": 90000, "committed": false, "copy_seconds": {"job_copy": 17.698316853000165, "job_occurrence_copy": 52.10
+[2026-12-07T22:01:09.168630+00:00] gen progress @120s: {"stage": "generating", "elapsed_s": 116.787, "target_jobs": 125000, "copied_batches": {"job": 19, "job_occurrence": 19}, "copied_rows": {"job": 118698, "job_occurrence": 190000}, "generated_jobs": 120000, "committed": false, "copy_seconds": {"job_copy": 24.363505832000214, "job_occurrence_copy": 71
+[2026-12-07T22:01:39.170280+00:00] gen progress @150s: {"stage": "cluster_assignment_start", "elapsed_s": 124.683, "target_jobs": 125000, "copied_batches": {"job": 20, "job_occurrence": 20, "job_cluster": 1}, "copied_rows": {"job": 125000, "job_occurrence": 199991, "job_cluster": 14977}}
+[2026-12-07T22:02:09.170819+00:00] gen progress @180s: {"stage": "commit_with_deferred_checks_start", "elapsed_s": 170.243, "target_jobs": 125000, "copied_batches": {"job": 20, "job_occurrence": 20, "job_cluster": 1}, "copied_rows": {"job": 125000, "job_occurrence": 199991, "job_cluster": 14977}}
+[2026-12-07T22:03:09.174823+00:00] gen progress @240s: }
+[2026-12-07T22:03:09.174915+00:00] generator finished in 240.0s
+[2026-12-07T22:03:11.040333+00:00] 125K as-generated dataset regenerated: jobs/occ/clusters/sources = 125000/199991/14977/157
+[2026-12-07T22:03:11.046165+00:00] == B_as_generated: pre sizes on jobindex_benchmark_disposable
+[2026-12-07T22:03:15.465956+00:00] == B_as_generated: prune (budget 600s, default controller)
+[2026-12-07T22:03:40.249850+00:00] == B_as_generated: post-DELETE sizes
+[2026-12-07T22:03:45.025366+00:00] == B_as_generated: VACUUM (ANALYZE) job_occurrence
+[2026-12-07T22:03:55.926143+00:00] == B_as_generated: VACUUM FULL job_occurrence
+[2026-12-07T22:04:04.725257+00:00] == B_as_generated: REINDEX DATABASE
+[2026-12-07T22:04:18.910093+00:00] == B_as_generated: done -> runB_results.json
+[2026-12-07T22:04:18.914695+00:00] runB setup recorded
+[2026-12-07T22:04:18.914803+00:00] rehearsal complete

@@ -611,3 +611,44 @@ def test_prefix_backfill_transient_pricing() -> None:
     assert retention.prefix_backfill_transient_bytes(54_741) == 54_741 * 435
     with pytest.raises(ValueError):
         retention.prefix_backfill_transient_bytes(-1)
+
+
+def test_resident_bytes_excludes_staging_marker() -> None:
+    """Section 59: resident = physical total - staging at measurement."""
+
+    class _Marked:
+        measured_db_bytes = 250 * MIB
+        relation_bytes: ClassVar[dict] = {"_staging_bytes_at_measurement": 60 * MIB}
+
+    class _Legacy:
+        measured_db_bytes = 250 * MIB
+        relation_bytes: ClassVar[dict] = {}
+
+    class _Bad:
+        measured_db_bytes = 250 * MIB
+        relation_bytes: ClassVar[dict] = {"_staging_bytes_at_measurement": "x"}
+
+    assert retention.staging_bytes_at_measurement(_Marked()) == 60 * MIB
+    assert retention.resident_bytes(_Marked()) == 190 * MIB
+    # Legacy/malformed markers: inexact basis, conservative total.
+    assert retention.staging_bytes_at_measurement(_Legacy()) is None
+    assert retention.resident_bytes(_Legacy()) == 250 * MIB
+    assert retention.staging_bytes_at_measurement(_Bad()) is None
+    assert retention.resident_bytes(_Bad()) == 250 * MIB
+
+
+def test_lone_evaluation_fails_closed_on_inexact_resident_basis() -> None:
+    cfg = AdmissionConfig()
+    inexact = StorageFootprintSnapshot(
+        resident_bytes=100 * MIB, outstanding_reservation_bytes=0,
+        measured_at=NOW, epoch=1, counter_drift_bytes=0, reliable=True,
+        staging_bytes_excluded=0, resident_basis_exact=False,
+        full_reconcile_at=NOW, full_reconcile_age_s=0.0,
+    )
+    decision = retention.evaluate_lone_board(
+        inexact,
+        candidate_peak_bytes=retention.staging_projected_peak_bytes(25_000),
+        config=cfg, now=NOW,
+    )
+    assert not decision.admitted
+    assert decision.reason is retention.LoneDeferralReason.ACCOUNTING_STALE

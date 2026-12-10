@@ -26,9 +26,10 @@ Locking follows the global 8-position order (design §2.1): budget state
 (source, external id, kind) (7), reservations (8, untouched here).
 Candidate rows are locked ``FOR UPDATE ... SKIP LOCKED`` (never waits);
 dependent rows are locked plain ``FOR UPDATE`` in id order (waits bounded
-by ``lock_timeout``). ``deadlock_timeout`` is raised above
-``lock_timeout`` so a contention cycle resolves as a clean timeout
-rollback instead of a deadlock abort. Every batch is one short
+by ``lock_timeout``). ``deadlock_timeout`` is a SUSET GUC and cannot be
+raised by non-superuser app roles, so a contention cycle aborts as 40P01;
+40P01 is classified with lock/statement timeouts (fail-closed deferral,
+transaction already rolled back, no partial charge). Every batch is one short
 transaction with no HTTP and no think-time (lock-short-transactions);
 candidate selection is keyset pagination in PostgreSQL (data-pagination).
 """
@@ -495,7 +496,13 @@ class PressureBand(StrEnum):
     OVER_SOFT = "over_soft"
     OVER_HARD = "over_hard"
 
-_TIMEOUT_SQLSTATES = frozenset({"55P03", "57014"})  # lock_not_available, query_canceled
+# lock_not_available, query_canceled, deadlock_detected
+_TIMEOUT_SQLSTATES = frozenset({"55P03", "57014", "40P01"})
+# 40P01 is classified with timeouts (B73 mirror): deadlock_timeout is a
+# SUSET GUC, so non-superuser app roles cannot raise it above lock_timeout;
+# a contention cycle therefore aborts as 40P01. The transaction is already
+# rolled back by PostgreSQL, so treating it as a timeout preserves
+# fail-closed deferral with no partial charge (exactly-once intact).
 
 Cursor = tuple[datetime, UUID]
 
@@ -836,9 +843,6 @@ async def prune_closed_job_occurrences(
                     )
                 await session.execute(text(f"SET LOCAL lock_timeout = {int(lock_timeout_ms)}"))
                 await session.execute(text(f"SET LOCAL statement_timeout = {int(stmt_ms)}"))
-                await session.execute(
-                    text(f"SET LOCAL deadlock_timeout = {int(lock_timeout_ms) + 3000}")
-                )
                 selection = await select_batch(session, cursor, size_before)
                 if selection.rows_selected == 0:
                     report.scan_complete = True
@@ -1659,9 +1663,6 @@ async def evict_closed_jobs(
                     )
                     await session.execute(
                         text(f"SET LOCAL statement_timeout = {int(stmt_ms)}")
-                    )
-                    await session.execute(
-                        text(f"SET LOCAL deadlock_timeout = {int(lock_timeout_ms) + 3000}")
                     )
                     outcome = await _evict_batch(
                         session,
@@ -2772,7 +2773,7 @@ async def advisory_storage_band(
     budget = (await session.execute(_BUDGET_READ_SQL)).first()
     if budget is None:
         return None
-    accounted = int(budget.measured_db_bytes) + int(budget.reserved_bytes)
+    accounted = resident_bytes(budget) + int(budget.reserved_bytes)
     stale = (now_ref - budget.measured_at).total_seconds() > cfg.accounting_stale_after_s
     # Section 57: stale full-reconciliation evidence also reads
     # as accounting_stale here, so the scheduler degrades to the
@@ -3037,6 +3038,60 @@ def _relation_bytes_dict(budget: Any) -> dict[str, Any]:
     return dict(raw) if isinstance(raw, dict) else {}
 
 
+# --- Resident semantics (section 59, B64 defect -09) ---------------
+# measured_db_bytes is the physical pg_database_size at the epoch
+# measurement instant, which INCLUDES staging-relation bytes for
+# any partially staged board. Staged bytes are charged through
+# reservations (lone: E ledger; normal: B envelope), so counting
+# them in resident as well double-counts and wedges growth
+# revalidation (B64: 100k board stuck at 98,000 staged postings).
+# Every measurement (reconcile, refresh) therefore records the
+# staging bytes measured at the same instant in
+# relation_bytes._staging_bytes_at_measurement, and resident is
+# always measured minus that figure: staging physical bytes are
+# counted exactly once, via their charge. A budget row without
+# the marker predates section 59 (or was seeded without a real
+# measurement): its resident basis is inexact, accounted falls
+# back to the conservative physical total (never understates),
+# and the lone path fails closed until the next measurement
+# stamps the marker (refresh on accounting_stale does exactly
+# that, so liveness is restored through the B55 flow).
+
+
+def staging_bytes_at_measurement(budget: Any) -> int | None:
+    """Staging bytes excluded from resident, or None pre-marker."""
+    raw = _relation_bytes_dict(budget).get("_staging_bytes_at_measurement")
+    try:
+        return max(int(raw), 0) if raw is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def resident_bytes(budget: Any) -> int:
+    """Resident (non-staging) bytes at the epoch measurement.
+
+    Exact when the staging marker exists; legacy rows without it
+    fall back to the physical total, which overstates resident
+    by any staged bytes present at measurement (conservative:
+    headroom is understated, never overstated).
+    """
+    measured = int(budget.measured_db_bytes)
+    staging = staging_bytes_at_measurement(budget)
+    if staging is None:
+        return measured
+    return max(measured - staging, 0)
+
+
+async def _measure_staging_bytes(session: AsyncSession) -> int:
+    """Live staging-relation bytes (0 when relations are absent)."""
+    rows = (
+        await session.execute(
+            _RELATION_SIZES_SQL, {"names": list(STAGING_RELATION_NAMES)}
+        )
+    ).all()
+    return sum(int(row.bytes) for row in rows)
+
+
 def full_reconcile_at(budget: Any) -> datetime | None:
     """Last full-reconciliation stamp, or None pre-marker (bootstrap)."""
     marker = _relation_bytes_dict(budget).get("_full_reconcile")
@@ -3117,14 +3172,21 @@ def prefix_backfill_transient_bytes(jobs: int) -> int:
 class StorageFootprintSnapshot:
     """B48 footprint interface over the S-1 accounting singleton.
 
-    resident_bytes is the measured database size at the current
-    epoch start (storage_budget_state.measured_db_bytes);
-    outstanding_reservation_bytes is the ledger sum of charges
-    not yet absorbed into the measured size (active unexpired
-    reservations at estimate, committed reservations at their
-    applied value) -- the two never double-count: reconciliation
-    absorbs committed bytes into resident and excludes them from
+    resident_bytes is the non-staging database size at the
+    current epoch start: measured_db_bytes (physical
+    pg_database_size) minus staging-relation bytes measured at
+    the same instant (section 59) -- staged bytes are charged
+    through reservations, so resident + outstanding counts
+    staging physical bytes exactly once. outstanding is the
+    ledger sum of charges not yet absorbed into the measured
+    size (active unexpired reservations at estimate, committed
+    reservations at their applied value); reconciliation absorbs
+    committed bytes into resident and excludes them from
     outstanding. measured_at is the epoch measurement time.
+    staging_bytes_excluded is the staging figure subtracted;
+    resident_basis_exact is False for pre-marker rows, whose
+    resident falls back to the physical total (conservative
+    overstatement; the lone path fails closed on it).
     """
 
     resident_bytes: int
@@ -3133,6 +3195,8 @@ class StorageFootprintSnapshot:
     epoch: int
     counter_drift_bytes: int
     reliable: bool
+    staging_bytes_excluded: int = 0
+    resident_basis_exact: bool = True
     # Separate full-reconciliation clock (section 57): when the
     # last full reconcile stamped its evidence, and its age at
     # snapshot time. Refreshes advance measured_at only.
@@ -3221,13 +3285,16 @@ async def _footprint_from_budget(
         else int(budget.reserved_bytes)
     )
     drift = abs(counter - ledger_expected)
+    staging = staging_bytes_at_measurement(budget)
     return StorageFootprintSnapshot(
-        resident_bytes=int(budget.measured_db_bytes),
+        resident_bytes=resident_bytes(budget),
         outstanding_reservation_bytes=outstanding,
         measured_at=budget.measured_at,
         epoch=epoch,
         counter_drift_bytes=drift,
         reliable=drift <= config.ledger_drift_tolerance_bytes,
+        staging_bytes_excluded=staging or 0,
+        resident_basis_exact=staging is not None,
         full_reconcile_at=full_reconcile_at(budget),
         full_reconcile_age_s=full_reconcile_age_s(budget, now_ref),
     )
@@ -3313,6 +3380,7 @@ def evaluate_lone_board(
     cap = usable_headroom if lone_exception else min(envelope, usable_headroom)
     if (
         not snapshot.reliable
+        or not snapshot.resident_basis_exact
         or snapshot.stale_for_lone(now, config)
         or snapshot.full_reconcile_stale(config)
     ):
@@ -3754,7 +3822,11 @@ async def refresh_lone_footprint(
                 session, budget, config=config, now_ref=now_ref,
                 reserved_override=int(budget.reserved_bytes) - swept,
             )
-            if not snapshot.stale_for_lone(now_ref, config) and snapshot.reliable:
+            if (
+                not snapshot.stale_for_lone(now_ref, config)
+                and snapshot.reliable
+                and snapshot.resident_basis_exact
+            ):
                 await session.commit()
                 return snapshot
             epoch_before = int(budget.epoch)
@@ -3765,9 +3837,14 @@ async def refresh_lone_footprint(
                     )
                 ).scalar_one()
             )
-            accounted_before = int(budget.measured_db_bytes) + ledger_expected
+            accounted_before = resident_bytes(budget) + ledger_expected
             measured = int((await session.execute(_DB_SIZE_SQL)).scalar_one())
-            drift = measured - accounted_before
+            # Section 59: staging bytes at this same measurement
+            # instant leave resident (charged via reservations);
+            # drift is computed on the resident basis both sides.
+            staging_now = await _measure_staging_bytes(session)
+            resident_after = max(measured - staging_now, 0)
+            drift = resident_after - accounted_before
             epoch_after = epoch_before + 1
             await session.execute(
                 _RECONCILE_COMMITTED_SQL,
@@ -3793,17 +3870,22 @@ async def refresh_lone_footprint(
             kept_ops, _swept_op_bytes = _sweep_op_reservations(budget, now_ref)
             op_bytes = sum(int(op["bytes"]) for op in kept_ops)
             reserved_after += op_bytes
-            if len(kept_ops) != len(_op_reservations(budget)):
-                relation_bytes = _relation_bytes_dict(budget)
-                relation_bytes["_op_reservations"] = kept_ops
-                await session.execute(
-                    text(
-                        "UPDATE storage_budget_state "
-                        "SET relation_bytes = CAST(:rb AS jsonb), "
-                        "updated_at = now() WHERE id = 1"
-                    ),
-                    {"rb": _json_dumps(relation_bytes)},
-                )
+            # Section 59: stamp the staging figure measured above
+            # so resident excludes it from this epoch on. This is
+            # measurement metadata at the refresh's own instant,
+            # not decomposition evidence: per-relation values and
+            # the full-reconcile marker keep their values.
+            relation_bytes = _relation_bytes_dict(budget)
+            relation_bytes["_op_reservations"] = kept_ops
+            relation_bytes["_staging_bytes_at_measurement"] = staging_now
+            await session.execute(
+                text(
+                    "UPDATE storage_budget_state "
+                    "SET relation_bytes = CAST(:rb AS jsonb), "
+                    "updated_at = now() WHERE id = 1"
+                ),
+                {"rb": _json_dumps(relation_bytes)},
+            )
             await session.execute(
                 _UPDATE_BUDGET_REFRESHED_SQL,
                 {
@@ -3816,12 +3898,14 @@ async def refresh_lone_footprint(
             )
             await session.commit()
             return StorageFootprintSnapshot(
-                resident_bytes=measured,
+                resident_bytes=resident_after,
                 outstanding_reservation_bytes=reserved_after,
                 measured_at=now_ref,
                 epoch=epoch_after,
                 counter_drift_bytes=0,
                 reliable=True,
+                staging_bytes_excluded=staging_now,
+                resident_basis_exact=True,
                 full_reconcile_at=full_reconcile_at(budget),
                 full_reconcile_age_s=full_reconcile_age_s(budget, now_ref),
             )
@@ -3903,7 +3987,7 @@ async def reserve_storage_operation(
                 op for op in _op_reservations(budget) if _op_active(op, now_ref)
             ]
             accounted = (
-                int(budget.measured_db_bytes) + int(budget.reserved_bytes) - swept
+                resident_bytes(budget) + int(budget.reserved_bytes) - swept
             )
             if accounted + bytes > limit:
                 await session.commit()
@@ -4010,9 +4094,6 @@ async def _set_admission_timeouts(session: AsyncSession) -> None:
     await session.execute(text(f"SET LOCAL lock_timeout = {ADMISSION_LOCK_TIMEOUT_MS}"))
     await session.execute(
         text(f"SET LOCAL statement_timeout = {ADMISSION_STATEMENT_TIMEOUT_MS}")
-    )
-    await session.execute(
-        text(f"SET LOCAL deadlock_timeout = {ADMISSION_LOCK_TIMEOUT_MS + 3000}")
     )
 
 
@@ -4271,7 +4352,7 @@ async def _reserve_admission_txn(
             or reconcile_stale
             or counter_drift > config.ledger_drift_tolerance_bytes
         )
-        accounted = int(budget.measured_db_bytes) + reserved_bytes
+        accounted = resident_bytes(budget) + reserved_bytes
         band = gate_a_band(accounted)
         ceiling = gate_a_ceiling(band, tier, config)
         if p_band is PressureBand.OVER_HARD:
@@ -4963,7 +5044,16 @@ _RELATION_NAMES = (
     "rate_domain",
     "rate_reservation",
     "rate_waiter",
+    # B staging relations (section 59, B64 defect -09): decomposed
+    # so resident accounting can exclude staged bytes, which are
+    # charged through reservations instead. Guarded when absent
+    # (pre-staging schemas zero-fill via _RELATION_SIZES_SQL).
+    "ingest_staged_posting",
+    "ingest_generation",
 )
+# Staging relations whose physical bytes are charged through
+# reservations, never counted in resident (section 59).
+STAGING_RELATION_NAMES = ("ingest_staged_posting", "ingest_generation")
 _DB_SIZE_SQL = text("SELECT pg_database_size(current_database())")
 _RELATION_SIZES_SQL = text(
     """
@@ -5651,6 +5741,10 @@ class ReconciliationResult:
     artifact: dict[str, Any] | None
     scheduled_source_ids: list[UUID]
     freed_bytes: int
+    # Section 59: measured_db_bytes stays the physical total;
+    # resident excludes staging bytes (charged via reservations).
+    resident_db_bytes: int = 0
+    staging_bytes: int = 0
 
 
 async def reconcile_storage_budget(
@@ -5714,7 +5808,7 @@ async def _reconcile_txn(
         int(budget.reserved_bytes) - sum(int(v) for v in swept) - swept_op_bytes
     )
     counter_disagreement = reserved_counter_after_sweep - ledger_expected
-    accounted_before = int(budget.measured_db_bytes) + ledger_expected
+    accounted_before = resident_bytes(budget) + ledger_expected
     measured = int((await session.execute(_DB_SIZE_SQL)).scalar_one())
     relation_sizes = {
         row.relname: int(row.bytes)
@@ -5726,7 +5820,14 @@ async def _reconcile_txn(
     # before 0026_limiter) so decomposition keys are stable.
     for _name in _RELATION_NAMES:
         relation_sizes.setdefault(_name, 0)
-    drift = measured - accounted_before
+    # Section 59: resident excludes staging-relation bytes from
+    # this same measurement (charged via reservations); drift is
+    # resident-basis on both sides so staged growth explained by
+    # charges never reads as drift, and staged bytes are never
+    # double-counted in accounted.
+    staging_now = sum(relation_sizes[name] for name in STAGING_RELATION_NAMES)
+    resident_after = max(measured - staging_now, 0)
+    drift = resident_after - accounted_before
     level = drift_level(drift, accounted_before, cfg)
     # Tombstone lifecycle at position 7 before reservation updates (8).
     deferred_expired = await expire_tombstones(
@@ -5768,6 +5869,10 @@ async def _reconcile_txn(
         "at": now_ref.isoformat(),
         "epoch": epoch_before + 1,
     }
+    # Section 59: staging bytes at this measurement instant; the
+    # decomposition keys above carry the per-relation split.
+    relation_bytes["_staging_bytes_at_measurement"] = staging_now
+    relation_bytes["_physical_db_bytes"] = measured
     growth = await tombstone_growth_metrics(session, now=now_ref)
     evaluation = evaluate_pressure_transition(
         tombstone_bytes=tombstone_bytes,
@@ -5840,7 +5945,7 @@ async def _reconcile_txn(
             "drift": drift,
         },
     )
-    accounted_after = measured + reserved_after
+    accounted_after = resident_after + reserved_after
     freed = accounted_before - accounted_after
     scheduled: list[UUID] = []
     if freed > 0:
@@ -5870,6 +5975,8 @@ async def _reconcile_txn(
         artifact=artifact,
         scheduled_source_ids=scheduled,
         freed_bytes=freed,
+        resident_db_bytes=resident_after,
+        staging_bytes=staging_now,
     )
 
 
@@ -6229,9 +6336,6 @@ async def shed_tombstone_fields(
                     )
                     await session.execute(text(f"SET LOCAL lock_timeout = {int(lock_timeout_ms)}"))
                     await session.execute(text(f"SET LOCAL statement_timeout = {int(stmt_ms)}"))
-                    await session.execute(
-                        text(f"SET LOCAL deadlock_timeout = {int(lock_timeout_ms) + 3000}")
-                    )
                     held = (await session.execute(_SHED_STATE_LOCK_SQL)).scalar_one_or_none()
                     if held != token:
                         raise RuntimeError("tombstone_shed claim lost mid-run")
@@ -6418,7 +6522,7 @@ async def trigger_calibration_inputs(
     return {
         "measured_local": {
             "accounted_bytes": (
-                int(budget.measured_db_bytes) + int(budget.reserved_bytes)
+                resident_bytes(budget) + int(budget.reserved_bytes)
                 if budget is not None else None
             ),
             "epoch": int(budget.epoch) if budget is not None else None,

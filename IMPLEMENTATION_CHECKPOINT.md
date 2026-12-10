@@ -2626,3 +2626,144 @@ audit loss), then hybrid decision (compaction for
 long-lived + bounded backstop); no destructive
 implementation authorized. G5 partial; E-R06 armed;
 hosted not measured. Rides push #11.
+
+## §58. E2 change-event optimization (2026-12-10, file 42)
+
+Overnight directive §7 executed. Consumer audit: production
+readers of change_event are retention-only (P1 capture
+count/max, P1 lock/delete, P2 unlink); search/publication/
+canonicalization/closure/repost/monitoring do not read it —
+write-only audit store (tombstone aggregates, debugging,
+reconstruction).
+
+Policy comparison (measured disposable PG16.16+PG17.12,
+identical 104,242-event/20k-job corpora, maintained VACUUM
+FULL basis; PG17 sizes identical; latency partial under
+contention): status quo 313.1 B/event corpus (363.2 real
+basis file 36); time-30/60/90d recon 15.8/33.3/50.6%;
+bounded-3/5/10 recon 42.0/59.1/91.7%; compaction 100%/100%
+current-state+status-chain at 62,411 central capacity
+(intermediate values lost — packet); hybrid 55,284;
+lossless combined 275.1 B/event (−12.1%) recon 100%/100%.
+Destructive policies measured only, not adopted.
+
+Implemented lossless (migration 0027 provisional +
+model/schema/tests): idempotency unique → partial unique
+indexes change_event_idempotent_content (occurrence_id,
+field, fetch_run_id) WHERE field<>'status' +
+change_event_idempotent_status (occurrence_id, new_value,
+fetch_run_id) WHERE field='status' (production-equivalent:
+content fields change ≤1× per occurrence/run; status
+open->stale->closed keeps new_value); drop change_event_run
+(no production reader). m_event central 2,143 -> 1,884
+B/job; capacity 54,741 -> 57,649 central estimated
+(low 76,061 / high 32,654) at file-36 emission basis.
+md5-expression unique measured worse (319.1) — rejected.
+Delta-old elision packet only (sentinel + WAL cost).
+Upgrade/downgrade/re-upgrade both engines; idempotency +
+status-double-transition tests pass; parity updated.
+
+E-R11 (permanent ID, confirmed defect, FIXED): generic
+ingestion updated 11 normalized fields (salary x5,
+company_normalized, city/region/country, remote,
+employment) silently vs Greenhouse per-field events.
+Fix mirrors Greenhouse emission + audit rendering;
+regression test salary-only -> {salary_min, salary_max}.
+Generic suite 14/14 PG16; PG17 spot pass. Emission cost
+estimated: e_upd 1.5->1.9 sensitivity -> post-diet
+capacity 53,464 (hosted mix not measured); E-R01 charge
+416x2/update already covers. Planning posture: 57,649
+(file-36 basis) / 53,464 (e_upd 1.9), both estimated;
+54,741-era conservatism retained until E-R10.
+
+Verification: affected suites PG16 47/48 + eviction
+timing flake, root-caused: the test's 1-row first
+batch seeds EWMA = batch duration (760-1891 ms under
+load); predicted next batch = EWMA x batch_size 50
+(38-95 s) exceeds the 20 s budget, so the run stops
+before the zero-candidate completion sweep
+(scan_complete False). Baseline ba03adb fails
+identically under the same load (19.4-23.8) and passes
+at low load — pre-existing timing fragility, not an
+E2 regression (0027 does not touch the controller);
+S1 remains timing authority. Greenhouse 18/18 PG16;
+PG17 P2 10/11 + s3_05 solo pass. Collection 407. G5 partial; E-R06
+armed; hosted not measured. Rides next preservation
+batch (push agent owns).
+
+## §59. Resident semantics — staging counted once (2026-12-10, file 44)
+
+B64 defect -09 confirmed in canonical E code: resident was
+raw pg_database_size, double-counting partially staged lone
+boards (B64 wedge: 100k stuck at 98,000, DB 188 MiB). Fix at
+measurement source: reconcile + refresh stamp
+relation_bytes._staging_bytes_at_measurement (staging
+relations ingest_staged_posting/ingest_generation measured at
+the same instant, decomposition-guarded); resident_bytes() =
+measured - staging; snapshot/advisory/op-reserve/admission/
+scheduler accounted all resident-basis; drift resident-basis
+both sides; measured_db_bytes stays physical total. Legacy
+no-marker rows: accounted falls back to physical total
+(conservative), lone fails closed accounting_stale, B55
+refresh re-measures on inexact basis (coalescing now requires
+basis_exact) and stamps marker. Snapshot additive fields
+staging_bytes_excluded/resident_basis_exact; Gate C lock
+order unchanged. B64 measurements recorded as E-R10 inputs
+(file 25 §6.5): index high-water bounded 1.23->2.42 MiB
+stable; lone-100k physical 111.0 vs charges 162.42 (1.46);
+prefix transient +445.6 B/job vs 435 charge. Verification
+disposable @0027 read back: units 27/27; PG16 lone 10/10
+(2 new: no-wedge 250/60 MiB scenario + refresh/reconcile
+real-staging absorb); PG17 lone+safeguards+admission+
+reconciliation 29/29; PG16 affected 64/64; collection 409;
+Ruff/Mypy clean. DELETE leaves dead tuples counted until
+vacuum (physical truth, test uses TRUNCATE drain shape).
+E-R08 open pending E-R10 integrated closure; resident
+blocker removed. G5 partial; E-R06 armed; hosted not
+measured. Rides next preservation batch.
+
+## §60. SUSET GUC mirror fix (2026-12-10, file 45)
+
+B73 finding mirrored in canonical E code: four sites issued
+SET LOCAL deadlock_timeout (SUSET GUC; 42501 for non-superuser
+roles) -- prune, evict, _set_admission_timeouts (all admission/
+lone/op/refresh paths), tombstone shed. Every E batch would have
+crashed under the hosted app role; superuser test roles masked
+it. Fix: SETs removed; 40P01 added to _TIMEOUT_SQLSTATES (single
+_is_timeout classification point) so a contention cycle aborts
+fail-closed with the transaction already rolled back -- no
+partial charge, exactly-once intact, lock order unchanged.
+Remaining SET LOCALs are USERSET only (lock/statement timeout).
+Verified disposable @0027 read back, non-superuser BYPASSRLS
+role (Supabase postgres-role semantics): new
+test_suset_nonsuperuser_db 3/3 PG16 + 3/3 PG17 (SUSET blocked
+42501 proven; lone/op/snapshot/refresh/reconcile/evict/prune
+execute clean; forced 40P01 classified; contention defers with
+counter unchanged, zero rows). Affected PG16 29/29 + 39/39;
+PG17 spot 24/24; collection 412; Ruff/Mypy clean. B final
+candidate 3492041 (B73) recorded; B cumulative collection 420
+is reference only -- integrated guard re-measured at assembly,
+never summed. E-R10 must run under final role grants, not
+superuser. G5 partial; E-R06 armed; hosted not measured.
+Rides next preservation batch.
+
+## §61. Push #13 refresh + final overnight report (2026-12-10, files 46/47)
+
+Preservation refresh (file 47): push #13 package regenerated to
+cover §§58-60 in one card -- 116 files (97 added, 19 modified)
+vs ba03adb, superseding file 43's 103-file package and manifest
+b05aa758... (retired; do not execute against it). Remote -e1
+HEAD re-verified fresh via call-read-tool list_commits:
+365b6e74 (push #11), unchanged. Pending-card check:
+PENDING_APPROVAL_REGISTER.md shows push #12 EXPIRED, no live E
+card; permissions.list_pending = 0. Secret scan clean. No
+push-files card issued -- package frozen-ready for Uzair's
+pending approval (push #13 + candidate go-ahead already
+presented; not re-asked). Final overnight report (file 46,
+directive section 20 A-G): verdict IMPLEMENTATION COMPLETE /
+INTEGRATION PENDING; G5 partial, E-R06 armed; capacity
+57,649 central estimated (53,464 E-R11 sensitivity); blockers
+F1 candidate go-ahead (gates E3/E4/E5/E8), F2 C Gate 5
+handoff, F3 destructive/hybrid policy decision, F4 Gate 3c
+seam re-proof. Collection 412 (E-only scope). Hosted not
+measured; main/integration unchanged.

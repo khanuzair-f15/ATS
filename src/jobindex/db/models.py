@@ -584,15 +584,27 @@ class ChangeEvent(Base):
     )
 
     __table_args__ = (
-        UniqueConstraint(
+        # Idempotent replay (review M8), compacted in 0027: content
+        # fields change at most once per (occurrence, run) in both
+        # persist paths, so new_value leaves the content key; status
+        # transitions (open->stale->closed in one run) keep it.
+        Index(
+            "change_event_idempotent_content",
             "occurrence_id",
             "field",
+            "fetch_run_id",
+            unique=True,
+            postgresql_where=text("field <> 'status'"),
+        ),
+        Index(
+            "change_event_idempotent_status",
+            "occurrence_id",
             "new_value",
             "fetch_run_id",
-            name="change_event_idempotent",
+            unique=True,
+            postgresql_where=text("field = 'status'"),
         ),
         Index("change_event_job_time", "job_id", text("detected_at DESC")),
-        Index("change_event_run", "fetch_run_id"),
     )
 
 
@@ -655,9 +667,13 @@ class PublicationApprovalRecord(Base):
 class StorageBudgetState(Base):
     """Singleton S-1 admission-accounting state (migration 0025).
 
-    ``accounted_bytes = measured_db_bytes + reserved_bytes``: the measured
-    size at the current epoch start plus bytes charged since that
-    measurement. The single row (``id = 1``) is the admission serializer:
+    ``accounted_bytes = resident_bytes + reserved_bytes``: resident is
+    the measured size at the current epoch start minus staging-relation
+    bytes measured at the same instant (section 59; staged bytes are
+    charged through reservations, counted exactly once), plus bytes
+    charged since that measurement. ``measured_db_bytes`` itself stays
+    the physical ``pg_database_size`` total. The single row (``id = 1``)
+    is the admission serializer:
     admission transactions lock it ``FOR UPDATE`` (lock position 1 of the
     safeguards design's global lock ordering). Seeded by migration 0025
     with epoch 1 and an in-migration ``pg_database_size`` measurement.

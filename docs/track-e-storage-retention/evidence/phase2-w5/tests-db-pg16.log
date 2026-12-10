@@ -1,0 +1,12 @@
+........................................................................ [ 23%]
+........................................................................ [ 47%]
+........................................................................ [ 71%]
+........................................................................ [ 95%]
+..............                                                           [100%]
+=============================== warnings summary ===============================
+tests/db/test_search.py::test_source_key_uniqueness_no_collisions
+  /home/hatch/workspace/jobindex-q22/repo-ji02-storage/tests/db/test_search.py:871: SADeprecationWarning: The Result.tuples() method is deprecated, Row now behaves like a tuple and can unpack types directly. (deprecated since: 2.1.0)
+    assert dict(rows.tuples().all()) == expected
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+302 passed, 1 warning in 341.21s (0:05:41)

@@ -1,0 +1,2868 @@
+........................................................................ [  5%]
+........................................................................ [ 10%]
+........................................................................ [ 15%]
+........................................................................ [ 20%]
+.................................F....FF................................ [ 25%]
+...........FFFFFFFFFFFFF..F.........FFFFFF.............................. [ 30%]
+........................................................................ [ 35%]
+........................................................................ [ 40%]
+.............................FF......................................... [ 45%]
+........................................................................ [ 50%]
+........................................................................ [ 55%]
+...................FFF.................................................. [ 60%]
+................................................................FFFFF... [ 65%]
+.........FFF............................................................ [ 70%]
+........................................................................ [ 75%]
+........................................................................ [ 80%]
+........................................................................ [ 85%]
+........................................................................ [ 90%]
+........................................................................ [ 95%]
+..................................................................       [100%]
+=================================== FAILURES ===================================
+_______ TestCaptureReplayRoundTrip.test_capture_redacts_headers_and_body _______
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_capture_replay.TestCaptureReplayRoundTrip object at 0x712fa8a79970>
+
+    @pytest.mark.asyncio
+    async def test_capture_redacts_headers_and_body(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fixtures_dir = Path(tmpdir)
+    
+            mock_response = MagicMock()
+            mock_response.status_code = 200
+            mock_response.headers = {
+                "Content-Type": "application/json",
+                "Set-Cookie": "session=abc123",
+            }
+            mock_response.aread = AsyncMock(
+                return_value=json.dumps({"access_token": "secret", "data": "value"}).encode()
+            )
+    
+            with patch("httpx.AsyncClient.request", return_value=mock_response):
+>               await capture_request(
+                    url="https://api.example.com/auth?token=secret",
+                    connector_key="test",
+                    case_name="auth",
+                    fixtures_dir=fixtures_dir,
+                )
+
+tests/connectors/test_capture_replay.py:476: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/capture.py:199: in capture_request
+    async with ConnectorContext(config) as ctx:
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+____________________ test_capture_strict_round_trip[False] _____________________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-25/test_capture_strict_round_trip0')
+legacy = False
+
+    @pytest.mark.parametrize("legacy", [False, True])
+    async def test_capture_strict_round_trip(tmp_path: Path, legacy: bool) -> None:
+        url = "https://example.invalid/list"
+        payload = b'{"page":1}'
+        headers = {"accept": "application/json", "x-vercel-protection-bypass": "fixture-only"}
+        reply = httpx.Response(200, json={"ok": True})
+        with patch.object(httpx.AsyncClient, "request", new=AsyncMock(return_value=reply)):
+>           case = await capture_request(
+                url,
+                "sample",
+                "one",
+                method="POST",
+                headers=headers,
+                body=payload,
+                fixtures_dir=tmp_path,
+            )
+
+tests/connectors/test_capture_replay.py:668: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/capture.py:199: in capture_request
+    async with ConnectorContext(config) as ctx:
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+_____________________ test_capture_strict_round_trip[True] _____________________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-25/test_capture_strict_round_trip1')
+legacy = True
+
+    @pytest.mark.parametrize("legacy", [False, True])
+    async def test_capture_strict_round_trip(tmp_path: Path, legacy: bool) -> None:
+        url = "https://example.invalid/list"
+        payload = b'{"page":1}'
+        headers = {"accept": "application/json", "x-vercel-protection-bypass": "fixture-only"}
+        reply = httpx.Response(200, json={"ok": True})
+        with patch.object(httpx.AsyncClient, "request", new=AsyncMock(return_value=reply)):
+>           case = await capture_request(
+                url,
+                "sample",
+                "one",
+                method="POST",
+                headers=headers,
+                body=payload,
+                fixtures_dir=tmp_path,
+            )
+
+tests/connectors/test_capture_replay.py:668: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tools/capture.py:199: in capture_request
+    async with ConnectorContext(config) as ctx:
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+____ TestConnectorContextLifecycle.test_context_manager_initializes_client _____
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextLifecycle object at 0x712fa8d9f3e0>
+config = ConnectorConfig(platform_key='greenhouse', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/career..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_context_manager_initializes_client(self, config: ConnectorConfig) -> None:
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+_______ TestConnectorContextLifecycle.test_client_initialized_with_http2 _______
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextLifecycle object at 0x712fa8d9f860>
+config = ConnectorConfig(platform_key='greenhouse', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/career..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_client_initialized_with_http2(self, config: ConnectorConfig) -> None:
+        """Test that ConnectorContext initializes the HTTP client with HTTP/2 support."""
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+_______ TestConnectorContextLifecycle.test_context_manager_closes_client _______
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextLifecycle object at 0x712fa8d9e720>
+config = ConnectorConfig(platform_key='greenhouse', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/career..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_context_manager_closes_client(self, config: ConnectorConfig) -> None:
+        ctx = ConnectorContext(config)
+>       async with ctx:
+
+tests/connectors/test_context.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+________ TestConnectorContextLifecycle.test_client_reuse_within_context ________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextLifecycle object at 0x712fa8a53830>
+config = ConnectorConfig(platform_key='greenhouse', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/career..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_client_reuse_within_context(self, config: ConnectorConfig) -> None:
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:135: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+_______ TestConnectorContextLifecycle.test_secret_injected_into_headers ________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextLifecycle object at 0x712fa8a52720>
+config = ConnectorConfig(platform_key='greenhouse', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/career..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x712fa7f0a0f0>
+
+    @pytest.mark.asyncio
+    async def test_secret_injected_into_headers(
+        self, config: ConnectorConfig, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("JOBINDEX_SECRET_src_123", "test-secret")
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:145: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+___________ TestConnectorContextLifecycle.test_custom_headers_merged ___________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextLifecycle object at 0x712fa8d9c230>
+config = ConnectorConfig(platform_key='greenhouse', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/career...ders={'X-Custom': 'value'}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_custom_headers_merged(self, config: ConnectorConfig) -> None:
+        config.custom_headers = {"X-Custom": "value"}
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+___________ TestConnectorContextLifecycle.test_timeout_configuration ___________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextLifecycle object at 0x712fa8d9c5f0>
+tenant = Tenant(tenant_key='acme', entry_url='https://acme.example.com/careers', discovery_url=None, config={})
+
+    @pytest.mark.asyncio
+    async def test_timeout_configuration(self, tenant: Tenant) -> None:
+        config = ConnectorConfig(
+            platform_key="test",
+            tenant=tenant,
+            source_id="src-123",
+            timeout_s=30.0,
+        )
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:162: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+_________ TestConnectorContextLifecycle.test_rate_limit_config_stored __________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextLifecycle object at 0x712fa8d9d0d0>
+config = ConnectorConfig(platform_key='greenhouse', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/career..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_rate_limit_config_stored(self, config: ConnectorConfig) -> None:
+        config.rate_limit_config = RateLimitConfig(
+            requests_per_second=1.0, max_concurrency=2
+        )
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:171: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+____________ TestConnectorContextLifecycle.test_log_context_created ____________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextLifecycle object at 0x712fa8d9cc80>
+config = ConnectorConfig(platform_key='greenhouse', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/career..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_log_context_created(self, config: ConnectorConfig) -> None:
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+___ TestConnectorContextLifecycle.test_with_operation_creates_child_context ____
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextLifecycle object at 0x712fa8d9c4d0>
+config = ConnectorConfig(platform_key='greenhouse', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/career..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_with_operation_creates_child_context(
+        self, config: ConnectorConfig
+    ) -> None:
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:189: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+_____________ TestConnectorContextRequests.test_get_request_mocked _____________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextRequests object at 0x712fa8d9ecc0>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/careers', di..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_get_request_mocked(self, config: ConnectorConfig) -> None:
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:209: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+____________ TestConnectorContextRequests.test_post_request_mocked _____________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextRequests object at 0x712fa8d9dc40>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/careers', di..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_post_request_mocked(self, config: ConnectorConfig) -> None:
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:222: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+________ TestConnectorContextRequests.test_request_logs_correlation_id _________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextRequests object at 0x712fa8d9e0f0>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='acme', entry_url='https://acme.example.com/careers', di..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+caplog = <_pytest.logging.LogCaptureFixture object at 0x712fa7f09a60>
+
+    @pytest.mark.asyncio
+    async def test_request_logs_correlation_id(
+        self, config: ConnectorConfig, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level("DEBUG")
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:239: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+_____ TestConnectorContextErrorHandling.test_request_propagates_exception ______
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_context.TestConnectorContextErrorHandling object at 0x712fa8a52d20>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_request_propagates_exception(self, config: ConnectorConfig) -> None:
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_context.py:305: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+________ TestContextDeadline.test_deadline_passed_raises_before_request ________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_deadline.TestContextDeadline object at 0x712fa8d129f0>
+tenant = Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=None, config={})
+
+    @pytest.mark.asyncio
+    async def test_deadline_passed_raises_before_request(self, tenant: Tenant) -> None:
+        calls = 0
+    
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal calls
+            calls += 1
+            return httpx.Response(200, json={})
+    
+>       async with _context(tenant) as ctx:
+
+tests/connectors/test_deadline.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+__________ TestContextDeadline.test_slow_request_bounded_by_deadline ___________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_deadline.TestContextDeadline object at 0x712fa8d12e10>
+tenant = Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=None, config={})
+
+    @pytest.mark.asyncio
+    async def test_slow_request_bounded_by_deadline(self, tenant: Tenant) -> None:
+        seen_timeouts: list[dict] = []
+    
+        async def handler(request: httpx.Request) -> httpx.Response:
+            # MockTransport does not enforce timeouts; assert the bound
+            # we hand to the transport, then behave like a read timeout.
+            seen_timeouts.append(request.extensions.get("timeout", {}))
+            raise httpx.ReadTimeout("simulated", request=request)
+    
+>       async with _context(tenant) as ctx:
+
+tests/connectors/test_deadline.py:220: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+___________ TestContextDeadline.test_detail_operation_single_attempt ___________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_deadline.TestContextDeadline object at 0x712fa8d12360>
+tenant = Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=None, config={})
+
+    @pytest.mark.asyncio
+    async def test_detail_operation_single_attempt(self, tenant: Tenant) -> None:
+        calls = 0
+    
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal calls
+            calls += 1
+            return httpx.Response(503, json={})
+    
+>       async with _context(tenant) as ctx:
+
+tests/connectors/test_deadline.py:240: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+________ TestContextDeadline.test_listing_operation_uses_total_attempts ________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_deadline.TestContextDeadline object at 0x712fa8d9f890>
+tenant = Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=None, config={})
+
+    @pytest.mark.asyncio
+    async def test_listing_operation_uses_total_attempts(self, tenant: Tenant) -> None:
+        calls = 0
+    
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal calls
+            calls += 1
+            return httpx.Response(503, json={})
+    
+>       async with _context(tenant) as ctx:
+
+tests/connectors/test_deadline.py:259: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+___ TestContextDeadline.test_explicit_max_attempts_overrides_detail_posture ____
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_deadline.TestContextDeadline object at 0x712fa8d9ed50>
+tenant = Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=None, config={})
+
+    @pytest.mark.asyncio
+    async def test_explicit_max_attempts_overrides_detail_posture(
+        self, tenant: Tenant
+    ) -> None:
+        calls = 0
+    
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal calls
+            calls += 1
+            return httpx.Response(503, json={})
+    
+>       async with _context(tenant) as ctx:
+
+tests/connectors/test_deadline.py:278: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+____________ TestContextDeadline.test_retry_wait_capped_by_deadline ____________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_deadline.TestContextDeadline object at 0x712fa8d9ea80>
+tenant = Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=None, config={})
+
+    @pytest.mark.asyncio
+    async def test_retry_wait_capped_by_deadline(self, tenant: Tenant) -> None:
+        calls = 0
+    
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal calls
+            calls += 1
+            return httpx.Response(503, json={})
+    
+>       async with _context(tenant, retry_base_wait=5.0, retry_max_wait=30.0) as ctx:
+
+tests/connectors/test_deadline.py:298: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+______ TestStructuredLoggingIntegration.test_logs_contain_correlation_id _______
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_logging.TestStructuredLoggingIntegration object at 0x712fa8cc80b0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x712f9d3a5ac0>
+
+    @pytest.mark.asyncio
+    async def test_logs_contain_correlation_id(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        from jobindex.connectors.base import Tenant
+        from jobindex.connectors.context import ConnectorConfig, ConnectorContext
+    
+        caplog.set_level(logging.DEBUG)
+        tenant = Tenant(tenant_key="test", entry_url="https://example.com")
+        config = ConnectorConfig(platform_key="test", tenant=tenant, source_id="src-123")
+    
+>       async with ConnectorContext(config):
+
+tests/connectors/test_logging.py:278: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+________ TestStructuredLoggingIntegration.test_secret_redacted_in_logs _________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_logging.TestStructuredLoggingIntegration object at 0x712fa8cc9820>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x712fa8041a90>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x712fa8040920>
+
+    @pytest.mark.asyncio
+    async def test_secret_redacted_in_logs(
+        self,
+        caplog: pytest.LogCaptureFixture,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from jobindex.connectors.base import Tenant
+        from jobindex.connectors.context import ConnectorConfig, ConnectorContext
+    
+        caplog.set_level(logging.DEBUG)
+        monkeypatch.setenv("JOBINDEX_SECRET_src_123", "super-secret-token")
+    
+        tenant = Tenant(tenant_key="test", entry_url="https://example.com")
+        config = ConnectorConfig(platform_key="test", tenant=tenant, source_id="src-123")
+    
+>       async with ConnectorContext(config):
+
+tests/connectors/test_logging.py:308: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+________ TestConnectorContextRateLimiting.test_rate_limiter_integrated _________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_ratelimit.TestConnectorContextRateLimiting object at 0x712fa8b6ba70>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_rate_limiter_integrated(self, config: ConnectorConfig) -> None:
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_ratelimit.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+______ TestConnectorContextRateLimiting.test_concurrency_limit_respected _______
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_ratelimit.TestConnectorContextRateLimiting object at 0x712fa8b6b590>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_concurrency_limit_respected(self, config: ConnectorConfig) -> None:
+        """Test that max_concurrency limits concurrent requests."""
+        config.rate_limit_config = RateLimitConfig(requests_per_second=100.0, max_concurrency=2)
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_ratelimit.py:241: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+_____________ TestConnectorContextRateLimiting.test_jitter_applied _____________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_ratelimit.TestConnectorContextRateLimiting object at 0x712fa8b684d0>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x712f9d3a65d0>
+
+    @pytest.mark.asyncio
+    async def test_jitter_applied(
+        self, config: ConnectorConfig, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Test that request jitter is applied."""
+        config.rate_limit_config = RateLimitConfig(
+            requests_per_second=100.0, max_concurrency=10
+        )
+        monkeypatch.setenv("JOBINDEX_REQUEST_JITTER_MS", "100")
+    
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_ratelimit.py:281: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+__ TestConnectorContextRetryIntegration.test_retries_on_timeout_then_succeeds __
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_retry.TestConnectorContextRetryIntegration object at 0x712fa8c02810>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_retries_on_timeout_then_succeeds(self, config: ConnectorConfig) -> None:
+        """Test that transient errors are retried and eventually succeed."""
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_retry.py:222: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+_ TestConnectorContextRetryIntegration.test_retries_exhausted_raises_last_exception _
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_retry.TestConnectorContextRetryIntegration object at 0x712fa8c02900>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_retries_exhausted_raises_last_exception(self, config: ConnectorConfig) -> None:
+        """Test that after max retries, the last exception is raised."""
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_retry.py:246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+__________ TestConnectorContextRetryIntegration.test_no_retry_on_404 ___________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_retry.TestConnectorContextRetryIntegration object at 0x712fa8c03680>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_no_retry_on_404(self, config: ConnectorConfig) -> None:
+        """Test that 404 errors are not retried."""
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_retry.py:258: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+__________ TestConnectorContextRetryIntegration.test_no_retry_on_400 ___________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_retry.TestConnectorContextRetryIntegration object at 0x712fa8c02de0>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_no_retry_on_400(self, config: ConnectorConfig) -> None:
+        """Test that 400 errors are not retried."""
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_retry.py:274: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+____________ TestConnectorContextRetryIntegration.test_retry_on_429 ____________
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_retry.TestConnectorContextRetryIntegration object at 0x712fa8e08aa0>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.5)
+
+    @pytest.mark.asyncio
+    async def test_retry_on_429(self, config: ConnectorConfig) -> None:
+        """Test that 429 errors are retried."""
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_retry.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+____ TestRetryAfterIntegration.test_429_with_retry_after_seconds_respected _____
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_retry.TestRetryAfterIntegration object at 0x712fa8c02c00>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.0)
+
+    @pytest.mark.asyncio
+    async def test_429_with_retry_after_seconds_respected(self, config: ConnectorConfig) -> None:
+        """Test that 429 with Retry-After header uses server-specified delay."""
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_retry.py:464: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+_ TestRetryAfterIntegration.test_429_without_retry_after_uses_exponential_backoff _
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_retry.TestRetryAfterIntegration object at 0x712fa8c01790>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N..._s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=30.0, retry_jitter=0.0)
+
+    @pytest.mark.asyncio
+    async def test_429_without_retry_after_uses_exponential_backoff(
+        self, config: ConnectorConfig
+    ) -> None:
+        """Test that 429 without Retry-After falls back to exponential backoff."""
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_retry.py:500: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+______ TestRetryAfterIntegration.test_retry_after_exceeds_max_wait_capped ______
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+>           port_as_int = int(port)
+                          ^^^^^^^^^
+E           ValueError: invalid literal for int() with base 10: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:409: ValueError
+
+During handling of the above exception, another exception occurred:
+
+self = <test_retry.TestRetryAfterIntegration object at 0x712fa8e35790>
+config = ConnectorConfig(platform_key='test', tenant=Tenant(tenant_key='test', entry_url='https://example.com', discovery_url=N...t_s=None, custom_headers={}, detect_access_challenges=False, retry_base_wait=1.0, retry_max_wait=2.0, retry_jitter=0.0)
+
+    @pytest.mark.asyncio
+    async def test_retry_after_exceeds_max_wait_capped(self, config: ConnectorConfig) -> None:
+        """Test that Retry-After exceeding max_wait is capped."""
+        config.retry_max_wait = 2.0  # 2 seconds max
+    
+>       async with ConnectorContext(config) as ctx:
+
+tests/connectors/test_retry.py:530: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/jobindex/connectors/context.py:892: in __aenter__
+    self._client = httpx.AsyncClient(
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_client.py:1413: in __init__
+    URLPattern(key): None
+    ^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_utils.py:172: in __init__
+    url = URL(pattern)
+          ^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urls.py:117: in __init__
+    self._uri_reference = urlparse(url, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:321: in urlparse
+    parsed_port: int | None = normalize_port(port, scheme)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+port = ':1]', scheme = 'all'
+
+    def normalize_port(port: str | int | None, scheme: str) -> int | None:
+        # From https://tools.ietf.org/html/rfc3986#section-3.2.3
+        #
+        # "A scheme may define a default port.  For example, the "http" scheme
+        # defines a default port of "80", corresponding to its reserved TCP
+        # port number.  The type of port designated by the port number (e.g.,
+        # TCP, UDP, SCTP) is defined by the URI scheme.  URI producers and
+        # normalizers should omit the port component and its ":" delimiter if
+        # port is empty or if its value would be the same as that of the
+        # scheme's default."
+        if port is None or port == "":
+            return None
+    
+        try:
+            port_as_int = int(port)
+        except ValueError:
+>           raise InvalidURL(f"Invalid port: {port!r}")
+E           httpx.InvalidURL: Invalid port: ':1]'
+
+/home/hatch/workspace/jobindex-q22/venv/lib/python3.12/site-packages/httpx/_urlparse.py:411: InvalidURL
+=============================== warnings summary ===============================
+tests/connectors/test_ashby.py: 4 warnings
+tests/connectors/test_breezyhr.py: 4 warnings
+tests/connectors/test_comeet.py: 2 warnings
+tests/connectors/test_greenhouse.py: 4 warnings
+tests/connectors/test_greenhouse_ingestion_validation.py: 1 warning
+tests/connectors/test_leverco.py: 4 warnings
+tests/connectors/test_manatal.py: 2 warnings
+tests/connectors/test_personio.py: 4 warnings
+tests/connectors/test_pinpoint.py: 6 warnings
+tests/connectors/test_recruitee.py: 4 warnings
+tests/connectors/test_retry.py: 1 warning
+tests/connectors/test_smartrecruiters.py: 2 warnings
+tests/connectors/test_workable.py: 2 warnings
+  /tmp/w5-baseline-56ea0e3/src/jobindex/connectors/context.py:678: DeprecationWarning: The 'initial' parameter is deprecated, use 'multiplier' instead
+    wait = wait_exponential_jitter(initial=base_wait, max=max_wait, jitter=jitter)(retry_state)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/connectors/test_capture_replay.py::TestCaptureReplayRoundTrip::test_capture_redacts_headers_and_body
+FAILED tests/connectors/test_capture_replay.py::test_capture_strict_round_trip[False]
+FAILED tests/connectors/test_capture_replay.py::test_capture_strict_round_trip[True]
+FAILED tests/connectors/test_context.py::TestConnectorContextLifecycle::test_context_manager_initializes_client
+FAILED tests/connectors/test_context.py::TestConnectorContextLifecycle::test_client_initialized_with_http2
+FAILED tests/connectors/test_context.py::TestConnectorContextLifecycle::test_context_manager_closes_client
+FAILED tests/connectors/test_context.py::TestConnectorContextLifecycle::test_client_reuse_within_context
+FAILED tests/connectors/test_context.py::TestConnectorContextLifecycle::test_secret_injected_into_headers
+FAILED tests/connectors/test_context.py::TestConnectorContextLifecycle::test_custom_headers_merged
+FAILED tests/connectors/test_context.py::TestConnectorContextLifecycle::test_timeout_configuration
+FAILED tests/connectors/test_context.py::TestConnectorContextLifecycle::test_rate_limit_config_stored
+FAILED tests/connectors/test_context.py::TestConnectorContextLifecycle::test_log_context_created
+FAILED tests/connectors/test_context.py::TestConnectorContextLifecycle::test_with_operation_creates_child_context
+FAILED tests/connectors/test_context.py::TestConnectorContextRequests::test_get_request_mocked
+FAILED tests/connectors/test_context.py::TestConnectorContextRequests::test_post_request_mocked
+FAILED tests/connectors/test_context.py::TestConnectorContextRequests::test_request_logs_correlation_id
+FAILED tests/connectors/test_context.py::TestConnectorContextErrorHandling::test_request_propagates_exception
+FAILED tests/connectors/test_deadline.py::TestContextDeadline::test_deadline_passed_raises_before_request
+FAILED tests/connectors/test_deadline.py::TestContextDeadline::test_slow_request_bounded_by_deadline
+FAILED tests/connectors/test_deadline.py::TestContextDeadline::test_detail_operation_single_attempt
+FAILED tests/connectors/test_deadline.py::TestContextDeadline::test_listing_operation_uses_total_attempts
+FAILED tests/connectors/test_deadline.py::TestContextDeadline::test_explicit_max_attempts_overrides_detail_posture
+FAILED tests/connectors/test_deadline.py::TestContextDeadline::test_retry_wait_capped_by_deadline
+FAILED tests/connectors/test_logging.py::TestStructuredLoggingIntegration::test_logs_contain_correlation_id
+FAILED tests/connectors/test_logging.py::TestStructuredLoggingIntegration::test_secret_redacted_in_logs
+FAILED tests/connectors/test_ratelimit.py::TestConnectorContextRateLimiting::test_rate_limiter_integrated
+FAILED tests/connectors/test_ratelimit.py::TestConnectorContextRateLimiting::test_concurrency_limit_respected
+FAILED tests/connectors/test_ratelimit.py::TestConnectorContextRateLimiting::test_jitter_applied
+FAILED tests/connectors/test_retry.py::TestConnectorContextRetryIntegration::test_retries_on_timeout_then_succeeds
+FAILED tests/connectors/test_retry.py::TestConnectorContextRetryIntegration::test_retries_exhausted_raises_last_exception
+FAILED tests/connectors/test_retry.py::TestConnectorContextRetryIntegration::test_no_retry_on_404
+FAILED tests/connectors/test_retry.py::TestConnectorContextRetryIntegration::test_no_retry_on_400
+FAILED tests/connectors/test_retry.py::TestConnectorContextRetryIntegration::test_retry_on_429
+FAILED tests/connectors/test_retry.py::TestRetryAfterIntegration::test_429_with_retry_after_seconds_respected
+FAILED tests/connectors/test_retry.py::TestRetryAfterIntegration::test_429_without_retry_after_uses_exponential_backoff
+FAILED tests/connectors/test_retry.py::TestRetryAfterIntegration::test_retry_after_exceeds_max_wait_capped
+36 failed, 1398 passed, 258 deselected, 40 warnings in 157.16s (0:02:37)

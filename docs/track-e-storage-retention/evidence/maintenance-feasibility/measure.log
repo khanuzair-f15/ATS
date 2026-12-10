@@ -1,0 +1,14 @@
+[baseline_125k_0026] db=323.22 MiB jobs=125000 occ=180199
+[bloated_105219] db=496.06 MiB jobs=105219 occ=151750
+[after_vacuum] db=496.07 MiB jobs=105219 occ=151750
+[after_vacuum_reuse_wave] db=497.06 MiB jobs=105219 occ=151750
+[pre_reindex] db=497.41 MiB jobs=105219 occ=141750
+REINDEX occurrence_identity: 29.62->11.85 MiB peak+11.85 MiB 3.1s probe_max=779.9ms
+REINDEX job_keyword_location_trgm: 21.31->6.38 MiB peak+6.38 MiB 7.5s probe_max=183.8ms
+REINDEX job_origin_identity: 20.82->8.78 MiB peak+8.78 MiB 1.8s probe_max=165.1ms
+REINDEX job_location_trgm: 16.49->4.23 MiB peak+4.23 MiB 7.2s probe_max=245.7ms
+[after_reindex] db=440.38 MiB jobs=105219 occ=141750
+[regrowth_round1] db=444.91 MiB jobs=105219 occ=140150
+[regrowth_round2] db=453.31 MiB jobs=105219 occ=138550
+[after_vacuum_full_job] db=307.64 MiB jobs=105219 occ=138550
+DONE /home/hatch/workspace/jobindex-q22/integration/evidence/storage-retention-2026-12-08/maintenance-feasibility/results.json

@@ -33,6 +33,7 @@ import math
 import time
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
@@ -191,6 +192,36 @@ def _audit_value(value: str | None) -> str | None:
     if value is not None and len(value.encode()) > 512:
         return "sha256:" + hashlib.sha256(value.encode()).hexdigest()
     return value
+
+
+def _audit_text(value: object) -> str | None:
+    # Mirrors greenhouse_ingestion._audit_text so both persist paths
+    # render normalized-field audit values identically (E-R11).
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    return str(value)
+
+
+# Job columns fed by normalization, in audit order (E-R11: the generic
+# path previously updated these silently while the Greenhouse path
+# emitted per-field change_events; both paths now emit identically).
+_NORMALIZED_AUDIT_FIELDS = (
+    "company_normalized",
+    "city_raw",
+    "region_raw",
+    "country_code",
+    "remote_status",
+    "employment_type",
+    "salary_min",
+    "salary_max",
+    "salary_currency",
+    "salary_period",
+    "salary_is_estimated",
+)
 
 
 def _event(
@@ -844,6 +875,23 @@ async def ingest_listing(
                 _event(
                     pending_events, run, job, occurrence, "posted_at", prev_posted, new_posted
                 )
+            if not fresh:
+                # Normalized-field changes (salary, location components,
+                # remote/employment) emit per-field events exactly as
+                # the Greenhouse path does (E-R11).
+                for audit_field in _NORMALIZED_AUDIT_FIELDS:
+                    before = getattr(job, audit_field)
+                    after = getattr(normalized, audit_field)
+                    if after != before:
+                        _event(
+                            pending_events,
+                            run,
+                            job,
+                            occurrence,
+                            audit_field,
+                            _audit_text(before),
+                            _audit_text(after),
+                        )
             if fresh or job.status is not JobStatus.OPEN:
                 _event(
                     pending_events,

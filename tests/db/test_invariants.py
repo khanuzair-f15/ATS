@@ -1902,7 +1902,8 @@ async def test_occurrence_identity_unique(db_session, test_source) -> None:
 
 
 async def test_change_event_idempotent(db_session, test_source) -> None:
-    """Test change_event UNIQUE(occurrence_id, field, new_value, fetch_run_id)."""
+    """Test change_event idempotency (0027 partial unique indexes):
+    content fields unique per (occurrence, field, fetch_run)."""
     job = Job(
         origin_source_id=test_source.id,
         origin_external_id="ext-change",
@@ -1956,6 +1957,62 @@ async def test_change_event_idempotent(db_session, test_source) -> None:
     )
     db_session.add(event2)
 
+    with pytest.raises(IntegrityError):
+        await db_session.commit()
+
+
+async def test_change_event_status_double_transition_same_run(db_session, test_source) -> None:
+    """0027: open->stale->closed in one run emits two status events;
+    the status partial index (keyed by new_value) admits both while a
+    duplicated transition is still rejected."""
+    job = Job(
+        origin_source_id=test_source.id,
+        origin_external_id="ext-change-status",
+        title="Status Test",
+        company="Test Co",
+        company_normalized="test co",
+        content_hash=b"hashstatus",
+    )
+    db_session.add(job)
+    await db_session.flush()
+    occurrence = JobOccurrence(
+        job_id=job.id,
+        source_id=test_source.id,
+        external_id="ext-occ-status",
+        source_url="https://test.example.com/occ-status",
+        apply_urls=["https://test.example.com/apply"],
+        title_as_posted="Status Test",
+        last_seen_at=datetime.now(UTC),
+    )
+    db_session.add(occurrence)
+    await db_session.flush()
+    fetch_run = FetchRun(source_id=test_source.id, started_at=datetime.now(UTC))
+    db_session.add(fetch_run)
+    await db_session.flush()
+
+    for old, new in (("open", "stale"), ("stale", "closed")):
+        db_session.add(
+            ChangeEvent(
+                job_id=job.id,
+                occurrence_id=occurrence.id,
+                fetch_run_id=fetch_run.id,
+                field="status",
+                old_value=old,
+                new_value=new,
+            )
+        )
+    await db_session.commit()  # both transitions admitted
+
+    db_session.add(
+        ChangeEvent(
+            job_id=job.id,
+            occurrence_id=occurrence.id,
+            fetch_run_id=fetch_run.id,
+            field="status",
+            old_value="stale",
+            new_value="closed",
+        )
+    )
     with pytest.raises(IntegrityError):
         await db_session.commit()
 

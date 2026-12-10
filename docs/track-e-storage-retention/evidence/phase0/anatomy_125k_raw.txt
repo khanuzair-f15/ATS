@@ -1,0 +1,26 @@
+== identity ==
+jobindex_benchmark_disposable|55436|16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)|0024_s7_coverage
+== as-generated db size ==
+456293399
+== counts ==
+125000|199991|14977|157|78
+== status mix ==
+open|f|17484
+open|t|69822
+stale|f|5048
+stale|t|20193
+closed|f|2436
+closed|t|10017
+== relations as-generated ==
+job|290078720|137969664|152043520|65536
+job_occurrence|154279936|74563584|79667200|49152
+job_cluster|2998272|1769472|1196032|32768
+source|122880|40960|49152|32768
+platform|73728|24576|16384|32768
+serverless_task_queue|57344|0|49152|8192
+fetch_run|49152|0|40960|8192
+change_event|40960|0|32768|8192
+serverless_execution_log|40960|0|32768|8192
+alembic_version|24576|8192|16384|0
+search_rate_limit_bucket|24576|0|16384|8192
+publication_approval_record|24576|0|16384|8192

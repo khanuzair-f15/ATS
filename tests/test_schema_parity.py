@@ -347,8 +347,8 @@ def test_unique_constraints() -> None:
         "job_cluster": {"uq_job_cluster_canonical_job_id"},  # canonical_job_id unique
         "job_occurrence": {"occurrence_identity"},  # (source_id, external_id)
         "fetch_run": {"uq_fetch_run_queue_attempt"},  # one run per queue attempt
-        "change_event": {"change_event_idempotent"},
-        # (occurrence_id, field, new_value, fetch_run_id)
+        # change_event idempotency lives in two partial unique
+        # indexes since 0027 (see test_partial_indexes)
         "retention_batch_log": {"uq_retention_batch_log_run_id"},
         # (run_id, batch_seq): batch telemetry exactly-once per run
     }
@@ -447,6 +447,10 @@ def test_partial_indexes() -> None:
         "source": {"source_due"},
         "job_occurrence": {"occurrence_job_live"},
         "fetch_run": {"fetch_run_failures", "fetch_run_complete_listing"},
+        "change_event": {
+            "change_event_idempotent_content",
+            "change_event_idempotent_status",
+        },
         "storage_admission_reservation": {"reservation_active_expiry"},
         "job_tombstone": {
             "tombstone_deferred_queue",

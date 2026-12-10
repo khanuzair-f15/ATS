@@ -796,6 +796,46 @@ at near-T-S2 resident size -> combined accounted
 never exceeds the 400 MiB hard budget; deferrals
 distinct, progress eventual.
 
+**B64 measured inputs (section 59, file 44 —
+recorded, re-measured at E-R10):** staging index
+high-water bounded 1.23 → 2.42 MiB stable (B30
+growth observation superseded for freeze math by
+this later bounded measurement; B30 numbers stay
+on record); lone-100k peak physical 111.0 MiB vs
+charges 162.42 MiB (ratio 1.46 — charge formula
+conservative on B64 corpus; combined-peak run
+re-justifies the staging reserve from the
+integrated peak, single peak ≠ bound); prefix
+backfill transient +445.6 B/job vs 435 planning
+charge (+2.4%, inside maintenance batching;
+recalibrate only on integrated re-measurement).
+Resident semantics fixed §59 (staging bytes
+excluded from resident, counted once via charges;
+legacy rows fail lone closed until marker stamped)
+— E-R10 combined-peak acceptance includes a
+partially-staged lone board at measurement time
+(no wedge, accounted identity exact).
+
+**B final candidate + SUSET mirror (section 60,
+file 45):** B candidate frozen at `3492041` (B73;
+chain head `0035_reconcile_sweep`; B53 flag-OFF, B60
+poll anchor, B61 sweep, B63–B65, B64 -07/-08/-09,
+B73 SUSET fix; offline 1,434/1,434, DB 418/420 both
+engines, 4 timing-class → controlled-load
+re-verification at integration gate). B cumulative
+DB collection **420** is a B-side reference only —
+the integrated guard is re-measured once on the
+assembled candidate, never summed across tracks.
+Canonical E SUSET defect mirrored+fixed §60
+(`deadlock_timeout` SETs removed; 40P01 classified
+with timeouts; non-superuser regression 3/3 both
+engines; E collection **412**). **E-R10 role
+requirement:** the integrated run executes under
+the candidate's final role grants (F positive
+grants via operator patch), never superuser —
+superuser execution masks SUSET/privilege defects
+(B73/§60 evidence).
+
 **E-R10 integrated physical-headroom measurement
 (spec — executes at Phase 5 integrated
 re-measurement, both engines, disposable; B37 bench

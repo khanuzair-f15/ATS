@@ -1,0 +1,27 @@
+== after VACUUM ANALYZE ==
+VACUUM
+457120791
+== after REINDEX DATABASE ==
+REINDEX
+350559255
+== relations maintained ==
+job|208642048|137969664|70598656
+job_occurrence|130449408|74563584|55828480
+job_cluster|2293760|1269760|983040
+source|131072|40960|49152
+platform|81920|24576|16384
+alembic_version|57344|8192|16384
+serverless_task_queue|57344|0|49152
+fetch_run|49152|0|40960
+change_event|40960|0|32768
+serverless_execution_log|40960|0|32768
+publication_approval_record|24576|0|16384
+search_rate_limit_bucket|24576|0|16384
+== after VACUUM FULL job+occ (maintained-clone analogue) ==
+VACUUM
+VACUUM
+265583639
+job_occurrence|130228224|74391552|55828480
+job|123863040|61202432|62652416
+job_cluster|2293760|1269760|983040
+source|131072|40960|49152

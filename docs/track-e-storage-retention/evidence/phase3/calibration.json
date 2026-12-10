@@ -1,0 +1,62 @@
+{
+  "db": "jobindex_retention_phase3_cal_20261208",
+  "measured_at": "2026-12-08T09:43:19.311251+00:00",
+  "A_realized_slope_bytes_per_posting": {
+    "job": 3964.928,
+    "occurrence": 602.112,
+    "change_event": 290.816,
+    "db": 4857.856,
+    "job_occ_event": 4857.856,
+    "estimate": 3625,
+    "error_pct_vs_estimate": 34.009820689655164,
+    "batch1_slope_job_occ_event": 4927.488
+  },
+  "B_churn": {
+    "updated_rows": 4000,
+    "job_relation_growth_bytes": 7397376,
+    "growth_bytes_per_update": 1849.344,
+    "dead_tuples_job": 4000
+  },
+  "C_deferred_slope_bytes_per_row": {
+    "slope": 409.6,
+    "estimate": 600
+  },
+  "D_persist_durations": {
+    "10": {
+      "persist_duration_ms": 405.7722200000171,
+      "wall_s": 0.578417938000257,
+      "jobs_new": 10,
+      "source_count_ms": 1.5892530000201077
+    },
+    "100": {
+      "persist_duration_ms": 1278.2126130000506,
+      "wall_s": 1.4036680250001154,
+      "jobs_new": 100,
+      "source_count_ms": 25.692308000088815
+    },
+    "1000": {
+      "persist_duration_ms": 8095.061815999998,
+      "wall_s": 8.586833575000128,
+      "jobs_new": 1000,
+      "source_count_ms": 1.0295540000697656
+    },
+    "5000": {
+      "persist_duration_ms": 104614.55912700012,
+      "wall_s": 107.47499334199983,
+      "jobs_new": 5000,
+      "source_count_ms": 1.038476999838167
+    }
+  },
+  "E_drift": {
+    "injected_relation_bytes": 7168000,
+    "drift_bytes": -14976168,
+    "drift_level": "review",
+    "error_pct": -308.9309151785714
+  },
+  "F_count_cost": {
+    "total_jobs": 13110,
+    "exec_ms": 13.832,
+    "index_scan": true,
+    "plan": "Result (actual time=13.785..13.789 rows=1 loops=1)\n  InitPlan 1 (returns $0)\n    ->  Aggregate (actual time=8.948..8.950 rows=1 loops=1)\n          ->  Seq Scan on job (actual time=0.396..7.871 rows=7000 loops=1)\n                Filter: (origin_source_id = '1748ce9f-5e4d-47ad-9ea2-0c41f609e696'::uuid)\n                Rows Removed by Filter: 6110\n  InitPlan 2 (returns $1)\n    ->  Aggregate (actual time=3.860..3.861 rows=1 loops=1)\n          ->  Seq Scan on job_occurrence (actual time=0.013..3.424 rows=7000 loops=1)\n                Filter: (source_id = '1748ce9f-5e4d-47ad-9ea2-0c41f609e696'::uuid)\n                Rows Removed by Filter: 6110\n  InitPlan 3 (returns $2)\n    ->  Aggregate (actual time=0.965..0.966 rows=1 loops=1)\n          ->  Index Only Scan using tombstone_deferred_queue on job_tombstone (actual time=0.078..0.470 rows=4000 loops=1)\n                Index Cond: (origin_source_id = '1748ce9f-5e4d-47ad-9ea2-0c41f609e696'::uuid)\n                Heap Fetches: 0\nPlanning Time: 59.321 ms\nExecution Time: 13.832 ms"
+  }
+}

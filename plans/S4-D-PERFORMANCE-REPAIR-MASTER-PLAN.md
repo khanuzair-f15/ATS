@@ -1414,6 +1414,17 @@ and an empty publication allowlist.
   verdicts unchanged (cross-checked 8,444 vs C 8,430).
   Ownership: Track E. Label: pass (reconciliation
   executed; physical terms close under E-R10).
+- **E-R11 (generic normalized-field audit emission gap,
+  FIXED 2026-12-10, §58)**: generic ingestion updated
+  salary/location-component/remote/employment fields
+  silently while Greenhouse emitted per-field
+  change_events. Fixed to emission parity
+  (`109fbf8`) + regression test; storage cost estimated
+  (e_upd 1.9 sensitivity), E-R01 charge already covers.
+  E2 lossless index diet 0027 (`380f74f`): partial
+  idempotency uniques + drop change_event_run,
+  -12.1% maintained B/event measured both engines;
+  m_event central 1,884 post-diet (file 42).
 - **E-R10 (physical headroom verification, OPEN;
   ID assigned 2026-12-09, checkpoint §51):** arithmetic
   headroom "by construction" is not physical

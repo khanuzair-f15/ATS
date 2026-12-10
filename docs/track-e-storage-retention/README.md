@@ -66,6 +66,12 @@ no document here claims integration or production readiness.
 | `39-gate3a-storage-consumption.md` | G5 Gate-3a storage consumption: C migrated-schema set, capacity 54,741, charge 189 retained as headroom (D-E-34) |
 | `40-safeguards-policy-review.md` | §§55–56 acceptance; refresh/reconcile clock separation, epoch-reset conservation, combined-operations ledger (verified PG16+PG17); change-event policy review priced (analysis only) (D-E-35) |
 | `41-push11-preparation.md` | Push #11 consolidated batch (§§55–57): inventory, manifest, approval-ready summary (§7 addendum includes §57) |
+| `42-change-event-optimization.md` | E2 (§58): consumer audit, policy comparison measured both engines, lossless index diet 0027 implemented (−12.1%), E-R11 fixed |
+| `43-push13-consolidated-preparation.md` | Push #13 consolidated preparation (push #12 + §58, 103 files, manifest `b05aa758…`) — superseded by file 47 |
+| `44-resident-semantics.md` | §59: B64 defect -09 — resident excludes staging bytes (counted once via charges), legacy fail-closed, B64 measurements as E-R10 inputs |
+| `45-suset-mirror.md` | §60: B73 SUSET mirror — `deadlock_timeout` SETs removed, 40P01 classified, verified non-superuser PG16+PG17 |
+| `46-final-overnight-report.md` | Final overnight report (JI-TRACK-E-2026-12-10 §20 A–G): verdict IMPLEMENTATION COMPLETE / INTEGRATION PENDING |
+| `47-push13-refresh.md` | Push #13 refresh (§§58–60, 116 files): supersedes `b05aa758…`; frozen-ready, no card issued |
 | `MANIFEST.txt` | Package manifest (path → git blob SHA); verify with `verify_tree.py` |
 
 ## Preservation history

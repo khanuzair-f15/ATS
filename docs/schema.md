@@ -478,11 +478,16 @@ Note the cost: this scans `job` where `status='open'`. The partial index
 | `detected_at` | `timestamptz not null default now()` | |
 
 ```sql
--- idempotent replay (review M8): a re-run cannot duplicate an identical event
-ALTER TABLE change_event ADD CONSTRAINT change_event_idempotent
-  UNIQUE (occurrence_id, field, new_value, fetch_run_id);
+-- idempotent replay (review M8): a re-run cannot duplicate an identical event.
+-- Compacted in 0027 (E2): content fields change at most once per
+-- (occurrence, run), so new_value leaves the content key; status
+-- transitions (open->stale->closed in one run) keep it.
+CREATE UNIQUE INDEX change_event_idempotent_content
+  ON change_event (occurrence_id, field, fetch_run_id) WHERE field <> 'status';
+CREATE UNIQUE INDEX change_event_idempotent_status
+  ON change_event (occurrence_id, new_value, fetch_run_id) WHERE field = 'status';
 CREATE INDEX change_event_job_time ON change_event (job_id, detected_at DESC);
-CREATE INDEX change_event_run ON change_event (fetch_run_id);
+-- change_event_run (fetch_run_id) dropped in 0027: no production reader.
 ```
 
 No `UPDATE`/`DELETE` grants for the application role.

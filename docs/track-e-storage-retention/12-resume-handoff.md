@@ -159,3 +159,30 @@ When dedicated branches integrate into final-backend-integration: checkpoint app
   (freeze blocker removed). Remaining freeze blockers: Uzair
   policy decision, E-R08 integration, E-R10, Gate 5,
   integrated chain+S1. Rides push #11.
+- §58 (2026-12-10, file 42, D-E-36): E2 change-event optimization —
+  consumer audit pass (write-only audit store); lossless 0027 index
+  diet 275.1 vs 313.1 B/event (−12.1%, measured PG16+PG17, recon
+  100%/100%); m_event central 2,143→1,884; capacity **57,649** central
+  estimated (low 76,061 / high 32,654); E-R11 generic↔Greenhouse
+  emission parity fixed (sensitivity 53,464 @e_upd 1.9, estimated);
+  destructive policies priced as packets only, not adopted;
+  collection **407**. Eviction timing flake root-caused
+  (baseline-reproduced; S1 timing authority).
+- §59 (2026-12-10, file 44, D-E-37): B64 defect -09 confirmed+fixed —
+  resident excludes staging bytes at measurement source (counted once
+  via charges); legacy no-marker fail-closed; no-wedge 60k→100k
+  verified PG16+PG17; collection **409**. B64 measurements recorded
+  as E-R10 inputs (file 25 §6.5).
+- §60 (2026-12-10, file 45, D-E-38): B73 SUSET mirror — four
+  `SET LOCAL deadlock_timeout` sites removed, 40P01 classified;
+  verified non-superuser PG16+PG17; collection **412**. B final
+  candidate `3492041` (= remote `2fbe7437…`) recorded for re-base.
+- §61 (2026-12-10, files 46/47): final overnight report — verdict
+  **IMPLEMENTATION COMPLETE / INTEGRATION PENDING**; push #13
+  refreshed to 116 files (supersedes `b05aa758…`), remote base
+  `365b6e74…` re-verified, no card issued. Resume: on Uzair approval
+  execute push #13 (one push-files card, verify_tree.py 100%) → on
+  candidate go-ahead assemble E→B→D→F→C (allocation B 0027–0035 →
+  E diet 0036 → D 0037 → F 0038–0041 → C 0042–0043) → E3/E4/E5/E8 →
+  G5 freeze only if every binding criterion passes. G5 partial;
+  E-R06 armed; hosted untouched (0021, 152 jobs, extraction off).

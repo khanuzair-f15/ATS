@@ -41,6 +41,7 @@ from jobindex.db.retention import (
     PressureBand,
     deferred_source_report,
     pressure_band,
+    resident_bytes,
     scheduler_enqueue_policy,
     tombstone_pressure,
 )
@@ -175,7 +176,9 @@ async def _read_gate_a_inputs(
         accounted_bytes = 0
         accounting_stale = True
     else:
-        accounted_bytes = int(budget.measured_db_bytes) + int(budget.reserved_bytes)
+        # Resident basis (section 59): staged bytes are charged
+        # via reservations, never counted in resident as well.
+        accounted_bytes = resident_bytes(budget) + int(budget.reserved_bytes)
         accounting_stale = (
             moment - budget.measured_at
         ).total_seconds() > config.accounting_stale_after_s

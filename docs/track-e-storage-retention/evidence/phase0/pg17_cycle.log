@@ -1,0 +1,75 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_baseline, S1 baseline: the exact table set in docs/schema.md §13.
+INFO  [alembic.runtime.migration] Running upgrade 0001_baseline -> 0002_seed_platforms, Seed `platform` from docs/platforms.md.
+INFO  [alembic.runtime.migration] Running upgrade 0002_seed_platforms -> 0003_occurrence_fetch_run, Add fetch_run_id to job_occurrence for exact run-to-occurrence association.
+INFO  [alembic.runtime.migration] Running upgrade 0003_occurrence_fetch_run -> 0004_serverless_execution, Additive serverless task queue for Phase 5A cloud-only execution.
+INFO  [alembic.runtime.migration] Running upgrade 0004_serverless_execution -> 0005_fetch_run_attempt, Keep one auditable fetch run per queue attempt.
+INFO  [alembic.runtime.migration] Running upgrade 0005_fetch_run_attempt -> 0006_greenhouse_ingestion, Retain the latest raw occurrence and complete per-run ingestion counters.
+INFO  [alembic.runtime.migration] Running upgrade 0006_greenhouse_ingestion -> 0007_strategy_coordination, Coordinate bounded strategy invocations using the existing source and platform rows.
+INFO  [alembic.runtime.migration] Running upgrade 0007_strategy_coordination -> 0008_optimize_liveness_triggers, Phase 2: Optimize deferred liveness triggers and add DELETE coverage.
+INFO  [alembic.runtime.migration] Running upgrade 0008_optimize_liveness_triggers -> 0009_dispatcher_insert_conflict, Fix dispatcher inserted-row counting and concurrent insert handling.
+INFO  [alembic.runtime.migration] Running upgrade 0009_dispatcher_insert_conflict -> 0010_search_approved_vector, Add approved-field full-text search vector and matching GIN index.
+INFO  [alembic.runtime.migration] Running upgrade 0010_search_approved_vector -> 0011_live_occurrence_counter, Phase 2.5: Add parent-row live occurrence counter to close REPEATABLE READ write skew.
+INFO  [alembic.runtime.migration] Running upgrade 0011_live_occurrence_counter -> 0012_hydration_indexes, S4-D repair Stage D: indexes for occurrence hydration and cluster lookups.
+INFO  [alembic.runtime.migration] Running upgrade 0012_hydration_indexes -> 0013_source_directory_indexes, S4-D repair Stage F: ordered live-occurrence access path for the source directory.
+INFO  [alembic.runtime.migration] Running upgrade 0013_source_directory_indexes -> 0014_keyword_trgm_indexes, S4-D repair Stage E: index the keyword-search trigram OR branches.
+INFO  [alembic.runtime.migration] Running upgrade 0014_keyword_trgm_indexes -> 0015_dead_column_removal, Remove 7 dead columns + merge apply_url into apply_urls[1].
+INFO  [alembic.runtime.migration] Running upgrade 0015_dead_column_removal -> 0016_transient_descriptions, Transient description processing: add description_hash, remove description columns and search_tsv.
+INFO  [alembic.runtime.migration] Running upgrade 0016_transient_descriptions -> 0017_search_performance_indexes, Search performance indexes: partial GIN index and improved liveness index.
+INFO  [alembic.runtime.migration] Running upgrade 0017_search_performance_indexes -> 0019_combined_filter_index, Combined-filter index: (remote_status, employment_type, sort_at DESC, id DESC).
+INFO  [alembic.runtime.migration] Running upgrade 0019_combined_filter_index -> 0020_retire_0018, Retire experimental 0018 eligibility flag (linear after 0019).
+INFO  [alembic.runtime.migration] Running upgrade 0020_retire_0018 -> 0021_search_rate_limit_bucket, Shared search rate-limit bucket table (Phase G hosted activation).
+INFO  [alembic.runtime.migration] Running upgrade 0021_search_rate_limit_bucket -> 0022_publication_approval_record, Append-only publication approval records (Phase H U-16, local only).
+INFO  [alembic.runtime.migration] Running upgrade 0022_publication_approval_record -> 0023_greenhouse_coverage, Record Greenhouse coverage as verified (Phase H WS2 D1, local only).
+INFO  [alembic.runtime.migration] Running upgrade 0023_greenhouse_coverage -> 0024_s7_coverage, Record S7 C1 coverage as implemented (Phase H, local only).
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 0024_s7_coverage -> 0023_greenhouse_coverage, Record S7 C1 coverage as implemented (Phase H, local only).
+INFO  [alembic.runtime.migration] Running downgrade 0023_greenhouse_coverage -> 0022_publication_approval_record, Record Greenhouse coverage as verified (Phase H WS2 D1, local only).
+INFO  [alembic.runtime.migration] Running downgrade 0022_publication_approval_record -> 0021_search_rate_limit_bucket, Append-only publication approval records (Phase H U-16, local only).
+INFO  [alembic.runtime.migration] Running downgrade 0021_search_rate_limit_bucket -> 0020_retire_0018, Shared search rate-limit bucket table (Phase G hosted activation).
+INFO  [alembic.runtime.migration] Running downgrade 0020_retire_0018 -> 0019_combined_filter_index, Retire experimental 0018 eligibility flag (linear after 0019).
+INFO  [alembic.runtime.migration] Running downgrade 0019_combined_filter_index -> 0017_search_performance_indexes, Combined-filter index: (remote_status, employment_type, sort_at DESC, id DESC).
+INFO  [alembic.runtime.migration] Running downgrade 0017_search_performance_indexes -> 0016_transient_descriptions, Search performance indexes: partial GIN index and improved liveness index.
+INFO  [alembic.runtime.migration] Running downgrade 0016_transient_descriptions -> 0015_dead_column_removal, Transient description processing: add description_hash, remove description columns and search_tsv.
+INFO  [alembic.runtime.migration] Running downgrade 0015_dead_column_removal -> 0014_keyword_trgm_indexes, Remove 7 dead columns + merge apply_url into apply_urls[1].
+INFO  [alembic.runtime.migration] Running downgrade 0014_keyword_trgm_indexes -> 0013_source_directory_indexes, S4-D repair Stage E: index the keyword-search trigram OR branches.
+INFO  [alembic.runtime.migration] Running downgrade 0013_source_directory_indexes -> 0012_hydration_indexes, S4-D repair Stage F: ordered live-occurrence access path for the source directory.
+INFO  [alembic.runtime.migration] Running downgrade 0012_hydration_indexes -> 0011_live_occurrence_counter, S4-D repair Stage D: indexes for occurrence hydration and cluster lookups.
+INFO  [alembic.runtime.migration] Running downgrade 0011_live_occurrence_counter -> 0010_search_approved_vector, Phase 2.5: Add parent-row live occurrence counter to close REPEATABLE READ write skew.
+INFO  [alembic.runtime.migration] Running downgrade 0010_search_approved_vector -> 0009_dispatcher_insert_conflict, Add approved-field full-text search vector and matching GIN index.
+INFO  [alembic.runtime.migration] Running downgrade 0009_dispatcher_insert_conflict -> 0008_optimize_liveness_triggers, Fix dispatcher inserted-row counting and concurrent insert handling.
+INFO  [alembic.runtime.migration] Running downgrade 0008_optimize_liveness_triggers -> 0007_strategy_coordination, Phase 2: Optimize deferred liveness triggers and add DELETE coverage.
+INFO  [alembic.runtime.migration] Running downgrade 0007_strategy_coordination -> 0006_greenhouse_ingestion, Coordinate bounded strategy invocations using the existing source and platform rows.
+INFO  [alembic.runtime.migration] Running downgrade 0006_greenhouse_ingestion -> 0005_fetch_run_attempt, Retain the latest raw occurrence and complete per-run ingestion counters.
+INFO  [alembic.runtime.migration] Running downgrade 0005_fetch_run_attempt -> 0004_serverless_execution, Keep one auditable fetch run per queue attempt.
+INFO  [alembic.runtime.migration] Running downgrade 0004_serverless_execution -> 0003_occurrence_fetch_run, Additive serverless task queue for Phase 5A cloud-only execution.
+INFO  [alembic.runtime.migration] Running downgrade 0003_occurrence_fetch_run -> 0002_seed_platforms, Add fetch_run_id to job_occurrence for exact run-to-occurrence association.
+INFO  [alembic.runtime.migration] Running downgrade 0002_seed_platforms -> 0001_baseline, Seed `platform` from docs/platforms.md.
+INFO  [alembic.runtime.migration] Running downgrade 0001_baseline -> , S1 baseline: the exact table set in docs/schema.md §13.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_baseline, S1 baseline: the exact table set in docs/schema.md §13.
+INFO  [alembic.runtime.migration] Running upgrade 0001_baseline -> 0002_seed_platforms, Seed `platform` from docs/platforms.md.
+INFO  [alembic.runtime.migration] Running upgrade 0002_seed_platforms -> 0003_occurrence_fetch_run, Add fetch_run_id to job_occurrence for exact run-to-occurrence association.
+INFO  [alembic.runtime.migration] Running upgrade 0003_occurrence_fetch_run -> 0004_serverless_execution, Additive serverless task queue for Phase 5A cloud-only execution.
+INFO  [alembic.runtime.migration] Running upgrade 0004_serverless_execution -> 0005_fetch_run_attempt, Keep one auditable fetch run per queue attempt.
+INFO  [alembic.runtime.migration] Running upgrade 0005_fetch_run_attempt -> 0006_greenhouse_ingestion, Retain the latest raw occurrence and complete per-run ingestion counters.
+INFO  [alembic.runtime.migration] Running upgrade 0006_greenhouse_ingestion -> 0007_strategy_coordination, Coordinate bounded strategy invocations using the existing source and platform rows.
+INFO  [alembic.runtime.migration] Running upgrade 0007_strategy_coordination -> 0008_optimize_liveness_triggers, Phase 2: Optimize deferred liveness triggers and add DELETE coverage.
+INFO  [alembic.runtime.migration] Running upgrade 0008_optimize_liveness_triggers -> 0009_dispatcher_insert_conflict, Fix dispatcher inserted-row counting and concurrent insert handling.
+INFO  [alembic.runtime.migration] Running upgrade 0009_dispatcher_insert_conflict -> 0010_search_approved_vector, Add approved-field full-text search vector and matching GIN index.
+INFO  [alembic.runtime.migration] Running upgrade 0010_search_approved_vector -> 0011_live_occurrence_counter, Phase 2.5: Add parent-row live occurrence counter to close REPEATABLE READ write skew.
+INFO  [alembic.runtime.migration] Running upgrade 0011_live_occurrence_counter -> 0012_hydration_indexes, S4-D repair Stage D: indexes for occurrence hydration and cluster lookups.
+INFO  [alembic.runtime.migration] Running upgrade 0012_hydration_indexes -> 0013_source_directory_indexes, S4-D repair Stage F: ordered live-occurrence access path for the source directory.
+INFO  [alembic.runtime.migration] Running upgrade 0013_source_directory_indexes -> 0014_keyword_trgm_indexes, S4-D repair Stage E: index the keyword-search trigram OR branches.
+INFO  [alembic.runtime.migration] Running upgrade 0014_keyword_trgm_indexes -> 0015_dead_column_removal, Remove 7 dead columns + merge apply_url into apply_urls[1].
+INFO  [alembic.runtime.migration] Running upgrade 0015_dead_column_removal -> 0016_transient_descriptions, Transient description processing: add description_hash, remove description columns and search_tsv.
+INFO  [alembic.runtime.migration] Running upgrade 0016_transient_descriptions -> 0017_search_performance_indexes, Search performance indexes: partial GIN index and improved liveness index.
+INFO  [alembic.runtime.migration] Running upgrade 0017_search_performance_indexes -> 0019_combined_filter_index, Combined-filter index: (remote_status, employment_type, sort_at DESC, id DESC).
+INFO  [alembic.runtime.migration] Running upgrade 0019_combined_filter_index -> 0020_retire_0018, Retire experimental 0018 eligibility flag (linear after 0019).
+INFO  [alembic.runtime.migration] Running upgrade 0020_retire_0018 -> 0021_search_rate_limit_bucket, Shared search rate-limit bucket table (Phase G hosted activation).
+INFO  [alembic.runtime.migration] Running upgrade 0021_search_rate_limit_bucket -> 0022_publication_approval_record, Append-only publication approval records (Phase H U-16, local only).
+INFO  [alembic.runtime.migration] Running upgrade 0022_publication_approval_record -> 0023_greenhouse_coverage, Record Greenhouse coverage as verified (Phase H WS2 D1, local only).
+INFO  [alembic.runtime.migration] Running upgrade 0023_greenhouse_coverage -> 0024_s7_coverage, Record S7 C1 coverage as implemented (Phase H, local only).

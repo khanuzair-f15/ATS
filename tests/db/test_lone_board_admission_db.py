@@ -117,7 +117,8 @@ async def _set_budget(
             text(
                 "UPDATE storage_budget_state SET epoch = 1, "
                 "measured_db_bytes = :measured, measured_at = :at, "
-                "reserved_bytes = :reserved, relation_bytes = '{}'::jsonb, "
+                "reserved_bytes = :reserved, "
+                "relation_bytes = '{\"_staging_bytes_at_measurement\": 0}'::jsonb, "
                 "drift_bytes = 0, drift_at = NULL, updated_at = now() WHERE id = 1"
             ),
             {"measured": measured_bytes, "at": measured_at, "reserved": reserved_bytes},
@@ -431,9 +432,14 @@ async def test_refresh_lone_footprint_stale_then_admit(
         real_size = await _real_db_size(factory)
         assert abs(refreshed.resident_bytes - real_size) < MIB
         assert refreshed.outstanding_reservation_bytes == 0
-        # relation_bytes decomposition is not faked by a refresh.
+        # relation_bytes decomposition is not faked by a refresh:
+        # no per-relation keys appear; only measurement metadata
+        # (ops list + section 59 staging marker, 0 here).
         budget = await _snapshot_budget(factory)
-        assert budget["relation_bytes"] == {}
+        assert budget["relation_bytes"] == {
+            "_op_reservations": [],
+            "_staging_bytes_at_measurement": 0,
+        }
         # Retry admits against the fresh footprint.
         result = await reserve_lone_board(
             ctx, source_id=source_id, candidate_postings=25_000, now=NOW
@@ -607,4 +613,187 @@ async def test_refresh_lone_footprint_fail_closed_missing_row_and_timeout(
         assert budget["measured_at"] == NOW - timedelta(seconds=300)
         assert budget["measured_db_bytes"] == 100 * MIB
     finally:
+        await _cleanup(factory, snap, sources)
+
+
+async def _make_staging_tables(factory: async_sessionmaker[AsyncSession]) -> None:
+    async with factory() as session:
+        await session.execute(
+            text(
+                "CREATE TABLE IF NOT EXISTS ingest_staged_posting "
+                "(id bigint, payload text)"
+            )
+        )
+        await session.execute(
+            text(
+                "CREATE TABLE IF NOT EXISTS ingest_generation "
+                "(id bigint, payload text)"
+            )
+        )
+        await session.commit()
+
+
+async def _drop_staging_tables(factory: async_sessionmaker[AsyncSession]) -> None:
+    async with factory() as session:
+        await session.execute(text("DROP TABLE IF EXISTS ingest_staged_posting"))
+        await session.execute(text("DROP TABLE IF EXISTS ingest_generation"))
+        await session.commit()
+
+
+async def test_resident_excludes_staging_no_wedge(db_engine: AsyncEngine) -> None:
+    """B64 defect -09: staged bytes counted once (via charge).
+
+    A partially staged lone board must not wedge growth
+    revalidation: resident excludes staging-relation bytes, so
+    headroom is computed against the non-staging corpus.
+    """
+    factory = _factory(db_engine)
+    snap = await _snapshot_budget(factory)
+    sources: list[tuple[UUID, str]] = []
+    try:
+        async with factory() as session:
+            sources.append(await _seed_source(session))
+        source_id = sources[0][0]
+        ctx = _context(factory)
+        # Physical total 250 MiB of which 60 MiB is staged rows
+        # already charged through reservations. Resident basis:
+        # 190 MiB, headroom 150 MiB -- the 100k peak (~98.1 MiB)
+        # admits. On the pre-fix total basis headroom was 90 MiB
+        # and the board wedged as oversized_blocked.
+        async with factory() as session:
+            await session.execute(
+                text(
+                    "UPDATE storage_budget_state SET epoch = 1, "
+                    "measured_db_bytes = :measured, measured_at = :at, "
+                    "reserved_bytes = 0, relation_bytes = CAST(:rb AS jsonb), "
+                    "drift_bytes = 0, drift_at = NULL, updated_at = now() "
+                    "WHERE id = 1"
+                ),
+                {
+                    "measured": 250 * MIB,
+                    "at": NOW,
+                    "rb": json.dumps(
+                        {"_staging_bytes_at_measurement": 60 * MIB}
+                    ),
+                },
+            )
+            await session.commit()
+        async with factory() as session:
+            snapshot = await storage_footprint_snapshot(session, now=NOW)
+        assert snapshot is not None
+        assert snapshot.resident_basis_exact
+        assert snapshot.staging_bytes_excluded == 60 * MIB
+        assert snapshot.resident_bytes == 190 * MIB
+        assert snapshot.accounted_bytes == 190 * MIB
+        result = await reserve_lone_board(
+            ctx, source_id=source_id, candidate_postings=60_000, now=NOW
+        )
+        assert result.decision.admitted, result.decision
+        # Growth to the full 100k board revalidates against the
+        # resident basis and does not wedge.
+        grown = await revalidate_lone_board(
+            ctx,
+            reservation_id=result.reservation_id,
+            new_peak_bytes=staging_projected_peak_bytes(100_000),
+            now=NOW,
+        )
+        assert grown.decision.admitted, grown.decision
+        assert grown.charged_bytes == staging_projected_peak_bytes(100_000)
+        assert await release_lone_board(
+            ctx, reservation_id=result.reservation_id, now=NOW
+        )
+    finally:
+        await _cleanup(factory, snap, sources)
+
+
+async def test_refresh_and_reconcile_exclude_staging_bytes(
+    db_engine: AsyncEngine,
+) -> None:
+    """Refresh/reconcile measure staging at the same instant.
+
+    Legacy (pre-marker) rows fail the lone path closed; the
+    B55 refresh stamps the marker and resident then excludes
+    the staged bytes physically present. Reconciliation after
+    drain absorbs exactly once (no double count).
+    """
+    from jobindex.db.retention import reconcile_storage_budget
+
+    factory = _factory(db_engine)
+    snap = await _snapshot_budget(factory)
+    sources: list[tuple[UUID, str]] = []
+    try:
+        async with factory() as session:
+            sources.append(await _seed_source(session))
+        source_id = sources[0][0]
+        ctx = _context(factory)
+        await _make_staging_tables(factory)
+        async with factory() as session:
+            await session.execute(
+                text(
+                    "INSERT INTO ingest_staged_posting "
+                    "SELECT g, repeat('x', 1000) FROM generate_series(1, 6000) g"
+                )
+            )
+            await session.commit()
+        # Legacy row: no staging marker -> inexact basis, lone
+        # path fails closed (never understates resident).
+        async with factory() as session:
+            await session.execute(
+                text(
+                    "UPDATE storage_budget_state SET epoch = 1, "
+                    "measured_db_bytes = :measured, measured_at = :at, "
+                    "reserved_bytes = 0, relation_bytes = '{}'::jsonb, "
+                    "drift_bytes = 0, drift_at = NULL, updated_at = now() "
+                    "WHERE id = 1"
+                ),
+                {"measured": 100 * MIB, "at": NOW - timedelta(seconds=300)},
+            )
+            await session.commit()
+        blocked = await reserve_lone_board(
+            ctx, source_id=source_id, candidate_postings=25_000, now=NOW
+        )
+        assert not blocked.decision.admitted
+        assert blocked.decision.reason is LoneDeferralReason.ACCOUNTING_STALE
+        # B55 refresh: genuine re-measurement stamps the marker.
+        refreshed = await refresh_lone_footprint(ctx, now=NOW)
+        assert refreshed is not None
+        assert refreshed.resident_basis_exact
+        assert refreshed.staging_bytes_excluded > 4 * MIB
+        budget = await _snapshot_budget(factory)
+        assert refreshed.resident_bytes == (
+            int(budget["measured_db_bytes"]) - refreshed.staging_bytes_excluded
+        )
+        admitted = await reserve_lone_board(
+            ctx, source_id=source_id, candidate_postings=25_000, now=NOW
+        )
+        assert admitted.decision.admitted, admitted.decision
+        # Drain: staged rows leave staging; reconcile absorbs the
+        # committed charge exactly once -- accounted stays
+        # resident + outstanding with staging counted once.
+        async with factory() as session:
+            # TRUNCATE (drain-complete shape): physical staging
+            # size falls immediately; plain DELETE would leave
+            # dead tuples counted until vacuum.
+            await session.execute(text("TRUNCATE ingest_staged_posting"))
+            await session.execute(
+                text(
+                    "UPDATE storage_admission_reservation "
+                    "SET state = 'committed', committed_at = :now, "
+                    "actual_bytes = est_bytes, delta_applied_at = :now "
+                    "WHERE id = :rid"
+                ),
+                {"now": NOW, "rid": admitted.reservation_id},
+            )
+            await session.commit()
+        result = await reconcile_storage_budget(factory, now=NOW)
+        assert result.staging_bytes < refreshed.staging_bytes_excluded
+        assert result.resident_db_bytes == (
+            result.measured_db_bytes - result.staging_bytes
+        )
+        assert result.accounted_after_bytes == (
+            result.resident_db_bytes + result.reserved_after_bytes
+        )
+        assert result.reconciled_reservations >= 1
+    finally:
+        await _drop_staging_tables(factory)
         await _cleanup(factory, snap, sources)
