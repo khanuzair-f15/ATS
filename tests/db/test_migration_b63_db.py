@@ -32,7 +32,7 @@ async def test_b63_head_revision(db_engine: AsyncEngine) -> None:
         rev = (
             await conn.execute(text("SELECT version_num FROM alembic_version"))
         ).scalar_one()
-    assert rev == "0045_c_epoch_suspect_atomicity"
+    assert rev == "0049_c_epoch_manager"
 
 
 @pytest.mark.db

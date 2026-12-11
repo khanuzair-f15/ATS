@@ -100,13 +100,13 @@ def build(port: int, db: str, ini: pathlib.Path) -> None:
     psql(port, "postgres", f"CREATE DATABASE {db}")
     psql(port, db, ROLES)
     url = f"postgresql+asyncpg://jobindex@127.0.0.1:{port}/{db}"
-    alembic(ini, url, "upgrade", "0045_c_epoch_suspect_atomicity")
+    alembic(ini, url, "upgrade", "0049_c_epoch_manager")
     print(" current:", psql(port, db, "SELECT version_num FROM alembic_version"))
     alembic(ini, url, "downgrade", "0024_s7_coverage")
     print(" after downgrade:", psql(port, db, "SELECT version_num FROM alembic_version"),
           "| rate_domain exists:",
           psql(port, db, "SELECT to_regclass('public.rate_domain') IS NOT NULL"))
-    alembic(ini, url, "upgrade", "0045_c_epoch_suspect_atomicity")
+    alembic(ini, url, "upgrade", "0049_c_epoch_manager")
     print(" after re-upgrade:", psql(port, db, "SELECT version_num FROM alembic_version"))
 
 

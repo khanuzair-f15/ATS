@@ -200,19 +200,33 @@ def validate_filters(filters: dict[str, object]) -> dict[str, str]:
 
 
 def _epoch_state_of(status: str, dropped: bool, retired: bool) -> EpochState:
+    # Suspect/unsafe outrank dropped/retired (mirrors
+    # skill_epoch_cursor_state and loader.classify_epoch_state): a
+    # condemned epoch is dropped *because* it is unsafe, and its
+    # cursors must restart as EPOCH_UNSAFE (safety), never as the
+    # benign window-expiry EPOCH_RETIRED.
+    if status in ("suspect", "unsafe"):
+        return status  # type: ignore[return-value]
     if retired or dropped:
         return "retired"
     return {
         "current": "current",
         "superseded": "superseded_safe",
-        "suspect": "suspect",
-        "unsafe": "unsafe",
     }.get(status, "unknown")  # type: ignore[return-value]
 
 
+# Candidate reads go through the security_barrier view
+# match_candidate_job (migration 0049): the serving reader role
+# holds no SELECT on job.skill_ids (reader-surface denial, sec
+# battery), and the view enforces the eligibility predicates at
+# the database boundary. The predicates below stay as
+# defence-in-depth and carry the dict_version pin the view
+# deliberately does not bake in (pinned superseded dictionaries
+# must remain servable for cursor sessions).
 _ELIGIBLE = (
     "j.skill_match_eligible AND j.skill_provenance_state = 'current' "
-    "AND j.skill_dict_version = $1 AND j.status = 'open' AND j.is_canonical "
+    "AND j.skill_dict_version = $1 AND j.status = 'open' "
+    "AND (j.is_canonical OR (j.cluster_id IS NULL AND j.merged_into_job_id IS NULL)) "
     "AND j.skill_ids && $2::int[]"
 )
 
@@ -426,7 +440,7 @@ class MatchService:
 
         e_capped = int(  # type: ignore[call-overload]
             await conn.fetchval(
-                f"SELECT count(*) FROM (SELECT 1 FROM job j WHERE {eligible_sql} "  # noqa: S608
+                f"SELECT count(*) FROM (SELECT 1 FROM match_candidate_job j WHERE {eligible_sql} "  # noqa: S608
                 f"LIMIT {PRUNE_WIDTH + 1}) t",
                 *base_params,
             )
@@ -513,7 +527,7 @@ class MatchService:
             f" (10000 * sum((${n}::int[])[s]) * LEAST(COALESCE(j.job_skill_count, 0), 5)"
             f" / ({user_w} * 5))::int AS final_score,"
             " array_agg(s ORDER BY s) AS matched"
-            " FROM job j, unnest(j.skill_ids & $2::int[]) AS s"
+            " FROM match_candidate_job j, unnest(j.skill_ids & $2::int[]) AS s"
             f" WHERE {eligible_sql}"
             " GROUP BY j.id, j.sort_at, j.job_skill_count),"
             " capped AS (SELECT * FROM scored"
@@ -549,7 +563,7 @@ class MatchService:
             " SELECT j.id, j.sort_at, COALESCE(j.job_skill_count, 0) AS jsc,"
             " (j.skill_ids & $2::int[]) AS inter,"
             " cardinality(j.skill_ids & $2::int[]) AS ovl"
-            f" FROM job j WHERE {eligible_sql}),"
+            f" FROM match_candidate_job j WHERE {eligible_sql}),"
             f" pool AS ({pool_sql}),"
             " scored AS ("
             " SELECT p.id, p.sort_at,"

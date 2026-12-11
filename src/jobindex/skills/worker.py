@@ -70,9 +70,10 @@ from pathlib import Path
 from typing import Any, cast
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import and_, func, or_, select, text, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from jobindex.db.models import (
     FetchRun,
@@ -736,6 +737,29 @@ def _empty_description_write(
 # ---------------------------------------------------------------------------
 
 
+def is_singleton_self_canonical(job: Job) -> bool:
+    """B-CAND-01 route (b): a clusterless job with no merge evidence
+    is its own singleton cluster for recompute/eligibility. A known
+    duplicate loser always carries ``merged_into_job_id`` (and, per
+    ``ck_job_merged_requires_cluster``, a cluster), so it never
+    qualifies; two-key/M23/live-occurrence derivation is unchanged.
+    Mirrors the SQL predicate in migration 0048."""
+    return job.cluster_id is None and job.merged_into_job_id is None
+
+
+def self_canonical_clause() -> ColumnElement[bool]:
+    """SQLAlchemy form of (canonical OR singleton self-canonical)."""
+    return or_(
+        Job.is_canonical.is_(True),
+        and_(Job.cluster_id.is_(None), Job.merged_into_job_id.is_(None)),
+    )
+
+
+def _servable(job: Job) -> bool:
+    """Mirror of the definer clamp: canonical-or-singleton and open."""
+    return (job.is_canonical or is_singleton_self_canonical(job)) and job.status == "open"
+
+
 @dataclass
 class RecomputeCounters:
     recomputed: int = 0
@@ -812,7 +836,7 @@ async def recompute_jobs(
         )
     )
     # Derivation eligibility mirrors skill_derive_eligible_union
-    # (0035, RM-C-SEC-18): the definer re-derives the union and
+    # (0045, RM-C-SEC-18): the definer re-derives the union and
     # rejects any mismatch, so the worker must apply the identical
     # predicate — two-key approval fold + M23 basis over every
     # member occurrence's source (cluster members included).
@@ -938,12 +962,16 @@ async def recompute_jobs(
                 await session.refresh(job)
                 continue
             fingerprint = input_fingerprint(contributions)
+            # Mirror the definer clamp exactly (0045/0048): eligible
+            # only when servable (canonical or singleton
+            # self-canonical, open) with a non-empty derived union.
+            eligible_expected = bool(contributions) and bool(union) and _servable(job)
             if (
                 job.skill_provenance_state == "current"
                 and job.skill_input_fingerprint == fingerprint
                 and sorted(job.skill_ids or []) == sorted(union)
                 and job.skill_dict_version == runtime.dict_version
-                and job.skill_match_eligible == bool(contributions)
+                and job.skill_match_eligible == eligible_expected
             ):
                 # Evidence unchanged: no write, no epoch churn. The
                 # CAS below remains the only write path when anything
@@ -1017,7 +1045,7 @@ async def _pool_measurements(
             .join(JobOccurrence, JobOccurrence.job_id == Job.id)
             .where(
                 Job.skill_provenance_state == "stale",
-                Job.is_canonical.is_(True),
+                self_canonical_clause(),
                 JobOccurrence.source_id == source.id,
                 JobOccurrence.is_live.is_(True),
             )
@@ -1033,7 +1061,7 @@ async def _pool_measurements(
         await session.execute(
             select(func.count(), func.count(func.distinct(Job.title))).where(
                 Job.company_normalized.in_(companies),
-                Job.is_canonical.is_(True),
+                self_canonical_clause(),
             )
         )
     ).one()
@@ -1137,7 +1165,7 @@ async def run_recompute_segment(
             .join(JobOccurrence, JobOccurrence.job_id == Job.id)
             .where(
                 Job.skill_provenance_state == "stale",
-                Job.is_canonical.is_(True),
+                self_canonical_clause(),
                 JobOccurrence.source_id == source.id,
                 JobOccurrence.is_live.is_(True),
             )

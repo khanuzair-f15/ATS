@@ -1380,7 +1380,11 @@ class ConnectorContext:
                 if timeout is not None:
                     request.extensions["timeout"] = timeout.as_dict()
                 with diag.span("upstream.http"):
-                    response = await client.send(request, auth=None, follow_redirects=False)
+                    # ERR-D-2026-208: distributed sends must compose
+                    # A24 pinning + A21 bounded decode exactly like
+                    # the legacy path; follow=False keeps per-hop
+                    # admission in the distributed loop.
+                    response = await self._send_with_redirect_policy(request, follow=False)
                     diag.event("upstream.http", "response", status=response.status_code)
                 if self.config.detect_access_challenges and response.status_code != 429:
                     check_access_restriction(response)
@@ -1397,10 +1401,11 @@ class ConnectorContext:
                     return response
                 response.raise_for_status()
                 return response
-            request_kwargs = {**send_kwargs, "follow_redirects": follow_redirects}
+            request_kwargs = dict(send_kwargs)
             if timeout is not None:
                 request_kwargs = {**request_kwargs, "timeout": timeout}
-            return await client.request(send_method, send_url, **request_kwargs)
+            built = client.build_request(send_method, send_url, **request_kwargs)
+            return await self._send_with_redirect_policy(built, follow=False)
 
         async def _do_request() -> httpx.Response:
             self._check_deadline()
@@ -1573,6 +1578,12 @@ class ConnectorContext:
             )
             start_time = time.monotonic()
             try:
+                if self._is_real_transport():
+                    # M10/M12: A24 rejection consumes no admission —
+                    # validate the destination before acquiring.
+                    await self._pin_destination(
+                        httpx.Request(current_method, current_url)
+                    )
                 async with limiter.acquire(current_url, self.deadline):
                     response = await send_once(
                         current_method, current_url, current_kwargs,
@@ -1643,6 +1654,11 @@ class ConnectorContext:
                         current_kwargs.pop(body_key, None)
                 current_url = next_url
                 continue
+            if response.is_error and response.status_code != 429:
+                # Mirror the legacy path: non-429 errors raise inside
+                # the retry loop so M14 read-only retries engage;
+                # 429 returns after its cooldown is recorded above.
+                response.raise_for_status()
             return response
         raise httpx.TooManyRedirects("exceeded 5 redirect hops", request=response.request)
 

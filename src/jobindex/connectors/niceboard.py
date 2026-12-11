@@ -61,6 +61,7 @@ from jobindex.connectors.feeds import (
 from jobindex.connectors.sitemap_engine import (
     HOST_RE,
     Enumeration,
+    EnumerationCache,
     SitemapEntry,
     SitemapWalk,
     extract_jobposting,
@@ -166,7 +167,7 @@ class NiceboardConnector:
 
     def __init__(self, context: ConnectorContext):
         self.context = context
-        self._enumeration: Enumeration | None = None
+        self._enum_cache: EnumerationCache[Enumeration] = EnumerationCache()
 
     def _host(self, tenant: Tenant) -> str:
         config = self.context.config
@@ -259,8 +260,10 @@ class NiceboardConnector:
             walk.observe(match[0], SitemapEntry(url=url, lastmod=entry.lastmod))
 
     async def _enumerate(self, host: str, *, fresh: bool = False) -> Enumeration:
-        if self._enumeration is not None and not fresh:
-            return self._enumeration
+        if not fresh:
+            cached = self._enum_cache.get(host)
+            if cached is not None:
+                return cached
         index_entries, status = await self._index(host)
         walk = SitemapWalk()
         walk.sitemaps_fetched += 1
@@ -309,7 +312,7 @@ class NiceboardConnector:
                 walk.reconcile()
                 enumeration = Enumeration(entries=(), walk=walk, http_status=status)
                 if not fresh:
-                    self._enumeration = enumeration
+                    self._enum_cache.put(host, enumeration.set_hash, enumeration)
                 return enumeration
         # RSS subset reconciliation when RSS is present.
         rss_ids = await self._rss_ids(host)
@@ -323,7 +326,7 @@ class NiceboardConnector:
             entries=walk.sorted_entries, walk=walk, http_status=status
         )
         if not fresh:
-            self._enumeration = enumeration
+            self._enum_cache.put(host, enumeration.set_hash, enumeration)
         return enumeration
 
     async def _rss_ids(self, host: str) -> set[str] | None:

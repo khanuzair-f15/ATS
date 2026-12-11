@@ -347,7 +347,27 @@ class IcimsConnector:
                     f"iCIMS sitemap id {job_id} unresolvable; listing incomplete"
                 ) from exc
         # Cards not yet in the sitemap are legitimate (sitemap lag);
-        # completeness rests on the completed page walk.
+        # completeness rests on the completed page walk. Ids carried in
+        # from a prior segment's cursor that are absent from the sitemap
+        # must still resolve as live postings: an unresolvable carried
+        # id means the cursor state cannot be trusted (corruption or
+        # tampering), so the run is incomplete and closes nothing.
+        carried_extra = collected_ids - set(sitemap_ids) - set(cards)
+        for job_id in sorted(carried_extra, key=int):
+            stub = IcimsPosting(
+                external_id=job_id,
+                title="",
+                source_url=f"https://{host}/jobs/{job_id}/job/job",
+                apply_urls=(f"https://{host}/jobs/{job_id}/job/job",),
+                tenant_key=slug,
+                source_id=self.context.config.source_id,
+            )
+            try:
+                await self.fetch_detail(tenant, stub)
+            except Exception as exc:
+                raise ConnectorParseError(
+                    f"iCIMS carried id {job_id} unresolvable; listing incomplete"
+                ) from exc
         postings = fresh + tuple(resolved)
         return ListingPage(
             postings,

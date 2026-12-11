@@ -76,6 +76,7 @@ from jobindex.connectors.feeds import InvalidTenantError, inert_html_text
 from jobindex.connectors.parsing import parse_html_bounded, parse_json_bounded
 from jobindex.connectors.sitemap_engine import (
     Enumeration,
+    EnumerationCache,
     SitemapEntry,
     SitemapFetch,
     SitemapValidators,
@@ -315,7 +316,7 @@ class WeRecruitConnector:
 
     def __init__(self, context: ConnectorContext):
         self.context = context
-        self._enumeration: Enumeration | None = None
+        self._enum_cache: EnumerationCache[Enumeration] = EnumerationCache()
         self._documents: dict[str, _DocRecord] = {}
         self._board_seen = False
 
@@ -393,8 +394,10 @@ class WeRecruitConnector:
         fresh: bool = False,
         state: _EnumState | None = None,
     ) -> Enumeration:
-        if self._enumeration is not None and not fresh and state is None:
-            return self._enumeration
+        if not fresh and state is None:
+            cached = self._enum_cache.get(board)
+            if cached is not None:
+                return cached
         if state is None:
             state = _EnumState(pending=[SITEMAP_URL], docs={})
         prior_docs = self._documents if fresh else state.docs
@@ -434,7 +437,7 @@ class WeRecruitConnector:
             http_status=status,
         )
         if not fresh:
-            self._enumeration = enumeration
+            self._enum_cache.put(board, enumeration.set_hash, enumeration)
             self._documents = dict(state.docs)
         else:
             self._documents = dict(state.docs)

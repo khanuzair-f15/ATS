@@ -1,9 +1,10 @@
 """Track B adaptive segment sizing, consumed by the Gate 3c worker.
 
 This module is a faithful consumption of Track B's normative sizing
-contract (``GATE5_CONTRACTS_V3.md`` §2A at amendment V3.1, pin
-SHA-256 ``9747214c…`` (B74 ``42da6a6``; §2 byte-identical to V3 —
-Gate 5 integration PIN-01); clause text as restated in
+contract (``GATE5_CONTRACTS_V3.md`` §2A at amendment V3.2, pin
+SHA-256 ``ad028552…`` (B78 ``64b16a7``, remotely verified @
+``d659d051``; §2A byte-identical V3.1→V3.2 — final-completion
+reconciliation, checkpoint §34); clause text as restated in
 ``plans/track-c-resume-matching/c7-gate3-entry/gate3a-duties/
 GATE3C_WORKER_CONTRACT.md`` §2, clauses B-1…B-9). It does not fork,
 copy-derive, or re-derive B's logic (contract clause C-3): the reserve

@@ -91,6 +91,7 @@ from jobindex.normalize import NormalizedPosting, normalize_posting
 from jobindex.skills.worker import (
     ExtractionCounters,
     extract_occurrences,
+    is_singleton_self_canonical,
     load_runtime,
     recompute_jobs,
 )
@@ -2026,7 +2027,9 @@ async def ingest_listing(
                     cluster = await session.get(JobCluster, job.cluster_id)
                     if cluster is not None:
                         canonical_ids.add(cluster.canonical_job_id)
-                elif job.is_canonical:
+                elif job.is_canonical or is_singleton_self_canonical(job):
+                    # B-CAND-01 route (b): a clusterless singleton is
+                    # its own canonical for inline recompute firing.
                     canonical_ids.add(job.id)
             if canonical_ids:
                 recompute_counters = await recompute_jobs(

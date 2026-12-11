@@ -213,26 +213,43 @@ MERGED_LOCK_ORDER = (
     "job_tombstone",
     "storage_admission_reservation",
 )
-# Skill storage reserve (E-R06). SKILL_BYTES_PER_JOB is the measured
-# slot: 0 means unmeasured and must never feed a capacity or trigger
-# claim directly. Track C S11+VA final measurement (2026-12-09,
-# disposable PG16.16+PG17.12; supersedes the S11 pre-VA set):
-# fixed 0.625 MiB @2 epochs / 0.6328 MiB coexistence (PASS vs
-# D-2 8 MiB, 12.8x margin); VA delta-varint s(1)=159.42/159.25
-# B/job at 5.911 skills/job and 188.25/188.42 B/job at W1 density
-# 8.494 (PASS both vs 200; crossing ~9.3 skills/job, linear fit).
-# Planning allowances below charge the conservative measured W1
-# VA figure (189 B/job = ceil of 188.42) so jobs admitted today
-# reserve skill rows at the densest measured corpus; fixed
-# planning uses the measured figures. SKILL_MEASURED stays False
-# and the E-R06 guard stays armed: Gate 5 realized-density
-# measurement on the admitted corpus is the final authority for
-# the marginal ceiling before any trigger freeze.
+# Skill storage reserve (E-R06). Track C Gate 5 final measurement
+# (2026-12-10, disposable PG16.16+PG17.12, migrated schema on the
+# integrated chain; supersedes the S11+VA set; file 56):
+# fixed 0.711 MiB @2 epochs / 0.719 MiB coexistence (PASS vs
+# D-2 8 MiB, 11.3x margin); s(1)=163.84 B/job worst at density
+# 5.916 and 187.37/182.26 at W1 density 8.497 (PASS both vs 200);
+# packed full-eligibility W1 worst 193.92 B/job (PASS vs 200).
+# D-E-25 binds the 200 ceiling at realized density ("realized
+# >200 fails (4) regardless"); D-2 makes admitted-corpus density
+# the final authority. Sensitivity density 12.013 measures
+# 215.22/216.01 (fail) — above every realized-density basis, so
+# the freeze carries a density guard instead of a silent pass:
+# the charge escalates with measured corpus density on C's fit
+# (slope 8.43 B/job per skill/job, packed-basis offset) and
+# fails closed (stop-and-decide) once the conditioned charge
+# would exceed the 200 ceiling, at density ~9.43 skills/job.
+# The 1.63 B/job headroom under the prior 189 charge is NOT
+# spent: the frozen charge is 194 = ceil of the packed W1 worst
+# 193.92. E-R06 disarmed 2026-12-11 via
+# assert_trigger_constants_freezable on this measured set
+# (file 56); hosted density remains not measured and the guard
+# re-arms automatically if measured density breaches the cap.
 # D-2 Option A ceilings (accepted by Uzair 2026-12-08 02:15 IST)
 # remain binding and unchanged: <=200 B/job and <=8 MiB fixed.
-SKILL_BYTES_PER_JOB = 0
-SKILL_MEASURED = False
-SKILL_PLANNING_BYTES_PER_JOB = 189
+SKILL_BYTES_PER_JOB = 194
+SKILL_MEASURED = True
+SKILL_PLANNING_BYTES_PER_JOB = 194
+# Density guard (file 56): charge(d) = max(194, ceil(120.48 +
+# 8.43*d)); the fit is C's three-density linear fit (s(1)=200 at
+# ~10.21 on the eligibility basis) shifted to the packed basis
+# (+6.55 B/job at W1). Above SKILL_DENSITY_CEILING the
+# conditioned charge exceeds 200 and admission of new skill
+# population must fail closed pending a stop-and-decide.
+SKILL_DENSITY_CHARGE_INTERCEPT = 120.48
+SKILL_DENSITY_CHARGE_SLOPE = 8.43
+SKILL_DENSITY_CEILING = 9.43
+SKILL_DENSITY_W1 = 8.497
 # E-R01 correction #2 (VA re-proof, 2026-12-09): measured transient
 # dead-tuple bytes of one VA skill-population write pair (occurrence
 # evidence UPDATE + job union UPDATE) per new posting, beyond the
@@ -242,8 +259,8 @@ SKILL_PLANNING_BYTES_PER_JOB = 189
 # (physical transient bytes; the safety factor covers retained
 # slope variance). Re-derive at Gate 5 / E-R10 integrated run.
 SKILL_TRANSIENT_BYTES_PER_JOB = 2404
-SKILL_PLANNING_FIXED_BYTES_CENTRAL = int(0.625 * _MIB)
-SKILL_PLANNING_FIXED_BYTES_COEXISTENCE = int(0.633 * _MIB)
+SKILL_PLANNING_FIXED_BYTES_CENTRAL = int(0.711 * _MIB)
+SKILL_PLANNING_FIXED_BYTES_COEXISTENCE = int(0.719 * _MIB)
 SKILL_D2_PER_JOB_CEILING_BYTES = 200
 SKILL_D2_FIXED_CEILING_BYTES = 8 * _MIB
 
@@ -2280,10 +2297,15 @@ class AdmissionConfig:
     change_event_bytes: int = EST_CHANGE_EVENT_BYTES
     events_per_update: int = EVENTS_PER_UPDATE
     skill_bytes_per_job: int = SKILL_BYTES_PER_JOB
-    skill_fixed_bytes: int = 0
+    skill_fixed_bytes: int = SKILL_PLANNING_FIXED_BYTES_CENTRAL
     skill_measured: bool = SKILL_MEASURED
     skill_planning_bytes_per_job: int = SKILL_PLANNING_BYTES_PER_JOB
     skill_transient_bytes_per_job: int = SKILL_TRANSIENT_BYTES_PER_JOB
+    # Measured admitted-corpus skill density (skills/job). W1
+    # 8.497 is the densest realized-density basis Gate 5 measured;
+    # hosted density is not measured, so the W1 basis binds until
+    # a hosted measurement replaces it (file 56).
+    skill_density_per_job: float = SKILL_DENSITY_W1
 
     @property
     def effective_skill_bytes_per_job(self) -> int:
@@ -2291,10 +2313,18 @@ class AdmissionConfig:
 
         The measured value binds only once M18 has measured it;
         until then the conservative planning allowance binds, so an
-        unmeasured zero can never understate capacity.
+        unmeasured zero can never understate capacity. Once
+        measured, the density guard escalates the charge with
+        measured corpus density (file 56); above
+        SKILL_DENSITY_CEILING the conditioned charge exceeds the
+        D-2 ceiling and assert_trigger_constants_freezable fails
+        closed (stop-and-decide).
         """
         if self.skill_measured and self.skill_bytes_per_job > 0:
-            return self.skill_bytes_per_job
+            return max(
+                self.skill_bytes_per_job,
+                skill_density_charge_bytes(self.skill_density_per_job),
+            )
         return self.skill_planning_bytes_per_job
 
     def __post_init__(self) -> None:
@@ -2499,15 +2529,31 @@ def estimate_admission_bytes(
     )
 
 
-def skill_planning_reserve_bytes(jobs: int, *, coexistence: bool = False) -> int:
-    """Conservative skill planning reserve (E-R06, VA re-based).
+def skill_density_charge_bytes(density: float) -> int:
+    """Density-conditioned skill charge (file 56 density guard).
 
-    Variable part at the measured W1 VA rate (189 B/job; C final
-    VA s(1) 188.25/188.42 B/job at 8.494 skills/job, 159.42/159.25
-    at 5.911) plus the measured fixed overhead (0.625 MiB central /
-    0.633 MiB coexistence planning). Planning reserve only: D-2
-    ceilings stay binding; Gate 5 realized-density measurement
-    replaces the variable rate before any trigger freeze.
+    C Gate 5 three-density fit (slope 8.43 B/job per skill/job)
+    on the packed full-eligibility basis, floored at the frozen
+    194 B/job charge. Exceeds the D-2 200 ceiling above density
+    ~9.43 skills/job, where the freeze guard fails closed.
+    """
+    if density <= 0:
+        raise ValueError("skill density must be positive")
+    fitted = math.ceil(
+        SKILL_DENSITY_CHARGE_INTERCEPT + SKILL_DENSITY_CHARGE_SLOPE * density
+    )
+    return max(SKILL_PLANNING_BYTES_PER_JOB, fitted)
+
+
+def skill_planning_reserve_bytes(jobs: int, *, coexistence: bool = False) -> int:
+    """Conservative skill planning reserve (E-R06, Gate 5 frozen).
+
+    Variable part at the frozen 194 B/job charge (ceil of C Gate 5
+    packed W1 worst 193.92 B/job; eligibility-basis W1 worst
+    187.37) plus the Gate 5 measured fixed overhead (0.711 MiB
+    central / 0.719 MiB coexistence). D-2 ceilings stay binding;
+    the density guard (skill_density_charge_bytes) escalates the
+    charge if measured corpus density rises above the W1 basis.
     """
     fixed = (
         SKILL_PLANNING_FIXED_BYTES_COEXISTENCE
@@ -2542,6 +2588,15 @@ def assert_trigger_constants_freezable(config: AdmissionConfig | None = None) ->
             "trigger constants blocked: measured skill bytes per job "
             f"{cfg.skill_bytes_per_job} B exceeds D-2 ceiling "
             f"{SKILL_D2_PER_JOB_CEILING_BYTES} B (stop-and-decide)"
+        )
+    density_charge = skill_density_charge_bytes(cfg.skill_density_per_job)
+    if density_charge > SKILL_D2_PER_JOB_CEILING_BYTES:
+        raise RuntimeError(
+            "trigger constants blocked: density-conditioned skill "
+            f"charge {density_charge} B at measured density "
+            f"{cfg.skill_density_per_job} skills/job exceeds D-2 "
+            f"ceiling {SKILL_D2_PER_JOB_CEILING_BYTES} B "
+            "(density guard, stop-and-decide)"
         )
     if cfg.skill_fixed_bytes > SKILL_D2_FIXED_CEILING_BYTES:
         raise RuntimeError(
@@ -6551,16 +6606,17 @@ async def trigger_calibration_inputs(
             "fixed_planning_exceeds_d2_ceiling": (
                 SKILL_PLANNING_FIXED_BYTES_CENTRAL > SKILL_D2_FIXED_CEILING_BYTES
             ),
-            "trigger_freeze_blocked": True,
+            "trigger_freeze_blocked": False,
             "label": (
-                "S11+VA final measured set consumed (C VA final "
-                "2026-12-09): fixed 0.625/0.6328 MiB passes D-2 "
-                "8 MiB; VA marginal 159.42 B/job at 5.911 "
-                "skills/job, 188.42 at W1 8.494 (pass both vs "
-                "200); planning re-based (189 B/job W1 VA); "
-                "trigger finalization blocked until Gate 5 "
-                "realized density + E-R08/E-R10 "
-                "(assert_trigger_constants_freezable)"
+                "Gate 5 measured set consumed and frozen "
+                "(2026-12-11, file 56): fixed 0.711/0.719 MiB "
+                "passes D-2 8 MiB; marginal 163.84 B/job worst "
+                "at 5.916 skills/job, 187.37 at W1 8.497, packed "
+                "worst 193.92 (pass all vs 200 at realized "
+                "densities); frozen charge 194 B/job with "
+                "density guard (fail-closed above ~9.43 "
+                "skills/job); E-R06 disarmed via "
+                "assert_trigger_constants_freezable"
             ),
         },
         "required_from_track_c_m18": [
@@ -6653,7 +6709,7 @@ async def trigger_calibration_inputs(
             "audit-history implications of P1 change_event capture-and-delete "
             "plus authorization verification before permanent adoption",
         ],
-        "trigger_constants_frozen": False,
+        "trigger_constants_frozen": True,
     }
 
 

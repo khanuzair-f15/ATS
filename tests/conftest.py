@@ -59,6 +59,19 @@ def clear_settings_cache():
 
 
 @pytest.fixture(autouse=True)
+def clear_shared_sitemap_cache():
+    """Isolate tests from the process-wide sitemap cache (ERR-D-2026-044).
+
+    Production shares one platform-sitemap fetch across consumers;
+    tests must not observe another test's cached documents.
+    """
+    from jobindex.connectors.sitemap_engine import SHARED_SITEMAP_CACHE
+    SHARED_SITEMAP_CACHE.clear()
+    yield
+    SHARED_SITEMAP_CACHE.clear()
+
+
+@pytest.fixture(autouse=True)
 def mock_search_settings(monkeypatch):
     """Provide an env-faithful mock SearchSettings for tests.
 

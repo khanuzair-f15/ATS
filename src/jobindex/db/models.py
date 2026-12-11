@@ -396,7 +396,8 @@ class Job(Base):
             name="skill_eligible_implies_current",
         ),
         CheckConstraint(
-            "NOT skill_match_eligible OR (is_canonical AND status = 'open')",
+            "NOT skill_match_eligible OR ((is_canonical OR "
+            "(cluster_id IS NULL AND merged_into_job_id IS NULL)) AND status = 'open')",
             name="skill_eligible_implies_canonical_open",
         ),
         Index(
@@ -495,13 +496,17 @@ class Job(Base):
             postgresql_ops={"skill_ids": "gin__int_ops"},
             postgresql_where=text(
                 "skill_provenance_state = 'current' AND skill_match_eligible "
-                "AND status = 'open' AND is_canonical"
+                "AND status = 'open' AND (is_canonical OR "
+                "(cluster_id IS NULL AND merged_into_job_id IS NULL))"
             ),
         ),
         Index(
             "job_skill_stale",
             "id",
-            postgresql_where=text("skill_provenance_state = 'stale' AND is_canonical"),
+            postgresql_where=text(
+                "skill_provenance_state = 'stale' AND (is_canonical OR "
+                "(cluster_id IS NULL AND merged_into_job_id IS NULL))"
+            ),
         ),
         # B 0031 partitioned-dedup prototype: GIN over the token-prefix
         # array for dedup candidate overlap probes.

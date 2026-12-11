@@ -49,7 +49,7 @@ from jobindex.db.enums import (
     SourceHealth,
     TenantStatus,
 )
-from jobindex.db.models import ChangeEvent, FetchRun, Job, JobOccurrence, Source
+from jobindex.db.models import ChangeEvent, FetchRun, Job, JobCluster, JobOccurrence, Source
 from jobindex.db.retention import (
     AdmissionContext,
     AdmissionFencedError,
@@ -64,7 +64,12 @@ from jobindex.db.retention import (
     validate_persist_claim,
 )
 from jobindex.normalize import NormalizedPosting, normalize_posting
-from jobindex.skills.worker import extract_occurrences, load_runtime, recompute_jobs
+from jobindex.skills.worker import (
+    extract_occurrences,
+    is_singleton_self_canonical,
+    load_runtime,
+    recompute_jobs,
+)
 
 
 def _published(post: GreenhousePosting) -> datetime | None:
@@ -585,7 +590,6 @@ async def persist_greenhouse_posts(
     # generic path (shared _assign_dedup incl. B15 union semantics).
     if dedup_version_check:
         from jobindex.db.ingestion import DEDUP_VERSION
-        from jobindex.db.models import JobCluster
 
         stale_clusters = set(
             await session.scalars(
@@ -620,9 +624,18 @@ async def persist_greenhouse_posts(
         session, source=source, items=skill_items, runtime=skill_runtime, now=now
     )
     if skill_runtime is not None:
-        canonical_ids = {
-            job.id for job in skill_touched if job.is_canonical and job.status == JobStatus.OPEN
-        }
+        # B-CAND-01 route (b): fire for each touched job's cluster
+        # canonical, or the job itself when it is canonical or a
+        # clusterless singleton (self-canonical). A touched merge
+        # loser therefore recomputes its canonical, never itself.
+        canonical_ids = set()
+        for job in skill_touched:
+            if job.cluster_id is not None:
+                cluster = await session.get(JobCluster, job.cluster_id)
+                if cluster is not None:
+                    canonical_ids.add(cluster.canonical_job_id)
+            elif job.is_canonical or is_singleton_self_canonical(job):
+                canonical_ids.add(job.id)
         if canonical_ids:
             await recompute_jobs(session, sorted(canonical_ids, key=str), skill_runtime)
     if admission_plan is not None:

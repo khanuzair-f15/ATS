@@ -26,16 +26,28 @@ All fetches go through :class:`ConnectorContext` public reads (A21
 caps, A23 redirect policy, A24 destination validation/redaction,
 limiter admission). XML parses through ``parse_xml_bounded`` (A22
 streaming caps enforced during parse). GET-only family (W2-M8).
+
+Two bounded caches live here (JI-PROMPT-2026-12-10-02):
+``EnumerationCache`` (ERR-D-2026-144) keeps one enumeration
+generation per connector instance for the pages of a run, and
+``SharedDocumentCache`` (ERR-D-2026-044) shares one platform
+sitemap fetch across the consumers of a process. Neither cache
+authorizes closures: closure eligibility still derives from each
+enumeration's own proof arithmetic and the terminal fresh
+re-enumeration, which always bypasses the enumeration cache.
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
-from typing import Any, Literal, overload
+from typing import Any, Literal, TypeVar, overload
 from urllib.parse import urlsplit
 
 import httpx
@@ -50,7 +62,10 @@ from jobindex.connectors.parsing import (
 )
 
 __all__ = [
+    "SHARED_SITEMAP_CACHE",
     "Enumeration",
+    "EnumerationCache",
+    "SharedDocumentCache",
     "SitemapEntry",
     "SitemapFetch",
     "SitemapValidators",
@@ -420,6 +435,167 @@ def require_stable_set(first: set[str], second: set[str], *, platform: str) -> N
             f"{platform} sitemap set changed during enumeration "
             f"(first={len(first)} second={len(second)}); run incomplete"
         )
+
+
+T = TypeVar("T")
+
+
+class EnumerationCache[T]:
+    """Per-run enumeration cache (ERR-D-2026-144).
+
+    Holds one enumeration generation per connector instance: every
+    page of a run slices the same generation, so pages from two
+    sitemap generations can never compose into a false FULL, and
+    the sitemap+pager walk is paid once per run instead of once
+    per cursor page. The cache never authorizes closures — closure
+    eligibility still derives from the enumeration's own proof
+    arithmetic plus the terminal fresh re-enumeration (stable-set
+    proof), which always bypasses this cache; a mid-run sitemap
+    change is therefore still caught, at the terminal proof.
+
+    Entries expire after ``ttl_s`` (monotonic clock) so a
+    long-lived instance cannot serve a stale generation to a later
+    run. ``get`` with a ``set_hash`` returns the entry only when
+    the generation matches; a mismatch is a miss, and the caller
+    re-enumerates and fails closed if the fresh generation still
+    differs from the cursor's. Bounded: exactly one entry, whose
+    size the enumeration bounds (``MAX_ENTRIES``) already cap.
+    """
+
+    def __init__(self, ttl_s: float = 900.0, clock: Callable[[], float] = time.monotonic) -> None:
+        self._ttl_s = ttl_s
+        self._clock = clock
+        self._entry: tuple[str, str, T, float] | None = None
+
+    def get(self, key: str, set_hash: str | None = None) -> T | None:
+        entry = self._entry
+        if entry is None:
+            return None
+        entry_key, entry_hash, value, stored_at = entry
+        if entry_key != key or self._clock() - stored_at > self._ttl_s:
+            return None
+        if set_hash is not None and entry_hash != set_hash:
+            return None
+        return value
+
+    def put(self, key: str, set_hash: str, value: T) -> None:
+        self._entry = (key, set_hash, value, self._clock())
+
+    def invalidate(self) -> None:
+        self._entry = None
+
+
+@dataclass(slots=True)
+class _SharedEntry:
+    value: Any
+    validators: SitemapValidators
+    stored_at: float
+
+
+class SharedDocumentCache:
+    """Process-wide shared sitemap document cache (ERR-D-2026-044).
+
+    One fetch serves every consumer of the same sitemap URL within
+    the TTL window: admission is charged exactly once — by the
+    fetching consumer's context, for the one actual request — and
+    cache hits dispatch nothing and charge nothing, so consumers
+    are never double-charged. Concurrent consumers single-flight
+    on a per-URL lock. Only successful (HTTP 200 and parsed)
+    documents are cached: a fetch or parse failure is never
+    cached, so one consumer's failure cannot poison others —
+    waiters retry as the next fetcher. On TTL expiry an entry
+    revalidates conditionally when a strong ETag is known (a 304
+    is byte-identical proof and refreshes the window without body
+    transfer or re-parse); otherwise it refetches in full.
+
+    Freshness bound: a consumer may act on a sitemap up to
+    ``ttl_s`` old. For set-equality proofs that staleness can only
+    delay truncation detection by the same bound — the per-tenant
+    feed is always fetched fresh, and a stale sitemap that
+    disagrees with it reconciles incomplete (closes nothing).
+
+    Bounded: at most ``max_entries`` URLs (oldest evicted first);
+    each parsed value is bounded by the response and parser caps
+    upstream. Per-process only: cross-process sharing needs a
+    coordinator/Track B shared-state decision and is not invented
+    here.
+    """
+
+    def __init__(
+        self,
+        ttl_s: float = 300.0,
+        max_entries: int = 16,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._ttl_s = ttl_s
+        self._max_entries = max_entries
+        self._clock = clock
+        self._entries: dict[str, _SharedEntry] = {}
+        self._locks: dict[str, asyncio.Lock] = {}
+
+    def _fresh(self, url: str) -> _SharedEntry | None:
+        entry = self._entries.get(url)
+        if entry is not None and self._clock() - entry.stored_at <= self._ttl_s:
+            return entry
+        return None
+
+    async def get_parsed(
+        self,
+        context: ConnectorContext,
+        url: str,
+        *,
+        operation: str,
+        parse: Callable[[bytes], T],
+    ) -> T:
+        """Return the parsed document for ``url``, fetching at most once.
+
+        The first consumer to miss fetches through its own context
+        (one admission charge for the one actual request); every
+        other consumer inside the TTL window reuses the parsed
+        value. Failures propagate to the fetching consumer only and
+        are never cached.
+        """
+        entry = self._fresh(url)
+        if entry is not None:
+            return entry.value  # type: ignore[no-any-return]
+        lock = self._locks.setdefault(url, asyncio.Lock())
+        async with lock:
+            entry = self._fresh(url)
+            if entry is not None:
+                return entry.value  # type: ignore[no-any-return]
+            stale = self._entries.get(url)
+            validators = stale.validators if stale is not None else None
+            conditional = validators is not None and validators.strong_etag is not None
+            response = await context.get(
+                url,
+                operation=operation,
+                public_read=True,
+                if_none_match=validators.strong_etag if conditional and validators else None,
+                if_modified_since=validators.last_modified if conditional and validators else None,
+            )
+            if conditional and response.status_code == 304 and stale is not None:
+                stale.stored_at = self._clock()
+                stale.validators = _validators_of(response)
+                return stale.value  # type: ignore[no-any-return]
+            response.raise_for_status()
+            value = parse(response.content)
+            self._entries[url] = _SharedEntry(
+                value=value,
+                validators=_validators_of(response),
+                stored_at=self._clock(),
+            )
+            while len(self._entries) > self._max_entries:
+                oldest = min(self._entries, key=lambda u: self._entries[u].stored_at)
+                del self._entries[oldest]
+            return value
+
+    def clear(self) -> None:
+        self._entries.clear()
+        self._locks.clear()
+
+
+#: The process-wide instance platform connectors share by default.
+SHARED_SITEMAP_CACHE = SharedDocumentCache()
 
 
 def encode_page_cursor(offset: int, set_hash: str) -> str:

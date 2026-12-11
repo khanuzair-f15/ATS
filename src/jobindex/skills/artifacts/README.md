@@ -11,6 +11,7 @@ SQL: `plans/track-c-resume-matching/c7-gate3-entry/s11/design/`.
 | `loader.py` | Bundle load + full verification, fail-closed exceptions, PG-pointer currency gate (`ArtifactGate`), epoch servability classification for M22 cursors, in-memory indexes incl. the app-side skill picker. |
 | `weights.py` | Per-epoch weights artefacts: derivation via the frozen formula in `matching/idf.py`, canonical bytes, verification by recomputation. |
 | `transitions.py` | Stage → verify → flip state machine and rollback against the `PointerStore` protocol (PG calls behind the protocol; tests run offline). Two-epoch retention (A2): publish drops every epoch outside {current, predecessor} in the same transaction. STOP-2: publish is blocked pre-flip (`PublishBlocked`) while unresolved suspects would leave >2 retained artefacts. |
+| `epoch_manager.py` | M22 §4.2 suspect-resolution automation: safety determination (stored `(df_hash, N)` vs live serving-base recomputation — clear on proof, condemn `unsafe` otherwise), then a fresh epoch publish over the post-revoke df when no servable current remains. Decisions execute through the migration-0037 definer functions, which re-derive the live df in SQL (worker proposes, definer decides); `safety_decision` mirrors the definer rule for offline Python≡SQL pinning. |
 
 Rules that must not regress:
 

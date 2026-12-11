@@ -2,7 +2,7 @@
 
 Implements file 19 (19-e6-deadlock-test-design.md): X1-X8 deadlock
 matrix + C1-C10 claim-ownership matrix against the integrated
-candidate schema (explicit revision 0045_c_epoch_suspect_atomicity;
+candidate schema (explicit revision 0049_c_epoch_manager;
 E 0025-0026 -> B 0027-0036 -> E 0037 -> D 0038 -> F 0039-0042 ->
 C 0043-0045) with the Track B limiter loaded from the integrated
 candidate tree (src/jobindex/cloud/ratelimit.py; candidate HEAD
