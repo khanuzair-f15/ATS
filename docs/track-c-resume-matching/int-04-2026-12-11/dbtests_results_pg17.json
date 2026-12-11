@@ -1,0 +1,66 @@
+{
+  "engine": 17,
+  "port": 55732,
+  "head_revision": "0049_c_epoch_manager",
+  "loadavg_start": [
+    2.4755859375,
+    1.89013671875,
+    1.6044921875
+  ],
+  "segments": {
+    "A": {
+      "label": "A canonical PG suites",
+      "db": "int04_a",
+      "summary": "26 passed",
+      "exit": 0,
+      "tail": "..........................                                               [100%]\n26 passed in 17.11s\n"
+    },
+    "A2": {
+      "label": "A2 sec PG battery",
+      "db": "int04_a2",
+      "summary": "21 passed",
+      "exit": 0,
+      "tail": ".....................                                                    [100%]\n21 passed in 5.68s\n"
+    },
+    "B": {
+      "label": "B m24res PG proofs",
+      "db": "int04_b",
+      "summary": "29 passed",
+      "exit": 0,
+      "tail": ".............................                                            [100%]\n29 passed in 8.37s\n"
+    },
+    "C": {
+      "label": "C gate4 match API DB",
+      "db": "int04_c",
+      "summary": "17 passed",
+      "exit": 0,
+      "tail": ".................                                                        [100%]\n17 passed in 371.61s (0:06:11)\n"
+    },
+    "D": {
+      "label": "D privilege hardening at 0049",
+      "db": "int04_d",
+      "summary": "51 passed",
+      "exit": 0,
+      "tail": "...................................................                      [100%]\n51 passed in 5.16s\n"
+    },
+    "E": {
+      "label": "E B77 quarantine at 0049",
+      "db": "int04_e",
+      "summary": "9 passed",
+      "exit": 0,
+      "tail": ".........                                                                [100%]\n9 passed in 3.74s\n"
+    },
+    "F": {
+      "label": "F int06b probe at 0049",
+      "db": "int04_f",
+      "summary": "159 ok / 0 fail",
+      "exit": 0,
+      "tail": " expected=denied observed=denied sqlstate=42P01 relation \"scheduler_nonce\" does not exist\nOK  [service_role] select dedup_reconcile_sweep: expected=denied observed=denied sqlstate=42P01 relation \"dedup_reconcile_sweep\" does not exist\nOK  [service_role] select skill_approval_record: expected=denied observed=denied sqlstate=42P01 relation \"skill_approval_record\" does not exist\nOK  [publication_policy_owner] login denied: expected=28000 observed=28000 role \"publication_policy_owner\" is not permitted to log in\nOK  [postgres(owner)] approve -> in effective policy: expected=1 observed=1 \nOK  [postgres(owner)] revoke -> out of effective policy (kill-switch): expected=0 observed=0 \nOK  [search_reader] revocation visible on independent conn (no cache): expected=0 observed=0 \nOK  [search_reader] re-approve visible on independent conn: expected=1 observed=1 \nOK  [postgres(owner)] ambiguous latest group excluded (fail-closed): expected=0 observed=0 \nOK  [postgres(owner)] synthetic tenant insert blocked: expected=23514 observed=23514 \nOK  [postgres(owner)] append-only trigger blocks owner UPDATE: expected=blocked observed=blocked P0001 publication_approval_record is append-only: UPDATE is not permitted\nOK  [postgres(owner)] nonce PK duplicate blocked: expected=23505 observed=23505 \nOK  [postgres(owner)] scheduler_state seeded disabled: expected=False observed=False \nOK  [postgres(owner)] default ACL: new table SELECT for public: expected=False observed=False \nOK  [postgres(owner)] default ACL: new function EXECUTE for public: expected=True observed=True \nOK  [postgres(owner)] default ACL: new sequence USAGE for public: expected=False observed=False \nOK  [postgres(owner)] default ACL: new table SELECT for anon: expected=False observed=False \nOK  [postgres(owner)] default ACL: new function EXECUTE for anon: expected=via-public-only observed=via-public-only \nOK  [postgres(owner)] default ACL: new sequence USAGE for anon: expected=False observed=False \nOK  [postgres(owner)] default ACL: new table SELECT for authenticated: expected=False observed=False \nOK  [postgres(owner)] default ACL: new function EXECUTE for authenticated: expected=via-public-only observed=via-public-only \nOK  [postgres(owner)] default ACL: new sequence USAGE for authenticated: expected=False observed=False \nOK  [postgres(owner)] default ACL: new table SELECT for service_role: expected=False observed=False \nOK  [postgres(owner)] default ACL: new function EXECUTE for service_role: expected=via-public-only observed=via-public-only \nOK  [postgres(owner)] default ACL: new sequence USAGE for service_role: expected=False observed=False \nOK  [postgres(owner)] default ACL: new table SELECT for search_reader: expected=False observed=False \nOK  [postgres(owner)] default ACL: new function EXECUTE for search_reader: expected=via-public-only observed=via-public-only \nOK  [postgres(owner)] default ACL: new sequence USAGE for search_reader: expected=False observed=False \n\npg17-0049: 159 probes, 0 mismatches\n"
+    }
+  },
+  "loadavg_end": [
+    1.9599609375,
+    2.24072265625,
+    1.97265625
+  ]
+}

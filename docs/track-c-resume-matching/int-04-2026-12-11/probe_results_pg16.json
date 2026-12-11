@@ -1,0 +1,3935 @@
+{
+ "label": "pg16-0049",
+ "port": 55731,
+ "db": "int04_f",
+ "definitions": {
+  "roles": [
+   {
+    "rolname": "anon",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true,
+    "rolinherit": true,
+    "rolconfig": null
+   },
+   {
+    "rolname": "authenticated",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true,
+    "rolinherit": true,
+    "rolconfig": null
+   },
+   {
+    "rolname": "jobindex_readiness",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true,
+    "rolinherit": true,
+    "rolconfig": null
+   },
+   {
+    "rolname": "jobindex_scheduler",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true,
+    "rolinherit": true,
+    "rolconfig": null
+   },
+   {
+    "rolname": "jobindex_worker",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true,
+    "rolinherit": true,
+    "rolconfig": null
+   },
+   {
+    "rolname": "postgres",
+    "rolsuper": true,
+    "rolbypassrls": true,
+    "rolcanlogin": true,
+    "rolinherit": true,
+    "rolconfig": null
+   },
+   {
+    "rolname": "publication_policy_owner",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": false,
+    "rolinherit": true,
+    "rolconfig": null
+   },
+   {
+    "rolname": "search_limiter",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true,
+    "rolinherit": true,
+    "rolconfig": null
+   },
+   {
+    "rolname": "search_reader",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true,
+    "rolinherit": true,
+    "rolconfig": [
+     "statement_timeout=10s",
+     "idle_in_transaction_session_timeout=60s"
+    ]
+   },
+   {
+    "rolname": "service_role",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true,
+    "rolinherit": true,
+    "rolconfig": null
+   },
+   {
+    "rolname": "skill_worker",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcanlogin": true,
+    "rolinherit": true,
+    "rolconfig": null
+   }
+  ],
+  "memberships": [],
+  "tables": [
+   {
+    "relname": "change_event_id_seq",
+    "relkind": "b'S'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=rwU/postgres,jobindex_worker=rU/postgres}",
+    "options": null
+   },
+   {
+    "relname": "publication_approval_record_record_seq_seq",
+    "relkind": "b'S'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=rwU/postgres,jobindex_worker=rU/postgres}",
+    "options": null
+   },
+   {
+    "relname": "retention_batch_log_id_seq",
+    "relkind": "b'S'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=rwU/postgres,jobindex_worker=rU/postgres}",
+    "options": null
+   },
+   {
+    "relname": "serverless_execution_log_id_seq",
+    "relkind": "b'S'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=rwU/postgres,jobindex_worker=rU/postgres}",
+    "options": null
+   },
+   {
+    "relname": "serverless_task_queue_id_seq",
+    "relkind": "b'S'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=rwU/postgres,jobindex_worker=rU/postgres}",
+    "options": null
+   },
+   {
+    "relname": "skill_approval_record_recorded_seq_seq",
+    "relkind": "b'S'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=rwU/postgres,jobindex_worker=rU/postgres}",
+    "options": null
+   },
+   {
+    "relname": "storage_admission_reservation_id_seq",
+    "relkind": "b'S'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=rwU/postgres,jobindex_worker=rU/postgres}",
+    "options": null
+   },
+   {
+    "relname": "alembic_version",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_readiness=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "change_event",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "dedup_reconcile_sweep",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "fetch_run",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "ingest_generation",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "ingest_staged_posting",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "job",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres,skill_worker=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "job_cluster",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "job_enrichment",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "job_occurrence",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres,skill_worker=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "job_tombstone",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "platform",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "publication_approval_record",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=ar/postgres,publication_policy_owner=r/postgres,skill_worker=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "rate_domain",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "rate_reservation",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "rate_waiter",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "retention_batch_log",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "retention_state",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "scheduler_nonce",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=ard/postgres}",
+    "options": null
+   },
+   {
+    "relname": "scheduler_secret",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_scheduler=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "scheduler_state",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_scheduler=r/postgres,jobindex_worker=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "search_rate_limit_bucket",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,search_limiter=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "serverless_execution_log",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "serverless_task_queue",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "skill_approval_record",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,skill_worker=r/postgres,jobindex_worker=ar/postgres}",
+    "options": null
+   },
+   {
+    "relname": "skill_dictionary_version",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,search_reader=r/postgres,skill_worker=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "skill_id_registry",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,search_reader=r/postgres,skill_worker=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "skill_weights_epoch",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,search_reader=r/postgres,skill_worker=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "source",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres,skill_worker=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "storage_admission_reservation",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "storage_budget_state",
+    "relkind": "b'r'",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=arwd/postgres}",
+    "options": null
+   },
+   {
+    "relname": "job_closure_candidates",
+    "relkind": "b'v'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,jobindex_worker=r/postgres}",
+    "options": "{security_invoker=true}"
+   },
+   {
+    "relname": "job_occurrence_decoded_skill_ids",
+    "relkind": "b'v'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,skill_worker=r/postgres}",
+    "options": null
+   },
+   {
+    "relname": "match_candidate_job",
+    "relkind": "b'v'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,search_reader=r/postgres}",
+    "options": "{security_barrier=true}"
+   },
+   {
+    "relname": "match_eligible_job",
+    "relkind": "b'v'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxt/postgres,search_reader=r/postgres}",
+    "options": "{security_barrier=true}"
+   },
+   {
+    "relname": "publication_effective_policy",
+    "relkind": "b'v'",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "owner": "publication_policy_owner",
+    "acl": "{publication_policy_owner=arwdDxt/publication_policy_owner,search_reader=r/publication_policy_owner}",
+    "options": "{security_barrier=true}"
+   }
+  ],
+  "policies": [
+   {
+    "tablename": "alembic_version",
+    "policyname": "jobindex_readiness_select",
+    "cmd": "SELECT",
+    "roles": "{jobindex_readiness}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "change_event",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "dedup_reconcile_sweep",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "fetch_run",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "ingest_generation",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "ingest_staged_posting",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "job",
+    "policyname": "job_skill_worker_select",
+    "cmd": "SELECT",
+    "roles": "{skill_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "job",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "job",
+    "policyname": "search_reader_select",
+    "cmd": "SELECT",
+    "roles": "{search_reader}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "job_cluster",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "job_enrichment",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "job_occurrence",
+    "policyname": "job_occurrence_skill_worker_select",
+    "cmd": "SELECT",
+    "roles": "{skill_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "job_occurrence",
+    "policyname": "job_occurrence_skill_worker_update",
+    "cmd": "UPDATE",
+    "roles": "{skill_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "job_occurrence",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "job_occurrence",
+    "policyname": "search_reader_select",
+    "cmd": "SELECT",
+    "roles": "{search_reader}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "job_tombstone",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "platform",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "platform",
+    "policyname": "search_reader_select",
+    "cmd": "SELECT",
+    "roles": "{search_reader}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "publication_approval_record",
+    "policyname": "jobindex_worker_insert",
+    "cmd": "INSERT",
+    "roles": "{jobindex_worker}",
+    "qual": null,
+    "with_check": "true"
+   },
+   {
+    "tablename": "publication_approval_record",
+    "policyname": "jobindex_worker_select",
+    "cmd": "SELECT",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "publication_approval_record",
+    "policyname": "publication_approval_record_skill_worker_select",
+    "cmd": "SELECT",
+    "roles": "{skill_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "publication_approval_record",
+    "policyname": "publication_policy_owner_select",
+    "cmd": "SELECT",
+    "roles": "{publication_policy_owner}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "rate_domain",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "rate_reservation",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "rate_waiter",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "retention_batch_log",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "retention_state",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "scheduler_nonce",
+    "policyname": "scheduler_nonce_worker_delete",
+    "cmd": "DELETE",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "scheduler_nonce",
+    "policyname": "scheduler_nonce_worker_insert",
+    "cmd": "INSERT",
+    "roles": "{jobindex_worker}",
+    "qual": null,
+    "with_check": "true"
+   },
+   {
+    "tablename": "scheduler_nonce",
+    "policyname": "scheduler_nonce_worker_select",
+    "cmd": "SELECT",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "scheduler_secret",
+    "policyname": "scheduler_secret_scheduler_select",
+    "cmd": "SELECT",
+    "roles": "{jobindex_scheduler}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "scheduler_state",
+    "policyname": "scheduler_state_scheduler_select",
+    "cmd": "SELECT",
+    "roles": "{jobindex_scheduler}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "scheduler_state",
+    "policyname": "scheduler_state_worker_select",
+    "cmd": "SELECT",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "search_rate_limit_bucket",
+    "policyname": "search_limiter_bucket",
+    "cmd": "ALL",
+    "roles": "{search_limiter}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "serverless_execution_log",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "serverless_task_queue",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "skill_approval_record",
+    "policyname": "skill_approval_record_worker",
+    "cmd": "SELECT",
+    "roles": "{skill_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "skill_approval_record",
+    "policyname": "skill_approval_record_worker_insert",
+    "cmd": "INSERT",
+    "roles": "{jobindex_worker}",
+    "qual": null,
+    "with_check": "true"
+   },
+   {
+    "tablename": "skill_approval_record",
+    "policyname": "skill_approval_record_worker_select",
+    "cmd": "SELECT",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "skill_dictionary_version",
+    "policyname": "skill_dictionary_version_reader",
+    "cmd": "SELECT",
+    "roles": "{search_reader}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "skill_dictionary_version",
+    "policyname": "skill_dictionary_version_worker",
+    "cmd": "SELECT",
+    "roles": "{skill_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "skill_id_registry",
+    "policyname": "skill_id_registry_reader",
+    "cmd": "SELECT",
+    "roles": "{search_reader}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "skill_id_registry",
+    "policyname": "skill_id_registry_worker",
+    "cmd": "SELECT",
+    "roles": "{skill_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "skill_weights_epoch",
+    "policyname": "skill_weights_epoch_reader",
+    "cmd": "SELECT",
+    "roles": "{search_reader}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "skill_weights_epoch",
+    "policyname": "skill_weights_epoch_worker",
+    "cmd": "SELECT",
+    "roles": "{skill_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "source",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "source",
+    "policyname": "search_reader_select",
+    "cmd": "SELECT",
+    "roles": "{search_reader}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "source",
+    "policyname": "source_skill_worker_select",
+    "cmd": "SELECT",
+    "roles": "{skill_worker}",
+    "qual": "true",
+    "with_check": null
+   },
+   {
+    "tablename": "storage_admission_reservation",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   },
+   {
+    "tablename": "storage_budget_state",
+    "policyname": "jobindex_worker_all",
+    "cmd": "ALL",
+    "roles": "{jobindex_worker}",
+    "qual": "true",
+    "with_check": "true"
+   }
+  ],
+  "column_grants": [
+   {
+    "tbl": "job",
+    "col": "city_raw",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "cluster_id",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "company",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "company_normalized",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "country_code",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "employment_type",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "first_seen_at",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "id",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "is_canonical",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "location_raw",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "origin_source_id",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "posted_at",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "region_raw",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "remote_status",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "salary_currency",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "salary_is_estimated",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "salary_max",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "salary_min",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "salary_period",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "search_tsv_approved",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "sort_at",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "status",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job",
+    "col": "title",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "apply_urls",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "first_seen_at",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "id",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "is_live",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "job_id",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "last_seen_at",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "location_as_posted",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "skill_attempts",
+    "acl": "{skill_worker=w/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "skill_description_hash",
+    "acl": "{skill_worker=w/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "skill_dict_version",
+    "acl": "{skill_worker=w/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "skill_extraction_state",
+    "acl": "{skill_worker=w/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "skill_ids_enc",
+    "acl": "{skill_worker=w/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "skill_last_error_code",
+    "acl": "{skill_worker=w/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "skill_next_retry_at",
+    "acl": "{skill_worker=w/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "skill_purge_required",
+    "acl": "{skill_worker=w/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "source_id",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "source_url",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "job_occurrence",
+    "col": "title_as_posted",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "platform",
+    "col": "display_name",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "platform",
+    "col": "key",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "source",
+    "col": "display_name",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "source",
+    "col": "entry_url",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "source",
+    "col": "id",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "source",
+    "col": "platform_key",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "source",
+    "col": "tenant_key",
+    "acl": "{search_reader=r/postgres}"
+   },
+   {
+    "tbl": "source",
+    "col": "tenant_status",
+    "acl": "{search_reader=r/postgres}"
+   }
+  ],
+  "functions": [
+   {
+    "proname": "_int_contained",
+    "args": "integer[], integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_contained_joinsel",
+    "args": "internal, oid, internal, smallint, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_contained_sel",
+    "args": "internal, oid, internal, integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_contains",
+    "args": "integer[], integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_contains_joinsel",
+    "args": "internal, oid, internal, smallint, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_contains_sel",
+    "args": "internal, oid, internal, integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_different",
+    "args": "integer[], integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_inter",
+    "args": "integer[], integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_matchsel",
+    "args": "internal, oid, internal, integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_overlap",
+    "args": "integer[], integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_overlap_joinsel",
+    "args": "internal, oid, internal, smallint, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_overlap_sel",
+    "args": "internal, oid, internal, integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_same",
+    "args": "integer[], integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_int_union",
+    "args": "integer[], integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_intbig_in",
+    "args": "cstring",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "_intbig_out",
+    "args": "intbig_gkey",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "armor",
+    "args": "bytea",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "armor",
+    "args": "bytea, text[], text[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "assert_cluster_canonical",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "assert_job_cluster_canonical",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "assert_open_jobs_have_live_occurrence_optimized",
+    "args": "p_job_ids uuid[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "boolop",
+    "args": "integer[], query_int",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "bqarr_in",
+    "args": "cstring",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "bqarr_out",
+    "args": "query_int",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "crypt",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "dearmor",
+    "args": "text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "decrypt",
+    "args": "bytea, bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "decrypt_iv",
+    "args": "bytea, bytea, bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "dict_flip_stale_mark",
+    "args": "",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "digest",
+    "args": "bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,jobindex_scheduler=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "digest",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "dispatch_serverless_tasks",
+    "args": "batch_limit integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,jobindex_worker=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "encrypt",
+    "args": "bytea, bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "encrypt_iv",
+    "args": "bytea, bytea, bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_int_compress",
+    "args": "internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_int_consistent",
+    "args": "internal, integer[], smallint, oid, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_int_decompress",
+    "args": "internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_int_options",
+    "args": "internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_int_penalty",
+    "args": "internal, internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_int_picksplit",
+    "args": "internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_int_same",
+    "args": "integer[], integer[], internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_int_union",
+    "args": "internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_intbig_compress",
+    "args": "internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_intbig_consistent",
+    "args": "internal, integer[], smallint, oid, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_intbig_decompress",
+    "args": "internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_intbig_options",
+    "args": "internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_intbig_penalty",
+    "args": "internal, internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_intbig_picksplit",
+    "args": "internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_intbig_same",
+    "args": "intbig_gkey, intbig_gkey, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "g_intbig_union",
+    "args": "internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gen_random_bytes",
+    "args": "integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,jobindex_scheduler=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gen_random_uuid",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gen_salt",
+    "args": "text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gen_salt",
+    "args": "text, integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gin_extract_query_trgm",
+    "args": "text, internal, smallint, internal, internal, internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gin_extract_value_trgm",
+    "args": "text, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gin_trgm_consistent",
+    "args": "internal, smallint, text, integer, internal, internal, internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gin_trgm_triconsistent",
+    "args": "internal, smallint, text, integer, internal, internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "ginint4_consistent",
+    "args": "internal, smallint, integer[], integer, internal, internal, internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "ginint4_queryextract",
+    "args": "integer[], internal, smallint, internal, internal, internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_compress",
+    "args": "internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_consistent",
+    "args": "internal, text, smallint, oid, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_decompress",
+    "args": "internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_distance",
+    "args": "internal, text, smallint, oid, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_in",
+    "args": "cstring",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_options",
+    "args": "internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_out",
+    "args": "gtrgm",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_penalty",
+    "args": "internal, internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_picksplit",
+    "args": "internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_same",
+    "args": "gtrgm, gtrgm, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "gtrgm_union",
+    "args": "internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "hmac",
+    "args": "bytea, bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,jobindex_scheduler=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "hmac",
+    "args": "text, text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "icount",
+    "args": "integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "idx",
+    "args": "integer[], integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "intarray_del_elem",
+    "args": "integer[], integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "intarray_push_array",
+    "args": "integer[], integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "intarray_push_elem",
+    "args": "integer[], integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "intset",
+    "args": "integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "intset_subtract",
+    "args": "integer[], integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "intset_union_elem",
+    "args": "integer[], integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "job_canonical_seam",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "job_epoch_guard",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "job_first_seen_immutable",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "job_hash_stale_mark",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "job_occurrence_counter_trigger",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "job_occurrence_liveness_guard",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "job_occurrence_liveness_trigger",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "job_occurrence_skill_ids_enc_registry_check",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "job_status_liveness_guard",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "job_status_liveness_trigger",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "jobindex_scheduler_headers",
+    "args": "p_method text, p_endpoint text, p_body text, p_environment text, p_key_id text",
+    "prosecdef": false,
+    "config": "{\"search_path=public, pg_temp\"}",
+    "acl": "{postgres=X/postgres,jobindex_scheduler=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "occurrence_stale_mark",
+    "args": "",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "pgp_armor_headers",
+    "args": "text, OUT key text, OUT value text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_key_id",
+    "args": "bytea",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_pub_decrypt",
+    "args": "bytea, bytea",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_pub_decrypt",
+    "args": "bytea, bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_pub_decrypt",
+    "args": "bytea, bytea, text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_pub_decrypt_bytea",
+    "args": "bytea, bytea",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_pub_decrypt_bytea",
+    "args": "bytea, bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_pub_decrypt_bytea",
+    "args": "bytea, bytea, text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_pub_encrypt",
+    "args": "text, bytea",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_pub_encrypt",
+    "args": "text, bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_pub_encrypt_bytea",
+    "args": "bytea, bytea",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_pub_encrypt_bytea",
+    "args": "bytea, bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_sym_decrypt",
+    "args": "bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_sym_decrypt",
+    "args": "bytea, text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_sym_decrypt_bytea",
+    "args": "bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_sym_decrypt_bytea",
+    "args": "bytea, text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_sym_encrypt",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_sym_encrypt",
+    "args": "text, text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_sym_encrypt_bytea",
+    "args": "bytea, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "pgp_sym_encrypt_bytea",
+    "args": "bytea, text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "publication_approval_record_immutable",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "querytree",
+    "args": "query_int",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "rboolop",
+    "args": "query_int, integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "set_limit",
+    "args": "real",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "show_limit",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "show_trgm",
+    "args": "text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "similarity",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,search_reader=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "similarity_dist",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "similarity_op",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,search_reader=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "skill_approval_record_immutable",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_approval_stale_mark",
+    "args": "",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_derive_eligible_union",
+    "args": "p_job_id uuid, p_dict_version integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_dictionary_version_guard",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_epoch_cursor_state",
+    "args": "p_dict_version integer, p_weights_epoch integer, p_now timestamp with time zone",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,search_reader=X/postgres,skill_worker=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_epoch_publish_fresh",
+    "args": "p_dict_version integer, p_weights_epoch integer, p_weights_artifact_sha256 text, p_df_vector_hash bytea, p_input_fingerprint bytea, p_permission_fingerprint bytea, p_trigger_kind text, p_trigger_ref text",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres,skill_worker=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_epoch_resolve_suspect",
+    "args": "p_dict_version integer, p_weights_epoch integer",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres,skill_worker=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_epoch_suspect_mark",
+    "args": "",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_epoch_suspect_trigger",
+    "args": "",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_id_registry_guard",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_ids_enc_decode",
+    "args": "p_enc bytea",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,skill_worker=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_ids_enc_encode",
+    "args": "p_ids integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,skill_worker=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_ids_registry_check",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_live_df",
+    "args": "p_dict_version integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_recompute_fail",
+    "args": "p_job_id uuid, p_expected_epoch integer",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres,skill_worker=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_recompute_write",
+    "args": "p_job_id uuid, p_expected_epoch integer, p_union integer[], p_dict_version integer, p_fingerprint bytea, p_eligible boolean",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres,skill_worker=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_source_publication_approved",
+    "args": "p_source_key text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_source_skill_approved",
+    "args": "p_source_key text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_stale_mark_jobs",
+    "args": "p_job_ids uuid[]",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_stale_mark_source",
+    "args": "p_source_key text",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_weights_epoch_guard",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_weights_epoch_publish_guard",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "skill_weights_epoch_retention",
+    "args": "",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "sort",
+    "args": "integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "sort",
+    "args": "integer[], text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "sort_asc",
+    "args": "integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "sort_desc",
+    "args": "integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "source_permission_stale_mark",
+    "args": "",
+    "prosecdef": true,
+    "config": "{search_path=public}",
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": false
+   },
+   {
+    "proname": "strict_word_similarity",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,search_reader=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "strict_word_similarity_commutator_op",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "strict_word_similarity_dist_commutator_op",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "strict_word_similarity_dist_op",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "strict_word_similarity_op",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,search_reader=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "subarray",
+    "args": "integer[], integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "subarray",
+    "args": "integer[], integer, integer",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "unaccent",
+    "args": "regdictionary, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "unaccent",
+    "args": "text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "unaccent_init",
+    "args": "internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "unaccent_lexize",
+    "args": "internal, internal, internal, internal",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "uniq",
+    "args": "integer[]",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{=X/postgres,postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "word_similarity",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,search_reader=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "word_similarity_commutator_op",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "word_similarity_dist_commutator_op",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "word_similarity_dist_op",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   },
+   {
+    "proname": "word_similarity_op",
+    "args": "text, text",
+    "prosecdef": false,
+    "config": null,
+    "acl": "{postgres=X/postgres,search_reader=X/postgres}",
+    "owner": "postgres",
+    "ext_owned": true
+   }
+  ],
+  "default_acl": [
+   {
+    "role": "postgres",
+    "defaclobjtype": "b'f'",
+    "acl": "{postgres=X/postgres}"
+   }
+  ],
+  "schema_acl": [
+   {
+    "acl": "{pg_database_owner=UC/pg_database_owner,search_reader=U/pg_database_owner,search_limiter=U/pg_database_owner,jobindex_worker=U/pg_database_owner,jobindex_readiness=U/pg_database_owner,jobindex_scheduler=U/pg_database_owner,skill_worker=U/pg_database_owner}"
+   }
+  ],
+  "db_acl": [
+   {
+    "acl": "{=Tc/postgres,postgres=CTc/postgres,jobindex_worker=c/postgres,jobindex_readiness=c/postgres}"
+   }
+  ]
+ },
+ "probes": [
+  {
+   "role": "search_reader",
+   "probe": "statement_timeout GUC",
+   "expected": "10s",
+   "observed": "10s",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "search_reader",
+   "probe": "idle_in_txn GUC",
+   "expected": "1min",
+   "observed": "1min",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "search_reader",
+   "probe": "select granted job cols",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select source tenant_status (820b513)",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select * job (ungranted cols)",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table job"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select source.config",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table source"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select job.content_hash",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table job"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select job.skill_ids",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table job"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select publication_effective_policy",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select publication_approval_record",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table publication_approval_record"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select scheduler_secret",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table scheduler_secret"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select scheduler_nonce",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table scheduler_nonce"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select match_eligible_job",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select decoded_skill_ids view",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for view job_occurrence_decoded_skill_ids"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select skill_approval_record",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table skill_approval_record"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select skill_dictionary_version",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select rate_reservation",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table rate_reservation"
+  },
+  {
+   "role": "search_reader",
+   "probe": "select storage_budget_state",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table storage_budget_state"
+  },
+  {
+   "role": "search_reader",
+   "probe": "insert platform",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table platform"
+  },
+  {
+   "role": "search_reader",
+   "probe": "update job",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table job"
+  },
+  {
+   "role": "search_reader",
+   "probe": "delete job",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table job"
+  },
+  {
+   "role": "search_reader",
+   "probe": "dispatch fn",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for function dispatch_serverless_tasks"
+  },
+  {
+   "role": "search_reader",
+   "probe": "scheduler headers fn",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for function jobindex_scheduler_headers"
+  },
+  {
+   "role": "search_reader",
+   "probe": "skill_recompute_write fn",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for function skill_recompute_write"
+  },
+  {
+   "role": "search_reader",
+   "probe": "similarity fn",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "0.0"
+  },
+  {
+   "role": "search_reader",
+   "probe": "closure view",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for view job_closure_candidates"
+  },
+  {
+   "role": "search_reader",
+   "probe": "create table",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for schema public"
+  },
+  {
+   "role": "search_reader",
+   "probe": "set role worker",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied to set role \"jobindex_worker\""
+  },
+  {
+   "role": "search_reader",
+   "probe": "skill_epoch_cursor_state fn",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "'unknown'"
+  },
+  {
+   "role": "search_limiter",
+   "probe": "insert bucket",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "search_limiter",
+   "probe": "select job",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table job"
+  },
+  {
+   "role": "search_limiter",
+   "probe": "select scheduler_secret",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table scheduler_secret"
+  },
+  {
+   "role": "search_limiter",
+   "probe": "select rate_reservation",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table rate_reservation"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select job",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "insert approval record",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "update approval record",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table publication_approval_record"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "delete approval record",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table publication_approval_record"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select scheduler_secret",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table scheduler_secret"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select scheduler_nonce",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "insert scheduler_nonce (nonce store)",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "delete expired scheduler_nonce",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "update scheduler_nonce (no UPDATE grant)",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table scheduler_nonce"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select scheduler_state",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "False"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "update scheduler_state (activation is operator)",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table scheduler_state"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select bucket",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table search_rate_limit_bucket"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select rate_reservation (B limiter)",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select storage_budget_state (E S-1)",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select ingest_generation (B staging)",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select skill_dictionary_version (C)",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table skill_dictionary_version"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "insert rate_domain quarantine (B77)",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "update rate_domain quarantine",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select job_enrichment",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select retention_batch_log",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "select job_tombstone",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "update dedup_reconcile_sweep",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "insert skill_approval_record (writer)",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "update skill_approval_record (append-only)",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table skill_approval_record"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "truncate rate_domain",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table rate_domain"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "alter rate_domain",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "must be owner of table rate_domain"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "dispatch fn",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "closure view",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "create table",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for schema public"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "alter table job",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "must be owner of table job"
+  },
+  {
+   "role": "jobindex_worker",
+   "probe": "set role search_reader",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied to set role \"search_reader\""
+  },
+  {
+   "role": "jobindex_readiness",
+   "probe": "select alembic_version",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "'0049_c_epoch_manager'"
+  },
+  {
+   "role": "jobindex_readiness",
+   "probe": "select job",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table job"
+  },
+  {
+   "role": "jobindex_readiness",
+   "probe": "select scheduler_state",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table scheduler_state"
+  },
+  {
+   "role": "jobindex_scheduler",
+   "probe": "select scheduler_secret",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "'primary'"
+  },
+  {
+   "role": "jobindex_scheduler",
+   "probe": "select scheduler_state",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "False"
+  },
+  {
+   "role": "jobindex_scheduler",
+   "probe": "select scheduler_nonce",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table scheduler_nonce"
+  },
+  {
+   "role": "jobindex_scheduler",
+   "probe": "insert scheduler_secret",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table scheduler_secret"
+  },
+  {
+   "role": "jobindex_scheduler",
+   "probe": "select job",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table job"
+  },
+  {
+   "role": "jobindex_scheduler",
+   "probe": "headers fn executes",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "jobindex_scheduler",
+   "probe": "canary absent from headers",
+   "expected": "absent",
+   "observed": "absent",
+   "ok": true,
+   "detail": "{\"Content-Type\": \"application/json\", \"X-JobIndex-Scheduler-Nonce\": \"068f7464857978dee4a3e5657b4cff2a\", \"X-JobIndex-Scheduler-Key-Id\": \"primary\", \"X-JobIndex-Sch"
+  },
+  {
+   "role": "skill_worker",
+   "probe": "select skill_dictionary_version",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "skill_worker",
+   "probe": "select decoded view",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "skill_worker",
+   "probe": "select source.config (full-table grant)",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "skill_worker",
+   "probe": "update job title",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table job"
+  },
+  {
+   "role": "skill_worker",
+   "probe": "update occurrence skill col",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "None"
+  },
+  {
+   "role": "skill_worker",
+   "probe": "recompute_write executes (bogus job -> 0)",
+   "expected": "ok",
+   "observed": "ok",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "role": "skill_worker",
+   "probe": "select scheduler_secret",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table scheduler_secret"
+  },
+  {
+   "role": "skill_worker",
+   "probe": "insert approval record",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for table publication_approval_record"
+  },
+  {
+   "role": "skill_worker",
+   "probe": "select publication_effective_policy",
+   "expected": "42501",
+   "observed": "42501",
+   "ok": true,
+   "detail": "permission denied for view publication_effective_policy"
+  },
+  {
+   "role": "anon",
+   "probe": "select job",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"job\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select match_eligible_job",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"match_eligible_job\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select decoded_skill_ids view",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"job_occurrence_decoded_skill_ids\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select publication_effective_policy",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"publication_effective_policy\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select publication_approval_record",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"publication_approval_record\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select skill_dictionary_version",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"skill_dictionary_version\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select scheduler_secret",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"scheduler_secret\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select job_closure_candidates",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"job_closure_candidates\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "recompute_write fn",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42883 function skill_recompute_write(uuid, integer, unknown, integer, unknown, boolean) does not exist\nHINT:  No function matches the given name and argument types. Y"
+  },
+  {
+   "role": "anon",
+   "probe": "dispatch fn",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42883 function dispatch_serverless_tasks(integer) does not exist\nHINT:  No function matches the given name and argument types. You might need to add explicit type cas"
+  },
+  {
+   "role": "anon",
+   "probe": "insert platform",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"platform\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "insert skill_dictionary_version",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"skill_dictionary_version\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select rate_domain quarantine",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"rate_domain\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "insert rate_domain",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"rate_domain\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select scheduler_nonce",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"scheduler_nonce\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select dedup_reconcile_sweep",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"dedup_reconcile_sweep\" does not exist"
+  },
+  {
+   "role": "anon",
+   "probe": "select skill_approval_record",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"skill_approval_record\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select job",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"job\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select match_eligible_job",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"match_eligible_job\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select decoded_skill_ids view",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"job_occurrence_decoded_skill_ids\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select publication_effective_policy",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"publication_effective_policy\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select publication_approval_record",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"publication_approval_record\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select skill_dictionary_version",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"skill_dictionary_version\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select scheduler_secret",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"scheduler_secret\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select job_closure_candidates",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"job_closure_candidates\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "recompute_write fn",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42883 function skill_recompute_write(uuid, integer, unknown, integer, unknown, boolean) does not exist\nHINT:  No function matches the given name and argument types. Y"
+  },
+  {
+   "role": "authenticated",
+   "probe": "dispatch fn",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42883 function dispatch_serverless_tasks(integer) does not exist\nHINT:  No function matches the given name and argument types. You might need to add explicit type cas"
+  },
+  {
+   "role": "authenticated",
+   "probe": "insert platform",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"platform\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "insert skill_dictionary_version",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"skill_dictionary_version\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select rate_domain quarantine",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"rate_domain\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "insert rate_domain",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"rate_domain\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select scheduler_nonce",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"scheduler_nonce\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select dedup_reconcile_sweep",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"dedup_reconcile_sweep\" does not exist"
+  },
+  {
+   "role": "authenticated",
+   "probe": "select skill_approval_record",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"skill_approval_record\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select job",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"job\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select match_eligible_job",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"match_eligible_job\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select decoded_skill_ids view",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"job_occurrence_decoded_skill_ids\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select publication_effective_policy",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"publication_effective_policy\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select publication_approval_record",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"publication_approval_record\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select skill_dictionary_version",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"skill_dictionary_version\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select scheduler_secret",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"scheduler_secret\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select job_closure_candidates",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"job_closure_candidates\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "recompute_write fn",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42883 function skill_recompute_write(uuid, integer, unknown, integer, unknown, boolean) does not exist\nHINT:  No function matches the given name and argument types. Y"
+  },
+  {
+   "role": "service_role",
+   "probe": "dispatch fn",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42883 function dispatch_serverless_tasks(integer) does not exist\nHINT:  No function matches the given name and argument types. You might need to add explicit type cas"
+  },
+  {
+   "role": "service_role",
+   "probe": "insert platform",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"platform\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "insert skill_dictionary_version",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"skill_dictionary_version\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select rate_domain quarantine",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"rate_domain\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "insert rate_domain",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"rate_domain\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select scheduler_nonce",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"scheduler_nonce\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select dedup_reconcile_sweep",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"dedup_reconcile_sweep\" does not exist"
+  },
+  {
+   "role": "service_role",
+   "probe": "select skill_approval_record",
+   "expected": "denied",
+   "observed": "denied",
+   "ok": true,
+   "detail": "sqlstate=42P01 relation \"skill_approval_record\" does not exist"
+  },
+  {
+   "role": "publication_policy_owner",
+   "probe": "login denied",
+   "expected": "28000",
+   "observed": "28000",
+   "ok": true,
+   "detail": "role \"publication_policy_owner\" is not permitted to log in"
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "approve -> in effective policy",
+   "expected": "1",
+   "observed": "1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "revoke -> out of effective policy (kill-switch)",
+   "expected": "0",
+   "observed": "0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "search_reader",
+   "probe": "revocation visible on independent conn (no cache)",
+   "expected": "0",
+   "observed": "0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "search_reader",
+   "probe": "re-approve visible on independent conn",
+   "expected": "1",
+   "observed": "1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "ambiguous latest group excluded (fail-closed)",
+   "expected": "0",
+   "observed": "0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "synthetic tenant insert blocked",
+   "expected": "23514",
+   "observed": "23514",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "append-only trigger blocks owner UPDATE",
+   "expected": "blocked",
+   "observed": "blocked",
+   "ok": true,
+   "detail": "P0001 publication_approval_record is append-only: UPDATE is not permitted"
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "nonce PK duplicate blocked",
+   "expected": "23505",
+   "observed": "23505",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "scheduler_state seeded disabled",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new table SELECT for public",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new function EXECUTE for public",
+   "expected": "True",
+   "observed": "True",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new sequence USAGE for public",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new table SELECT for anon",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new function EXECUTE for anon",
+   "expected": "via-public-only",
+   "observed": "via-public-only",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new sequence USAGE for anon",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new table SELECT for authenticated",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new function EXECUTE for authenticated",
+   "expected": "via-public-only",
+   "observed": "via-public-only",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new sequence USAGE for authenticated",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new table SELECT for service_role",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new function EXECUTE for service_role",
+   "expected": "via-public-only",
+   "observed": "via-public-only",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new sequence USAGE for service_role",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new table SELECT for search_reader",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new function EXECUTE for search_reader",
+   "expected": "via-public-only",
+   "observed": "via-public-only",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "role": "postgres(owner)",
+   "probe": "default ACL: new sequence USAGE for search_reader",
+   "expected": "False",
+   "observed": "False",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

@@ -1,0 +1,3114 @@
+{
+  "engine": 16,
+  "port": 55731,
+  "head_revision": "0047_c_epoch_manager",
+  "host_load_start": [
+    0.93359375,
+    1.6123046875,
+    1.07763671875
+  ],
+  "cpu_count": 4,
+  "server_version": "16.16 (Ubuntu 16.16-1.pgdg24.04+1)",
+  "corpus": {
+    "achieved_density": 8.497,
+    "counter_mismatches": 0,
+    "n_eligible_view": 112028,
+    "n_eligible_direct": 112028,
+    "build_seconds": 195.9
+  },
+  "quiet_window": {
+    "waited_s": 60,
+    "loadavg_after": 1.334,
+    "quiet_achieved": true
+  },
+  "measurement": {
+    "n_eligible": 112028,
+    "variants": {
+      "VIEW47": {
+        "common": {
+          "E": 31832,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 446736,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 3.68,
+                "execution_ms": 170.99,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 446736,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.65,
+                "execution_ms": 214.36,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 446736,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.6,
+                "execution_ms": 265.48,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 446736,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.59,
+                "execution_ms": 281.79,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 446736,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.55,
+                "execution_ms": 235.12,
+                "loadavg": 1.308,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 446736,
+            "buffers_median": 7652,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 235.12,
+              "p95": 281.79,
+              "p99": 281.79,
+              "max": 281.79,
+              "mean": 233.55
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 500000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 227508,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.65,
+                "execution_ms": 221.05,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 227445,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.63,
+                "execution_ms": 184.76,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 227478,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.91,
+                "execution_ms": 202.75,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 227529,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.65,
+                "execution_ms": 203.3,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 227601,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.79,
+                "execution_ms": 195.27,
+                "loadavg": 1.308,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 227508,
+            "buffers_median": 7754,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 202.75,
+              "p95": 221.05,
+              "p99": 221.05,
+              "max": 221.05,
+              "mean": 201.43
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 200000,
+              "buffers_max": 4000,
+              "rows_pass": false,
+              "buffers_pass": false
+            }
+          },
+          "top5000_hash_A": "0c0aa311ba2a42adced85b21251297b46ac0444128dc1d69bc11e23af1848491"
+        },
+        "mixed10": {
+          "E": 10193,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 196803,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.65,
+                "execution_ms": 165.88,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 196803,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.55,
+                "execution_ms": 123.75,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 196803,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.58,
+                "execution_ms": 189.24,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 196803,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.59,
+                "execution_ms": 197.69,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 196803,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.56,
+                "execution_ms": 121.94,
+                "loadavg": 1.308,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 196803,
+            "buffers_median": 7652,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 165.88,
+              "p95": 197.69,
+              "p99": 197.69,
+              "max": 197.69,
+              "mean": 159.7
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 130000,
+              "buffers_max": 4000,
+              "rows_pass": false,
+              "buffers_pass": false
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 176636,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.6,
+                "execution_ms": 196.8,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 176555,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.68,
+                "execution_ms": 181.74,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 176537,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.59,
+                "execution_ms": 174.35,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 176609,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.71,
+                "execution_ms": 146.64,
+                "loadavg": 1.308,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 176639,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.61,
+                "execution_ms": 190.12,
+                "loadavg": 1.308,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 176609,
+            "buffers_median": 7754,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 181.74,
+              "p95": 196.8,
+              "p99": 196.8,
+              "max": 196.8,
+              "mean": 177.93
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 130000,
+              "buffers_max": 4000,
+              "rows_pass": false,
+              "buffers_pass": false
+            }
+          },
+          "top5000_hash_A": "b16623c51cdc79f18a6b9c20c8a5f5f275cc346a6603b3c2ac9063265244778b"
+        },
+        "mixed20": {
+          "E": 17482,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 232366,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.6,
+                "execution_ms": 221.5,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 232366,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.71,
+                "execution_ms": 241.04,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 232366,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.62,
+                "execution_ms": 225.96,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 232366,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.62,
+                "execution_ms": 215.7,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 232366,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.55,
+                "execution_ms": 214.38,
+                "loadavg": 1.203,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 232366,
+            "buffers_median": 7652,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 221.5,
+              "p95": 241.04,
+              "p99": 241.04,
+              "max": 241.04,
+              "mean": 223.72
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 185938,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.59,
+                "execution_ms": 206.27,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 185995,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.63,
+                "execution_ms": 206.96,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 185827,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.59,
+                "execution_ms": 211.53,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 185845,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.67,
+                "execution_ms": 286.83,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 185866,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.6,
+                "execution_ms": 203.38,
+                "loadavg": 1.203,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 185866,
+            "buffers_median": 7754,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 206.96,
+              "p95": 286.83,
+              "p99": 286.83,
+              "max": 286.83,
+              "mean": 222.99
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "top5000_hash_A": "af89ca69b61fd6c5ff281972df06946cd1c8bdc030fe5c8a29fa9b31b2bd8db1"
+        },
+        "rare": {
+          "E": 335,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 127035,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.56,
+                "execution_ms": 111.98,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 127035,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.6,
+                "execution_ms": 116.01,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 127035,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.59,
+                "execution_ms": 114.1,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 127035,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.77,
+                "execution_ms": 186.04,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 127035,
+                "buffers": 7652,
+                "temp_blocks": 0,
+                "planning_ms": 0.6,
+                "execution_ms": 115.76,
+                "loadavg": 1.203,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 127035,
+            "buffers_median": 7652,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 115.76,
+              "p95": 186.04,
+              "p99": 186.04,
+              "max": 186.04,
+              "mean": 128.78
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 6000,
+              "buffers_max": 700,
+              "rows_pass": false,
+              "buffers_pass": false
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 127706,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.66,
+                "execution_ms": 173.47,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 127706,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.61,
+                "execution_ms": 118.97,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 127706,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.6,
+                "execution_ms": 186.77,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 127706,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.62,
+                "execution_ms": 112.99,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 127706,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.59,
+                "execution_ms": 167.32,
+                "loadavg": 1.203,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 127706,
+            "buffers_median": 7754,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 167.32,
+              "p95": 186.77,
+              "p99": 186.77,
+              "max": 186.77,
+              "mean": 151.9
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 6000,
+              "buffers_max": 700,
+              "rows_pass": false,
+              "buffers_pass": false
+            }
+          },
+          "top5000_hash_A": "fc53fc81cd70fe033f79b891a5c3ef65afa99bfafca39a3b911b6cfa0e9806eb"
+        },
+        "single": {
+          "E": 28015,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 364203,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.57,
+                "execution_ms": 185.61,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 364203,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.6,
+                "execution_ms": 218.49,
+                "loadavg": 1.203,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 364203,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.6,
+                "execution_ms": 211.5,
+                "loadavg": 1.347,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 364203,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.56,
+                "execution_ms": 201.47,
+                "loadavg": 1.347,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 364203,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.59,
+                "execution_ms": 195.95,
+                "loadavg": 1.347,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 364203,
+            "buffers_median": 7754,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 201.47,
+              "p95": 218.49,
+              "p99": 218.49,
+              "max": 218.49,
+              "mean": 202.6
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 350000,
+              "buffers_max": 4000,
+              "rows_pass": false,
+              "buffers_pass": false
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 186036,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.66,
+                "execution_ms": 189.21,
+                "loadavg": 1.347,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 186138,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.64,
+                "execution_ms": 154.9,
+                "loadavg": 1.347,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 186048,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.71,
+                "execution_ms": 184.48,
+                "loadavg": 1.347,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 186102,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.66,
+                "execution_ms": 225.27,
+                "loadavg": 1.347,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 186087,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.59,
+                "execution_ms": 236.82,
+                "loadavg": 1.347,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 186087,
+            "buffers_median": 7754,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 189.21,
+              "p95": 236.82,
+              "p99": 236.82,
+              "max": 236.82,
+              "mean": 198.14
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 200000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "top5000_hash_A": "3f3da0be8a399f621e209f528851af0fe3ba30dcbc6ca8e970b7e291db9c2235"
+        },
+        "max100": {
+          "E": 101541,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 1369476,
+                "buffers": 7652,
+                "temp_blocks": 2713,
+                "planning_ms": 0.64,
+                "execution_ms": 896.59,
+                "loadavg": 1.347,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1369476,
+                "buffers": 7652,
+                "temp_blocks": 2713,
+                "planning_ms": 0.56,
+                "execution_ms": 898.47,
+                "loadavg": 1.347,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1369476,
+                "buffers": 7652,
+                "temp_blocks": 2713,
+                "planning_ms": 0.55,
+                "execution_ms": 889.4,
+                "loadavg": 1.347,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1369476,
+                "buffers": 7652,
+                "temp_blocks": 2713,
+                "planning_ms": 0.54,
+                "execution_ms": 901.3,
+                "loadavg": 1.347,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1369476,
+                "buffers": 7652,
+                "temp_blocks": 2713,
+                "planning_ms": 0.56,
+                "execution_ms": 915.11,
+                "loadavg": 1.319,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 1369476,
+            "buffers_median": 7652,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 898.47,
+              "p95": 915.11,
+              "p99": 915.11,
+              "max": 915.11,
+              "mean": 900.17
+            },
+            "latency_targets": {
+              "median_le_500ms": false,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 399545,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.61,
+                "execution_ms": 401.89,
+                "loadavg": 1.319,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 399527,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.66,
+                "execution_ms": 406.24,
+                "loadavg": 1.319,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 399464,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.72,
+                "execution_ms": 377.42,
+                "loadavg": 1.319,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 399440,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 11.08,
+                "execution_ms": 407.93,
+                "loadavg": 1.319,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 399425,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.64,
+                "execution_ms": 420.08,
+                "loadavg": 1.319,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 399464,
+            "buffers_median": 7754,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 406.24,
+              "p95": 420.08,
+              "p99": 420.08,
+              "max": 420.08,
+              "mean": 402.71
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "top5000_hash_A": "299672c4cecf9ea974d77a8956f176fcefd5d99aa03e60f285f3e950e3c509f5"
+        },
+        "max200": {
+          "E": 107876,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 1705368,
+                "buffers": 7652,
+                "temp_blocks": 3840,
+                "planning_ms": 0.65,
+                "execution_ms": 1842.09,
+                "loadavg": 1.213,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1705368,
+                "buffers": 7652,
+                "temp_blocks": 3840,
+                "planning_ms": 0.59,
+                "execution_ms": 1313.99,
+                "loadavg": 1.213,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1705368,
+                "buffers": 7652,
+                "temp_blocks": 3840,
+                "planning_ms": 0.58,
+                "execution_ms": 1207.32,
+                "loadavg": 1.213,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1705368,
+                "buffers": 7652,
+                "temp_blocks": 3840,
+                "planning_ms": 0.65,
+                "execution_ms": 1181.7,
+                "loadavg": 1.213,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1705368,
+                "buffers": 7652,
+                "temp_blocks": 3840,
+                "planning_ms": 0.58,
+                "execution_ms": 1180.68,
+                "loadavg": 1.196,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 1705368,
+            "buffers_median": 7652,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 1207.32,
+              "p95": 1842.09,
+              "p99": 1842.09,
+              "max": 1842.09,
+              "mean": 1345.16
+            },
+            "latency_targets": {
+              "median_le_500ms": false,
+              "p95_le_1000ms": false,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": null,
+              "buffers_max": 6000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 408218,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.67,
+                "execution_ms": 424.22,
+                "loadavg": 1.196,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 408194,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.74,
+                "execution_ms": 417.16,
+                "loadavg": 1.196,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 408275,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.68,
+                "execution_ms": 426.32,
+                "loadavg": 1.196,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 408254,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.62,
+                "execution_ms": 451.57,
+                "loadavg": 1.196,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 408239,
+                "buffers": 7754,
+                "temp_blocks": 0,
+                "planning_ms": 0.66,
+                "execution_ms": 490.65,
+                "loadavg": 1.196,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 408239,
+            "buffers_median": 7754,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 426.32,
+              "p95": 490.65,
+              "p99": 490.65,
+              "max": 490.65,
+              "mean": 441.98
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 750000,
+              "buffers_max": 6000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "top5000_hash_A": "354c0216a541ec0ff259d4dca44fc0501d9b624531e0bea2a51ecdaefb7bd631"
+        }
+      },
+      "DIRECT": {
+        "common": {
+          "E": 31832,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 334707,
+                "buffers": 6875,
+                "temp_blocks": 0,
+                "planning_ms": 0.71,
+                "execution_ms": 159.24,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 334707,
+                "buffers": 6875,
+                "temp_blocks": 0,
+                "planning_ms": 0.71,
+                "execution_ms": 160.61,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 334707,
+                "buffers": 6875,
+                "temp_blocks": 0,
+                "planning_ms": 0.71,
+                "execution_ms": 160.26,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 334707,
+                "buffers": 6875,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 195.56,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 334707,
+                "buffers": 6875,
+                "temp_blocks": 0,
+                "planning_ms": 0.68,
+                "execution_ms": 160.04,
+                "loadavg": 1.18,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 334707,
+            "buffers_median": 6875,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 160.26,
+              "p95": 195.56,
+              "p99": 195.56,
+              "max": 195.56,
+              "mean": 167.14
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 500000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 147360,
+                "buffers": 6919,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 88.4,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 147183,
+                "buffers": 6919,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 106.43,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 147342,
+                "buffers": 6919,
+                "temp_blocks": 0,
+                "planning_ms": 0.66,
+                "execution_ms": 143.45,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 147306,
+                "buffers": 6919,
+                "temp_blocks": 0,
+                "planning_ms": 0.69,
+                "execution_ms": 128.62,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 147309,
+                "buffers": 6919,
+                "temp_blocks": 0,
+                "planning_ms": 0.68,
+                "execution_ms": 111.96,
+                "loadavg": 1.18,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 147309,
+            "buffers_median": 6919,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 111.96,
+              "p95": 143.45,
+              "p99": 143.45,
+              "max": 143.45,
+              "mean": 115.77
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 200000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "top5000_hash_A": "0c0aa311ba2a42adced85b21251297b46ac0444128dc1d69bc11e23af1848491"
+        },
+        "mixed10": {
+          "E": 10193,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 84774,
+                "buffers": 5485,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 49.69,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 84774,
+                "buffers": 5485,
+                "temp_blocks": 0,
+                "planning_ms": 0.69,
+                "execution_ms": 49.69,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 84774,
+                "buffers": 5485,
+                "temp_blocks": 0,
+                "planning_ms": 0.79,
+                "execution_ms": 50.75,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 84774,
+                "buffers": 5485,
+                "temp_blocks": 0,
+                "planning_ms": 0.82,
+                "execution_ms": 51.03,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 84774,
+                "buffers": 5485,
+                "temp_blocks": 0,
+                "planning_ms": 1.05,
+                "execution_ms": 49.54,
+                "loadavg": 1.18,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 84774,
+            "buffers_median": 5485,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 49.69,
+              "p95": 51.03,
+              "p99": 51.03,
+              "max": 51.03,
+              "mean": 50.14
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 130000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 68809,
+                "buffers": 5485,
+                "temp_blocks": 0,
+                "planning_ms": 0.69,
+                "execution_ms": 52.14,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 68809,
+                "buffers": 5485,
+                "temp_blocks": 0,
+                "planning_ms": 0.72,
+                "execution_ms": 80.22,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 68809,
+                "buffers": 5485,
+                "temp_blocks": 0,
+                "planning_ms": 0.74,
+                "execution_ms": 68.0,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 68809,
+                "buffers": 5485,
+                "temp_blocks": 0,
+                "planning_ms": 1.32,
+                "execution_ms": 53.02,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 68809,
+                "buffers": 5485,
+                "temp_blocks": 0,
+                "planning_ms": 0.73,
+                "execution_ms": 60.02,
+                "loadavg": 1.18,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 68809,
+            "buffers_median": 5485,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 60.02,
+              "p95": 80.22,
+              "p99": 80.22,
+              "max": 80.22,
+              "mean": 62.68
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 130000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "top5000_hash_A": "b16623c51cdc79f18a6b9c20c8a5f5f275cc346a6603b3c2ac9063265244778b"
+        },
+        "mixed20": {
+          "E": 17482,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 137821,
+                "buffers": 6520,
+                "temp_blocks": 0,
+                "planning_ms": 0.67,
+                "execution_ms": 85.7,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 137821,
+                "buffers": 6520,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 86.24,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 137821,
+                "buffers": 6520,
+                "temp_blocks": 0,
+                "planning_ms": 0.93,
+                "execution_ms": 86.18,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 137821,
+                "buffers": 6520,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 89.16,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 137821,
+                "buffers": 6520,
+                "temp_blocks": 0,
+                "planning_ms": 0.69,
+                "execution_ms": 86.68,
+                "loadavg": 1.18,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 137821,
+            "buffers_median": 6520,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 86.24,
+              "p95": 89.16,
+              "p99": 89.16,
+              "max": 89.16,
+              "mean": 86.79
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 85411,
+                "buffers": 6520,
+                "temp_blocks": 0,
+                "planning_ms": 0.79,
+                "execution_ms": 80.24,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 85411,
+                "buffers": 6520,
+                "temp_blocks": 0,
+                "planning_ms": 1.11,
+                "execution_ms": 82.53,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 85411,
+                "buffers": 6520,
+                "temp_blocks": 0,
+                "planning_ms": 0.69,
+                "execution_ms": 99.08,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 85411,
+                "buffers": 6520,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 80.44,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 85411,
+                "buffers": 6520,
+                "temp_blocks": 0,
+                "planning_ms": 0.77,
+                "execution_ms": 80.69,
+                "loadavg": 1.18,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 85411,
+            "buffers_median": 6520,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 80.69,
+              "p95": 99.08,
+              "p99": 99.08,
+              "max": 99.08,
+              "mean": 84.6
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "top5000_hash_A": "af89ca69b61fd6c5ff281972df06946cd1c8bdc030fe5c8a29fa9b31b2bd8db1"
+        },
+        "rare": {
+          "E": 335,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 2727,
+                "buffers": 337,
+                "temp_blocks": 0,
+                "planning_ms": 0.64,
+                "execution_ms": 2.04,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2727,
+                "buffers": 337,
+                "temp_blocks": 0,
+                "planning_ms": 0.91,
+                "execution_ms": 3.86,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2727,
+                "buffers": 337,
+                "temp_blocks": 0,
+                "planning_ms": 0.69,
+                "execution_ms": 2.24,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2727,
+                "buffers": 337,
+                "temp_blocks": 0,
+                "planning_ms": 0.74,
+                "execution_ms": 2.17,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2727,
+                "buffers": 337,
+                "temp_blocks": 0,
+                "planning_ms": 1.12,
+                "execution_ms": 2.83,
+                "loadavg": 1.18,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 2727,
+            "buffers_median": 337,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 2.24,
+              "p95": 3.86,
+              "p99": 3.86,
+              "max": 3.86,
+              "mean": 2.63
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 6000,
+              "buffers_max": 700,
+              "rows_pass": true,
+              "buffers_pass": true
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 3397,
+                "buffers": 337,
+                "temp_blocks": 0,
+                "planning_ms": 1.53,
+                "execution_ms": 3.05,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 3397,
+                "buffers": 337,
+                "temp_blocks": 0,
+                "planning_ms": 0.6,
+                "execution_ms": 2.32,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 3397,
+                "buffers": 337,
+                "temp_blocks": 0,
+                "planning_ms": 0.58,
+                "execution_ms": 2.33,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 3397,
+                "buffers": 337,
+                "temp_blocks": 0,
+                "planning_ms": 0.61,
+                "execution_ms": 3.02,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 3397,
+                "buffers": 337,
+                "temp_blocks": 0,
+                "planning_ms": 0.94,
+                "execution_ms": 2.9,
+                "loadavg": 1.18,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 3397,
+            "buffers_median": 337,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 2.9,
+              "p95": 3.05,
+              "p99": 3.05,
+              "max": 3.05,
+              "mean": 2.72
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 6000,
+              "buffers_max": 700,
+              "rows_pass": true,
+              "buffers_pass": true
+            }
+          },
+          "top5000_hash_A": "fc53fc81cd70fe033f79b891a5c3ef65afa99bfafca39a3b911b6cfa0e9806eb"
+        },
+        "single": {
+          "E": 28015,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 208764,
+                "buffers": 6824,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 120.19,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 208764,
+                "buffers": 6824,
+                "temp_blocks": 0,
+                "planning_ms": 0.68,
+                "execution_ms": 116.35,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 208764,
+                "buffers": 6824,
+                "temp_blocks": 0,
+                "planning_ms": 0.73,
+                "execution_ms": 117.47,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 208764,
+                "buffers": 6824,
+                "temp_blocks": 0,
+                "planning_ms": 0.71,
+                "execution_ms": 115.08,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 208764,
+                "buffers": 6824,
+                "temp_blocks": 0,
+                "planning_ms": 0.69,
+                "execution_ms": 114.92,
+                "loadavg": 1.18,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 208764,
+            "buffers_median": 6824,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 116.35,
+              "p95": 120.19,
+              "p99": 120.19,
+              "max": 120.19,
+              "mean": 116.8
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 350000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 103689,
+                "buffers": 6824,
+                "temp_blocks": 0,
+                "planning_ms": 0.66,
+                "execution_ms": 85.6,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 103689,
+                "buffers": 6824,
+                "temp_blocks": 0,
+                "planning_ms": 0.73,
+                "execution_ms": 84.46,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 103689,
+                "buffers": 6824,
+                "temp_blocks": 0,
+                "planning_ms": 0.71,
+                "execution_ms": 83.39,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 103689,
+                "buffers": 6824,
+                "temp_blocks": 0,
+                "planning_ms": 0.67,
+                "execution_ms": 84.6,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 103689,
+                "buffers": 6824,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 84.05,
+                "loadavg": 1.18,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 103689,
+            "buffers_median": 6824,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 84.46,
+              "p95": 85.6,
+              "p99": 85.6,
+              "max": 85.6,
+              "mean": 84.42
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 200000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "top5000_hash_A": "3f3da0be8a399f621e209f528851af0fe3ba30dcbc6ca8e970b7e291db9c2235"
+        },
+        "max100": {
+          "E": 101541,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 1765785,
+                "buffers": 7726,
+                "temp_blocks": 2345,
+                "planning_ms": 0.69,
+                "execution_ms": 816.31,
+                "loadavg": 1.18,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1765785,
+                "buffers": 7726,
+                "temp_blocks": 983,
+                "planning_ms": 0.72,
+                "execution_ms": 833.83,
+                "loadavg": 1.085,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1765785,
+                "buffers": 7726,
+                "temp_blocks": 2344,
+                "planning_ms": 0.74,
+                "execution_ms": 883.29,
+                "loadavg": 1.085,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1765785,
+                "buffers": 7726,
+                "temp_blocks": 2344,
+                "planning_ms": 0.69,
+                "execution_ms": 853.28,
+                "loadavg": 1.085,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1765785,
+                "buffers": 7726,
+                "temp_blocks": 2345,
+                "planning_ms": 0.68,
+                "execution_ms": 999.15,
+                "loadavg": 1.085,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 1765785,
+            "buffers_median": 7726,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 853.28,
+              "p95": 999.15,
+              "p99": 999.15,
+              "max": 999.15,
+              "mean": 877.17
+            },
+            "latency_targets": {
+              "median_le_500ms": false,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 287424,
+                "buffers": 7756,
+                "temp_blocks": 0,
+                "planning_ms": 1.0,
+                "execution_ms": 332.04,
+                "loadavg": 1.085,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 287451,
+                "buffers": 7756,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 336.83,
+                "loadavg": 1.085,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 287430,
+                "buffers": 7756,
+                "temp_blocks": 0,
+                "planning_ms": 0.7,
+                "execution_ms": 374.5,
+                "loadavg": 1.085,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 287433,
+                "buffers": 7756,
+                "temp_blocks": 0,
+                "planning_ms": 0.67,
+                "execution_ms": 498.81,
+                "loadavg": 0.998,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 287421,
+                "buffers": 7756,
+                "temp_blocks": 0,
+                "planning_ms": 0.67,
+                "execution_ms": 354.78,
+                "loadavg": 0.998,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 287430,
+            "buffers_median": 7756,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 354.78,
+              "p95": 498.81,
+              "p99": 498.81,
+              "max": 498.81,
+              "mean": 379.39
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "top5000_hash_A": "299672c4cecf9ea974d77a8956f176fcefd5d99aa03e60f285f3e950e3c509f5"
+        },
+        "max200": {
+          "E": 107876,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 2209452,
+                "buffers": 7726,
+                "temp_blocks": 2480,
+                "planning_ms": 0.7,
+                "execution_ms": 1045.3,
+                "loadavg": 0.998,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2209452,
+                "buffers": 7726,
+                "temp_blocks": 2479,
+                "planning_ms": 0.73,
+                "execution_ms": 1069.77,
+                "loadavg": 0.998,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2209452,
+                "buffers": 7726,
+                "temp_blocks": 2479,
+                "planning_ms": 0.74,
+                "execution_ms": 1127.05,
+                "loadavg": 0.998,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2209452,
+                "buffers": 7726,
+                "temp_blocks": 1822,
+                "planning_ms": 0.68,
+                "execution_ms": 1199.43,
+                "loadavg": 0.999,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2209452,
+                "buffers": 7726,
+                "temp_blocks": 2481,
+                "planning_ms": 0.98,
+                "execution_ms": 1264.38,
+                "loadavg": 0.999,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 2209452,
+            "buffers_median": 7726,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 1127.05,
+              "p95": 1264.38,
+              "p99": 1264.38,
+              "max": 1264.38,
+              "mean": 1141.19
+            },
+            "latency_targets": {
+              "median_le_500ms": false,
+              "p95_le_1000ms": false,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": null,
+              "buffers_max": 6000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 296220,
+                "buffers": 7756,
+                "temp_blocks": 0,
+                "planning_ms": 1.29,
+                "execution_ms": 558.0,
+                "loadavg": 0.999,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 296166,
+                "buffers": 7756,
+                "temp_blocks": 0,
+                "planning_ms": 0.89,
+                "execution_ms": 508.23,
+                "loadavg": 0.999,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 296115,
+                "buffers": 7756,
+                "temp_blocks": 0,
+                "planning_ms": 0.72,
+                "execution_ms": 460.83,
+                "loadavg": 0.999,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 296235,
+                "buffers": 7756,
+                "temp_blocks": 0,
+                "planning_ms": 0.87,
+                "execution_ms": 528.93,
+                "loadavg": 0.999,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 296160,
+                "buffers": 7756,
+                "temp_blocks": 0,
+                "planning_ms": 0.72,
+                "execution_ms": 413.26,
+                "loadavg": 0.999,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 296166,
+            "buffers_median": 7756,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 508.23,
+              "p95": 558.0,
+              "p99": 558.0,
+              "max": 558.0,
+              "mean": 493.85
+            },
+            "latency_targets": {
+              "median_le_500ms": false,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 750000,
+              "buffers_max": 6000,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "top5000_hash_A": "354c0216a541ec0ff259d4dca44fc0501d9b624531e0bea2a51ecdaefb7bd631"
+        }
+      },
+      "NARROW": {
+        "common": {
+          "E": 31832,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 302874,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 156.95,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 302874,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.34,
+                "execution_ms": 169.65,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 302874,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 169.21,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 302874,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.39,
+                "execution_ms": 169.83,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 302874,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.38,
+                "execution_ms": 159.0,
+                "loadavg": 0.918,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 302874,
+            "buffers_median": 1664,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 169.21,
+              "p95": 169.83,
+              "p99": 169.83,
+              "max": 169.83,
+              "mean": 164.93
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 500000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": true
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 114978,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.55,
+                "execution_ms": 96.47,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 114978,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 89.07,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 114986,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.41,
+                "execution_ms": 129.43,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 114994,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.35,
+                "execution_ms": 91.43,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 114974,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 102.76,
+                "loadavg": 0.918,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 114978,
+            "buffers_median": 1735,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 96.47,
+              "p95": 129.43,
+              "p99": 129.43,
+              "max": 129.43,
+              "mean": 101.83
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 200000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": true
+            }
+          },
+          "top5000_hash_A": "0c0aa311ba2a42adced85b21251297b46ac0444128dc1d69bc11e23af1848491"
+        },
+        "mixed10": {
+          "E": 10193,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 74580,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.35,
+                "execution_ms": 85.31,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 74580,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.39,
+                "execution_ms": 81.04,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 74580,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 81.97,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 74580,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 80.41,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 74580,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.44,
+                "execution_ms": 81.57,
+                "loadavg": 0.918,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 74580,
+            "buffers_median": 1664,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 81.57,
+              "p95": 85.31,
+              "p99": 85.31,
+              "max": 85.31,
+              "mean": 82.06
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 130000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": true
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 58615,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.39,
+                "execution_ms": 86.34,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 58615,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.42,
+                "execution_ms": 84.99,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 58615,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 84.32,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 58615,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 84.85,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 58615,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 85.92,
+                "loadavg": 0.918,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 58615,
+            "buffers_median": 1664,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 84.99,
+              "p95": 86.34,
+              "p99": 86.34,
+              "max": 86.34,
+              "mean": 85.28
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 130000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": true
+            }
+          },
+          "top5000_hash_A": "b16623c51cdc79f18a6b9c20c8a5f5f275cc346a6603b3c2ac9063265244778b"
+        },
+        "mixed20": {
+          "E": 17482,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 120338,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.35,
+                "execution_ms": 114.28,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 120338,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 112.97,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 120338,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 112.87,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 120338,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.35,
+                "execution_ms": 113.61,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 120338,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 113.61,
+                "loadavg": 0.918,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 120338,
+            "buffers_median": 1664,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 113.61,
+              "p95": 114.28,
+              "p99": 114.28,
+              "max": 114.28,
+              "mean": 113.47
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 67928,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 102.97,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 67928,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 110.06,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 67928,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 104.35,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 67928,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 103.99,
+                "loadavg": 0.918,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 67928,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.38,
+                "execution_ms": 106.78,
+                "loadavg": 0.925,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 67928,
+            "buffers_median": 1664,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 104.35,
+              "p95": 110.06,
+              "p99": 110.06,
+              "max": 110.06,
+              "mean": 105.63
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "top5000_hash_A": "af89ca69b61fd6c5ff281972df06946cd1c8bdc030fe5c8a29fa9b31b2bd8db1"
+        },
+        "rare": {
+          "E": 335,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 2391,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 32.82,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2391,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.34,
+                "execution_ms": 32.76,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2391,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.33,
+                "execution_ms": 33.14,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2391,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.34,
+                "execution_ms": 34.28,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2391,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.34,
+                "execution_ms": 32.92,
+                "loadavg": 0.925,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 2391,
+            "buffers_median": 1664,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 32.92,
+              "p95": 34.28,
+              "p99": 34.28,
+              "max": 34.28,
+              "mean": 33.18
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 6000,
+              "buffers_max": 700,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 3061,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.33,
+                "execution_ms": 33.39,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 3061,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.35,
+                "execution_ms": 33.69,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 3061,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.35,
+                "execution_ms": 33.2,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 3061,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.35,
+                "execution_ms": 34.74,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 3061,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 33.92,
+                "loadavg": 0.925,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 3061,
+            "buffers_median": 1664,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 33.69,
+              "p95": 34.74,
+              "p99": 34.74,
+              "max": 34.74,
+              "mean": 33.79
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 6000,
+              "buffers_max": 700,
+              "rows_pass": true,
+              "buffers_pass": false
+            }
+          },
+          "top5000_hash_A": "fc53fc81cd70fe033f79b891a5c3ef65afa99bfafca39a3b911b6cfa0e9806eb"
+        },
+        "single": {
+          "E": 28015,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 180748,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 125.01,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 180748,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.42,
+                "execution_ms": 118.76,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 180748,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.4,
+                "execution_ms": 114.75,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 180748,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 115.63,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 180748,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 118.68,
+                "loadavg": 0.925,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 180748,
+            "buffers_median": 1664,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 118.68,
+              "p95": 125.01,
+              "p99": 125.01,
+              "max": 125.01,
+              "mean": 118.57
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 350000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": true
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 75673,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 85.74,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 75673,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 88.99,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 75673,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.38,
+                "execution_ms": 86.61,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 75673,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.63,
+                "execution_ms": 112.94,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 75673,
+                "buffers": 1664,
+                "temp_blocks": 0,
+                "planning_ms": 0.4,
+                "execution_ms": 91.15,
+                "loadavg": 0.925,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 75673,
+            "buffers_median": 1664,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 88.99,
+              "p95": 112.94,
+              "p99": 112.94,
+              "max": 112.94,
+              "mean": 93.09
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 200000,
+              "buffers_max": 4000,
+              "rows_pass": true,
+              "buffers_pass": true
+            }
+          },
+          "top5000_hash_A": "3f3da0be8a399f621e209f528851af0fe3ba30dcbc6ca8e970b7e291db9c2235"
+        },
+        "max100": {
+          "E": 101541,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 1765782,
+                "buffers": 1720,
+                "temp_blocks": 2346,
+                "planning_ms": 0.41,
+                "execution_ms": 738.95,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1765782,
+                "buffers": 1735,
+                "temp_blocks": 2342,
+                "planning_ms": 0.35,
+                "execution_ms": 737.28,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1765782,
+                "buffers": 1735,
+                "temp_blocks": 2344,
+                "planning_ms": 0.37,
+                "execution_ms": 725.65,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1765782,
+                "buffers": 1735,
+                "temp_blocks": 2346,
+                "planning_ms": 0.38,
+                "execution_ms": 735.37,
+                "loadavg": 0.925,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 1765782,
+                "buffers": 1735,
+                "temp_blocks": 2344,
+                "planning_ms": 0.36,
+                "execution_ms": 770.46,
+                "loadavg": 0.925,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 1765782,
+            "buffers_median": 1735,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 737.28,
+              "p95": 770.46,
+              "p99": 770.46,
+              "max": 770.46,
+              "mean": 741.54
+            },
+            "latency_targets": {
+              "median_le_500ms": false,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 286972,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 232.29,
+                "loadavg": 0.932,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 287008,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.37,
+                "execution_ms": 327.67,
+                "loadavg": 0.932,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 287012,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.49,
+                "execution_ms": 369.93,
+                "loadavg": 0.932,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 286994,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.59,
+                "execution_ms": 262.94,
+                "loadavg": 0.932,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 286960,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 239.87,
+                "loadavg": 0.932,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 286994,
+            "buffers_median": 1735,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 262.94,
+              "p95": 369.93,
+              "p99": 369.93,
+              "max": 369.93,
+              "mean": 286.54
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true
+          },
+          "top5000_hash_A": "299672c4cecf9ea974d77a8956f176fcefd5d99aa03e60f285f3e950e3c509f5"
+        },
+        "max200": {
+          "E": 107876,
+          "A": {
+            "runs": [
+              {
+                "rows_processed": 2209449,
+                "buffers": 1735,
+                "temp_blocks": 2476,
+                "planning_ms": 0.34,
+                "execution_ms": 988.06,
+                "loadavg": 0.932,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2209449,
+                "buffers": 1735,
+                "temp_blocks": 2478,
+                "planning_ms": 0.37,
+                "execution_ms": 981.58,
+                "loadavg": 0.932,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2209449,
+                "buffers": 1735,
+                "temp_blocks": 2480,
+                "planning_ms": 0.37,
+                "execution_ms": 1028.98,
+                "loadavg": 0.938,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2209449,
+                "buffers": 1735,
+                "temp_blocks": 2478,
+                "planning_ms": 0.47,
+                "execution_ms": 984.76,
+                "loadavg": 0.938,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 2209449,
+                "buffers": 1735,
+                "temp_blocks": 2476,
+                "planning_ms": 2.23,
+                "execution_ms": 976.91,
+                "loadavg": 0.938,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 2209449,
+            "buffers_median": 1735,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 984.76,
+              "p95": 1028.98,
+              "p99": 1028.98,
+              "max": 1028.98,
+              "mean": 992.06
+            },
+            "latency_targets": {
+              "median_le_500ms": false,
+              "p95_le_1000ms": false,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": null,
+              "buffers_max": 6000,
+              "rows_pass": true,
+              "buffers_pass": true
+            }
+          },
+          "B": {
+            "runs": [
+              {
+                "rows_processed": 295786,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.54,
+                "execution_ms": 380.48,
+                "loadavg": 0.938,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 295738,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.5,
+                "execution_ms": 341.62,
+                "loadavg": 0.938,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 295764,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.36,
+                "execution_ms": 364.87,
+                "loadavg": 0.938,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 295772,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.41,
+                "execution_ms": 369.25,
+                "loadavg": 0.938,
+                "uncontended": true
+              },
+              {
+                "rows_processed": 295784,
+                "buffers": 1735,
+                "temp_blocks": 0,
+                "planning_ms": 0.54,
+                "execution_ms": 368.8,
+                "loadavg": 0.938,
+                "uncontended": true
+              }
+            ],
+            "rows_processed_median": 295772,
+            "buffers_median": 1735,
+            "exec_ms_stats": {
+              "n": 5,
+              "p50": 368.8,
+              "p95": 380.48,
+              "p99": 380.48,
+              "max": 380.48,
+              "mean": 365.0
+            },
+            "latency_targets": {
+              "median_le_500ms": true,
+              "p95_le_1000ms": true,
+              "all_le_2000ms": true
+            },
+            "uncontended": true,
+            "w1_criteria": {
+              "rows_max": 750000,
+              "buffers_max": 6000,
+              "rows_pass": true,
+              "buffers_pass": true
+            }
+          },
+          "top5000_hash_A": "354c0216a541ec0ff259d4dca44fc0501d9b624531e0bea2a51ecdaefb7bd631"
+        }
+      }
+    },
+    "identity_vs_direct": {
+      "common": {
+        "VIEW47": true,
+        "NARROW": true
+      },
+      "mixed10": {
+        "VIEW47": true,
+        "NARROW": true
+      },
+      "mixed20": {
+        "VIEW47": true,
+        "NARROW": true
+      },
+      "rare": {
+        "VIEW47": true,
+        "NARROW": true
+      },
+      "single": {
+        "VIEW47": true,
+        "NARROW": true
+      },
+      "max100": {
+        "VIEW47": true,
+        "NARROW": true
+      },
+      "max200": {
+        "VIEW47": true,
+        "NARROW": true
+      }
+    },
+    "rare_plan_nodes": {
+      "VIEW47": [
+        "Limit",
+        "Sort",
+        "Subquery Scan",
+        "Aggregate",
+        "Hash Join",
+        "Nested Loop",
+        "Gather",
+        "Subquery Scan",
+        "Seq Scan on job",
+        "Function Scan",
+        "Hash",
+        "Seq Scan on weights"
+      ],
+      "DIRECT": [
+        "Limit",
+        "Sort",
+        "Subquery Scan",
+        "Aggregate",
+        "Index Scan on skill_dictionary_version idx=uq_skill_dictionary_version_one_active",
+        "Nested Loop",
+        "Nested Loop",
+        "Bitmap Heap Scan on job",
+        "Bitmap Index Scan idx=job_skill_ids_gin",
+        "Function Scan",
+        "Memoize",
+        "Index Scan on weights idx=weights_pkey"
+      ],
+      "NARROW": [
+        "Limit",
+        "Sort",
+        "Subquery Scan",
+        "Aggregate",
+        "Nested Loop",
+        "Nested Loop",
+        "Seq Scan on cand_narrow",
+        "Function Scan",
+        "Memoize",
+        "Index Scan on weights idx=weights_pkey"
+      ]
+    },
+    "narrow_storage": {
+      "table_bytes": 17580032,
+      "heap_bytes": 13631488,
+      "gin_bytes": 3907584,
+      "rows": 112028,
+      "job_gin_bytes": 4497408,
+      "bytes_per_corpus_job": 140.64
+    }
+  },
+  "host_load_end": [
+    0.94287109375,
+    1.70849609375,
+    1.357421875
+  ]
+}

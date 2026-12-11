@@ -5290,3 +5290,56 @@ in CANDIDATE_MANIFEST.txt. Snapshot sync record landed at
 unchanged; no merge/PR/workflow/deployment. Remaining gates:
 S1 dispatch (Uzair, file 53), C Gate 5 handoff (G5 freeze),
 hosted decision set.
+
+## §66. G5 Gate 5 consumption: density-guarded storage freeze (2026-12-11, file 56)
+
+C Gate 5 handoff consumed. Density question settled from
+binding text: the 200 B/job ceiling binds at realized density
+(D-E-25 "realized >200 fails (4) regardless"; D-2 admitted-corpus
+density final authority). Gate 5 passes at both realized
+densities (5.916: 163.84; W1 8.497: 187.37/182.26; packed worst
+193.92); sensitivity 12.013 (215.22) is above the realized basis.
+Criteria: 1 pass (0.711/0.719 MiB), 2 pass guarded, 3 pass all
+displacement, 4 pass guarded, 5 partial (correctness/coverage
+pass; as-migrated view path fails W1 rows/buffers, RM-C-G5-01
+V2/V4 adoption pending Uzair/Step 6), 6 pass local, 7 pass
+(E-R10 + C terms reconciled, peak ≈194.7 MiB estimated at
+capacity), 8 pass. Seam X1–X14 38/38.
+Freeze executed in retention.py: SKILL_MEASURED=True, frozen
+charge 194 B/job (ceil packed worst; 189 + 1.63 headroom
+superseded, not spent), fixed 0.711/0.719 MiB, admission marginal
+7,941. Density guard: charge(d)=max(194, ceil(120.48+8.43d)),
+fail-closed above ≈9.43 skills/job (guard raises; hosted density
+not measured, W1 basis binds). E-R06 disarmed via
+assert_trigger_constants_freezable; trigger_constants_frozen=True;
+T-S1/T-S2/tombstone caps unchanged. Verified: units 28/28
+(incl. density boundary tests), admission+lone DB 20/20 PG16 +
+20/20 PG17 @0045 fresh disposable; Ruff/Mypy clean.
+Capacity: 57,649 central estimated stands (Gate 5 measured basis
+57,650; frozen-194 basis 57,572); conservative 53,464 stands.
+G5 overall partial solely on criterion 5 serving-path decision
+(file 56 §5 packet). Hosted not measured. Preservation rides
+next batch.
+
+## §67. Final delta integration complete (2026-12-11, JI-PROMPT-2026-12-11-02)
+
+Delta integration INT-01..INT-09 executed on candidate
+9a4f44d→(INT-09 head in final report). Assembly/Step 2/G5 freeze
+preserved, not repeated. Merged: INT-02/03 B77 0046 (9/9 both
+engines, restart survival); INT-06 SEC-2026-12-11-01 fix + INT-06b
+0047 grant completion (159/159 probes, zero non-RLS app tables);
+INT-04 C slice renumbered 0048/0049 (seam 38/38 both engines);
+INT-05 V3.2 pin + ERR-D-2026-208 fix + M15 B77 cells. Head
+0049_c_epoch_manager; allocation register 0025-0049 in
+docs/final-integration-2026-12-11/. Verification: DB 878
+collection; PG16 877/878 + PG17 877/878 (partition 25k timing
+cell fails full-run, passes quiet rerun — B35 class, S1 timing
+authority); offline 4,543/0; ruff/mypy clean; chain base cycle
+pass. Guard re-measured 878 (776 obsolete); S1 operator patch
+prepared (docs/final-integration-2026-12-11/s1-operator-patch-0049.diff);
+dispatch remains Uzair's. Acceptance matrix + final report in
+docs/final-integration-2026-12-11/. Open decisions: RM-C-G5-01
+adoption, RM-C-G5-02, G6-PUSH (manifest 26dbf07a…), S1 dispatch,
+dictionary reviewers, hosted set. Hosted untouched (0021);
+main/final-backend-integration untouched. Preservation of this
+delta awaits fresh approval (package prepared INT-09).

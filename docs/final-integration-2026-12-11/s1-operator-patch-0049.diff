@@ -1,0 +1,75 @@
+--- a/.github/workflows/s1-postgresql-verification.yml
++++ b/.github/workflows/s1-postgresql-verification.yml
+@@ -15,7 +15,7 @@
+   # (Phase H eebbafd: 236, plus 3 Track A index-parity tests). If the
+   # collection changes, re-measure and update ONLY this value:
+   #   python -m pytest tests/db --collect-only -q | grep -cE "tests/db/test.*::"
+-  EXPECTED_DB_TEST_COUNT: "247"
++  EXPECTED_DB_TEST_COUNT: "878"
+ 
+ jobs:
+   s1-verification:
+@@ -102,12 +102,12 @@
+           done
+           exit 1
+ 
+-      - name: Run alembic upgrade 0024_s7_coverage
++      - name: Run alembic upgrade 0049_c_epoch_manager
+         env:
+           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
+           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
+         run: |
+-          alembic upgrade 0024_s7_coverage
++          alembic upgrade 0049_c_epoch_manager
+ 
+       - name: Verify required extensions
+         run: |
+@@ -141,7 +141,10 @@
+           GRANT USAGE ON SCHEMA public TO search_reader;
+           REVOKE ALL ON ALL TABLES IN SCHEMA public FROM search_reader;
+           GRANT SELECT (key, display_name) ON platform TO search_reader;
+-          GRANT SELECT (id, platform_key, tenant_key, display_name, entry_url) ON source TO search_reader;
++          GRANT SELECT (id, platform_key, tenant_key, display_name, entry_url, tenant_status) ON source TO search_reader;
++          -- INT-09 (0042-0049): search path reads the publication policy
++          -- view and skill/matching projections as search_reader.
++          GRANT SELECT ON publication_effective_policy, match_candidate_job, match_eligible_job, skill_dictionary_version, skill_id_registry, skill_weights_epoch TO search_reader;
+           -- Migration 0021 limiter privileges: search_limiter gets DML on
+           -- the bucket table only; search_reader must have none (42501).
+           GRANT USAGE ON SCHEMA public TO search_limiter;
+@@ -187,7 +190,7 @@
+           -- so the database itself enforces the per-statement budget for the search role.
+           ALTER ROLE search_reader SET statement_timeout = '10s';
+           ALTER ROLE search_reader SET idle_in_transaction_session_timeout = '60s';
+-          -- Deliberately NOT granted (schema at 0024; migration 0016 removed
++          -- Deliberately NOT granted (schema at 0049; migration 0016 removed
+           -- description_html/description_text/search_tsv/raw_payload):
+           -- origin_external_id, content_hash, description_hash and the
+           -- operational columns (job); external_id, fetch_run_id
+@@ -604,12 +607,12 @@
+             SELECT COUNT(*) as function_count FROM information_schema.routines WHERE routine_schema = 'public' AND routine_type = 'FUNCTION';
+           "
+ 
+-      - name: Run alembic upgrade 0024_s7_coverage again
++      - name: Run alembic upgrade 0049_c_epoch_manager again
+         env:
+           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
+           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
+         run: |
+-          alembic upgrade 0024_s7_coverage
++          alembic upgrade 0049_c_epoch_manager
+ 
+       - name: Verify re-upgrade
+         env:
+@@ -623,10 +626,10 @@
+           platform_count=$(psql -XAt -h localhost -U jobindex -d jobindex_test_disposable -c "SELECT COUNT(*) FROM platform")
+           test "$platform_count" = 78
+           # The complete applied revision set after re-upgrade is exactly the
+-          # 0024 deployment head (0018 remains a separate retired head and
++          # 0049 deployment head (0018 remains a separate retired head and
+           # must never be stamped by this lineage).
+           applied=$(alembic current 2>/dev/null | awk '{print $1}')
+-          test "$applied" = "0024_s7_coverage"
++          test "$applied" = "0049_c_epoch_manager"
+ 
+       - name: Test API readiness with DB available
+         env:

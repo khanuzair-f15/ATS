@@ -25,9 +25,9 @@ superseded by V2). Deltas over V2:
   `R_part` formula, frontier-closure admission estimate,
   `node_cap` mid-segment revalidation and measured operating
   envelope recorded as a flag-OFF experimental contract.
-  **Adoption is gated on Uzair's approval of the proposed formula
-  and envelope — approval PENDING.** The feature flag remains OFF;
-  consumers size with §2A only.
+  **Decided 2026-12-10 (V3.2): approved as preserved experimental
+  research only; permanent adoption NOT approved; flag OFF for
+  beta.** Consumers size with §2A only.
 - **B64 storage lifecycle (§6):** PERF-2026-12-10-06…09 fixes —
   aggregate-growth Phase B token reservation (-07), expired lone
   reservation re-reserve (-08), resident-semantics parity with
@@ -45,7 +45,8 @@ superseded by V2). Deltas over V2:
   candidate (B67/B68); full chain 0024 → E-seed → 0035 verified
   PG16+PG17 (B63/B67).
 
-**Amendment V3.1 (B74, 2026-12-10).** Surgical amendment, not a
+**Amendment V3.1 (B74, 2026-12-10) — SUPERSEDED by V3.2 below;
+retained for audit.** Surgical amendment, not a
 rewrite; V3 body unchanged except this note, the base-state
 candidate line, §8 and §9. Deltas: (1) final candidate is B73
 `3492041` (B68 + Workstream F repairs B69–B72 + full-regression
@@ -61,22 +62,78 @@ mirrors -13 in canonical `retention.py` at integration);
 (3) acceptance matrix updated to 46 rows (30 PASS local /
 11 PARTIAL / 2 BLOCKED / 3 NOT MEASURED). Consumers pin V3.1.
 
+**Amendment V3.2 (B78, 2026-12-10).** Surgical amendment recording
+Uzair's acceptance decisions of 2026-12-10 16:46 IST (§39.77);
+V3/V3.1 body unchanged except the points below. Consumers pin
+**V3.2**. Deltas:
+
+- **(1) Retry-After quarantine (§1, B77, PERF-2026-12-10-15):** the
+  86,400 s persisted sanity cap is superseded. A shared domain never
+  resumes before a valid upstream Retry-After expires; valid values
+  beyond 86,400 s persist in full as a fail-closed quarantine
+  (`quarantine_reason=retry_after_exceeds_sanity_cap`, migration
+  `0036_retry_after_quarantine` provisional; >30 days additionally
+  sets `quarantine_review_required`), never silently truncated.
+  Malformed/absent/non-finite values take a bounded 1.0 s default
+  and never quarantine. Cross-worker + restart + expiry verified
+  9/9 PG16+PG17; integrated cross-worker re-verification remains a
+  Step 6 requirement (§1C).
+- **(2) B53 disposition (§2B/§4B):** formula + node-cap approved as
+  preserved experimental research only. Permanent adoption NOT
+  approved; `partitioned_dedup` OFF for beta; the approved default
+  adaptive reserve (§2A), structural blocking, bounded backoff,
+  coverage-limited status and storage reclamation are retained; no
+  universal oversized-pool liveness is claimed. Future adoption
+  requires: wall-clock-based reserve validation; fail-closed
+  handling of unstable or truncated frontier estimates; deadline
+  and memory enforcement during expansion, not merely after
+  fetching; explicit bounds on component-signature memory;
+  exactness and interruption-safety verification; Track E storage
+  accounting; integrated and hosted verification. The reached-node
+  cost term, quadratic-memory finding, truncated-frontier
+  limitations and durable component-cursor design are preserved as
+  future development items. No new architecture phase is
+  commissioned.
+- **(3) Restart-spacing verdict (§1, B76, PERF-2026-12-10-14):**
+  the Workstream F 0.10 s vs ≥0.8 s result is a harness
+  measurement-basis defect, not a pacing violation — instrumented
+  reproduction proved slot gap 1.000 s, persisted bucket state and
+  no early dispatch in every run; slot-anchored assertions replace
+  the elapsed proxy (strictly stronger). No transport-spacing or
+  quota assertion was weakened. Controlled-load integration
+  re-verification and hosted spacing re-measurement remain
+  required; the full regression suite is NOT declared
+  unconditionally green (offline 1,434/1,434; DB 418/420 PG16 +
+  418/420 PG17 accepted as substantial local verification; the
+  four timing failures are retained for controlled-load
+  integration verification).
+- **(4) Base state:** B60–B74 preservation landed @ `ae287a7a`
+  (53/53 verified); stale-migration deletions landed (`c981a814`,
+  `2fbe7437`); remote HEAD `2fbe74374f4b26faf20f02a79f96c0ebac798dea`
+  is a runnable chain; main and `final-backend-integration`
+  unchanged. Acceptance matrix: 46 rows — 31 PASS local /
+  11 PARTIAL / 1 BLOCKED / 3 NOT MEASURED / 0 FAIL
+  classifications. Matrix classifications are requirement-row
+  verdicts and are distinct from the four actual regression test
+  failures above. Candidate: B76 `aba40c6` + B77 `53acebf` merged
+  `fc74cc6` + B78 closeout (B75–B78 preservation batch).
+
 This document is the versioned contract set Track D re-verifies
 against at Step 6 (gate G3/G4 of the Step 6 packet), Track C
 consumes for adaptive segment sizing (DEP-C-32), and Track E
 coordinates storage admission against (E-R08/E-R10). The cumulative
 acceptance matrix is `ACCEPTANCE_MATRIX.md` (same directory).
 
-**Base state:** Track B milestones B1–B50 remotely verified on
-`track-b/gate2-limiter-2026-12-08` @
-`3bb9c3a7dc182c969b608080d7200c1dfe8cac64`; B51–B62 remotely
-verified @ `734b22b9579f78e09cb8398e5598e19a2e968fb2` (32/32,
-§39.68; stale remote 0033/0034 migration-file deletions BLOCKED
-on an expired approval card — re-issue pending, §8). Unified
-candidate: B73 `3492041` on `ji-2026-12-08-01-gate5` (B68
-`d7960d77` unified candidate + B69–B72 Workstream F repairs +
-B73 full-regression evidence; B74 final packaging rides the
-B60–B74 preservation batch). Gate 0 pin:
+**Base state:** Track B milestones B1–B74 remotely verified on
+`track-b/gate2-limiter-2026-12-08` (B46–B50 @
+`3bb9c3a7dc182c969b608080d7200c1dfe8cac64`; B51–B62 @
+`734b22b9579f78e09cb8398e5598e19a2e968fb2`, 32/32; B60–B74 @
+`ae287a7a15a7d31e6dc8531d2189e5b7f8f2bfa6`, 53/53; stale-migration
+deletions `c981a814` + `2fbe7437` landed; remote HEAD
+`2fbe74374f4b26faf20f02a79f96c0ebac798dea`, runnable chain —
+V3.2). Candidate: B76 `aba40c6` + B77 `53acebf` merged `fc74cc6`
++ B78 closeout on `ji-2026-12-08-01-gate5` (B73 `3492041` was the
+V3.1 final candidate; B74 packaging, B75 post-push verification). Gate 0 pin:
 `final-backend-integration` @
 `e17b5633cc5d720f7e91a4737274c40c62271520`; `main` @
 `58ba693eab9ca00247d7d00be57c3cf749f409ac` (untouched).
@@ -280,14 +337,29 @@ than `AGING_WINDOW_S = 30 s`. Opportunistic pruning runs under the
 same lock discipline; reservation retention 600 s, waiter retention
 300 s.
 
-**Cooldowns / Retry-After composition (B14 Decision 3).**
-`note_rate_limited` persists the **full** upstream Retry-After on
-the domain, so no worker sharing the domain can dispatch early. The
-only cap is an 86,400 s sanity bound (`MAX_COOLDOWN_S`) against
-absurd/malformed values; it replaced the earlier 300 s cap.
-Cross-worker block is regression-tested on PG16+PG17. Composition
-rule: domain cooldown (full Retry-After) + run-level deferral never
-admits early; the composition is verified at Step 6 (§7).
+**Cooldowns / Retry-After composition (B14 Decision 3; B77
+quarantine policy, V3.2).** `note_rate_limited` persists the
+**full** upstream Retry-After on the domain, so no worker sharing
+the domain can dispatch early; a shared domain never resumes
+before a valid upstream Retry-After expires. The former 86,400 s
+sanity cap (`MAX_COOLDOWN_S`) no longer truncates: valid values
+beyond 86,400 s persist in full as a fail-closed quarantine
+(`quarantine_reason=retry_after_exceeds_sanity_cap`, migration
+`0036_retry_after_quarantine` provisional), with duration equal to
+the upstream value and release exactly at `cooldown_until`; values
+beyond 30 days additionally set `quarantine_review_required`
+(fail-closed, operator-visible via `domain_status`). Quarantine
+fields follow the GREATEST-winning expiry, so a later shorter
+cooldown never shortens a quarantine; `prune()` clears bookkeeping
+only after expiry. Malformed, absent, non-positive or non-finite
+values are handled separately and bounded (1.0 s default cooldown,
+never quarantine). In-call retry-sleep caps bound one invocation's
+sleep only, not domain resume. Cross-worker block, restart
+persistence and expiry release are regression-tested on PG16+PG17
+(B77, 9/9 both engines). Composition rule: domain cooldown (full
+Retry-After) + run-level deferral never admits early; the
+composition and the quarantine policy are re-verified at Step 6
+(§7). Evidence: `gate2b/RETRY_AFTER_POLICY.md`.
 
 **Claim fencing.** Dispatch revalidation checks the task claim;
 failure raises `StaleWorker` → `LostFence`, terminal, never retried
@@ -618,9 +690,15 @@ approval and is not adopted.
 
 ### 2B. Feature-flagged experimental — partitioned reserve (B53)
 
-**Status: fitted candidate, flag OFF, adoption PENDING Uzair's
-approval of the formula and envelope below.** Consumers size with
-§2A only until adoption is approved.
+**Status: fitted candidate, flag OFF — approved 2026-12-10 as
+preserved experimental research only; permanent adoption NOT
+approved (V3.2).** Consumers size with §2A only. Future adoption
+requires: wall-clock-based reserve validation; fail-closed
+handling of unstable or truncated frontier estimates; deadline and
+memory enforcement during expansion, not merely after fetching;
+explicit bounds on component-signature memory; exactness and
+interruption-safety verification; Track E storage accounting;
+integrated and hosted verification.
 
 B53 replaced B36's round-1 COUNT admission estimate with a
 **frontier-closure admission estimate**: signature-level fetch
@@ -1071,11 +1149,16 @@ loadavg 3.1–7.8 recorded as contention (§2C.3). Dedup marginal cost
 
 ### 4B. Feature-flagged experimental — partitioned dedup (B36+B53)
 
-**Status: prototype with fitted reserve candidate, flag OFF,
-adoption PENDING.** Selected by Uzair 2026-12-09 as bounded
-research/design/prototypes; B53's re-derivation (Decision 2)
-returned the proposed formula + envelope in §2B for approval.
-Permanent activation remains unapproved. Entry points:
+**Status: prototype with fitted reserve candidate, flag OFF —
+approved 2026-12-10 as preserved experimental research only;
+permanent adoption NOT approved; OFF for beta (V3.2).** Selected
+by Uzair 2026-12-09 as bounded research/design/prototypes; B53's
+re-derivation returned the proposed formula + envelope in §2B,
+which Uzair approved as experimental research only. The approved
+default adaptive reserve, structural blocking, bounded backoff,
+coverage-limited status and storage reclamation are retained; no
+universal oversized-pool liveness is claimed. Permanent
+activation remains unapproved. Entry points:
 `_assign_dedup(..., partitioned=True)` /
 `persist_next_segment(..., partitioned_dedup=False)` — default
 `False` everywhere; no production path enables it. No durable
@@ -1116,12 +1199,17 @@ contended with ~435 B/job row-version transient until VACUUM
 FULL — E accounting at adoption; selective prefix indexing for
 oversized employers is a research alternative only.
 
-**Adoption prerequisites (all required):** (1) Uzair approval of
-the `R_part` formula + operating envelope (§2B) — **PENDING**;
-(2) B35 integration verification (done locally B42/B67 — re-proven
-integrated); (3) prefix backfill gate; (4) E storage accounting
+**Adoption prerequisites (all required; V3.2):** (1) wall-clock-
+based reserve validation; (2) fail-closed handling of unstable or
+truncated frontier estimates; (3) deadline and memory enforcement
+during expansion, not merely after fetching; (4) explicit bounds
+on component-signature memory; (5) exactness and
+interruption-safety verification; (6) Track E storage accounting
 (≈100 B/job planning bound + backfill peaks + maintenance);
-(5) hosted re-measurement. Limits (12 s, 15 s, 64 MB, S ≤ 500,
+(7) integrated and hosted verification. The reached-node cost
+term, quadratic-memory finding, truncated-frontier limitations
+and durable component-cursor design are preserved as future
+development items; no new architecture phase is commissioned. Limits (12 s, 15 s, 64 MB, S ≤ 500,
 0.85, conflict-freedom) are not increased to accommodate failed
 measurements. Oversized-component continuation (durable
 component-cursor) is design-only; no durable serialized index
@@ -1818,12 +1906,13 @@ effective privileges PASS under both role orders (F bootstrap
 positive grant verified functional). B67: full chain 0024 →
 E-seed → 0035 up, downgrade 0024, re-up 0035 PASS both engines.
 Evidence: `gate5/MIGRATION_VERIFICATION.md` (checkpoint §39.65,
-§39.69). **Remote-tree caveat:** stale remote files
-`0033_storage_footprint.py` / `0034_e_s1_contract.py` remain on
-`track-b/gate2-limiter-2026-12-08` @ `734b22b9` — their deletion
-card expired unanswered (§39.68); the remote tree is not a
-runnable chain until both deletions land on fresh approval. The
-local candidate tree is verified.
+§39.69). **Remote-tree state (V3.2):** stale remote files
+`0033_storage_footprint.py` / `0034_e_s1_contract.py` were deleted
+(`c981a814`, `2fbe7437`); verify_tree @ `2fbe7437` confirms both
+absent and `0033_lone_reservation_token` / `0034_poll_anchor` /
+`0035_reconcile_sweep` present — the remote tree is a runnable
+chain. Migration `0036_retry_after_quarantine` (B77, provisional)
+rides the B75–B78 preservation batch.
 Full-chain verification on the integrated lineage is §1C.6.
 Alembic: explicit revisions only, never bare
 `alembic upgrade head`.
@@ -1877,8 +1966,10 @@ outstanding for all. ERR-D-2026-183 (D-owned contention
 wall-clock flakes) remains open until integrated CI disposition.
 B35 dedup-phase contention ratios (1.52–1.63) remain open until
 the controlled-load integrated run (§2C.3). `note_rate_limited`
-uncapped-return vs the 86,400 s persisted cap is recorded
-PARTIAL (policy decision not taken; B65).
+Retry-After policy decided 2026-12-10 and implemented (B77,
+PERF-2026-12-10-15): fail-closed quarantine beyond 86,400 s, no
+silent truncation (§1); integrated cross-worker re-verification
+outstanding.
 
 **Unified candidate (B67/B68).** B60 (pollcaps), B61 (sweep),
 B53 (partitioned reserve), B64 (storage lifecycle) and B65
@@ -1920,6 +2011,16 @@ or modification of `main`. Hosted production remains revision
 - **V3.1 (B74, 2026-12-10):** final candidate B73 `3492041`;
   PERF-2026-12-10-10…13 deltas; acceptance matrix 46 rows.
   Consumers pin V3.1.
+- **V3.2 (B78, 2026-12-10):** Uzair acceptance decisions —
+  Retry-After fail-closed quarantine (§1, B77, migration 0036
+  provisional); B53 approved as preserved experimental research
+  only, adoption NOT approved (§2B/§4B prerequisites); B76
+  restart-spacing harness-basis verdict (PERF-2026-12-10-14);
+  B60–B74 preservation + deletions landed @ `2fbe7437`; matrix
+  31 PASS local / 11 PARTIAL / 1 BLOCKED / 3 NOT MEASURED /
+  0 FAIL classifications (distinct from the four retained
+  regression timing failures). Consumers pin **V3.2**; V3.1 is
+  superseded by this amendment.
 - Amendments land as v3.x (additive clarifications) or v4
   (behaviour changes: partitioned-reserve adoption on approval,
   cap encodings, threshold or coefficient changes — each
