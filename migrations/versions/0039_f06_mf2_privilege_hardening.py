@@ -142,7 +142,12 @@ UPGRADE_STATEMENTS = (
     # strip PUBLIC EXECUTE from future functions. The control is
     # the explicit REVOKE in every function-creating migration,
     # asserted by test_no_public_execute_on_functions.
-    "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO postgres",
+    # CI-2026-12-12-01: the grant target is the migration executor
+    # (the owner), never a literal role name — CI's superuser is
+    # `jobindex`, hosted/local executors are `postgres`; CURRENT_USER
+    # names the executor in every environment and materializes the
+    # identical pg_default_acl entry where the executor is postgres.
+    "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO CURRENT_USER",
     "ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC",
     _DATA_API_DEFAULT_PRIVILEGES,
     # --- search_reader: column-scoped search projection ------------------

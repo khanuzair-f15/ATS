@@ -191,6 +191,65 @@ async def test_no_public_execute_on_functions(db_engine: AsyncEngine) -> None:
     assert rows == [], f"PUBLIC retains EXECUTE on: {rows}"
 
 
+async def test_default_acl_materialized_for_migration_executor(
+    db_engine: AsyncEngine,
+) -> None:
+    """0039's grant-first statement must materialize the executor's
+    pg_default_acl entry on every cluster (CI-2026-12-12-01).
+
+    The entry's role is whoever ran the migrations (``postgres`` on
+    hosted/local clusters, ``jobindex`` in CI), so the assertion is
+    executor-relative: a functions default-ACL row owned by
+    ``current_user`` granting EXECUTE to ``current_user``.
+    """
+    async with db_engine.connect() as connection:
+        acl = (
+            await connection.execute(
+                text(
+                    "SELECT d.defaclacl::text FROM pg_default_acl d "
+                    "JOIN pg_namespace n ON n.oid = d.defaclnamespace "
+                    "JOIN pg_roles r ON r.oid = d.defaclrole "
+                    "WHERE n.nspname = 'public' AND d.defaclobjtype = 'f' "
+                    "AND r.rolname = current_user"
+                )
+            )
+        ).scalar_one_or_none()
+        executor = (
+            await connection.execute(text("SELECT current_user"))
+        ).scalar_one()
+    assert acl is not None, "no functions default-ACL entry for the executor"
+    assert f"{executor}=X/{executor}" in acl, acl
+
+
+def test_migrations_have_no_literal_executor_role_grants() -> None:
+    """No migration may grant to/from a literal executor role name.
+
+    CI-2026-12-12-01: 0039 granted to ``postgres``, which exists
+    only where the cluster superuser is named ``postgres``; CI's
+    superuser is ``jobindex`` and the upgrade died. Grant targets
+    must be roles the lineage creates, PUBLIC, existence-guarded
+    platform roles, or CURRENT_USER. This static scan fails on any
+    executable ``TO``/``FROM``/``FOR ROLE``/``OWNER TO``/``SET ROLE``
+    naming ``postgres`` in migration sources.
+    """
+    import re
+    from pathlib import Path
+
+    versions = Path(__file__).resolve().parents[2] / "migrations" / "versions"
+    pattern = re.compile(
+        r"\b(?:TO|FROM|FOR\s+ROLE|OWNER\s+TO|SET\s+ROLE)\s+postgres\b",
+        re.IGNORECASE,
+    )
+    offenders = []
+    for path in sorted(versions.glob("*.py")):
+        for lineno, line in enumerate(
+            path.read_text(encoding="utf-8").splitlines(), start=1
+        ):
+            if pattern.search(line):
+                offenders.append(f"{path.name}:{lineno}: {line.strip()}")
+    assert offenders == [], offenders
+
+
 async def test_closure_view_security_invoker(db_engine: AsyncEngine) -> None:
     async with db_engine.connect() as connection:
         options = (

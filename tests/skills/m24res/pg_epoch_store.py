@@ -31,8 +31,9 @@ class PgEpochManagerStore:
 
     def _run(self, coro_fn):
         async def main():
-            conn = await asyncpg.connect(
-                self._dsn.replace("postgresql://postgres@", "postgresql://skill_worker@"))
+            from tests.skills.security.test_sec_pg import dsn_with_user
+
+            conn = await asyncpg.connect(dsn_with_user(self._dsn, "skill_worker"))
             try:
                 return await coro_fn(conn)
             finally:

@@ -151,8 +151,51 @@ async def _isolate_storage_singletons(
             platform_keys = set(
                 (await conn.execute(text("SELECT key FROM platform"))).scalars().all()
             )
+            publication_record_ids = set(
+                (
+                    await conn.execute(
+                        text("SELECT id FROM publication_approval_record")
+                    )
+                ).scalars().all()
+            )
         yield
         async with engine.begin() as conn:
+            # Remove publication records committed during the test.
+            # The table is append-only (trigger
+            # publication_approval_record_no_update_delete), so test
+            # cleanups cannot delete their records and committed rows
+            # leaked across tests and across S1's two passes on one
+            # database, failing its before/after snapshot diff
+            # (CI-2026-12-12-01 F2). The fixture runs as the owner,
+            # so it may disable the trigger inside this transaction,
+            # delete only records created during the test, and
+            # re-enable it; production paths never do this.
+            await conn.execute(
+                text(
+                    "ALTER TABLE publication_approval_record "
+                    "DISABLE TRIGGER publication_approval_record_no_update_delete"
+                )
+            )
+            try:
+                if publication_record_ids:
+                    await conn.execute(
+                        text(
+                            "DELETE FROM publication_approval_record "
+                            "WHERE id NOT IN :ids"
+                        ).bindparams(bindparam("ids", expanding=True)),
+                        {"ids": list(publication_record_ids)},
+                    )
+                else:
+                    await conn.execute(
+                        text("DELETE FROM publication_approval_record")
+                    )
+            finally:
+                await conn.execute(
+                    text(
+                        "ALTER TABLE publication_approval_record "
+                        "ENABLE TRIGGER publication_approval_record_no_update_delete"
+                    )
+                )
             # Remove test-owned platforms created during the test.
             # Several suites seed sources on throwaway platforms
             # (fakeats, cq_*, recon_*) and their cleanups delete the

@@ -5343,3 +5343,39 @@ adoption, RM-C-G5-02, G6-PUSH (manifest 26dbf07a…), S1 dispatch,
 dictionary reviewers, hosted set. Hosted untouched (0021);
 main/final-backend-integration untouched. Preservation of this
 delta awaits fresh approval (package prepared INT-09).
+
+## §68. CI compatibility repair CI-2026-12-12-01 (2026-12-12)
+
+S1 dispatch against preserved c46520b5 failed both legs at step 8:
+0039:145 `GRANT EXECUTE ON FUNCTIONS TO postgres` — role does not
+exist under CI superuser `jobindex` (local postgres-superuser
+clusters masked it). Root cause: grant target named the owner
+literally. Fix in place (0039 not applied hosted; hosted 0021):
+`TO CURRENT_USER` — proven PG16.16/PG17.12 to materialize the
+identical pg_default_acl entry (`{postgres=X/postgres}` where the
+executor is postgres; `{jobindex=X/jobindex}` in CI). Full-repo
+literal-role sweep: 0039:145 was the only WOULD-FAIL-CI site
+(160/161 grant targets safe); 3 skills-fixture WOULD-FAIL-ONLY-IF
+sites fixed by DSN-user parsing (test_sec_pg conn/dsn_with_user,
+pg_epoch_store, SET ROLE executor). Downstream S1 audit fixes:
+F2 publication-record isolation in tests/db conftest (append-only
+records deleted per-test under trigger disable; S1 snapshot diff
+now empty across two passes); F3 Figma benchmark retargeted
+0024→0049; operator patch regenerated (guard 880 = 878+2 new
+regression tests test_default_acl_materialized_for_migration_executor
++ test_migrations_have_no_literal_executor_role_grants; WS-A
+create-or-alter LOGIN for 0039's NOLOGIN roles; readiness steps
+JOBINDEX_ENVIRONMENT=development; timeout 30→120; expected
+workflow blob 575db5dd on base 3351624a). Verification (patched-S1
+rehearsal, jobindex-superuser disposable clusters): PG16 upgrade
+0049 pass, WS-A LOGIN pass, tests/db 880/880 pass1 + 880/880
+pass2 with empty snapshot diffs, read-only step pass, Figma pass
+(persist 0.92s vs 4s), downgrade 0024→0049 + base cycle pass,
+readiness 200/503 pass, skills PG suites 21+16 pass; PG17 upgrade
++ targeted 112/112 + cycles pass (full PG17 suite not measured;
+Figma PG16-only by design). Ruff clean, mypy 162 clean. Register:
+CI-2026-12-12-01 FIXED locally (209 entries; closure = S1 green).
+Not measured: actual GitHub CI run, hosted application. S1
+re-dispatch remains Uzair's, against the preserved repair tree
+with the regenerated operator patch. Hosted/main/
+final-backend-integration untouched.

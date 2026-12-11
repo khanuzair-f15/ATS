@@ -1,14 +1,21 @@
---- a/.github/workflows/s1-postgresql-verification.yml
-+++ b/.github/workflows/s1-postgresql-verification.yml
-@@ -15,7 +15,7 @@
+--- a/.github/workflows/s1-postgresql-verification.yml	2026-12-11 20:00:46.853292203 +0000
++++ b/.github/workflows/s1-postgresql-verification.yml	2026-12-11 20:00:46.894531328 +0000
+@@ -15,13 +15,13 @@
    # (Phase H eebbafd: 236, plus 3 Track A index-parity tests). If the
    # collection changes, re-measure and update ONLY this value:
    #   python -m pytest tests/db --collect-only -q | grep -cE "tests/db/test.*::"
 -  EXPECTED_DB_TEST_COUNT: "247"
-+  EXPECTED_DB_TEST_COUNT: "878"
++  EXPECTED_DB_TEST_COUNT: "880"
  
  jobs:
    s1-verification:
+     name: S1 PostgreSQL Verification (PostgreSQL ${{ matrix.postgres }})
+     runs-on: ubuntu-24.04
+-    timeout-minutes: 30
++    timeout-minutes: 120
+     strategy:
+       fail-fast: false
+       matrix:
 @@ -102,12 +102,12 @@
            done
            exit 1
@@ -24,7 +31,21 @@
  
        - name: Verify required extensions
          run: |
-@@ -141,7 +141,10 @@
+@@ -133,7 +133,13 @@
+           BEGIN
+             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
+               CREATE ROLE search_reader LOGIN PASSWORD 'search_reader';
++            ELSE
++              ALTER ROLE search_reader LOGIN PASSWORD 'search_reader';
++            END IF;
++            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_limiter') THEN
+               CREATE ROLE search_limiter LOGIN PASSWORD 'search_limiter';
++            ELSE
++              ALTER ROLE search_limiter LOGIN PASSWORD 'search_limiter';
+             END IF;
+           END
+           $$;
+@@ -141,7 +147,10 @@
            GRANT USAGE ON SCHEMA public TO search_reader;
            REVOKE ALL ON ALL TABLES IN SCHEMA public FROM search_reader;
            GRANT SELECT (key, display_name) ON platform TO search_reader;
@@ -36,7 +57,7 @@
            -- Migration 0021 limiter privileges: search_limiter gets DML on
            -- the bucket table only; search_reader must have none (42501).
            GRANT USAGE ON SCHEMA public TO search_limiter;
-@@ -187,7 +190,7 @@
+@@ -187,7 +196,7 @@
            -- so the database itself enforces the per-statement budget for the search role.
            ALTER ROLE search_reader SET statement_timeout = '10s';
            ALTER ROLE search_reader SET idle_in_transaction_session_timeout = '60s';
@@ -45,7 +66,7 @@
            -- description_html/description_text/search_tsv/raw_payload):
            -- origin_external_id, content_hash, description_hash and the
            -- operational columns (job); external_id, fetch_run_id
-@@ -604,12 +607,12 @@
+@@ -604,12 +613,12 @@
              SELECT COUNT(*) as function_count FROM information_schema.routines WHERE routine_schema = 'public' AND routine_type = 'FUNCTION';
            "
  
@@ -60,7 +81,7 @@
  
        - name: Verify re-upgrade
          env:
-@@ -623,10 +626,10 @@
+@@ -623,13 +632,14 @@
            platform_count=$(psql -XAt -h localhost -U jobindex -d jobindex_test_disposable -c "SELECT COUNT(*) FROM platform")
            test "$platform_count" = 78
            # The complete applied revision set after re-upgrade is exactly the
@@ -73,3 +94,15 @@
  
        - name: Test API readiness with DB available
          env:
++          JOBINDEX_ENVIRONMENT: development
+           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
+           JOBINDEX_USER_AGENT: JobIndexBot/0.1 (+https://example.invalid/jobindex; contact=ops@example.invalid)
+         run: |
+@@ -656,6 +666,7 @@
+ 
+       - name: Test API readiness with DB unavailable
+         env:
++          JOBINDEX_ENVIRONMENT: development
+           JOBINDEX_DATABASE_URL: postgresql+asyncpg://jobindex:jobindex@localhost:5432/jobindex_test_disposable
+         run: |
+           # Start API with invalid DB URL to simulate DB unavailable

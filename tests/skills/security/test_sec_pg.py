@@ -29,10 +29,36 @@ def esc(platform: str, tenant: str) -> str:
     return platform.replace("%", "%25").replace("-", "%2D") + "-" + tenant
 
 
-async def conn(dsn: str, user: str = "postgres"):
+def dsn_with_user(dsn: str, user: str) -> str:
+    """Return ``dsn`` with its username replaced by ``user``.
+
+    CI-2026-12-12-01: the previous ``replace("postgresql://postgres@",
+    ...)`` silently no-opped on clusters whose superuser is not named
+    ``postgres`` (CI: ``jobindex``), connecting as the owner while
+    claiming to be a restricted role. Parse the URL instead.
+    """
+    from urllib.parse import quote, urlsplit, urlunsplit
+
+    parts = urlsplit(dsn)
+    host = parts.hostname or ""
+    if parts.port:
+        host = f"{host}:{parts.port}"
+    password = f":{quote(parts.password, safe='')}" if parts.password else ""
+    return urlunsplit(
+        (parts.scheme, f"{quote(user, safe='')}{password}@{host}", parts.path, parts.query, "")
+    )
+
+
+def dsn_user(dsn: str) -> str:
+    from urllib.parse import unquote, urlsplit
+
+    return unquote(urlsplit(dsn).username or "")
+
+
+async def conn(dsn: str, user: str | None = None):
     import asyncpg
 
-    return await asyncpg.connect(dsn.replace("postgresql://postgres@", f"postgresql://{user}@"))
+    return await asyncpg.connect(dsn if user is None else dsn_with_user(dsn, user))
 
 
 async def mk_platform(c, key: str) -> None:
@@ -219,7 +245,7 @@ async def test_reader_surface_denials(seeded) -> None:
     await expect_denied(lambda: c.execute(
         "UPDATE skill_weights_epoch SET status='current' WHERE dict_version=11"))
     await expect_denied(lambda: c.execute("SET ROLE skill_worker"))
-    await expect_denied(lambda: c.execute("SET ROLE postgres"))
+    await expect_denied(lambda: c.execute(f"SET ROLE {dsn_user(seeded)}"))
     # allowed reader surface works
     assert await c.fetchval("SELECT count(*) FROM match_eligible_job") is not None
     assert await c.fetchval("SELECT skill_epoch_cursor_state(11,1)") == "current"

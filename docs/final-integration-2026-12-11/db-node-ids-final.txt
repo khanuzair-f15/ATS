@@ -437,6 +437,8 @@ tests/db/test_privilege_hardening.py::test_readiness_negatives_42501[SELECT key 
 tests/db/test_privilege_hardening.py::test_readiness_negatives_42501[SELECT * FROM publication_approval_record LIMIT 1]
 tests/db/test_privilege_hardening.py::test_readiness_negatives_42501[SELECT dispatch_serverless_tasks(1)]
 tests/db/test_privilege_hardening.py::test_no_public_execute_on_functions
+tests/db/test_privilege_hardening.py::test_default_acl_materialized_for_migration_executor
+tests/db/test_privilege_hardening.py::test_migrations_have_no_literal_executor_role_grants
 tests/db/test_privilege_hardening.py::test_closure_view_security_invoker
 tests/db/test_privilege_hardening.py::test_data_api_roles_hold_nothing
 tests/db/test_privilege_hardening.py::test_default_acl_grants_nothing_to_data_api

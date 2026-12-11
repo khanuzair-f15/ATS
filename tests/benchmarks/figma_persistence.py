@@ -349,9 +349,13 @@ async def test_figma_persistence(monkeypatch: pytest.MonkeyPatch) -> None:
                 )
                 get_settings.cache_clear()
                 monkeypatch.setattr(get_settings(), "request_jitter_ms", 0)
-                # Explicit 0024 target: bare "head" is ambiguous while retired 0018
-                # remains a separate head (CI-2026-12-07-04).
-                await asyncio.to_thread(command.upgrade, Config("alembic.ini"), "0024_s7_coverage")
+                # Explicit 0049 target: bare "head" is ambiguous while retired 0018
+                # remains a separate head (CI-2026-12-07-04). The ORM maps
+                # post-0024 columns, so the benchmark schema must be the
+                # integrated head (CI-2026-12-12-01 F3).
+                await asyncio.to_thread(
+                    command.upgrade, Config("alembic.ini"), "0049_c_epoch_manager"
+                )
                 engine = create_async_engine(target)
                 try:
                     await measure(engine)

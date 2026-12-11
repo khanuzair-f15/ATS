@@ -1,0 +1,10 @@
+337aa8c09389c4aea22a46248172afa3b726d5c0  IMPLEMENTATION_CHECKPOINT.md
+916bb0cfd619eb516b818bff1051784bbd09bb0d  docs/final-integration-2026-12-11/db-node-ids-final.txt
+ed9dc5dce9c1e56553060abab8aaa2c55f4a17b0  docs/final-integration-2026-12-11/s1-operator-patch-0049.diff
+c728a4042d983bbd701267ff0ab3438d677fc347  docs/track-d/ERROR_AND_DEFECT_REGISTER.md
+af0df71b97bdd5402b4df154c1f5eb55f989bd52  migrations/versions/0039_f06_mf2_privilege_hardening.py
+edc4973066883a8c4638bb5811a1e1c4de0a74b4  tests/benchmarks/figma_persistence.py
+f47f27c27029b188a782cb58d665bae8a82d5ff0  tests/db/conftest.py
+cdfda33133375d6be5566455c0849df5adc25d57  tests/db/test_privilege_hardening.py
+4ddd9ff58b1891211d26848357cb73cdc400a847  tests/skills/m24res/pg_epoch_store.py
+6bd9bc9e470986df563d9e04dd0f028e25cb5185  tests/skills/security/test_sec_pg.py

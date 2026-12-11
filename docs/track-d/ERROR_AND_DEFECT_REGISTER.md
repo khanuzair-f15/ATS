@@ -6267,6 +6267,19 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Cross-track dependencies:** Step 6 §7 (this run); S1 dispatch (Uzair)
 - **Closure justification:** Not closed: FIXED locally. Closure condition: S1 green on landed tree + hosted send-path verification.
 
+### CI-2026-12-12-01 — Migration 0039 grants to literal role `postgres`; S1 upgrade fails where the superuser is `jobindex` (CI compatibility defect)
+
+- **Discovered:** 2026-12-12 (S1 run against preserved candidate c46520b5, both PG16/PG17 legs, step 8)
+- **Component:** migrations/versions/0039_f06_mf2_privilege_hardening.py:145; downstream S1 incompatibilities F1–F5 (WS-A NOLOGIN roles, publication-record snapshot leak, Figma 0024 schema, readiness environment, job timeout)
+- **Severity / priority:** high / P1 — blocks S1 CI acceptance entirely
+- **Classification:** confirmed defect (reproduced verbatim on disposable jobindex-superuser PG16.16/PG17.12)
+- **Status:** FIXED locally (closure = S1 green on landed tree)
+- **Root cause:** 0039 materializes the pg_default_acl entry by granting EXECUTE to the owner, but named the owner literally (`TO postgres`). Local/hosted executors are `postgres`, masking it; CI's initdb superuser is `jobindex`, so the role does not exist. Full-repo sweep: 0039:145 was the only executable grant to a role neither created by lineage/CI nor existence-guarded (160/161 grant targets safe).
+- **Fix:** `TO CURRENT_USER` (valid grantee PG16+PG17; materializes identical `{postgres=X/postgres}` entry where executor is postgres — byte-identical, proven; binds executor under any SET ROLE posture). Downstream: tests/db conftest publication-record isolation (trigger-guarded delete of test-created records); Figma benchmark retargeted 0024→0049; skills conn() DSN-user parsing (3 WOULD-FAIL-ONLY-IF sites); operator patch gains WS-A create-or-alter LOGIN, JOBINDEX_ENVIRONMENT=development on readiness steps, timeout 30→120, guard 878→880 (2 new regression tests).
+- **Regression tests:** test_default_acl_materialized_for_migration_executor + test_migrations_have_no_literal_executor_role_grants (tests/db/test_privilege_hardening.py).
+- **Verification:** patched-S1 rehearsal on jobindex-superuser clusters: PG16 full two-pass 880/880 ×2, snapshot diffs empty, Figma pass (persist 0.92s), downgrade/re-upgrade pass, readiness pass; PG17 targeted 112/112 + cycles pass. Evidence: workspace ci-repair-2026-12-12/investigation-b/EVIDENCE.md (phase 1 reproduction + phase 2 rehearsal).
+- **Closure condition:** S1 PG16+PG17 green on the preserved repair tree; hosted application of 0039 remains separately gated (hosted at 0021, 0039 corrected pre-hosted).
+
 ## Change history
 
 - 2026-12-09: register seeded with 26 entries (ERR-D-2026-001…026) by Team D-H; sync check pass.
@@ -6286,3 +6299,4 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - 2026-12-10 (JI-PROMPT-2026-12-10-02 resume integration): ERR-183 occurrence addendum (8 reps: PG16 5/5 pass 48.96-52.30s, PG17 1/3; occurrences 25->27; enrichment round trips now dominant; stays OPEN pending CI); ERR-203 measured potential recorded (<=~4s estimated, stays DEFERRED); ERR-D-2026-207 filed (iCIMS carried-id cursor gap, medium, FIXED bb8ec28). Register 207 entries.
 - 2026-12-11 (INT-05, JI-PROMPT-2026-12-11-02): ERR-D-2026-208 filed+FIXED (distributed send path bypassed A21/A24; §7 M1/M2/M4/M12/M13/M14 admission halves); ERR-183 occurrences 27->29 (integrated candidate @0045: PG16 75.69s, PG17 68.89s vs 60s, contended cell, assertion unweakened, stays OPEN). Register 208 entries.
 - 2026-12-10 (JI-PROMPT-2026-12-10-02 final integration): ERR-144 TRIAGED -> FIXED (per-run EnumerationCache, 3f4649a/8b8d906; closure = integrated verification); ERR-044 INVESTIGATING -> FIXED D-local (SharedDocumentCache platform-sitemap sharing; closure = hosted fit + cross-process decision, not closable on synthetic). Register 207 entries.
+- 2026-12-12 (CI repair, Uzair directive): CI-2026-12-12-01 filed+FIXED locally (0039 literal `TO postgres` -> CURRENT_USER; F1-F5 downstream S1 incompatibilities fixed in code/operator patch; guard 880; patched-S1 rehearsal green PG16 full + PG17 targeted; closure = S1 green on landed tree). Register 209 entries.
