@@ -53,6 +53,7 @@ Records for `plans/track-c-resume-matching/c7-gate3-entry`: C7 Gate 3 entry (JI-
 - `gate3a-s1/` — see its README.md
 - `m24-3b/` — see its README.md
 - `migration-reservation/` — see its README.md
+- `presprep/` — see its README.md
 - `s11/` — see its README.md
 - `seam-e-i7/` — see its README.md
 - `va/` — see its README.md
@@ -90,3 +91,7 @@ Depends on the Track C code at the recorded commit and, for measurement folders,
 - 2026-12-10: directory record added by Track C Workstream F README
   audit (baseline `69585f4`); pre-existing content above is
   unchanged.
+- 2026-12-10: final-completion reconciliation (checkpoint §34) —
+  `DECISIONS_PACKET.md` added (Uzair/coordinator decisions D-1…D-6);
+  B pin updated V3.1→V3.2 in `gate3a-duties/GATE3C_WORKER_CONTRACT.md`
+  (§2A byte-identical, remotely verified @ `d659d051`).

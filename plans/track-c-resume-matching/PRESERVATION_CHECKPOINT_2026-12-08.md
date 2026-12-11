@@ -484,3 +484,460 @@ Gate 4 worker proof, integrated definer re-verification after
 adoption, B35 controlled-load run, C7 125K + D-2 (Step 6).
 Dictionary DO NOT ACTIVATE; Gate 4 activation disabled.
 Integration accepted: no. Production ready: no.
+
+## 34. Final-completion reconciliation — B V3.2 pin, migration lineage, gate status, dependency register (2026-12-10)
+
+Reconciliation executed on `track-c/c7-gate3-entry` (base `72d7947`,
+successor of §33's `5d7f8fc`; Gate 3 preservation landed `257bd70b`,
+86/86). Local commits only, no push; hosted untouched. Skills
+invoked: ponytail, karpathy-guidelines, supabase,
+supabase-postgres-best-practices (all read; no hosted access —
+read-path GitHub verification only).
+
+### 34.1 B pin V3.1 → V3.2 — VERDICT: §2 sizing unchanged, pin remotely verified
+
+- B final @ `d659d051093134e42c624444ecfe272b2618c722` (B75–B78
+  batch, remote HEAD on `track-b/gate2-limiter-2026-12-08`;
+  `list_commits` read path, 2026-12-10). Contracts V3.2 (B78
+  `64b16a7`) SHA-256
+  `ad028552009c589d86cf2ab143808dd5e872b22fe5320f8310f8789e2121c882`,
+  blob `c671da0251536abd37d60678f6ac0c94f0685568` — remote blob
+  byte-identical to B78 local (read-path verified). **The V3.2 pin
+  is the remotely verified SHA now** (the B75–B78 batch has landed;
+  no "pending B batch" state remains).
+- **§2 drift check V3.1→V3.2:** §2A byte-identical (8,365 B incl.
+  heading, SHA-256 prefix `a048e55099061c98` both versions; reserve
+  formula/coefficients, `choose_segment_size` order, 12 s/15 s/64 MB,
+  oversized classification unchanged). §2 total 15,011 → 15,384 B
+  from §2B status/prerequisite text only. Full diff
+  (`42da6a6..64b16a7`) confined to amendment notes, base-state line,
+  §1 Retry-After quarantine (B77), §2B/§4B B53 disposition, §8
+  remote-tree state, §9. §22 alignment (AL-1…AL-9) carries unchanged.
+- **B53 disposition (decided, not pending):** Uzair 2026-12-10
+  (V3.2) approved formula + node-cap as preserved experimental
+  research only; permanent adoption NOT approved; `partitioned_dedup`
+  OFF for beta; §2A default reserve, structural blocking, bounded
+  backoff, coverage-limited status, storage reclamation retained.
+  C does not adopt `R_part`; oversized-pool relief
+  (PERF-2026-12-07-07) stays gated on the seven V3.2 adoption
+  prerequisites. No C decision remains on B53.
+- **B77 impact on C:** none on sizing; C workers consume no limiter
+  cooldown state. B77's provisional migration
+  `0036_retry_after_quarantine` collides with E's candidate 0036
+  slot — coordinator allocation item (§34.2), not a C renumber input
+  beyond landing order.
+- Updated: `gate3a-duties/GATE3C_WORKER_CONTRACT.md` §2.0 pin +
+  drift check + B53/remote-status/C-3/§8 restatements;
+  `src/jobindex/skills/sizing.py` pin comment (docstring only, no
+  logic change; module parses clean).
+
+### 34.2 Migration lineage reconciliation — C needs THREE slots (0042–0044)
+
+E-candidate allocation: B 0027–0035 → E 0036 → D 0037 → F 0038–0041
+→ C 0042–0043. C owns **three** provisional migrations (verified:
+`migrations/versions/` contains exactly these C files beyond the
+0024 base; no other C migration files exist in the tree):
+
+| Provisional (authoring) | Role | down_revision (provisional) | Landing target | down_revision (landing) |
+|---|---|---|---|---|
+| `0033_c_skill_dictionary` | R-a: dictionary schema + uniqueness | `f06_mf1_publication_policy` | **`0042_c_skill_dictionary`** | F 0041 head revision id at landing |
+| `0034_c_skill_evidence` | R-b: evidence/epoch schema | `0033_c_skill_dictionary` | **`0043_c_skill_evidence`** | `0042_c_skill_dictionary` |
+| `0035_c_epoch_suspect_atomicity` | RM-C-SEC-01/15/16/17/18 definer remediation (§30) | `0034_c_skill_evidence` | **`0044_c_epoch_suspect_atomicity`** | `0043_c_skill_evidence` |
+
+**Coordinator allocation request (exact):** allocate C a **third
+slot, 0044**, for `c_epoch_suspect_atomicity`. The E-candidate
+allocation (C 0042–0043) predates the §30 security remediation,
+which is a distinct verified lifecycle (upgrade/downgrade/re-upgrade
+PASS both engines) and must not be folded into R-b (folding rewrites
+R-b's verified content and invalidates its 19/19 lifecycle evidence
+and the §30 battery). Consequences of refusal: C landing blocks, or
+R-b is re-authored + fully re-verified (strictly more work, same
+schema). Recommendation: allocate 0044; no other track's allocation
+changes (C is last in the chain). Also flagged for the coordinator:
+B's provisional `0036_retry_after_quarantine` vs E's 0036 slot —
+resolve (B-block extension or E shift) before C renumbering; C's map
+is head-relative (keys off the actual F head id), so C targets hold
+under either resolution as long as F's head is unchanged.
+
+**Files are NOT renumbered now.** Renumbering happens at landing
+against the actual integrated head. Prepared procedure:
+
+1. Freeze: record actual F head revision id from the assembled
+   candidate; confirm allocation (0042/0043/0044 or coordinator's
+   revised numbers) in writing before touching files.
+2. Rename files `0033_c_skill_dictionary.py` →
+   `0042_c_skill_dictionary.py`, `0034_c_skill_evidence.py` →
+   `0043_c_skill_evidence.py`, `0035_c_epoch_suspect_atomicity.py`
+   → `0044_c_epoch_suspect_atomicity.py` (git mv; content otherwise
+   untouched except step 3).
+3. Edit each file: `revision =`, `down_revision =` per the map
+   above (R-a's down becomes the actual F head id, replacing
+   `f06_mf1_publication_policy`); update the PROVISIONAL NUMBERING
+   docstring blocks to record the landing numbers and this §34 map.
+   No DDL, trigger, function or data change.
+4. Sweep the tree for stale ids: `grep -rn "0033_c_skill\|0034_c_skill\|0035_c_epoch\|f06_mf1"`
+   across `src/`, `tests/`, harness chain lists, and docs; update
+   every reference (test lineage/parity tests compute the head
+   dynamically — re-verify, §31).
+5. Rebuild the assembled chain explicitly: 0001→0024 → E 0025 →
+   B 0027–0035 (+ B provisional per coordinator resolution) →
+   E 0036 → D 0037 → F 0038–0041 → C 0042–0044. Explicit revisions
+   only; never bare `alembic upgrade head` (0018 stays retired).
+
+**Re-verification checklist (all on disposable PG16 + PG17, both
+engines, before the landing commit is accepted):**
+
+- [ ] Full-chain explicit upgrade 0001→0044 PASS; C segment
+      downgrade 0044→0043→0042→F-head and re-upgrade PASS
+      (mirrors §31 lifecycle 15/15 + §30 0035 lifecycle).
+- [ ] Probe-hash preservation across the C segment (cf. `f787ea3b…`
+      both engines, §31).
+- [ ] M24 matrix 121/121 both engines (mapping 41/0/0 unchanged).
+- [ ] Gate 3c harness 40/40 both engines; sec battery 21/21 both.
+- [ ] DB segments A/B/C at §33 counts (A 264/265 with the sole
+      failure = RM-C-G5I-03 ceiling, bound unchanged; B 17/17;
+      C 21/21); offline canonical 1,895/0/1/303 (delta reconciled).
+- [ ] Schema parity ORM vs 0042/0043: 0 diffs (6 expected notes).
+- [ ] Definer re-verification on the integrated tree (closes the
+      §30 activation item "definer-hardening re-verification after
+      0035 lands" — now 0044).
+- [ ] Checkpoint + register updated with landing numbers; preservation
+      batch with verify_tree 100% manifest comparison before any push
+      approval request.
+
+### 34.3 Gate status table (from actual evidence; §27–§33)
+
+| Gate | Implementation | Local verification | Integrated verification | Preservation | Blocker |
+|---|---|---|---|---|---|
+| 3c ingestion (§27) | Complete; merged §32 | PASS — harness 40/40 both engines real-path (generic + Greenhouse), offline 149; re-verified merged (§32) and at Gate 5 integration (§33) | Local-integrated PASS (X3/X4/E2E on assembled chain, §33); candidate-integrated pending | Local only — rides next batch (Gate 3 batch `257bd70b` predates §32 merge) | E candidate DEP-E-I7 re-proof; migration landing (§34.2) |
+| 4 matching API (§28) | Complete; activation DISABLED (all `MatchSettings` off) | PASS — DB 15/15 both engines; offline 154; merged segment B 17/17 (§32/§33) | Local-integrated PASS (X4 admission conformance, §33); candidate pending | Local only — rides next batch | V6 hosted benchmark for quota numerics + Uzair activation decision; latency criteria unmet on contended cell (max200 11/11 timeouts, numerics `not_frozen`) |
+| 5 perf/storage + integration (§29, §33) | Integration verification complete; perf/storage measurement RUNNING (`track-c-gate5perf` chain @ `aab77d3`, PG16 partial, PG17 pending) | X3 PASS 13/13, X4 PASS 9/9, E2E PASS 15/15, M24 41/0/0 overall PASS at local-integrated scope (§33); perf partial PG16: fixed 0.711 MiB ≤ 8 PASS, marginal 187.37 B/job ≤ 200 PASS, displacement all-pass; `security_barrier`/GIN candidate-generation finding open | Candidate-integrated pending — final Gate 5 acceptance (D-2 realized-density authority, C7 125K) requires the E candidate | Local only — rides next batch | E candidate; RM-C-G5I-03 controlled-load re-run; PG17 perf run; security_barrier/GIN disposition (coordinator) |
+| 6 landing prep (§31) | Prep complete (baseline, handoff prep, consolidated register); landing sequence NOT executed | F baseline remediated: DB 264/1 both engines (1 = RM-C-G5I-03 ceiling), offline 1,709/1/1/265 at baseline → 1,895/0/1/303 merged; schema parity 0 diffs; lifecycle 15/15 | Not run — landing is the integration event | Rides Gate 6 batch under fresh-consent approval | Coordinator landing: 0044 allocation, E candidate, S1 dispatch (Uzair/operator) |
+
+Hosted production untouched throughout (revision 0021, extraction
+off, zero publication approvals) — carried, not re-measured.
+Integration accepted: no. Production ready: no.
+
+### 34.4 Shared dependency register (one section; prerequisite / owner / evidence / unblock)
+
+| # | Blocked task | Prerequisite | Owner | Evidence held | Unblock procedure |
+|---|---|---|---|---|---|
+| DEP-C-FIN-01 | Final Gate 5 acceptance (D-2 realized-density authority, C7 125K) | E integration candidate assembled | E / coordinator | X3/X4/E2E PASS + M24 41/41 local-integrated (§33); perf PG16 partial (§29) | Run Gate 5 perf/storage completion + C7 125K on the candidate; D-2 verdict from measured capacity difference |
+| DEP-C-FIN-02 | DEP-E-I7 same-row-write seam re-proof | E candidate (seam exists in candidate tree) | C + E | Seam X1–X14 re-proven on real persist path locally (§27); harness shareable (`c7-gate3-entry/seam-e-i7/`) | Re-run `run_seam.py` against candidate; E countersigns |
+| DEP-C-FIN-03 | C migration landing (0042–0044) | 0044 third-slot allocation (§34.2) + actual F head | Coordinator (allocation); C (renumber + re-verify) | Three provisional migrations lifecycle-verified (§24/§30/§31) | Coordinator allocates 0044 → C executes §34.2 procedure + checklist |
+| DEP-C-FIN-04 | B V3.2 remote pin | B75–B78 batch landing | B | **CLOSED 2026-12-10** — remote HEAD `d659d051`, blob `c671da0…` read-path verified (§34.1) | None — pin recorded; standing re-align duty on future B bumps |
+| DEP-C-FIN-05 | Dictionary activation path (C2) | Confirmed reviewers for timed 50-alias pilot → conditional Option B1 (600 sample, 95% defect UCB ≤ 1%, κ ≥ 0.60) | Uzair (reviewer confirmation) | Dictionary v1 built (6,309 skills / 32,576 aliases); C2 reconciliation preserved @ `8faaab44`; 33,222 aliases pending review (§31); DO NOT ACTIVATE | Uzair confirms reviewers → pilot runs → B1 decision → bulk-accept needs separate residual-risk decision |
+| DEP-C-FIN-06 | Production V1 measurement | Permitted real description classes (M23) + hosted activation phase | Uzair / F (permission basis) | Simulated P=R=1.0 on 532 held-out, leakage 0; watchlist not_measured (support < 30) (§33) | M23-permitted real data → held-out V1 vs frozen thresholds (never lowered) |
+| DEP-C-FIN-07 | Quota-class numerics + Gate 4 activation | V6 hosted benchmark | Uzair (activation decision) | Contended-cell evidence: criteria unmet, max200 11/11 timeouts, numerics `not_frozen` (§28) | V6 run → freeze numerics → activation decision; criteria not relaxed meanwhile |
+| DEP-C-FIN-08 | S1 CI dispatch on landed chain | Operator patch (workflow still targets 0024) + Uzair manual dispatch | Uzair / operator | S1 dispatch-ready record (§30–§34 of IMPLEMENTATION_CHECKPOINT); GATE6_HANDOFF_PREP instructions | Operator applies patch → Uzair dispatches S1 (PG16+PG17) → evidence recorded |
+| DEP-C-FIN-09 | RM-C-G5I-03 closure (greenhouse-scale 63.7 s vs 60 s ceiling) | Controlled-load integrated run at integration gate, alongside B35 timing + ERR-183 disposition | Coordinator | Failure identical on pre-Gate-5 chain; §32/ERR-183 contention precedent; bound unchanged (§33) | Controlled-load re-run on candidate; close only on integrated evidence, never by weakening the 60 s bound |
+| DEP-C-FIN-10 | B provisional `0036_retry_after_quarantine` vs E 0036 slot | Coordinator numbering resolution | Coordinator (B/E) | V3.2 §8 records 0036 provisional riding B75–B78 batch | Resolve before C renumber; C map is head-relative (§34.2) |
+
+Activation-phase BLOCKED_APPROVAL items (§30) stand unchanged:
+kill-switch live re-proof, production-secret vectors (DEP-C-21),
+salt rotation drill, epoch-manager automation proof, Gate 4 worker
+proof. Decisions packet: `c7-gate3-entry/DECISIONS_PACKET.md`.
+
+## 35. Track C candidate-prep vs E candidate @78f52bdb (2026-12-11, JI-PROMPT-2026-12-10 parallel directive)
+
+Evidence: `candidate-prep/CANDIDATE_PREP_REPORT.md` (+ chain/gate3c
+result JSONs, catalog dumps, renumber patch, DEP-E-I7 note).
+Labels: local disposable measured; hosted not measured; heavy
+benchmarks not run (perf agent owns scale).
+
+- Candidate verified: remote `78f52bdbdab316cf4689c7ebcb887c99a5bffb06`
+  (branch `integration-candidate-2026-12-10`) == local tree
+  @5f93b86. Chain: 44 explicit revisions, head
+  `0045_c_epoch_suspect_atomicity`; allocation actual B 0027–0036 →
+  E 0037 → D 0038 → F 0039–0042 → C 0043–0045 (supersedes proposed
+  C 0042–0043; no 0044 blocker).
+- Renumber dry-run PASS PG16+PG17: explicit upgrade/downgrade/
+  re-upgrade; structural parity pure-renumber ≡ candidate 0-diff;
+  cycle parity 0-diff; sole delta = candidate REVOKE/role-guard
+  hardening in C migrations (C accepts; landing patch in
+  `candidate-prep/renumber-patch/`).
+- X1–X14 real-path re-proof on candidate: PASS both engines
+  (light pass 36/38; SCALE pools skipped). DEP-E-I7 seam holds on
+  candidate persistence path; coordination note patch-ready for E.
+- **B-CAND-01 FIXED C-side route (b) (2026-12-11):**
+  clusterless singletons are self-canonical for C recompute
+  firing + eligibility (worker/segment/GH-firing/matching/
+  definer/CHECK/view/indexes; migration C 0036 → candidate
+  0046; B/E dedup + admission untouched; losers never
+  eligible; promotion seam widened). Evidence: chain 45
+  steps parity 0-diff PG16+PG17, singleton scenarios 14/14,
+  probe g1b/g1c fresh, candidate harness unchanged 37/38
+  (GH `job_of` shape only; canonical current/eligible),
+  38/38 with planned `canonical_of` correction, assembled
+  gate3c 40/40, sec PG 21/21, offline skills 476 passed.
+  B-side remainder: search visibility of clusterless
+  singletons only (D-CAND-03).
+- Gate 5 candidate cells defined: M24 spot set, X3, X4,
+  storage realized-density slot (E/perf inputs pending),
+  RM-C-G5I-03 controlled-load slot (perf agent). Storage/03
+  cells NOT MEASURED until inputs land.
+- Decisions pending: D-CAND-01 allocation ratification,
+  D-CAND-02 hardening ratification, D-CAND-03 search
+  visibility for clusterless singletons (B/E; C side closed).
+- Dictionary remains DO NOT ACTIVATE. No push (local commit only).
+
+Final-assembly addendum (2026-12-11): the candidate landing map
+extends to five C migrations — 0043/0044/0045/0046(singleton)/
+0047(epoch manager, §36) — and the chain + X1–X14 candidate
+harnesses were extended accordingly and re-verified on the merged
+tree (counts in §38). D-CAND-01/02/03 stand as above.
+
+## 36. M24 residual advancement — epoch-manager automation, drill/vectors, definer + snapshot proofs (2026-12-11, JI-PROMPT-2026-12-10 parallel directive)
+
+M24 residual workstream on `track-c/final-m24res` (base `b69a7c1`).
+Full record: `c7-gate3-entry/m24res/M24_RESIDUAL_REPORT.md`.
+Local commits only, no push; hosted untouched. Disposable
+PG16 :55611 / PG17 :55612 (assembled integrated chain to
+provisional 0036), synthetic data and synthetic secrets only —
+every verdict is local-scope preparatory; M24's 41/41 local
+integrated-disposable PASS (§33) is unchanged and not upgraded.
+
+**Item 1 — epoch-manager automation implemented + proven.** The
+§4.2 resolution path was missing (manual harness clearing only;
+`skill_worker` had no write path to `skill_weights_epoch`).
+Provisional migration `0036_c_epoch_manager` (down 0035; next C
+landing slot after 0044) adds the definer surface:
+`skill_live_df` (SQL re-derivation of live serving-base df hash +
+N), `skill_epoch_resolve_suspect` (clear iff stored `(df_hash, N)`
+equals the live recomputation — weights are a pure function of
+`(df, N)`, so equality proves no revoked evidence is encoded;
+else condemn `unsafe`), `skill_epoch_publish_fresh` (one-transaction
+stage+flip, definer refuses df drift, empty base raises for the
+epoch-0 sentinel, advisory-lock serialized, idempotent on identical
+df). Worker-side resolver `artifacts/epoch_manager.py` resolves all
+suspects before publishing (STOP-2 met by resolved state), then
+publishes over the post-revoke df iff no servable current remains.
+Proof PG16+PG17: revoke→condemn→fresh publish with absent-world
+scores, unchanged-df clear, definer bypass denials, STOP-2
+satisfied by resolution, concurrent resolvers converge to one
+current; 0036 lifecycle PASS both engines.
+
+**Items 2–3 — drill + vectors prepared.** `salt_rotation_drill.py`:
+9-step synthetic PASS (≤24 h window enforced at provisioning check;
+old kid rejected after window; service-path salt derivation restarts
+pre-rotation cursors via fingerprint — recorded honestly).
+`activation_vectors.json` + runner: 23 cursor vectors PASS
+synthetic; 6 kill-switch vectors PASS on PG through the real
+revoke/resolver paths. F re-runs both with production secrets at
+activation (DEP-C-21); synthetic passes are not activation proof.
+
+**Item 4 — definer re-verification.** Sec battery 21/21 both
+engines on the 0036 tree; MERGE-02 derivation extension (5 tests):
+publication ambiguity, skill-fold ordering, occurrence gates,
+hash-prefix wrong-half, cluster scoping — all definer-rejected
+where the worker union disagrees.
+
+**Item 5 — SEC-16 API-layer snapshot proof.** Real
+`MatchService.execute` (RR, `search_reader`) paused after the
+epoch-state read and after the candidate count while a revocation
+commits: in-flight page byte-identical to the pre-revoke baseline
+both times (single snapshot, no mixing); next execution 503
+`MATCH_EPOCH_RECOMPUTING`; pre-revoke cursor restarts
+`EPOCH_UNSAFE`.
+
+**Defects fixed in-scope:** RM-C-M24RES-01 — the match service read
+candidates from `job` directly, but `search_reader` is deliberately
+denied `job.skill_ids` (owner-conn harnesses masked the failure);
+0036 adds the `match_candidate_job` security_barrier view and the
+service reads through it (denial on `job` unchanged, battery
+21/21); F confirms the production match-pool role at activation. RM-C-M24RES-02 —
+service `_epoch_state_of` ranked dropped above unsafe, mislabelling
+condemned-epoch cursor restarts `EPOCH_RETIRED` vs the SQL
+authority's `EPOCH_UNSAFE`; reordered to mirror the authority,
+regression-pinned.
+
+**Counts:** offline m24res 13 passed; regressions 256 passed /
+1 skipped; PG sec 21/21 + m24res 15/15 both engines; Ruff + Mypy
+strict clean on touched files. No timing claims (light tests only;
+cell contended by parallel tracks).
+
+**Remaining (activation phase, unchanged gating):** 0036 landing
+slot + renumber re-run; resolver scheduling wiring; F
+production-secret drill/vector re-runs + env separation;
+candidate-integrated definer re-run; kill-switch live-traffic
+re-proof; hosted worker proof. Dictionary DO NOT ACTIVATE; Gate 4
+activation disabled. Integration accepted: no. Production ready:
+no.
+
+Final-assembly addendum (2026-12-11): the epoch-manager migration
+was renumbered `0036_c_epoch_manager` → `0037_c_epoch_manager`
+(down `0036_c_singleton_self_canonical`; candidate landing 0047
+onto 0046) to resolve the 0036 collision with §35. Assembly
+reconciliation: `skill_live_df` and the `match_candidate_job`
+view now use the 0036 self-canonical predicate (the authored
+bare `is_canonical` would have derived df over a narrower base
+than the serving set and hidden eligible singletons from
+candidate generation; the view also exposes
+`cluster_id`/`merged_into_job_id` for the service eligibility
+fragment). Python/test mirrors aligned; regression
+`tests/skills/m24res/test_singleton_epoch_base_pg.py` pins
+singleton-in-base + loser-excluded + SQL≡Python df. Lifecycle
+(upgrade 0036+0037 → downgrade 0035 → re-upgrade) re-verified on
+ports 55621/55622 (counts in §38). The "0036 landing slot"
+remaining item above is superseded by the 0047 slot in the
+five-migration landing map.
+
+## 37. Gate 6 closure — prep-complete, acceptance pending (2026-12-11, JI-PROMPT-2026-12-10)
+
+Gate 6 closure package from `track-c/final-gate6` @ `c1cd61e`
+(`gate6-prep/`): acceptance matrix (Gates 0–6, D-1…D-8, M13–M26,
+V1/V6/V8, M24 41 IDs), dependency register final form
+(DEP-C-FIN-01…10 + Gate 5 integration delta + ACT-01…10),
+GitHub-only recovery verified vs remote `257bd70b` (pre/post
+`cbf5c510`), integration handoff (landing map now
+0043–0047, S1/operator patch), final report structure; problem
+register folded RM-C-3C/G4/G5I/SEC/MERGE. Presprep fold-readiness
+record (from `CHECKPOINT_S37_DRAFT.md` §37.0, preserved):
+`presprep/push_delta.py` dry-run reproduces the pending
+`cbf5c510` payload exactly (147/147, zero divergence at snapshot
+`ceb71ff` and HEAD `b69a7c1`); scan clean (0/147); D-PRES-01 —
+the package doc's literal `verify_tree` command crashes on the
+manifest schema, executable form verifies 149/149 simulated;
+pending package `cbf5c510` (parent `257bd70b`) untouched by
+presprep; push runbook in `PRESERVATION_READINESS.md` §5.
+
+**Verdict: Gate 6 PREP-COMPLETE; Gate 6 acceptance PENDING.**
+Nothing here claims integrated-candidate, hosted, or
+activation-ready status. Acceptance matrix at assembly:
+Gates 0–5-integration COMPLETE_LOCAL (G2-C1 FAILED retained,
+G4-LAT FAILED retained, V1-SHAPEB FAILED retained); G5-PERF
+PARTIALLY_VERIFIED with §4 slots filled (§38); G6-LAND
+BLOCKED_DEPENDENCY; G6-PUSH BLOCKED_APPROVAL; D-2/M18
+PARTIALLY_VERIFIED (real admitted-corpus density is final
+authority); M24 41/41 COMPLETE_LOCAL at local
+integrated-disposable scope. Matching API activation remains
+DISABLED; dictionary DO NOT ACTIVATE.
+
+Gate 6 acceptance still requires (matrix §8): (1) PERF re-run on
+the E integration candidate + D-2 final verdict (DEP-C-FIN-01)
+and the RM-C-G5-01 adoption decision; (2) DEP-E-I7 seam
+re-proof on candidate, E countersigned (DEP-C-FIN-02);
+(3) landing-map execution 0043–0047 + §34.2 re-verification
+checklist on candidate (DEP-C-FIN-03, allocation now the
+five-slot map); (4) RM-C-G5I-03 controlled-load re-run with
+B35/ERR-183 (DEP-C-FIN-09); (5) operator patch + Uzair S1
+dispatch green PG16+PG17 (DEP-C-FIN-08); (6) preservation push
+landed (G6-PUSH — next batch prepared at assembly, §38).
+
+Register delta at assembly: RM-C-G5-01…07, RM-C-M24RES-01/02
+(both fixed), B-CAND-01 (fixed C-side), D-PRES-01 (runbook
+fixed) folded into `PROBLEM_REGISTER_CONSOLIDATED.md`; RM-05
+disposition updated to the filled Gate 5 evidence.
+Dependency-register deltas vs §34.4: DEP-C-FIN-01 evidence
+updated (perf measurement complete; candidate re-run remains);
+DEP-C-FIN-03 map extended to five slots 0043–0047; ACT-04
+(epoch-manager automation proof) advanced — automation
+implemented + proven locally (§36), activation-phase proof
+remains. Decisions for Uzair: RM-C-G5-01 adoption (V2 / V2+V4
+move / buffers-criteria amendment), RM-C-G5-02 shape-B bound
+amendment, D-CAND-03 singleton search visibility (B/E),
+C2 reviewers (DEP-C-FIN-05), S1 dispatch (DEP-C-FIN-08),
+next-batch push approval (G6-PUSH). Explicitly NOT decided
+here: dictionary activation, hosted migrations,
+publication/extraction activation, B53 adoption.
+Hosted production untouched (revision 0021, extraction off,
+zero publication approvals) — carried, not re-measured.
+Integration accepted: no. Production ready: no.
+
+## 38. Gate 5 perf/storage final + final-assembly verification + next-batch preservation record (2026-12-11, JI-PROMPT-2026-12-10)
+
+Gate 5 perf/storage measurement (Workstream D, branch
+`track-c/overnight-gate5perf` @ `f8acf8c`; full record
+`gate5perf/GATE5_PERF_STORAGE_REPORT.md`, E handoff
+`gate5perf/E_HANDOFF_GATE5.md`). Migrated schema 0033+0034,
+disposable PG16+PG17 (ports 55551/55552), M18 integrated storage
+at 125K/500K + EXPLAIN (ANALYZE, BUFFERS) query perf + app-side
+re-measure. Hosted not measured; host contention labelled per
+repetition (latency verdicts only from loadavg<1.5 repetitions;
+rows/buffers contention-invariant).
+
+Storage verdicts (measured): fixed one-dict 0.711 MiB / two-dict
+0.719 MiB (≤8 PASS, both engines); marginal s(1) PASS at realized
+densities — 163.84/161.48 B/job @5.916, 187.37/182.26 @W1 8.497
+(125K), 148.28 @5.919 and 173.52/172.18 @8.492 (500K); packed
+full-eligibility worst 193.92 (W1 125K, both engines) vs ceiling
+200 and vs E's retained 189 B/job charge (+4.92; charge retained
+until freeze calibration). Density-12.013 sensitivity corpus
+FAILED: 215.22 PG16 / 216.01 PG17 (packed 232.46/233.24) —
+RM-C-G5-03, fitted threshold ≈10.2 skills/job (slope 8.43);
+binds only if real admitted-corpus density exceeds ≈10.2 (D-2
+final authority, not yet measured on real corpus).
+Displacement PASS every corpus × p∈{0,0.5,1} × regime × engine
+(one- and two-dictionary fixed; packed full-eligibility also
+all-pass). Churn/WAL/REINDEX/VACUUM workspace, epoch-publish WAL
+(LSN-measured), dictionary-flip stale-mark + recompute-restore
+measured at 125K+500K; E-R10 workload scripts delivered
+(`gate5perf/e_workloads/`).
+
+Perf verdicts: as-migrated `security_barrier` view path FAILS W1
+rows/buffers (partial GIN unreachable — intarray `&&` not
+leakproof; rare E=335: 126,698 rows/7,556 buffers vs ≤6,000/≤700)
+— RM-C-G5-01 FAILED, criterion not relaxed. Measured V2
+direct-table candidate generation passes all frozen rows criteria
+both engines (rare 2,727/336), buffers still FAIL common classes
+(7,517 vs ≤4,000); V4 narrow candidate table passes common
+buffers (1,664), rare buffers 1,664 FAIL vs ≤700, storage
+140.71 B/corpus-job copy price (move-net priced). Shape-B
+bound-5,000 seq-overlap floor FAILs priced with bound sweep
+(RM-C-G5-02). Latency verdicts partial (RM-C-G5-05); timeout
+cancellation clean both engines (RM-C-G5-06, PERF-TIMEOUT PASS);
+evidence limits labelled (RM-C-G5-07). Adoption decisions
+(V2 / V2+V4 move / buffers-criteria amendment; shape-B bound;
+F barrier question) escalated to Uzair/parent with measured
+prices — Step 6 integration decisions, not taken here.
+Acceptance matrix §4 PERF slots filled from this report at
+final assembly (9 slots: 4 COMPLETE_LOCAL, 3 PARTIALLY_VERIFIED,
+2 FAILED — PERF-MARGINAL per-corpus and PERF-CANDGEN).
+
+Final-assembly verification (merged tree, disposable PG16 :55621
+/ PG17 :55622, chain incl. 0036+0037; labels local-disposable
+measured): offline canonical 1,913 passed / 1 skipped / 319
+deselected / 0 failed; DB suites both engines — A canonical
+265/265, B Gate 4 17/17, C sec 21/21, D m24res 16/16 (fresh DB
+per segment; 0035+0036+0037 upgrade/downgrade-to-0034/re-upgrade
+lifecycle asserted per migrated DB); Gate 3c harness 40/40;
+M24 matrix 121/121; Gate 5 integration 41/41; candidate chain
+46 steps to `0047_c_epoch_manager` PASS (structural + cycle
+parity 0-diff) and candidate Gate 3c X1–X14 light 38/38, both
+engines; Ruff clean (canonical scope skills+api; src+tests 43 =
+pre-existing base count, zero new) and Mypy strict clean
+(skills 33 files, api 9 files). Merge defects found and fixed
+with regressions, no assertion weakened: (1) 0037 epoch-manager
+SQL widened to the 0036 self-canonical predicate + candidate
+view cluster columns (regression
+`test_singleton_epoch_base_pg.py`); (2) Gate 4 harness mirror
+view aligned to 0037 (`j.cluster_id` UndefinedColumnError);
+(3) DB segment D isolates m24res PG proofs (shared-DB dict-11
+epoch-state interference with s11_m24 retention proofs — each
+suite passes alone; no test dropped); (4) Gate 5-int B head
+extended with `0036_retry_after_quarantine` (B77 limiter code)
+and PIN-01 updated to the V3.2 pin (§34.1). RM-C-G5I-03's
+greenhouse-scale test passed in this run (quiet host); its
+disposition stands — closure only on controlled-load integrated
+evidence, bound unchanged.
+
+Preservation record (presprep fold): next consolidated batch
+prepared from the post-assembly HEAD with
+`presprep/push_delta.py` (dry-run reproduction of the pending
+`cbf5c510` payload was exact 147/147; D-PRES-01 runbook fix
+applied — verify against the generated verify manifest, not the
+cbf5c510 schema file). Remote read-back 2026-12-11 via
+`call-read-tool list_commits`: `track-c/c7-gate3-entry` @
+`257bd70b` — the `cbf5c510` push has NOT landed, so the batch
+parent remains `257bd70b` and the batch is the regenerated
+superset (cbf5c510 payload + §§35–38 assembly delta; the
+superseded `dab53fe8`/`cbf5c510` packages must never be pushed).
+Manifest SHA-256 and push counts are hash-bound in the package
+doc (`C7_GATE3C_GATE5_PUSH_PACKAGE.md`, regenerated); push
+requires Uzair's fresh-consent approval naming that manifest
+hash — NOT pushed by this assembly. Hosted production untouched
+(revision 0021, extraction off, zero publication approvals);
+dictionary DO NOT ACTIVATE; Gate 4 activation DISABLED.
+Integration accepted: no. Production ready: no. Next: Uzair
+decisions (§37) → Step 6 candidate landing (0043–0047) with
+DEP-C-FIN-01/02/03/08/09 re-proofs.

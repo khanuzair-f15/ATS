@@ -1,0 +1,1044 @@
+COL alembic_version.version_num character varying null=NO def=-
+COL change_event.detected_at timestamp with time zone null=NO def=now()
+COL change_event.fetch_run_id uuid null=YES def=-
+COL change_event.field text null=NO def=-
+COL change_event.id bigint null=NO def=nextval('change_event_id_seq'::regclass)
+COL change_event.job_id uuid null=NO def=-
+COL change_event.new_value text null=YES def=-
+COL change_event.occurrence_id uuid null=YES def=-
+COL change_event.old_value text null=YES def=-
+COL dedup_reconcile_sweep.batches_done bigint null=NO def=0
+COL dedup_reconcile_sweep.claim_token text null=YES def=-
+COL dedup_reconcile_sweep.clusters_done bigint null=NO def=0
+COL dedup_reconcile_sweep.cursor_cluster_id uuid null=YES def=-
+COL dedup_reconcile_sweep.id integer null=NO def=-
+COL dedup_reconcile_sweep.started_at timestamp with time zone null=YES def=-
+COL dedup_reconcile_sweep.state text null=NO def='idle'::text
+COL dedup_reconcile_sweep.updated_at timestamp with time zone null=NO def=now()
+COL fetch_run.admission_deferred integer null=NO def=0
+COL fetch_run.attempt integer null=NO def=1
+COL fetch_run.deferred_admitted integer null=NO def=0
+COL fetch_run.deferred_expired integer null=NO def=0
+COL fetch_run.deferred_overflow integer null=NO def=0
+COL fetch_run.duration_ms integer null=YES def=-
+COL fetch_run.error_class USER-DEFINED null=NO def='none'::error_class
+COL fetch_run.error_detail text null=YES def=-
+COL fetch_run.finished_at timestamp with time zone null=YES def=-
+COL fetch_run.http_status integer null=YES def=-
+COL fetch_run.id uuid null=NO def=gen_random_uuid()
+COL fetch_run.jobs_closed integer null=NO def=0
+COL fetch_run.jobs_found integer null=NO def=0
+COL fetch_run.jobs_new integer null=NO def=0
+COL fetch_run.jobs_rejected integer null=NO def=0
+COL fetch_run.jobs_stale integer null=NO def=0
+COL fetch_run.jobs_unchanged integer null=NO def=0
+COL fetch_run.jobs_updated integer null=NO def=0
+COL fetch_run.listing_complete boolean null=NO def=false
+COL fetch_run.outcome USER-DEFINED null=YES def=-
+COL fetch_run.pages_expected integer null=YES def=-
+COL fetch_run.pages_fetched integer null=YES def=-
+COL fetch_run.queue_id bigint null=YES def=-
+COL fetch_run.source_id uuid null=NO def=-
+COL fetch_run.started_at timestamp with time zone null=NO def=now()
+COL fetch_run.worker_id text null=YES def=-
+COL ingest_generation.admission_deferrals integer null=NO def=0
+COL ingest_generation.admission_requested_at timestamp with time zone null=YES def=-
+COL ingest_generation.blocked_attempts integer null=NO def=0
+COL ingest_generation.blocked_pool_size integer null=YES def=-
+COL ingest_generation.blocked_reason text null=YES def=-
+COL ingest_generation.claim_token uuid null=YES def=-
+COL ingest_generation.created_at timestamp with time zone null=NO def=clock_timestamp()
+COL ingest_generation.drain_until timestamp with time zone null=YES def=-
+COL ingest_generation.finalized_at timestamp with time zone null=YES def=-
+COL ingest_generation.generation_no bigint null=NO def=-
+COL ingest_generation.id uuid null=NO def=-
+COL ingest_generation.last_progress_at timestamp with time zone null=NO def=clock_timestamp()
+COL ingest_generation.lone_reservation_epoch bigint null=YES def=-
+COL ingest_generation.lone_reservation_id bigint null=YES def=-
+COL ingest_generation.next_cursor text null=YES def=-
+COL ingest_generation.next_retry_at timestamp with time zone null=YES def=-
+COL ingest_generation.pages_received integer null=NO def=0
+COL ingest_generation.pagination_complete boolean null=NO def=false
+COL ingest_generation.postings_persisted integer null=NO def=0
+COL ingest_generation.rejected_count integer null=NO def=0
+COL ingest_generation.reserved_bytes bigint null=NO def=0
+COL ingest_generation.run_id uuid null=YES def=-
+COL ingest_generation.seen_count integer null=NO def=0
+COL ingest_generation.segments_done integer null=NO def=0
+COL ingest_generation.source_id uuid null=NO def=-
+COL ingest_generation.state text null=NO def='staging'::text
+COL ingest_generation.storage_blocked_reason text null=YES def=-
+COL ingest_generation.storage_deferrals integer null=NO def=0
+COL ingest_generation.storage_supported_max integer null=YES def=-
+COL ingest_generation.total_expected integer null=YES def=-
+COL ingest_staged_posting.content_hash bytea null=NO def=-
+COL ingest_staged_posting.external_id text null=NO def=-
+COL ingest_staged_posting.generation_id uuid null=NO def=-
+COL ingest_staged_posting.payload jsonb null=NO def=-
+COL ingest_staged_posting.segment_no integer null=YES def=-
+COL ingest_staged_posting.seq integer null=NO def=-
+COL ingest_staged_posting.state text null=NO def='staged'::text
+COL job.city_raw text null=YES def=-
+COL job.closure_evidence_at timestamp with time zone null=YES def=-
+COL job.closure_evidence_kind USER-DEFINED null=YES def=-
+COL job.cluster_id uuid null=YES def=-
+COL job.company text null=NO def=-
+COL job.company_normalized text null=NO def=-
+COL job.content_hash bytea null=NO def=-
+COL job.country_code text null=YES def=-
+COL job.created_at timestamp with time zone null=NO def=now()
+COL job.dedup_prefix ARRAY null=YES def=-
+COL job.dedup_token_count integer null=YES def=-
+COL job.description_hash bytea null=YES def=-
+COL job.employment_type USER-DEFINED null=NO def='unknown'::employment_type
+COL job.first_seen_at timestamp with time zone null=NO def=now()
+COL job.id uuid null=NO def=gen_random_uuid()
+COL job.is_canonical boolean null=NO def=true
+COL job.job_skill_count integer null=YES def=-
+COL job.last_changed_at timestamp with time zone null=YES def=-
+COL job.last_checked_at timestamp with time zone null=YES def=-
+COL job.live_occurrence_count integer null=NO def=0
+COL job.location_raw text null=YES def=-
+COL job.merged_into_job_id uuid null=YES def=-
+COL job.origin_external_id text null=NO def=-
+COL job.origin_source_id uuid null=NO def=-
+COL job.posted_at timestamp with time zone null=YES def=-
+COL job.region_raw text null=YES def=-
+COL job.remote_status USER-DEFINED null=NO def='unknown'::remote_status
+COL job.salary_currency text null=YES def=-
+COL job.salary_is_estimated boolean null=NO def=false
+COL job.salary_max numeric null=YES def=-
+COL job.salary_min numeric null=YES def=-
+COL job.salary_period USER-DEFINED null=NO def='unknown'::salary_period
+COL job.search_tsv_approved tsvector null=YES def=-
+COL job.skill_dict_version integer null=YES def=-
+COL job.skill_ids ARRAY null=YES def=-
+COL job.skill_input_fingerprint bytea null=YES def=-
+COL job.skill_match_eligible boolean null=NO def=false
+COL job.skill_provenance_epoch integer null=NO def=0
+COL job.skill_provenance_state text null=NO def='stale'::text
+COL job.sort_at timestamp with time zone null=NO def=-
+COL job.stale_since_at timestamp with time zone null=YES def=-
+COL job.status USER-DEFINED null=NO def='unverified'::job_status
+COL job.title text null=NO def=-
+COL job.updated_at timestamp with time zone null=NO def=now()
+COL job_closure_candidates.id uuid null=YES def=-
+COL job_cluster.canonical_job_id uuid null=NO def=-
+COL job_cluster.created_at timestamp with time zone null=NO def=now()
+COL job_cluster.dedup_version text null=NO def=-
+COL job_cluster.id uuid null=NO def=gen_random_uuid()
+COL job_cluster.updated_at timestamp with time zone null=NO def=now()
+COL job_enrichment.attempts integer null=NO def=0
+COL job_enrichment.created_at timestamp with time zone null=NO def=now()
+COL job_enrichment.detail_revision integer null=NO def=1
+COL job_enrichment.enriched_at timestamp with time zone null=YES def=-
+COL job_enrichment.enriched_description_hash bytea null=YES def=-
+COL job_enrichment.job_id uuid null=NO def=-
+COL job_enrichment.last_trigger text null=YES def=-
+COL job_enrichment.next_eligible_at timestamp with time zone null=YES def=-
+COL job_enrichment.state text null=NO def=-
+COL job_enrichment.updated_at timestamp with time zone null=NO def=now()
+COL job_occurrence.apply_urls ARRAY null=NO def='{}'::text[]
+COL job_occurrence.external_id text null=NO def=-
+COL job_occurrence.fetch_run_id uuid null=YES def=-
+COL job_occurrence.first_seen_at timestamp with time zone null=NO def=now()
+COL job_occurrence.id uuid null=NO def=gen_random_uuid()
+COL job_occurrence.is_live boolean null=NO def=true
+COL job_occurrence.job_id uuid null=NO def=-
+COL job_occurrence.last_seen_at timestamp with time zone null=NO def=-
+COL job_occurrence.last_verification_status USER-DEFINED null=YES def=-
+COL job_occurrence.last_verified_at timestamp with time zone null=YES def=-
+COL job_occurrence.location_as_posted text null=YES def=-
+COL job_occurrence.skill_attempts smallint null=NO def=0
+COL job_occurrence.skill_description_hash bytea null=YES def=-
+COL job_occurrence.skill_dict_version integer null=YES def=-
+COL job_occurrence.skill_extraction_state text null=NO def='pending'::text
+COL job_occurrence.skill_ids_enc bytea null=YES def=-
+COL job_occurrence.skill_last_error_code text null=YES def=-
+COL job_occurrence.skill_next_retry_at timestamp with time zone null=YES def=-
+COL job_occurrence.skill_purge_required boolean null=NO def=false
+COL job_occurrence.source_id uuid null=NO def=-
+COL job_occurrence.source_url text null=NO def=-
+COL job_occurrence.title_as_posted text null=NO def=-
+COL job_occurrence_decoded_skill_ids.external_id text null=YES def=-
+COL job_occurrence_decoded_skill_ids.id uuid null=YES def=-
+COL job_occurrence_decoded_skill_ids.job_id uuid null=YES def=-
+COL job_occurrence_decoded_skill_ids.skill_dict_version integer null=YES def=-
+COL job_occurrence_decoded_skill_ids.skill_extraction_state text null=YES def=-
+COL job_occurrence_decoded_skill_ids.skill_ids ARRAY null=YES def=-
+COL job_occurrence_decoded_skill_ids.source_id uuid null=YES def=-
+COL job_tombstone.admitted_at timestamp with time zone null=YES def=-
+COL job_tombstone.admitted_job_id uuid null=YES def=-
+COL job_tombstone.change_event_count integer null=YES def=-
+COL job_tombstone.closure_evidence_at timestamp with time zone null=YES def=-
+COL job_tombstone.closure_evidence_kind USER-DEFINED null=YES def=-
+COL job_tombstone.cluster_id uuid null=YES def=-
+COL job_tombstone.content_hash bytea null=NO def=-
+COL job_tombstone.created_at timestamp with time zone null=NO def=now()
+COL job_tombstone.deferred_reason text null=YES def=-
+COL job_tombstone.description_hash bytea null=YES def=-
+COL job_tombstone.expires_at timestamp with time zone null=NO def=-
+COL job_tombstone.first_deferred_at timestamp with time zone null=YES def=-
+COL job_tombstone.first_seen_at timestamp with time zone null=YES def=-
+COL job_tombstone.kind text null=NO def=-
+COL job_tombstone.last_change_at timestamp with time zone null=YES def=-
+COL job_tombstone.last_seen_at timestamp with time zone null=YES def=-
+COL job_tombstone.last_seen_run_id uuid null=YES def=-
+COL job_tombstone.origin_external_id text null=NO def=-
+COL job_tombstone.origin_source_id uuid null=NO def=-
+COL job_tombstone.quota_snapshot jsonb null=YES def=-
+COL job_tombstone.seen_count integer null=NO def=0
+COL job_tombstone.shed_at timestamp with time zone null=YES def=-
+COL job_tombstone.shed_stage smallint null=NO def=0
+COL job_tombstone.state text null=NO def='active'::text
+COL job_tombstone.updated_at timestamp with time zone null=NO def=now()
+COL job_tombstone.was_canonical boolean null=YES def=-
+COL match_candidate_job.cluster_id uuid null=YES def=-
+COL match_candidate_job.employment_type USER-DEFINED null=YES def=-
+COL match_candidate_job.id uuid null=YES def=-
+COL match_candidate_job.is_canonical boolean null=YES def=-
+COL match_candidate_job.job_skill_count integer null=YES def=-
+COL match_candidate_job.merged_into_job_id uuid null=YES def=-
+COL match_candidate_job.remote_status USER-DEFINED null=YES def=-
+COL match_candidate_job.skill_dict_version integer null=YES def=-
+COL match_candidate_job.skill_ids ARRAY null=YES def=-
+COL match_candidate_job.skill_match_eligible boolean null=YES def=-
+COL match_candidate_job.skill_provenance_state text null=YES def=-
+COL match_candidate_job.sort_at timestamp with time zone null=YES def=-
+COL match_candidate_job.status USER-DEFINED null=YES def=-
+COL match_eligible_job.city_raw text null=YES def=-
+COL match_eligible_job.company text null=YES def=-
+COL match_eligible_job.company_normalized text null=YES def=-
+COL match_eligible_job.country_code text null=YES def=-
+COL match_eligible_job.employment_type USER-DEFINED null=YES def=-
+COL match_eligible_job.first_seen_at timestamp with time zone null=YES def=-
+COL match_eligible_job.id uuid null=YES def=-
+COL match_eligible_job.is_canonical boolean null=YES def=-
+COL match_eligible_job.job_skill_count integer null=YES def=-
+COL match_eligible_job.location_raw text null=YES def=-
+COL match_eligible_job.origin_source_id uuid null=YES def=-
+COL match_eligible_job.posted_at timestamp with time zone null=YES def=-
+COL match_eligible_job.region_raw text null=YES def=-
+COL match_eligible_job.remote_status USER-DEFINED null=YES def=-
+COL match_eligible_job.salary_currency text null=YES def=-
+COL match_eligible_job.salary_is_estimated boolean null=YES def=-
+COL match_eligible_job.salary_max numeric null=YES def=-
+COL match_eligible_job.salary_min numeric null=YES def=-
+COL match_eligible_job.salary_period USER-DEFINED null=YES def=-
+COL match_eligible_job.skill_dict_version integer null=YES def=-
+COL match_eligible_job.skill_ids ARRAY null=YES def=-
+COL match_eligible_job.sort_at timestamp with time zone null=YES def=-
+COL match_eligible_job.status USER-DEFINED null=YES def=-
+COL match_eligible_job.title text null=YES def=-
+COL platform.auth_kind text null=NO def='none'::text
+COL platform.class USER-DEFINED null=NO def=-
+COL platform.coverage_reason text null=YES def=-
+COL platform.coverage_state USER-DEFINED null=NO def='outstanding'::coverage_state
+COL platform.display_name text null=NO def=-
+COL platform.family text null=NO def=-
+COL platform.key text null=NO def=-
+COL platform.notes text null=YES def=-
+COL platform.strategy_cooldown_until timestamp with time zone null=YES def=-
+COL platform.strategy_lease_until timestamp with time zone null=YES def=-
+COL platform.strategy_next_at timestamp with time zone null=YES def=-
+COL platform.strategy_token uuid null=YES def=-
+COL platform.transport USER-DEFINED null=YES def=-
+COL platform.wave text null=NO def=-
+COL publication_approval_record.decided_at timestamp with time zone null=NO def=now()
+COL publication_approval_record.decided_by text null=NO def=-
+COL publication_approval_record.decision text null=NO def=-
+COL publication_approval_record.evidence_ref text null=NO def=-
+COL publication_approval_record.id uuid null=NO def=gen_random_uuid()
+COL publication_approval_record.platform_key text null=NO def=-
+COL publication_approval_record.rationale text null=NO def=-
+COL publication_approval_record.record_seq bigint null=NO def=-
+COL publication_approval_record.recorded_at timestamp with time zone null=NO def=now()
+COL publication_approval_record.source_key text null=NO def=-
+COL publication_approval_record.tenant_key text null=NO def=-
+COL publication_effective_policy.platform_key text null=YES def=-
+COL publication_effective_policy.source_key text null=YES def=-
+COL rate_domain.admissions_total bigint null=NO def=0
+COL rate_domain.burst integer null=NO def=-
+COL rate_domain.cooldown_until timestamp with time zone null=YES def=-
+COL rate_domain.created_at timestamp with time zone null=NO def=now()
+COL rate_domain.daily_quota integer null=YES def=-
+COL rate_domain.domain_key text null=NO def=-
+COL rate_domain.generation bigint null=NO def=0
+COL rate_domain.inflight integer null=NO def=0
+COL rate_domain.kind text null=NO def=-
+COL rate_domain.last_admitted_at timestamp with time zone null=YES def=-
+COL rate_domain.last_dispatch_at timestamp with time zone null=YES def=-
+COL rate_domain.last_poll_at timestamp with time zone null=YES def=-
+COL rate_domain.max_concurrency integer null=YES def=-
+COL rate_domain.min_spacing_s double precision null=YES def=-
+COL rate_domain.next_slot_at timestamp with time zone null=NO def='-infinity'::timestamp with time zone
+COL rate_domain.poll_interval_s double precision null=YES def=-
+COL rate_domain.quota_day date null=YES def=-
+COL rate_domain.quota_used integer null=NO def=0
+COL rate_domain.rate_rps double precision null=NO def=-
+COL rate_domain.tokens double precision null=NO def=-
+COL rate_domain.updated_at timestamp with time zone null=NO def=-
+COL rate_reservation.claim_token uuid null=YES def=-
+COL rate_reservation.created_at timestamp with time zone null=NO def=now()
+COL rate_reservation.dispatch_at timestamp with time zone null=NO def=-
+COL rate_reservation.dispatched_at timestamp with time zone null=YES def=-
+COL rate_reservation.domain_keys ARRAY null=NO def=-
+COL rate_reservation.expires_at timestamp with time zone null=NO def=-
+COL rate_reservation.fencing_token uuid null=NO def=-
+COL rate_reservation.id uuid null=NO def=-
+COL rate_reservation.source_id uuid null=YES def=-
+COL rate_reservation.state text null=NO def=-
+COL rate_reservation.task_id bigint null=YES def=-
+COL rate_waiter.domain_keys ARRAY null=NO def=-
+COL rate_waiter.enqueued_at timestamp with time zone null=NO def=now()
+COL rate_waiter.id uuid null=NO def=-
+COL rate_waiter.source_id uuid null=NO def=-
+COL retention_batch_log.batch_seq bigint null=NO def=-
+COL retention_batch_log.batch_size_after integer null=NO def=-
+COL retention_batch_log.batch_size_before integer null=NO def=-
+COL retention_batch_log.clusters_deleted integer null=NO def=0
+COL retention_batch_log.created_at timestamp with time zone null=NO def=now()
+COL retention_batch_log.cursor_after_at timestamp with time zone null=YES def=-
+COL retention_batch_log.cursor_after_id uuid null=YES def=-
+COL retention_batch_log.cursor_before_at timestamp with time zone null=YES def=-
+COL retention_batch_log.cursor_before_id uuid null=YES def=-
+COL retention_batch_log.dead_tuples_job bigint null=YES def=-
+COL retention_batch_log.duration_ms integer null=NO def=-
+COL retention_batch_log.est_bytes_reclaimed bigint null=NO def=0
+COL retention_batch_log.evicted integer null=NO def=0
+COL retention_batch_log.ewma_ms_per_row double precision null=YES def=-
+COL retention_batch_log.id bigint null=NO def=-
+COL retention_batch_log.lock_timeouts integer null=NO def=0
+COL retention_batch_log.lock_wait_ms integer null=NO def=0
+COL retention_batch_log.pause_ms integer null=NO def=0
+COL retention_batch_log.promotions integer null=NO def=0
+COL retention_batch_log.rows_locked integer null=NO def=0
+COL retention_batch_log.rows_selected integer null=NO def=0
+COL retention_batch_log.run_id uuid null=NO def=-
+COL retention_batch_log.skipped_locked integer null=NO def=0
+COL retention_batch_log.skipped_reopened integer null=NO def=0
+COL retention_batch_log.task_kind text null=NO def=-
+COL retention_batch_log.tombstones_written integer null=NO def=0
+COL retention_state.batch_seq bigint null=NO def=0
+COL retention_state.batch_size integer null=NO def=50
+COL retention_state.claim_token text null=YES def=-
+COL retention_state.claimed_at timestamp with time zone null=YES def=-
+COL retention_state.consecutive_clean integer null=NO def=0
+COL retention_state.cursor_at timestamp with time zone null=YES def=-
+COL retention_state.cursor_id uuid null=YES def=-
+COL retention_state.ewma_ms_per_row double precision null=YES def=-
+COL retention_state.horizon_approved_days integer null=YES def=-
+COL retention_state.horizon_unapproved_days integer null=YES def=-
+COL retention_state.lease_until timestamp with time zone null=YES def=-
+COL retention_state.pause_ms integer null=NO def=250
+COL retention_state.run_id uuid null=YES def=-
+COL retention_state.run_started_at timestamp with time zone null=YES def=-
+COL retention_state.task_kind text null=NO def=-
+COL retention_state.updated_at timestamp with time zone null=NO def=now()
+COL scheduler_nonce.body_sha256 text null=NO def=-
+COL scheduler_nonce.expires_at timestamp with time zone null=NO def=-
+COL scheduler_nonce.nonce text null=NO def=-
+COL scheduler_nonce.seen_at timestamp with time zone null=NO def=-
+COL scheduler_secret.created_at timestamp with time zone null=NO def=now()
+COL scheduler_secret.key_id text null=NO def=-
+COL scheduler_secret.retired_at timestamp with time zone null=YES def=-
+COL scheduler_secret.secret text null=NO def=-
+COL scheduler_state.enabled boolean null=NO def=false
+COL scheduler_state.id integer null=NO def=-
+COL scheduler_state.updated_at timestamp with time zone null=NO def=now()
+COL search_rate_limit_bucket.count integer null=NO def=-
+COL search_rate_limit_bucket.key text null=NO def=-
+COL search_rate_limit_bucket.window_start timestamp with time zone null=NO def=-
+COL serverless_execution_log.created_at timestamp with time zone null=NO def=now()
+COL serverless_execution_log.detail jsonb null=NO def='{}'::jsonb
+COL serverless_execution_log.event text null=NO def=-
+COL serverless_execution_log.id bigint null=NO def=nextval('serverless_execution_log_id_seq'::regclass)
+COL serverless_execution_log.run_id uuid null=NO def=-
+COL serverless_execution_log.task_id bigint null=YES def=-
+COL serverless_execution_log.worker_id text null=NO def=-
+COL serverless_task_queue.attempts integer null=NO def=0
+COL serverless_task_queue.claim_token uuid null=YES def=-
+COL serverless_task_queue.claimed_at timestamp with time zone null=YES def=-
+COL serverless_task_queue.claimed_by text null=YES def=-
+COL serverless_task_queue.completed_at timestamp with time zone null=YES def=-
+COL serverless_task_queue.created_at timestamp with time zone null=NO def=now()
+COL serverless_task_queue.error_detail text null=YES def=-
+COL serverless_task_queue.heartbeat_at timestamp with time zone null=YES def=-
+COL serverless_task_queue.id bigint null=NO def=nextval('serverless_task_queue_id_seq'::regclass)
+COL serverless_task_queue.max_attempts integer null=NO def=3
+COL serverless_task_queue.next_claim_at timestamp with time zone null=NO def=now()
+COL serverless_task_queue.payload jsonb null=NO def='{}'::jsonb
+COL serverless_task_queue.result jsonb null=YES def=-
+COL serverless_task_queue.run_id uuid null=NO def=gen_random_uuid()
+COL serverless_task_queue.source_id uuid null=NO def=-
+COL serverless_task_queue.state USER-DEFINED null=NO def='pending'::serverless_task_state
+COL serverless_task_queue.task_kind text null=NO def='refresh'::text
+COL skill_approval_record.decided_at timestamp with time zone null=NO def=now()
+COL skill_approval_record.decided_by text null=NO def=-
+COL skill_approval_record.decision text null=NO def=-
+COL skill_approval_record.evidence_ref text null=NO def=-
+COL skill_approval_record.id uuid null=NO def=gen_random_uuid()
+COL skill_approval_record.platform_key text null=NO def=-
+COL skill_approval_record.rationale text null=NO def=-
+COL skill_approval_record.recorded_at timestamp with time zone null=NO def=now()
+COL skill_approval_record.recorded_seq bigint null=NO def=-
+COL skill_approval_record.source_key text null=NO def=-
+COL skill_approval_record.tenant_key text null=NO def=-
+COL skill_dictionary_version.activated_at timestamp with time zone null=YES def=-
+COL skill_dictionary_version.alias_count integer null=NO def=-
+COL skill_dictionary_version.artifact_format_version smallint null=NO def=-
+COL skill_dictionary_version.artifact_sha256 text null=NO def=-
+COL skill_dictionary_version.build_manifest_sha256 text null=NO def=-
+COL skill_dictionary_version.created_at timestamp with time zone null=NO def=now()
+COL skill_dictionary_version.dict_version integer null=NO def=-
+COL skill_dictionary_version.esco_version text null=YES def=-
+COL skill_dictionary_version.gate_q1_count integer null=NO def=-
+COL skill_dictionary_version.gate_q6_count integer null=NO def=-
+COL skill_dictionary_version.id_registry_sha256 text null=NO def=-
+COL skill_dictionary_version.licence_refs ARRAY null=NO def='{}'::text[]
+COL skill_dictionary_version.mapping_count integer null=NO def=-
+COL skill_dictionary_version.normalization_version smallint null=NO def=-
+COL skill_dictionary_version.onet_version text null=YES def=-
+COL skill_dictionary_version.pending_alias_count integer null=NO def=-
+COL skill_dictionary_version.retired_at timestamp with time zone null=YES def=-
+COL skill_dictionary_version.skill_count integer null=NO def=-
+COL skill_dictionary_version.status text null=NO def='building'::text
+COL skill_dictionary_version.superseded_at timestamp with time zone null=YES def=-
+COL skill_id_registry.introduced_in integer null=NO def=-
+COL skill_id_registry.merged_into_skill_id integer null=YES def=-
+COL skill_id_registry.retired_in integer null=YES def=-
+COL skill_id_registry.skill_id integer null=NO def=-
+COL skill_weights_epoch.computed_at timestamp with time zone null=NO def=now()
+COL skill_weights_epoch.df_vector_hash bytea null=NO def=-
+COL skill_weights_epoch.dict_version integer null=NO def=-
+COL skill_weights_epoch.dropped_at timestamp with time zone null=YES def=-
+COL skill_weights_epoch.eligible_job_count integer null=NO def=-
+COL skill_weights_epoch.fingerprint_version smallint null=NO def=1
+COL skill_weights_epoch.formula_version text null=NO def='idf1000_ln_v1'::text
+COL skill_weights_epoch.input_fingerprint bytea null=NO def=-
+COL skill_weights_epoch.permission_fingerprint bytea null=NO def=-
+COL skill_weights_epoch.pre_suspect_status text null=YES def=-
+COL skill_weights_epoch.retired_at timestamp with time zone null=YES def=-
+COL skill_weights_epoch.status text null=NO def='building'::text
+COL skill_weights_epoch.superseded_at timestamp with time zone null=YES def=-
+COL skill_weights_epoch.suspect_at timestamp with time zone null=YES def=-
+COL skill_weights_epoch.trigger_kind text null=NO def=-
+COL skill_weights_epoch.trigger_ref text null=YES def=-
+COL skill_weights_epoch.unsafe_at timestamp with time zone null=YES def=-
+COL skill_weights_epoch.unsafe_reason text null=YES def=-
+COL skill_weights_epoch.weights_artifact_sha256 text null=YES def=-
+COL skill_weights_epoch.weights_epoch integer null=NO def=-
+COL skill_weights_epoch.weights_format_version smallint null=YES def=-
+COL source.backoff_until timestamp with time zone null=YES def=-
+COL source.claimed_task_token uuid null=YES def=-
+COL source.config jsonb null=NO def='{}'::jsonb
+COL source.connector text null=NO def=-
+COL source.consecutive_failures integer null=NO def=0
+COL source.created_at timestamp with time zone null=NO def=now()
+COL source.discovered_via text null=NO def='manual'::text
+COL source.discovery_url text null=YES def=-
+COL source.display_name text null=YES def=-
+COL source.enabled boolean null=NO def=true
+COL source.entry_url text null=NO def=-
+COL source.expected_min_jobs integer null=NO def=1
+COL source.health USER-DEFINED null=NO def='healthy'::source_health
+COL source.id uuid null=NO def=gen_random_uuid()
+COL source.last_attempt_at timestamp with time zone null=YES def=-
+COL source.last_success_at timestamp with time zone null=YES def=-
+COL source.max_concurrency integer null=NO def=1
+COL source.next_due_at timestamp with time zone null=NO def=now()
+COL source.platform_key text null=NO def=-
+COL source.rate_limit_rps numeric null=NO def=0.5
+COL source.refresh_tier USER-DEFINED null=NO def='warm'::refresh_tier
+COL source.robots_note text null=YES def=-
+COL source.skill_permission_basis text null=NO def='restricted_no_retain'::text
+COL source.skill_permission_evidence_ref text null=YES def=-
+COL source.skill_permission_updated_at timestamp with time zone null=YES def=-
+COL source.strategy_checkpoint bytea null=YES def=-
+COL source.strategy_status jsonb null=YES def=-
+COL source.tenant_key text null=NO def=-
+COL source.tenant_status USER-DEFINED null=NO def='candidate'::tenant_status
+COL source.tos_note text null=YES def=-
+COL source.transport_class USER-DEFINED null=NO def=-
+COL source.updated_at timestamp with time zone null=NO def=now()
+COL storage_admission_reservation.actual_bytes bigint null=YES def=-
+COL storage_admission_reservation.actual_new_jobs integer null=YES def=-
+COL storage_admission_reservation.actual_new_occurrences integer null=YES def=-
+COL storage_admission_reservation.claim_token text null=YES def=-
+COL storage_admission_reservation.committed_at timestamp with time zone null=YES def=-
+COL storage_admission_reservation.created_at timestamp with time zone null=NO def=now()
+COL storage_admission_reservation.delta_applied_at timestamp with time zone null=YES def=-
+COL storage_admission_reservation.epoch bigint null=NO def=-
+COL storage_admission_reservation.est_bytes bigint null=NO def=-
+COL storage_admission_reservation.est_deferred integer null=NO def=0
+COL storage_admission_reservation.est_new_jobs integer null=NO def=-
+COL storage_admission_reservation.est_new_occurrences integer null=NO def=-
+COL storage_admission_reservation.expires_at timestamp with time zone null=NO def=-
+COL storage_admission_reservation.fetch_run_id uuid null=YES def=-
+COL storage_admission_reservation.id bigint null=NO def=-
+COL storage_admission_reservation.released_at timestamp with time zone null=YES def=-
+COL storage_admission_reservation.source_id uuid null=NO def=-
+COL storage_admission_reservation.state text null=NO def=-
+COL storage_admission_reservation.worker_id text null=NO def=-
+COL storage_budget_state.drift_at timestamp with time zone null=YES def=-
+COL storage_budget_state.drift_bytes bigint null=NO def=0
+COL storage_budget_state.epoch bigint null=NO def=1
+COL storage_budget_state.id smallint null=NO def=-
+COL storage_budget_state.measured_at timestamp with time zone null=NO def=-
+COL storage_budget_state.measured_db_bytes bigint null=NO def=-
+COL storage_budget_state.relation_bytes jsonb null=NO def='{}'::jsonb
+COL storage_budget_state.reserved_bytes bigint null=NO def=0
+COL storage_budget_state.updated_at timestamp with time zone null=NO def=now()
+CON alembic_version alembic_version_pkc PRIMARY KEY (version_num)
+CON change_event change_event_fetch_run_id_fkey FOREIGN KEY (fetch_run_id) REFERENCES fetch_run(id) ON DELETE RESTRICT
+CON change_event change_event_job_id_fkey FOREIGN KEY (job_id) REFERENCES job(id) ON DELETE RESTRICT
+CON change_event change_event_occurrence_id_fkey FOREIGN KEY (occurrence_id) REFERENCES job_occurrence(id) ON DELETE RESTRICT
+CON change_event change_event_pkey PRIMARY KEY (id)
+CON dedup_reconcile_sweep dedup_reconcile_sweep_id_check CHECK ((id = 1))
+CON dedup_reconcile_sweep dedup_reconcile_sweep_pkey PRIMARY KEY (id)
+CON dedup_reconcile_sweep dedup_reconcile_sweep_state_check CHECK ((state = ANY (ARRAY['idle'::text, 'running'::text, 'done'::text])))
+CON fetch_run ck_fetch_run_admission_deferred_nonnegative CHECK ((admission_deferred >= 0))
+CON fetch_run ck_fetch_run_deferred_admitted_nonnegative CHECK ((deferred_admitted >= 0))
+CON fetch_run ck_fetch_run_deferred_expired_nonnegative CHECK ((deferred_expired >= 0))
+CON fetch_run ck_fetch_run_deferred_overflow_nonnegative CHECK ((deferred_overflow >= 0))
+CON fetch_run ck_fetch_run_positive_attempt CHECK ((attempt > 0))
+CON fetch_run fetch_run_pkey PRIMARY KEY (id)
+CON fetch_run fetch_run_source_id_fkey FOREIGN KEY (source_id) REFERENCES source(id) ON DELETE RESTRICT
+CON fetch_run uq_fetch_run_queue_attempt UNIQUE (queue_id, attempt)
+CON ingest_generation fk_ingest_generation_lone_reservation FOREIGN KEY (lone_reservation_id) REFERENCES storage_admission_reservation(id) ON DELETE SET NULL
+CON ingest_generation ingest_generation_pkey PRIMARY KEY (id)
+CON ingest_generation ingest_generation_run_id_fkey FOREIGN KEY (run_id) REFERENCES fetch_run(id)
+CON ingest_generation ingest_generation_source_id_fkey FOREIGN KEY (source_id) REFERENCES source(id)
+CON ingest_generation ingest_generation_source_no_key UNIQUE (source_id, generation_no)
+CON ingest_generation ingest_generation_state_check CHECK ((state = ANY (ARRAY['staging'::text, 'persisting'::text, 'finalized'::text, 'superseded'::text, 'aborted'::text])))
+CON ingest_staged_posting ingest_staged_posting_generation_id_fkey FOREIGN KEY (generation_id) REFERENCES ingest_generation(id) ON DELETE CASCADE
+CON ingest_staged_posting ingest_staged_posting_pkey PRIMARY KEY (generation_id, external_id)
+CON ingest_staged_posting ingest_staged_posting_state_check CHECK ((state = ANY (ARRAY['staged'::text, 'persisted'::text])))
+CON job canonical_cannot_be_merged CHECK ((NOT (is_canonical AND (merged_into_job_id IS NOT NULL))))
+CON job ck_job_skill_current_shape CHECK (((skill_provenance_state <> 'current'::text) OR ((skill_ids IS NOT NULL) AND (skill_dict_version IS NOT NULL) AND (skill_input_fingerprint IS NOT NULL))))
+CON job ck_job_skill_eligible_implies_canonical_open CHECK (((NOT skill_match_eligible) OR ((is_canonical OR ((cluster_id IS NULL) AND (merged_into_job_id IS NULL))) AND (status = 'open'::job_status))))
+CON job ck_job_skill_eligible_implies_current CHECK (((NOT skill_match_eligible) OR (skill_provenance_state = 'current'::text)))
+CON job ck_job_skill_fingerprint CHECK (((skill_input_fingerprint IS NULL) OR (octet_length(skill_input_fingerprint) = 16)))
+CON job ck_job_skill_provenance_epoch CHECK ((skill_provenance_epoch >= 0))
+CON job ck_job_skill_provenance_state CHECK ((skill_provenance_state = ANY (ARRAY['current'::text, 'stale'::text, 'failed'::text])))
+CON job closed_requires_evidence CHECK (((status <> 'closed'::job_status) OR ((closure_evidence_kind IS NOT NULL) AND (closure_evidence_at IS NOT NULL))))
+CON job country_code_iso2 CHECK (((country_code IS NULL) OR (country_code ~ '^[A-Z]{2}$'::text)))
+CON job fk_job_skill_dict_version FOREIGN KEY (skill_dict_version) REFERENCES skill_dictionary_version(dict_version) ON DELETE RESTRICT
+CON job job_cluster_id_fkey FOREIGN KEY (cluster_id) REFERENCES job_cluster(id) ON DELETE SET NULL
+CON job job_cluster_membership_canonical TRIGGER DEFERRABLE INITIALLY DEFERRED
+CON job job_merged_into_job_id_fkey FOREIGN KEY (merged_into_job_id) REFERENCES job(id) ON DELETE SET NULL
+CON job job_origin_identity UNIQUE (origin_source_id, origin_external_id)
+CON job job_origin_source_id_fkey FOREIGN KEY (origin_source_id) REFERENCES source(id) ON DELETE RESTRICT
+CON job job_pkey PRIMARY KEY (id)
+CON job job_status_liveness_guard TRIGGER DEFERRABLE INITIALLY DEFERRED
+CON job merged_requires_cluster CHECK (((merged_into_job_id IS NULL) OR (cluster_id IS NOT NULL)))
+CON job open_forbids_evidence CHECK (((status <> 'open'::job_status) OR ((closure_evidence_kind IS NULL) AND (stale_since_at IS NULL))))
+CON job salary_currency_iso4217 CHECK (((salary_currency IS NULL) OR (salary_currency ~ '^[A-Z]{3}$'::text)))
+CON job salary_currency_required CHECK ((((salary_min IS NULL) AND (salary_max IS NULL)) OR (salary_currency IS NOT NULL)))
+CON job salary_range_valid CHECK (((salary_min IS NULL) OR (salary_max IS NULL) OR (salary_min <= salary_max)))
+CON job stale_requires_since CHECK (((status <> 'stale'::job_status) OR (stale_since_at IS NOT NULL)))
+CON job_cluster cluster_has_canonical TRIGGER DEFERRABLE INITIALLY DEFERRED
+CON job_cluster job_cluster_canonical_job_id_fkey FOREIGN KEY (canonical_job_id) REFERENCES job(id)
+CON job_cluster job_cluster_canonical_job_id_key UNIQUE (canonical_job_id)
+CON job_cluster job_cluster_pkey PRIMARY KEY (id)
+CON job_enrichment job_enrichment_attempts_check CHECK ((attempts >= 0))
+CON job_enrichment job_enrichment_detail_revision_check CHECK ((detail_revision >= 1))
+CON job_enrichment job_enrichment_job_id_fkey FOREIGN KEY (job_id) REFERENCES job(id) ON DELETE CASCADE
+CON job_enrichment job_enrichment_last_trigger_check CHECK (((last_trigger IS NULL) OR (last_trigger = ANY (ARRAY['initial'::text, 'detail_change'::text, 'freshness_expiry'::text, 'reprocessing'::text, 'source_reactivation'::text]))))
+CON job_enrichment job_enrichment_pkey PRIMARY KEY (job_id)
+CON job_enrichment job_enrichment_state_check CHECK ((state = ANY (ARRAY['needs_detail'::text, 'enriched'::text, 'stale_detail'::text, 'detail_unavailable_transient'::text, 'detail_unavailable_permanent'::text, 'closed'::text])))
+CON job_occurrence ck_job_occurrence_skill_attempts CHECK (((skill_attempts >= 0) AND (skill_attempts <= 5)))
+CON job_occurrence ck_job_occurrence_skill_error_code CHECK (((skill_last_error_code IS NULL) OR (btrim(skill_last_error_code) <> ''::text)))
+CON job_occurrence ck_job_occurrence_skill_hash CHECK (((skill_description_hash IS NULL) OR (octet_length(skill_description_hash) = 16)))
+CON job_occurrence ck_job_occurrence_skill_purge_shape CHECK ((((NOT skill_purge_required) OR (skill_extraction_state = 'permission_blocked'::text)) AND ((skill_extraction_state <> 'permission_blocked'::text) OR skill_purge_required OR ((skill_ids_enc IS NULL) AND (skill_description_hash IS NULL)))))
+CON job_occurrence ck_job_occurrence_skill_state CHECK ((skill_extraction_state = ANY (ARRAY['pending'::text, 'success'::text, 'success_none_recognized'::text, 'failed_transient'::text, 'failed_permanent'::text, 'budget_deferred'::text, 'unavailable_retryable'::text, 'unavailable_terminal'::text, 'permission_blocked'::text, 'outdated'::text])))
+CON job_occurrence ck_job_occurrence_skill_success_shape CHECK ((((skill_extraction_state <> 'success'::text) OR ((skill_ids_enc IS NOT NULL) AND (octet_length(skill_ids_enc) >= 1) AND (skill_dict_version IS NOT NULL) AND (skill_description_hash IS NOT NULL))) AND ((skill_extraction_state <> 'success_none_recognized'::text) OR ((skill_ids_enc IS NOT NULL) AND (octet_length(skill_ids_enc) = 0) AND (skill_dict_version IS NOT NULL) AND (skill_description_hash IS NOT NULL)))))
+CON job_occurrence fk_job_occurrence_skill_dict_version FOREIGN KEY (skill_dict_version) REFERENCES skill_dictionary_version(dict_version) ON DELETE RESTRICT
+CON job_occurrence job_occurrence_fetch_run_id_fkey FOREIGN KEY (fetch_run_id) REFERENCES fetch_run(id) ON DELETE SET NULL
+CON job_occurrence job_occurrence_job_id_fkey FOREIGN KEY (job_id) REFERENCES job(id) ON DELETE RESTRICT
+CON job_occurrence job_occurrence_liveness_guard TRIGGER DEFERRABLE INITIALLY DEFERRED
+CON job_occurrence job_occurrence_pkey PRIMARY KEY (id)
+CON job_occurrence job_occurrence_source_id_fkey FOREIGN KEY (source_id) REFERENCES source(id) ON DELETE RESTRICT
+CON job_occurrence occurrence_identity UNIQUE (source_id, external_id)
+CON job_tombstone ck_job_tombstone_admitted_pair CHECK (((state = 'admitted'::text) = (admitted_at IS NOT NULL)))
+CON job_tombstone ck_job_tombstone_admitted_requires_job CHECK (((state <> 'admitted'::text) OR (admitted_job_id IS NOT NULL)))
+CON job_tombstone ck_job_tombstone_change_event_count_nonnegative CHECK ((change_event_count >= 0))
+CON job_tombstone ck_job_tombstone_closed_evicted_fields CHECK (((kind <> 'closed_evicted'::text) OR ((closure_evidence_kind IS NOT NULL) AND (closure_evidence_at IS NOT NULL) AND (was_canonical IS NOT NULL) AND (first_seen_at IS NOT NULL) AND (deferred_reason IS NULL) AND (first_deferred_at IS NULL) AND (last_seen_at IS NULL) AND (quota_snapshot IS NULL))))
+CON job_tombstone ck_job_tombstone_deferred_reason_known CHECK ((deferred_reason = ANY (ARRAY['source_quota'::text, 'global_budget'::text, 'accounting_stale'::text])))
+CON job_tombstone ck_job_tombstone_expires_after_created CHECK ((expires_at > created_at))
+CON job_tombstone ck_job_tombstone_kind_known CHECK ((kind = ANY (ARRAY['closed_evicted'::text, 'quota_deferred'::text])))
+CON job_tombstone ck_job_tombstone_quota_deferred_fields CHECK (((kind <> 'quota_deferred'::text) OR ((closure_evidence_kind IS NULL) AND (closure_evidence_at IS NULL) AND (was_canonical IS NULL) AND (change_event_count IS NULL) AND (deferred_reason IS NOT NULL) AND (first_deferred_at IS NOT NULL) AND (last_seen_at IS NOT NULL) AND (quota_snapshot IS NOT NULL) AND (shed_stage = 0))))
+CON job_tombstone ck_job_tombstone_seen_count_nonnegative CHECK ((seen_count >= 0))
+CON job_tombstone ck_job_tombstone_shed_stage1_drops_description CHECK (((shed_stage <> 1) OR (description_hash IS NULL)))
+CON job_tombstone ck_job_tombstone_shed_stage2_drops_cluster CHECK (((shed_stage <> 2) OR (cluster_id IS NULL)))
+CON job_tombstone ck_job_tombstone_shed_stage_known CHECK ((shed_stage = ANY (ARRAY[0, 1, 2])))
+CON job_tombstone ck_job_tombstone_state_known CHECK ((state = ANY (ARRAY['active'::text, 'admitted'::text, 'expired'::text])))
+CON job_tombstone fk_job_tombstone_last_seen_run_id FOREIGN KEY (last_seen_run_id) REFERENCES fetch_run(id) ON DELETE SET NULL
+CON job_tombstone fk_job_tombstone_origin_source_id FOREIGN KEY (origin_source_id) REFERENCES source(id) ON DELETE RESTRICT
+CON job_tombstone pk_job_tombstone PRIMARY KEY (origin_source_id, origin_external_id, kind)
+CON platform ck_platform_strategy_lease_pair CHECK (((strategy_token IS NULL) = (strategy_lease_until IS NULL)))
+CON platform outstanding_requires_reason CHECK (((coverage_state <> 'outstanding'::coverage_state) OR (coverage_reason IS NOT NULL)))
+CON platform platform_family_known CHECK ((family = ANY (ARRAY['ats'::text, 'board'::text])))
+CON platform platform_pkey PRIMARY KEY (key)
+CON publication_approval_record ck_publication_approval_record_decided_by_nonempty CHECK ((btrim(decided_by) <> ''::text))
+CON publication_approval_record ck_publication_approval_record_decision_known CHECK ((decision = ANY (ARRAY['approve'::text, 'revoke'::text])))
+CON publication_approval_record ck_publication_approval_record_evidence_ref_nonempty CHECK ((btrim(evidence_ref) <> ''::text))
+CON publication_approval_record ck_publication_approval_record_rationale_nonempty CHECK ((btrim(rationale) <> ''::text))
+CON publication_approval_record ck_publication_approval_record_source_key_nonempty CHECK ((btrim(source_key) <> ''::text))
+CON publication_approval_record ck_publication_approval_record_tenant_key_nonempty CHECK ((btrim(tenant_key) <> ''::text))
+CON publication_approval_record ck_publication_approval_record_tenant_not_synthetic CHECK ((tenant_key !~ '^__.*__$'::text))
+CON publication_approval_record fk_publication_approval_record_platform_key FOREIGN KEY (platform_key) REFERENCES platform(key) ON DELETE RESTRICT
+CON publication_approval_record pk_publication_approval_record PRIMARY KEY (id)
+CON rate_domain rate_domain_admissions_total_check CHECK ((admissions_total >= 0))
+CON rate_domain rate_domain_burst_check CHECK ((burst >= 1))
+CON rate_domain rate_domain_daily_quota_check CHECK (((daily_quota IS NULL) OR (daily_quota > 0)))
+CON rate_domain rate_domain_inflight_check CHECK ((inflight >= 0))
+CON rate_domain rate_domain_kind_check CHECK ((kind = ANY (ARRAY['source'::text, 'host'::text, 'platform'::text, 'shared'::text])))
+CON rate_domain rate_domain_max_concurrency_check CHECK (((max_concurrency IS NULL) OR (max_concurrency >= 1)))
+CON rate_domain rate_domain_min_spacing_s_check CHECK (((min_spacing_s IS NULL) OR (min_spacing_s >= (0)::double precision)))
+CON rate_domain rate_domain_pkey PRIMARY KEY (domain_key)
+CON rate_domain rate_domain_poll_interval_s_check CHECK (((poll_interval_s IS NULL) OR (poll_interval_s > (0)::double precision)))
+CON rate_domain rate_domain_quota_used_check CHECK ((quota_used >= 0))
+CON rate_domain rate_domain_rate_rps_check CHECK ((rate_rps > (0)::double precision))
+CON rate_reservation rate_reservation_pkey PRIMARY KEY (id)
+CON rate_reservation rate_reservation_state_check CHECK ((state = ANY (ARRAY['reserved'::text, 'dispatched'::text, 'completed'::text, 'expired'::text, 'cancelled'::text])))
+CON rate_waiter rate_waiter_pkey PRIMARY KEY (id)
+CON retention_batch_log ck_retention_batch_log_batch_seq_nonnegative CHECK ((batch_seq >= 0))
+CON retention_batch_log ck_retention_batch_log_duration_nonnegative CHECK ((duration_ms >= 0))
+CON retention_batch_log ck_retention_batch_log_task_kind_known CHECK ((task_kind = ANY (ARRAY['p1_evict'::text, 'p2_prune'::text, 'tombstone_shed'::text])))
+CON retention_batch_log pk_retention_batch_log PRIMARY KEY (id)
+CON retention_batch_log uq_retention_batch_log_run_id UNIQUE (run_id, batch_seq)
+CON retention_state ck_retention_state_batch_seq_nonnegative CHECK ((batch_seq >= 0))
+CON retention_state ck_retention_state_batch_size_bounds CHECK (((batch_size >= 25) AND (batch_size <= 1000)))
+CON retention_state ck_retention_state_claim_pair CHECK (((run_id IS NULL) = (claim_token IS NULL)))
+CON retention_state ck_retention_state_consecutive_clean_nonnegative CHECK ((consecutive_clean >= 0))
+CON retention_state ck_retention_state_ewma_positive CHECK ((ewma_ms_per_row > (0)::double precision))
+CON retention_state ck_retention_state_horizon_approved_positive CHECK ((horizon_approved_days > 0))
+CON retention_state ck_retention_state_horizon_unapproved_positive CHECK ((horizon_unapproved_days > 0))
+CON retention_state ck_retention_state_pause_bounds CHECK (((pause_ms >= 100) AND (pause_ms <= 30000)))
+CON retention_state ck_retention_state_task_kind_known CHECK ((task_kind = ANY (ARRAY['p1_evict'::text, 'p2_prune'::text, 'tombstone_shed'::text])))
+CON retention_state pk_retention_state PRIMARY KEY (task_kind)
+CON scheduler_nonce ck_scheduler_nonce_body_hash_len CHECK ((length(body_sha256) = 64))
+CON scheduler_nonce ck_scheduler_nonce_nonce_len CHECK (((length(nonce) >= 16) AND (length(nonce) <= 128)))
+CON scheduler_nonce pk_scheduler_nonce PRIMARY KEY (nonce)
+CON scheduler_secret ck_scheduler_secret_key_id_nonempty CHECK ((length(key_id) > 0))
+CON scheduler_secret ck_scheduler_secret_secret_nonempty CHECK ((length(secret) >= 32))
+CON scheduler_secret pk_scheduler_secret PRIMARY KEY (key_id)
+CON scheduler_state ck_scheduler_state_singleton CHECK ((id = 1))
+CON scheduler_state pk_scheduler_state PRIMARY KEY (id)
+CON search_rate_limit_bucket search_rate_limit_bucket_count_check CHECK ((count >= 0))
+CON search_rate_limit_bucket search_rate_limit_bucket_pkey PRIMARY KEY (key)
+CON serverless_execution_log serverless_execution_log_pkey PRIMARY KEY (id)
+CON serverless_execution_log serverless_execution_log_task_id_fkey FOREIGN KEY (task_id) REFERENCES serverless_task_queue(id) ON DELETE CASCADE
+CON serverless_task_queue serverless_task_queue_pkey PRIMARY KEY (id)
+CON serverless_task_queue serverless_task_queue_source_id_fkey FOREIGN KEY (source_id) REFERENCES source(id) ON DELETE RESTRICT
+CON serverless_task_queue serverless_task_source_run UNIQUE (source_id, run_id)
+CON skill_approval_record ck_skill_approval_record_decided_by_nonempty CHECK ((btrim(decided_by) <> ''::text))
+CON skill_approval_record ck_skill_approval_record_decision_known CHECK ((decision = ANY (ARRAY['approve'::text, 'revoke'::text])))
+CON skill_approval_record ck_skill_approval_record_evidence_ref_nonempty CHECK ((btrim(evidence_ref) <> ''::text))
+CON skill_approval_record ck_skill_approval_record_rationale_nonempty CHECK ((btrim(rationale) <> ''::text))
+CON skill_approval_record ck_skill_approval_record_source_key_nonempty CHECK ((btrim(source_key) <> ''::text))
+CON skill_approval_record ck_skill_approval_record_tenant_key_nonempty CHECK ((btrim(tenant_key) <> ''::text))
+CON skill_approval_record fk_skill_approval_record_platform_key FOREIGN KEY (platform_key) REFERENCES platform(key) ON DELETE RESTRICT
+CON skill_approval_record pk_skill_approval_record PRIMARY KEY (id)
+CON skill_approval_record uq_skill_approval_record_seq UNIQUE (recorded_seq)
+CON skill_dictionary_version ck_skill_dictionary_version_active_stamp CHECK (((status <> 'active'::text) OR (activated_at IS NOT NULL)))
+CON skill_dictionary_version ck_skill_dictionary_version_artifact_hash CHECK ((artifact_sha256 ~ '^[0-9a-f]{64}$'::text))
+CON skill_dictionary_version ck_skill_dictionary_version_counts CHECK (((skill_count >= 0) AND (alias_count >= 0) AND (mapping_count >= 0) AND (pending_alias_count >= 0) AND (gate_q1_count >= 0) AND (gate_q6_count >= 0)))
+CON skill_dictionary_version ck_skill_dictionary_version_format CHECK ((artifact_format_version >= 1))
+CON skill_dictionary_version ck_skill_dictionary_version_manifest_hash CHECK ((build_manifest_sha256 ~ '^[0-9a-f]{64}$'::text))
+CON skill_dictionary_version ck_skill_dictionary_version_positive CHECK ((dict_version > 0))
+CON skill_dictionary_version ck_skill_dictionary_version_registry_hash CHECK ((id_registry_sha256 ~ '^[0-9a-f]{64}$'::text))
+CON skill_dictionary_version ck_skill_dictionary_version_retired_stamp CHECK (((status <> 'retired'::text) OR (retired_at IS NOT NULL)))
+CON skill_dictionary_version ck_skill_dictionary_version_status CHECK ((status = ANY (ARRAY['building'::text, 'active'::text, 'superseded'::text, 'retired'::text])))
+CON skill_dictionary_version pk_skill_dictionary_version PRIMARY KEY (dict_version)
+CON skill_id_registry ck_skill_id_registry_id_positive CHECK ((skill_id > 0))
+CON skill_id_registry ck_skill_id_registry_merge_target CHECK (((merged_into_skill_id IS NULL) OR ((merged_into_skill_id <> skill_id) AND (retired_in IS NOT NULL))))
+CON skill_id_registry ck_skill_id_registry_retired_after_introduced CHECK (((retired_in IS NULL) OR (retired_in > introduced_in)))
+CON skill_id_registry fk_skill_id_registry_introduced_in FOREIGN KEY (introduced_in) REFERENCES skill_dictionary_version(dict_version) ON DELETE RESTRICT
+CON skill_id_registry fk_skill_id_registry_merged_into FOREIGN KEY (merged_into_skill_id) REFERENCES skill_id_registry(skill_id) ON DELETE RESTRICT
+CON skill_id_registry fk_skill_id_registry_retired_in FOREIGN KEY (retired_in) REFERENCES skill_dictionary_version(dict_version) ON DELETE RESTRICT
+CON skill_id_registry pk_skill_id_registry PRIMARY KEY (skill_id)
+CON skill_weights_epoch ck_skill_weights_epoch_current_has_weights CHECK (((status <> 'current'::text) OR ((weights_artifact_sha256 IS NOT NULL) AND (weights_format_version IS NOT NULL))))
+CON skill_weights_epoch ck_skill_weights_epoch_dropped_not_current CHECK (((dropped_at IS NULL) OR (status <> 'current'::text)))
+CON skill_weights_epoch ck_skill_weights_epoch_dropped_was_published CHECK (((dropped_at IS NULL) OR (weights_artifact_sha256 IS NOT NULL)))
+CON skill_weights_epoch ck_skill_weights_epoch_fingerprints CHECK (((octet_length(input_fingerprint) = 32) AND (octet_length(permission_fingerprint) = 32) AND (octet_length(df_vector_hash) = 32)))
+CON skill_weights_epoch ck_skill_weights_epoch_formula CHECK ((formula_version = 'idf1000_ln_v1'::text))
+CON skill_weights_epoch ck_skill_weights_epoch_n CHECK ((eligible_job_count >= 0))
+CON skill_weights_epoch ck_skill_weights_epoch_number CHECK ((weights_epoch >= 0))
+CON skill_weights_epoch ck_skill_weights_epoch_pre_suspect CHECK ((pre_suspect_status = ANY (ARRAY['current'::text, 'superseded'::text])))
+CON skill_weights_epoch ck_skill_weights_epoch_retired_dropped CHECK (((retired_at IS NULL) OR (dropped_at IS NOT NULL)))
+CON skill_weights_epoch ck_skill_weights_epoch_status CHECK ((status = ANY (ARRAY['building'::text, 'current'::text, 'superseded'::text, 'suspect'::text, 'unsafe'::text])))
+CON skill_weights_epoch ck_skill_weights_epoch_superseded_stamp CHECK (((status <> 'superseded'::text) OR (superseded_at IS NOT NULL)))
+CON skill_weights_epoch ck_skill_weights_epoch_suspect_coherent CHECK (((status <> 'suspect'::text) OR (pre_suspect_status IS NOT NULL)))
+CON skill_weights_epoch ck_skill_weights_epoch_trigger CHECK ((trigger_kind = ANY (ARRAY['sentinel'::text, 'skill_grant'::text, 'skill_revoke'::text, 'metadata_revoke'::text, 'm23_change'::text, 'dict_activation'::text, 'freshness_refresh'::text])))
+CON skill_weights_epoch ck_skill_weights_epoch_unsafe_stamp CHECK (((status <> 'unsafe'::text) OR (unsafe_at IS NOT NULL)))
+CON skill_weights_epoch ck_skill_weights_epoch_weights_hash CHECK (((weights_artifact_sha256 IS NULL) OR (weights_artifact_sha256 ~ '^[0-9a-f]{64}$'::text)))
+CON skill_weights_epoch fk_skill_weights_epoch_dict FOREIGN KEY (dict_version) REFERENCES skill_dictionary_version(dict_version) ON DELETE RESTRICT
+CON skill_weights_epoch pk_skill_weights_epoch PRIMARY KEY (dict_version, weights_epoch)
+CON source ck_source_skill_permission_basis CHECK ((skill_permission_basis = ANY (ARRAY['permitted'::text, 'restricted_retain_no_use'::text, 'restricted_no_retain'::text])))
+CON source ck_source_skill_permission_evidence CHECK (((skill_permission_basis <> 'permitted'::text) OR ((skill_permission_evidence_ref IS NOT NULL) AND (btrim(skill_permission_evidence_ref) <> ''::text))))
+CON source config_no_secrets CHECK ((NOT (config ?| ARRAY['token'::text, 'password'::text, 'secret'::text, 'api_key'::text, 'authorization'::text])))
+CON source source_pkey PRIMARY KEY (id)
+CON source source_platform_key_fkey FOREIGN KEY (platform_key) REFERENCES platform(key) ON DELETE RESTRICT
+CON source source_tenant UNIQUE (platform_key, tenant_key)
+CON storage_admission_reservation ck_storage_admission_reservation_actual_bytes_nonnegative CHECK ((actual_bytes >= 0))
+CON storage_admission_reservation ck_storage_admission_reservation_actual_new_jobs_nonnegative CHECK ((actual_new_jobs >= 0))
+CON storage_admission_reservation ck_storage_admission_reservation_actual_new_occurrences_nonneg CHECK ((actual_new_occurrences >= 0))
+CON storage_admission_reservation ck_storage_admission_reservation_committed_pair CHECK (((state = ANY (ARRAY['committed'::text, 'reconciled'::text])) = (committed_at IS NOT NULL)))
+CON storage_admission_reservation ck_storage_admission_reservation_committed_requires_actual CHECK (((state <> ALL (ARRAY['committed'::text, 'reconciled'::text])) OR (actual_bytes IS NOT NULL)))
+CON storage_admission_reservation ck_storage_admission_reservation_delta_requires_committed CHECK (((delta_applied_at IS NULL) OR (state = ANY (ARRAY['committed'::text, 'reconciled'::text]))))
+CON storage_admission_reservation ck_storage_admission_reservation_epoch_positive CHECK ((epoch >= 1))
+CON storage_admission_reservation ck_storage_admission_reservation_est_bytes_nonnegative CHECK ((est_bytes >= 0))
+CON storage_admission_reservation ck_storage_admission_reservation_est_deferred_nonnegative CHECK ((est_deferred >= 0))
+CON storage_admission_reservation ck_storage_admission_reservation_est_new_jobs_nonnegative CHECK ((est_new_jobs >= 0))
+CON storage_admission_reservation ck_storage_admission_reservation_est_new_occurrences_nonneg CHECK ((est_new_occurrences >= 0))
+CON storage_admission_reservation ck_storage_admission_reservation_expiry_after_creation CHECK ((expires_at > created_at))
+CON storage_admission_reservation ck_storage_admission_reservation_released_pair CHECK (((state = ANY (ARRAY['released'::text, 'expired'::text])) = (released_at IS NOT NULL)))
+CON storage_admission_reservation ck_storage_admission_reservation_state_known CHECK ((state = ANY (ARRAY['active'::text, 'committed'::text, 'released'::text, 'expired'::text, 'reconciled'::text])))
+CON storage_admission_reservation fk_storage_admission_reservation_fetch_run_id FOREIGN KEY (fetch_run_id) REFERENCES fetch_run(id) ON DELETE SET NULL
+CON storage_admission_reservation fk_storage_admission_reservation_source_id FOREIGN KEY (source_id) REFERENCES source(id) ON DELETE RESTRICT
+CON storage_admission_reservation pk_storage_admission_reservation PRIMARY KEY (id)
+CON storage_budget_state ck_storage_budget_state_epoch_positive CHECK ((epoch >= 1))
+CON storage_budget_state ck_storage_budget_state_measured_nonnegative CHECK ((measured_db_bytes >= 0))
+CON storage_budget_state ck_storage_budget_state_reserved_nonnegative CHECK ((reserved_bytes >= 0))
+CON storage_budget_state ck_storage_budget_state_singleton CHECK ((id = 1))
+CON storage_budget_state pk_storage_budget_state PRIMARY KEY (id)
+FN _int_contained(integer[], integer[]) secdef=false body=4d424890d755395b99a3035287b376f0
+FN _int_contained_joinsel(internal, oid, internal, smallint, internal) secdef=false body=a8474468f4da8a4fd571481e6ac96efd
+FN _int_contained_sel(internal, oid, internal, integer) secdef=false body=1b504f483fc556731c2d76e2e1cf7aca
+FN _int_contains(integer[], integer[]) secdef=false body=e362eab253f52258951b6450577a4bfc
+FN _int_contains_joinsel(internal, oid, internal, smallint, internal) secdef=false body=635e6e3884475c4260fc8528d46e92cc
+FN _int_contains_sel(internal, oid, internal, integer) secdef=false body=5e216fefec4d0cdb9663ca877e4b4d6b
+FN _int_different(integer[], integer[]) secdef=false body=e6d9039ebc77426fe98d646b802d41b5
+FN _int_inter(integer[], integer[]) secdef=false body=19eace5c9e6d8bf83eff77e6bd3d2d61
+FN _int_matchsel(internal, oid, internal, integer) secdef=false body=ae7388ec67f924e9cdc84bf90e0fd7ad
+FN _int_overlap(integer[], integer[]) secdef=false body=981ac870d8f8505c20af837b2d6f328e
+FN _int_overlap_joinsel(internal, oid, internal, smallint, internal) secdef=false body=31555a552a3c7515dd9e8f42576ad01e
+FN _int_overlap_sel(internal, oid, internal, integer) secdef=false body=d762e519d0dd04ae38e3f8cfed522d39
+FN _int_same(integer[], integer[]) secdef=false body=893da34978e0a885329ed6974344806a
+FN _int_union(integer[], integer[]) secdef=false body=c0567e469dd42d79f6ff5402803bb30f
+FN _intbig_in(cstring) secdef=false body=c7f0a2532d04b890108605f79e572895
+FN _intbig_out(intbig_gkey) secdef=false body=5b677969cfeb990f969126381b394240
+FN armor(bytea) secdef=false body=a45f37224c831b79e0dfc3d8c6feb4e0
+FN armor(bytea, text[], text[]) secdef=false body=a45f37224c831b79e0dfc3d8c6feb4e0
+FN assert_cluster_canonical() secdef=false body=42a0f7dc3071deb96cc9e7f54c1a64e7
+FN assert_job_cluster_canonical() secdef=false body=e2a090692e13d3c3c6a0866db23c7520
+FN assert_open_jobs_have_live_occurrence_optimized(p_job_ids uuid[]) secdef=false body=4d0a7ed4ee7a6381d2e7e65c03a570c1
+FN boolop(integer[], query_int) secdef=false body=011f93964797275fc63b32081524be9d
+FN bqarr_in(cstring) secdef=false body=4e01cb62f315530207ace6cc156cd06e
+FN bqarr_out(query_int) secdef=false body=a907e6fa734a1a041e8e0a8820f62c34
+FN crypt(text, text) secdef=false body=ea9cb21d4668638c79f471dc607df1b4
+FN dearmor(text) secdef=false body=698d71f03c675ff58762990312109ea6
+FN decrypt(bytea, bytea, text) secdef=false body=fa3fd67f1c168f498eab6165f27bdb1b
+FN decrypt_iv(bytea, bytea, bytea, text) secdef=false body=00048a7838901c86900226f25d8fd1ef
+FN dict_flip_stale_mark() secdef=true body=63dfa2b576b063894a711b98b0a82795
+FN digest(bytea, text) secdef=false body=926ba3fbdb45dc078b3e3cafddc392cc
+FN digest(text, text) secdef=false body=926ba3fbdb45dc078b3e3cafddc392cc
+FN dispatch_serverless_tasks(batch_limit integer) secdef=false body=225619cfaad6515269f4dbad1126956b
+FN encrypt(bytea, bytea, text) secdef=false body=a865200e3e17395d9b3774d4e7a19832
+FN encrypt_iv(bytea, bytea, bytea, text) secdef=false body=17a521e43efce20dd4703e9d243d4f4d
+FN g_int_compress(internal) secdef=false body=a2b5be5e3370a5650076c776abd9138c
+FN g_int_consistent(internal, integer[], smallint, oid, internal) secdef=false body=6857b95b8ef45994a4aab72533e75d69
+FN g_int_decompress(internal) secdef=false body=ba5e0f67bd9b4a1828052af822035f53
+FN g_int_options(internal) secdef=false body=3f9b36735b3702056cfaad79aff10779
+FN g_int_penalty(internal, internal, internal) secdef=false body=edbeef994f4b05d6de0be0d8f3fffc23
+FN g_int_picksplit(internal, internal) secdef=false body=d6e95da73d51097eb88c6bc6d359a98c
+FN g_int_same(integer[], integer[], internal) secdef=false body=7f97306ebe8e227ecc19f9d08db9a6c5
+FN g_int_union(internal, internal) secdef=false body=99c0091af46f2b67716ce5e6bccee9fd
+FN g_intbig_compress(internal) secdef=false body=8d77a1ca2909991a37f8515a3a48ecba
+FN g_intbig_consistent(internal, integer[], smallint, oid, internal) secdef=false body=7d6788096a6764f2ddc4c14ddd41d5c4
+FN g_intbig_decompress(internal) secdef=false body=b8dd62717d2e39731d75f545d6eb8296
+FN g_intbig_options(internal) secdef=false body=6aa1457dcb43685749def49db0d20f1e
+FN g_intbig_penalty(internal, internal, internal) secdef=false body=1a2449ab2b68527b83f3b986b0cb02be
+FN g_intbig_picksplit(internal, internal) secdef=false body=dac0cff14a47871d15e6919e773753dc
+FN g_intbig_same(intbig_gkey, intbig_gkey, internal) secdef=false body=cac6ce453708cc6b91c20dca141c26e1
+FN g_intbig_union(internal, internal) secdef=false body=e19c72c5a439d503ba04cd951803c135
+FN gen_random_bytes(integer) secdef=false body=393a992bef3cadec88b224bd3dace51c
+FN gen_random_uuid() secdef=false body=b2825f0b165931d2f718b16cd4dc7cb1
+FN gen_salt(text) secdef=false body=83471500bcebc23b61302a74e64e0613
+FN gen_salt(text, integer) secdef=false body=1ceb3513947cb5b72265001042040f51
+FN gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal) secdef=false body=bcc3d1b35e67c79fdd7743051b5bb54e
+FN gin_extract_value_trgm(text, internal) secdef=false body=c75ed6efb95d6922885e652c3b1ae63f
+FN gin_trgm_consistent(internal, smallint, text, integer, internal, internal, internal, internal) secdef=false body=1a51ef4f90da1f8206849b90da034f15
+FN gin_trgm_triconsistent(internal, smallint, text, integer, internal, internal, internal) secdef=false body=2042fbe8e50aa61204b33362850572be
+FN ginint4_consistent(internal, smallint, integer[], integer, internal, internal, internal, internal) secdef=false body=e27cae4c0c60850e8b1c6df405f339f9
+FN ginint4_queryextract(integer[], internal, smallint, internal, internal, internal, internal) secdef=false body=a0b11833b7a03cfd221b5c0105e01261
+FN gtrgm_compress(internal) secdef=false body=0c5e51542dfa58ac5c28c29a37958c04
+FN gtrgm_consistent(internal, text, smallint, oid, internal) secdef=false body=520315289c6207994f47bd6b574fcbe2
+FN gtrgm_decompress(internal) secdef=false body=92fd74d4efb9a0f25dd35b9b75f71a6b
+FN gtrgm_distance(internal, text, smallint, oid, internal) secdef=false body=96b6ebcb046f8c4a69cbe07f341d676e
+FN gtrgm_in(cstring) secdef=false body=af406f0d6fd3f9f056beb474dc267883
+FN gtrgm_options(internal) secdef=false body=e959830838e9384393160a2b19d70bb7
+FN gtrgm_out(gtrgm) secdef=false body=809b516b4474d75b7ea2606e56263a8b
+FN gtrgm_penalty(internal, internal, internal) secdef=false body=78a76e7fec267214504a675b59c13d82
+FN gtrgm_picksplit(internal, internal) secdef=false body=c2073eb2953664de02fe1c5070a2c0e3
+FN gtrgm_same(gtrgm, gtrgm, internal) secdef=false body=5b60e89adb1cae9e6b7e3b9e7512a859
+FN gtrgm_union(internal, internal) secdef=false body=ac59a0687df15075468862ca946ee148
+FN hmac(bytea, bytea, text) secdef=false body=439ec46f1dc8e4c4b39837540788374e
+FN hmac(text, text, text) secdef=false body=439ec46f1dc8e4c4b39837540788374e
+FN icount(integer[]) secdef=false body=759114c4325c727b22e4032864c6d2b2
+FN idx(integer[], integer) secdef=false body=7f9bec28bc8902d45d905788d7aa59a1
+FN intarray_del_elem(integer[], integer) secdef=false body=e6f73a6306a3d43626eac3a56c0227b6
+FN intarray_push_array(integer[], integer[]) secdef=false body=a66997b59d86f1a9eb7267594ec98ee0
+FN intarray_push_elem(integer[], integer) secdef=false body=4b30f6a8123aceb0caa9fd13b591816c
+FN intset(integer) secdef=false body=e328227ac6be24b590ead8a0be7bed61
+FN intset_subtract(integer[], integer[]) secdef=false body=3c51291f2ea8f1b0b9df5d9d41fc5be8
+FN intset_union_elem(integer[], integer) secdef=false body=00017e2cfbe2259142004d4b02383a10
+FN job_canonical_seam() secdef=false body=24bfa1dfda5c00a68a0501e2fb643bd0
+FN job_epoch_guard() secdef=false body=00f3aba96973ec16fa0c7ffb8ed434ad
+FN job_first_seen_immutable() secdef=false body=6da01bde6545a619b89a79b5952cf558
+FN job_hash_stale_mark() secdef=false body=d4146cb73315c9834fdde624a569a814
+FN job_occurrence_counter_trigger() secdef=false body=59aeacaf1bfa2edb473ec6c32a735a3c
+FN job_occurrence_liveness_guard() secdef=false body=1953064eae0c86e6a7fd39e89f68d7a6
+FN job_occurrence_liveness_trigger() secdef=false body=5d7616449235370387988b7a424a58e3
+FN job_occurrence_skill_ids_enc_registry_check() secdef=false body=4cb6cdd6db95714d405f84b988b94832
+FN job_status_liveness_guard() secdef=false body=aa141b790aa82505ea6dde24c943aafd
+FN job_status_liveness_trigger() secdef=false body=2afb0433adfb37f058418d19c66ac47e
+FN jobindex_scheduler_headers(p_method text, p_endpoint text, p_body text, p_environment text, p_key_id text) secdef=false body=d4fddb0a360e37e9f499b305fe656e63
+FN occurrence_stale_mark() secdef=true body=b8c1baf9055304e89a66ffb46d2a0720
+FN pgp_armor_headers(text, OUT key text, OUT value text) secdef=false body=3954d7fda83ff251e09f7301df4decfe
+FN pgp_key_id(bytea) secdef=false body=4b72a26a9f6422f60ea2f6d4f053e2be
+FN pgp_pub_decrypt(bytea, bytea) secdef=false body=dd08bd1c245bc68b737103263d12bf24
+FN pgp_pub_decrypt(bytea, bytea, text) secdef=false body=dd08bd1c245bc68b737103263d12bf24
+FN pgp_pub_decrypt(bytea, bytea, text, text) secdef=false body=dd08bd1c245bc68b737103263d12bf24
+FN pgp_pub_decrypt_bytea(bytea, bytea) secdef=false body=7e9d4fce9c6b6c044e314c928d957e9d
+FN pgp_pub_decrypt_bytea(bytea, bytea, text) secdef=false body=7e9d4fce9c6b6c044e314c928d957e9d
+FN pgp_pub_decrypt_bytea(bytea, bytea, text, text) secdef=false body=7e9d4fce9c6b6c044e314c928d957e9d
+FN pgp_pub_encrypt(text, bytea) secdef=false body=7472cedacad809d059f35b3823e16d62
+FN pgp_pub_encrypt(text, bytea, text) secdef=false body=7472cedacad809d059f35b3823e16d62
+FN pgp_pub_encrypt_bytea(bytea, bytea) secdef=false body=fb27931d690d0cbd38dfc1d2269d8167
+FN pgp_pub_encrypt_bytea(bytea, bytea, text) secdef=false body=fb27931d690d0cbd38dfc1d2269d8167
+FN pgp_sym_decrypt(bytea, text) secdef=false body=00337fc8a344a450412a6e8501b90406
+FN pgp_sym_decrypt(bytea, text, text) secdef=false body=00337fc8a344a450412a6e8501b90406
+FN pgp_sym_decrypt_bytea(bytea, text) secdef=false body=ae33cd2d0dea9f8d3899631bdfcc3bcc
+FN pgp_sym_decrypt_bytea(bytea, text, text) secdef=false body=ae33cd2d0dea9f8d3899631bdfcc3bcc
+FN pgp_sym_encrypt(text, text) secdef=false body=a911e6ce3232c550abbafb7ba5c13d70
+FN pgp_sym_encrypt(text, text, text) secdef=false body=a911e6ce3232c550abbafb7ba5c13d70
+FN pgp_sym_encrypt_bytea(bytea, text) secdef=false body=f5f1ad766d41dae19429bb6d8a8bc093
+FN pgp_sym_encrypt_bytea(bytea, text, text) secdef=false body=f5f1ad766d41dae19429bb6d8a8bc093
+FN publication_approval_record_immutable() secdef=false body=09ba2cbd071550bc386f9e3695e28626
+FN querytree(query_int) secdef=false body=783213be001bfce6f2bcc0f7860f9f90
+FN rboolop(query_int, integer[]) secdef=false body=33a6a06b34820599b6e98dc9c5f9201a
+FN set_limit(real) secdef=false body=79156a0336c67021d9428bff7da30542
+FN show_limit() secdef=false body=3ab6c68b603f0310182efe3695d82a92
+FN show_trgm(text) secdef=false body=bb20c15988887dca8023fcdec2e15705
+FN similarity(text, text) secdef=false body=a65b94a37c1cfdf8414dc6e5180328ee
+FN similarity_dist(text, text) secdef=false body=ace88dc523cc3a38ee252b232a6f3233
+FN similarity_op(text, text) secdef=false body=4317659571d5d65d8c2c051c25c0cecd
+FN skill_approval_record_immutable() secdef=false body=d361bfc5f5e598fb09f5996c86539f33
+FN skill_approval_stale_mark() secdef=true body=7ce4a30c0f77bd93907498b7c1a5bfcd
+FN skill_derive_eligible_union(p_job_id uuid, p_dict_version integer) secdef=false body=70da0654a22008581037b83eeed0670f
+FN skill_dictionary_version_guard() secdef=false body=7c18337668a49a5b30e03bafe3692eb5
+FN skill_epoch_cursor_state(p_dict_version integer, p_weights_epoch integer, p_now timestamp with time zone) secdef=false body=579c798b160f85195aa50a0343adedce
+FN skill_epoch_publish_fresh(p_dict_version integer, p_weights_epoch integer, p_weights_artifact_sha256 text, p_df_vector_hash bytea, p_input_fingerprint bytea, p_permission_fingerprint bytea, p_trigger_kind text, p_trigger_ref text) secdef=true body=7da2584803ec03cda8807f906a3b7fee
+FN skill_epoch_resolve_suspect(p_dict_version integer, p_weights_epoch integer) secdef=true body=bd424a6febda29c564cc36877ad0e161
+FN skill_epoch_suspect_mark() secdef=true body=50b2c2186e34506bc71384abfde61629
+FN skill_epoch_suspect_trigger() secdef=true body=b71c94e3b6d617d6e856adc5efef3bf2
+FN skill_id_registry_guard() secdef=false body=7826e643b30b970eb32f40c51e2393eb
+FN skill_ids_enc_decode(p_enc bytea) secdef=false body=7ff5e96b985ff477ccf28501d31655e4
+FN skill_ids_enc_encode(p_ids integer[]) secdef=false body=ac7f6cfe1fd7d88450d40cb63025309a
+FN skill_ids_registry_check() secdef=false body=158b19625fec6c4bffa622ec556f1e82
+FN skill_live_df(p_dict_version integer) secdef=false body=f93af04a0a7775a107484a50fcd0c1fc
+FN skill_recompute_fail(p_job_id uuid, p_expected_epoch integer) secdef=true body=35b0fd1bde4d1959f8d4ed5f2f15da49
+FN skill_recompute_write(p_job_id uuid, p_expected_epoch integer, p_union integer[], p_dict_version integer, p_fingerprint bytea, p_eligible boolean) secdef=true body=d63f19e717b0740d569590609b2a2b7d
+FN skill_source_publication_approved(p_source_key text) secdef=false body=eb06a102d72eaa37eff84b79f421730a
+FN skill_source_skill_approved(p_source_key text) secdef=false body=d5e7a258a8b5e0fdea492189d3e5e303
+FN skill_stale_mark_jobs(p_job_ids uuid[]) secdef=true body=b0394e4fb9ef91dd9922f4c8338f3af8
+FN skill_stale_mark_source(p_source_key text) secdef=true body=c066703577e3068b5697693b4c6240ce
+FN skill_weights_epoch_guard() secdef=false body=dc24d4d2b17d5cd8b802ddbf580e159b
+FN skill_weights_epoch_publish_guard() secdef=false body=593038ac8e74818f636a4c27718eb246
+FN skill_weights_epoch_retention() secdef=false body=f6dd0f5d24af3d3bc47f41aa2b4bcf3e
+FN sort(integer[]) secdef=false body=cadc8c8db42409733582cb3e2298ef87
+FN sort(integer[], text) secdef=false body=cadc8c8db42409733582cb3e2298ef87
+FN sort_asc(integer[]) secdef=false body=e9f0dd663d2f683be8cefe3014b14899
+FN sort_desc(integer[]) secdef=false body=350099e10809fea088258c4040b8567e
+FN source_permission_stale_mark() secdef=true body=3c4010fe6fc168b86b0de510e8f5e87a
+FN strict_word_similarity(text, text) secdef=false body=658697160f2064b47734aebdbd38425f
+FN strict_word_similarity_commutator_op(text, text) secdef=false body=d06f5838b6234053cb93ddd82002f172
+FN strict_word_similarity_dist_commutator_op(text, text) secdef=false body=21d307ff0ca968d7cb12e9ecdf15ed5e
+FN strict_word_similarity_dist_op(text, text) secdef=false body=4a6a81f56250df9a7e29bb72de12835f
+FN strict_word_similarity_op(text, text) secdef=false body=04fed7fd0767165a07b85c5ec4fd59a1
+FN subarray(integer[], integer) secdef=false body=2c4251e65e89bf6d4e1856899b365ff7
+FN subarray(integer[], integer, integer) secdef=false body=2c4251e65e89bf6d4e1856899b365ff7
+FN unaccent(regdictionary, text) secdef=false body=26018d65d186aaf6b4c5c0c20984ff03
+FN unaccent(text) secdef=false body=26018d65d186aaf6b4c5c0c20984ff03
+FN unaccent_init(internal) secdef=false body=c6e36297e2acf527f1d99c82244c9033
+FN unaccent_lexize(internal, internal, internal, internal) secdef=false body=a2c719ce86175b3b995e7e18bf5edd89
+FN uniq(integer[]) secdef=false body=ceb6b355c65c1ee318991aead0f652e4
+FN word_similarity(text, text) secdef=false body=b9d296bc7ed64b19e32192351e9b284f
+FN word_similarity_commutator_op(text, text) secdef=false body=02611902707b5de0d52c0f6a91da6218
+FN word_similarity_dist_commutator_op(text, text) secdef=false body=d3dad69b1ecbf95b0cd4ad9d0b898eca
+FN word_similarity_dist_op(text, text) secdef=false body=ba8863f446eceb450a04b6c324db7419
+FN word_similarity_op(text, text) secdef=false body=5412212962db1aa604d6b20bbcf89c75
+IDX CREATE INDEX change_event_job_time ON public.change_event USING btree (job_id, detected_at DESC)
+IDX CREATE INDEX fetch_run_complete_listing ON public.fetch_run USING btree (source_id, started_at DESC) WHERE listing_complete
+IDX CREATE INDEX fetch_run_failures ON public.fetch_run USING btree (source_id, started_at DESC) WHERE (outcome = ANY (ARRAY['failure'::fetch_outcome, 'abandoned'::fetch_outcome]))
+IDX CREATE INDEX fetch_run_source_time ON public.fetch_run USING btree (source_id, started_at DESC)
+IDX CREATE INDEX ingest_generation_admission_idx ON public.ingest_generation USING btree (admission_requested_at) WHERE (state = ANY (ARRAY['staging'::text, 'persisting'::text]))
+IDX CREATE INDEX ingest_generation_drain_idx ON public.ingest_generation USING btree (drain_until) WHERE (reserved_bytes > 0)
+IDX CREATE INDEX ingest_generation_source_state_idx ON public.ingest_generation USING btree (source_id, state)
+IDX CREATE INDEX ingest_staged_posting_pending_idx ON public.ingest_staged_posting USING btree (generation_id, seq) WHERE (state = 'staged'::text)
+IDX CREATE INDEX ix_scheduler_nonce_expires_at ON public.scheduler_nonce USING btree (expires_at)
+IDX CREATE INDEX ix_skill_weights_epoch_dict_status ON public.skill_weights_epoch USING btree (dict_version, status)
+IDX CREATE INDEX job_cluster_members ON public.job USING btree (cluster_id) WHERE ((is_canonical = false) AND (cluster_id IS NOT NULL))
+IDX CREATE INDEX job_company_trgm ON public.job USING gin (company_normalized gin_trgm_ops)
+IDX CREATE INDEX job_dedup_prefix_gin ON public.job USING gin (dedup_prefix)
+IDX CREATE INDEX job_enrichment_eligible ON public.job_enrichment USING btree (state, next_eligible_at) WHERE (state = ANY (ARRAY['needs_detail'::text, 'stale_detail'::text, 'detail_unavailable_transient'::text]))
+IDX CREATE INDEX job_keyword_company_trgm ON public.job USING gin (company gin_trgm_ops)
+IDX CREATE INDEX job_keyword_location_trgm ON public.job USING gin (location_raw gin_trgm_ops)
+IDX CREATE INDEX job_location_trgm ON public.job USING gin ((((COALESCE(city_raw, ''::text) || ' '::text) || COALESCE(region_raw, ''::text))) gin_trgm_ops)
+IDX CREATE INDEX job_occurrence_job ON public.job_occurrence USING btree (job_id)
+IDX CREATE INDEX job_open_liveness ON public.job USING btree (id) WHERE ((status = 'open'::job_status) AND is_canonical)
+IDX CREATE INDEX job_remote_type ON public.job USING btree (remote_status, employment_type) WHERE (status = 'open'::job_status)
+IDX CREATE INDEX job_remote_type_sort ON public.job USING btree (remote_status, employment_type, sort_at DESC, id DESC) WHERE ((status = 'open'::job_status) AND is_canonical)
+IDX CREATE INDEX job_salary_floor ON public.job USING btree (salary_min) WHERE (salary_min IS NOT NULL)
+IDX CREATE INDEX job_search_open_canonical_gin ON public.job USING gin (search_tsv_approved) WHERE ((status = 'open'::job_status) AND is_canonical)
+IDX CREATE INDEX job_search_tsv_approved_gin ON public.job USING gin (search_tsv_approved)
+IDX CREATE INDEX job_skill_ids_gin ON public.job USING gin (skill_ids gin__int_ops) WHERE ((skill_provenance_state = 'current'::text) AND skill_match_eligible AND (status = 'open'::job_status) AND (is_canonical OR ((cluster_id IS NULL) AND (merged_into_job_id IS NULL))))
+IDX CREATE INDEX job_skill_stale ON public.job USING btree (id) WHERE ((skill_provenance_state = 'stale'::text) AND (is_canonical OR ((cluster_id IS NULL) AND (merged_into_job_id IS NULL))))
+IDX CREATE INDEX job_sort ON public.job USING btree (sort_at DESC, id DESC) WHERE is_canonical
+IDX CREATE INDEX job_status_sort ON public.job USING btree (status, sort_at DESC, id DESC)
+IDX CREATE INDEX occurrence_fetch_run ON public.job_occurrence USING btree (fetch_run_id) WHERE (fetch_run_id IS NOT NULL)
+IDX CREATE INDEX occurrence_job_live ON public.job_occurrence USING btree (job_id) WHERE is_live
+IDX CREATE INDEX occurrence_next_check ON public.job_occurrence USING btree (source_id, last_seen_at)
+IDX CREATE INDEX occurrence_source_live_order ON public.job_occurrence USING btree (source_id, first_seen_at, id) WHERE is_live
+IDX CREATE INDEX occurrence_source_stale ON public.job_occurrence USING btree (source_id, is_live, last_seen_at)
+IDX CREATE INDEX publication_approval_record_source_latest ON public.publication_approval_record USING btree (source_key, decided_at DESC, recorded_at DESC, record_seq DESC)
+IDX CREATE INDEX rate_reservation_dispatch_idx ON public.rate_reservation USING btree (dispatch_at) WHERE (state = ANY (ARRAY['reserved'::text, 'dispatched'::text, 'completed'::text]))
+IDX CREATE INDEX rate_reservation_live_idx ON public.rate_reservation USING btree (expires_at) WHERE (state = 'reserved'::text)
+IDX CREATE INDEX rate_waiter_enqueued_idx ON public.rate_waiter USING btree (enqueued_at)
+IDX CREATE INDEX reservation_active_expiry ON public.storage_admission_reservation USING btree (expires_at) WHERE (state = 'active'::text)
+IDX CREATE INDEX reservation_epoch_state ON public.storage_admission_reservation USING btree (epoch, state)
+IDX CREATE INDEX reservation_source_state ON public.storage_admission_reservation USING btree (source_id, state)
+IDX CREATE INDEX search_rate_limit_bucket_window_idx ON public.search_rate_limit_bucket USING btree (window_start)
+IDX CREATE INDEX serverless_execution_log_event ON public.serverless_execution_log USING btree (event, created_at DESC)
+IDX CREATE INDEX serverless_execution_log_run ON public.serverless_execution_log USING btree (run_id)
+IDX CREATE INDEX serverless_execution_log_task ON public.serverless_execution_log USING btree (task_id, created_at DESC)
+IDX CREATE INDEX serverless_task_pending ON public.serverless_task_queue USING btree (next_claim_at) WHERE (state = 'pending'::serverless_task_state)
+IDX CREATE INDEX serverless_task_run ON public.serverless_task_queue USING btree (run_id)
+IDX CREATE INDEX serverless_task_source_state ON public.serverless_task_queue USING btree (source_id, state)
+IDX CREATE INDEX skill_approval_record_source_latest ON public.skill_approval_record USING btree (source_key, recorded_seq DESC)
+IDX CREATE INDEX source_due ON public.source USING btree (next_due_at) WHERE enabled
+IDX CREATE INDEX tombstone_cluster ON public.job_tombstone USING btree (cluster_id) WHERE ((kind = 'closed_evicted'::text) AND (cluster_id IS NOT NULL))
+IDX CREATE INDEX tombstone_deferred_queue ON public.job_tombstone USING btree (origin_source_id, first_deferred_at) WHERE ((kind = 'quota_deferred'::text) AND (state = 'active'::text))
+IDX CREATE INDEX tombstone_expiry ON public.job_tombstone USING btree (expires_at) WHERE (state = 'active'::text)
+IDX CREATE INDEX tombstone_kind_state ON public.job_tombstone USING btree (kind, state)
+IDX CREATE UNIQUE INDEX alembic_version_pkc ON public.alembic_version USING btree (version_num)
+IDX CREATE UNIQUE INDEX change_event_idempotent_content ON public.change_event USING btree (occurrence_id, field, fetch_run_id) WHERE (field <> 'status'::text)
+IDX CREATE UNIQUE INDEX change_event_idempotent_status ON public.change_event USING btree (occurrence_id, new_value, fetch_run_id) WHERE (field = 'status'::text)
+IDX CREATE UNIQUE INDEX change_event_pkey ON public.change_event USING btree (id)
+IDX CREATE UNIQUE INDEX dedup_reconcile_sweep_pkey ON public.dedup_reconcile_sweep USING btree (id)
+IDX CREATE UNIQUE INDEX fetch_run_pkey ON public.fetch_run USING btree (id)
+IDX CREATE UNIQUE INDEX ingest_generation_pkey ON public.ingest_generation USING btree (id)
+IDX CREATE UNIQUE INDEX ingest_generation_source_no_key ON public.ingest_generation USING btree (source_id, generation_no)
+IDX CREATE UNIQUE INDEX ingest_staged_posting_pkey ON public.ingest_staged_posting USING btree (generation_id, external_id)
+IDX CREATE UNIQUE INDEX job_cluster_canonical_job_id_key ON public.job_cluster USING btree (canonical_job_id)
+IDX CREATE UNIQUE INDEX job_cluster_pkey ON public.job_cluster USING btree (id)
+IDX CREATE UNIQUE INDEX job_enrichment_pkey ON public.job_enrichment USING btree (job_id)
+IDX CREATE UNIQUE INDEX job_occurrence_pkey ON public.job_occurrence USING btree (id)
+IDX CREATE UNIQUE INDEX job_one_canonical_per_cluster ON public.job USING btree (cluster_id) WHERE (is_canonical AND (cluster_id IS NOT NULL))
+IDX CREATE UNIQUE INDEX job_origin_identity ON public.job USING btree (origin_source_id, origin_external_id)
+IDX CREATE UNIQUE INDEX job_pkey ON public.job USING btree (id)
+IDX CREATE UNIQUE INDEX occurrence_identity ON public.job_occurrence USING btree (source_id, external_id)
+IDX CREATE UNIQUE INDEX pk_job_tombstone ON public.job_tombstone USING btree (origin_source_id, origin_external_id, kind)
+IDX CREATE UNIQUE INDEX pk_publication_approval_record ON public.publication_approval_record USING btree (id)
+IDX CREATE UNIQUE INDEX pk_retention_batch_log ON public.retention_batch_log USING btree (id)
+IDX CREATE UNIQUE INDEX pk_retention_state ON public.retention_state USING btree (task_kind)
+IDX CREATE UNIQUE INDEX pk_scheduler_nonce ON public.scheduler_nonce USING btree (nonce)
+IDX CREATE UNIQUE INDEX pk_scheduler_secret ON public.scheduler_secret USING btree (key_id)
+IDX CREATE UNIQUE INDEX pk_scheduler_state ON public.scheduler_state USING btree (id)
+IDX CREATE UNIQUE INDEX pk_skill_approval_record ON public.skill_approval_record USING btree (id)
+IDX CREATE UNIQUE INDEX pk_skill_dictionary_version ON public.skill_dictionary_version USING btree (dict_version)
+IDX CREATE UNIQUE INDEX pk_skill_id_registry ON public.skill_id_registry USING btree (skill_id)
+IDX CREATE UNIQUE INDEX pk_skill_weights_epoch ON public.skill_weights_epoch USING btree (dict_version, weights_epoch)
+IDX CREATE UNIQUE INDEX pk_storage_admission_reservation ON public.storage_admission_reservation USING btree (id)
+IDX CREATE UNIQUE INDEX pk_storage_budget_state ON public.storage_budget_state USING btree (id)
+IDX CREATE UNIQUE INDEX platform_pkey ON public.platform USING btree (key)
+IDX CREATE UNIQUE INDEX rate_domain_pkey ON public.rate_domain USING btree (domain_key)
+IDX CREATE UNIQUE INDEX rate_reservation_pkey ON public.rate_reservation USING btree (id)
+IDX CREATE UNIQUE INDEX rate_waiter_pkey ON public.rate_waiter USING btree (id)
+IDX CREATE UNIQUE INDEX search_rate_limit_bucket_pkey ON public.search_rate_limit_bucket USING btree (key)
+IDX CREATE UNIQUE INDEX serverless_execution_log_pkey ON public.serverless_execution_log USING btree (id)
+IDX CREATE UNIQUE INDEX serverless_task_enrichment_idempotency ON public.serverless_task_queue USING btree (((payload ->> 'job_id'::text)), ((payload ->> 'detail_revision'::text))) WHERE (task_kind = 'enrichment_followup'::text)
+IDX CREATE UNIQUE INDEX serverless_task_one_live_refresh_per_source ON public.serverless_task_queue USING btree (source_id) WHERE ((state = ANY (ARRAY['pending'::serverless_task_state, 'running'::serverless_task_state])) AND (task_kind = 'refresh'::text))
+IDX CREATE UNIQUE INDEX serverless_task_one_running_per_source ON public.serverless_task_queue USING btree (source_id) WHERE (state = 'running'::serverless_task_state)
+IDX CREATE UNIQUE INDEX serverless_task_queue_pkey ON public.serverless_task_queue USING btree (id)
+IDX CREATE UNIQUE INDEX serverless_task_source_run ON public.serverless_task_queue USING btree (source_id, run_id)
+IDX CREATE UNIQUE INDEX source_pkey ON public.source USING btree (id)
+IDX CREATE UNIQUE INDEX source_tenant ON public.source USING btree (platform_key, tenant_key)
+IDX CREATE UNIQUE INDEX uq_fetch_run_queue_attempt ON public.fetch_run USING btree (queue_id, attempt)
+IDX CREATE UNIQUE INDEX uq_publication_approval_record_seq ON public.publication_approval_record USING btree (record_seq)
+IDX CREATE UNIQUE INDEX uq_retention_batch_log_run_id ON public.retention_batch_log USING btree (run_id, batch_seq)
+IDX CREATE UNIQUE INDEX uq_skill_approval_record_seq ON public.skill_approval_record USING btree (recorded_seq)
+IDX CREATE UNIQUE INDEX uq_skill_dictionary_version_one_active ON public.skill_dictionary_version USING btree (status) WHERE (status = 'active'::text)
+IDX CREATE UNIQUE INDEX uq_skill_weights_epoch_one_current ON public.skill_weights_epoch USING btree (dict_version) WHERE (status = 'current'::text)
+SEQ change_event_id_seq
+SEQ serverless_execution_log_id_seq
+SEQ serverless_task_queue_id_seq
+TABLE alembic_version
+TABLE change_event
+TABLE dedup_reconcile_sweep
+TABLE fetch_run
+TABLE ingest_generation
+TABLE ingest_staged_posting
+TABLE job
+TABLE job_cluster
+TABLE job_enrichment
+TABLE job_occurrence
+TABLE job_tombstone
+TABLE platform
+TABLE publication_approval_record
+TABLE rate_domain
+TABLE rate_reservation
+TABLE rate_waiter
+TABLE retention_batch_log
+TABLE retention_state
+TABLE scheduler_nonce
+TABLE scheduler_secret
+TABLE scheduler_state
+TABLE search_rate_limit_bucket
+TABLE serverless_execution_log
+TABLE serverless_task_queue
+TABLE skill_approval_record
+TABLE skill_dictionary_version
+TABLE skill_id_registry
+TABLE skill_weights_epoch
+TABLE source
+TABLE storage_admission_reservation
+TABLE storage_budget_state
+TRG job job_cluster_membership_canonical en=O CREATE CONSTRAINT TRIGGER job_cluster_membership_canonical AFTER UPDATE OF cluster_id, is_canonical ON public.job DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION assert_job_cluster_canonical()
+TRG job job_first_seen_guard en=O CREATE TRIGGER job_first_seen_guard BEFORE UPDATE ON public.job FOR EACH ROW EXECUTE FUNCTION job_first_seen_immutable()
+TRG job job_status_liveness_guard en=O CREATE CONSTRAINT TRIGGER job_status_liveness_guard AFTER INSERT OR UPDATE OF status ON public.job DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION job_status_liveness_guard()
+TRG job trg_a_job_canonical_seam en=O CREATE TRIGGER trg_a_job_canonical_seam BEFORE UPDATE OF status, is_canonical, cluster_id, merged_into_job_id ON public.job FOR EACH ROW EXECUTE FUNCTION job_canonical_seam()
+TRG job trg_job_epoch_guard en=O CREATE TRIGGER trg_job_epoch_guard BEFORE UPDATE ON public.job FOR EACH ROW EXECUTE FUNCTION job_epoch_guard()
+TRG job trg_job_hash_stale_mark en=O CREATE TRIGGER trg_job_hash_stale_mark BEFORE UPDATE OF description_hash ON public.job FOR EACH ROW EXECUTE FUNCTION job_hash_stale_mark()
+TRG job trg_job_skill_ids_check en=O CREATE TRIGGER trg_job_skill_ids_check BEFORE INSERT OR UPDATE OF skill_ids, skill_dict_version ON public.job FOR EACH ROW EXECUTE FUNCTION skill_ids_registry_check()
+TRG job_cluster cluster_has_canonical en=O CREATE CONSTRAINT TRIGGER cluster_has_canonical AFTER INSERT OR UPDATE ON public.job_cluster DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION assert_cluster_canonical()
+TRG job_occurrence job_occurrence_counter_trigger en=O CREATE TRIGGER job_occurrence_counter_trigger AFTER INSERT OR DELETE OR UPDATE OF is_live, job_id ON public.job_occurrence FOR EACH ROW EXECUTE FUNCTION job_occurrence_counter_trigger()
+TRG job_occurrence job_occurrence_liveness_guard en=O CREATE CONSTRAINT TRIGGER job_occurrence_liveness_guard AFTER INSERT OR DELETE OR UPDATE OF is_live, job_id ON public.job_occurrence DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION job_occurrence_liveness_guard()
+TRG job_occurrence trg_job_occurrence_skill_ids_enc_check en=O CREATE TRIGGER trg_job_occurrence_skill_ids_enc_check BEFORE INSERT OR UPDATE OF skill_ids_enc, skill_dict_version ON public.job_occurrence FOR EACH ROW EXECUTE FUNCTION job_occurrence_skill_ids_enc_registry_check()
+TRG job_occurrence trg_occurrence_epoch_suspect_delete en=O CREATE TRIGGER trg_occurrence_epoch_suspect_delete AFTER DELETE ON public.job_occurrence FOR EACH ROW EXECUTE FUNCTION skill_epoch_suspect_trigger()
+TRG job_occurrence trg_occurrence_epoch_suspect_update en=O CREATE TRIGGER trg_occurrence_epoch_suspect_update AFTER UPDATE OF skill_purge_required, skill_extraction_state, source_id, job_id ON public.job_occurrence FOR EACH ROW WHEN ((((NOT old.skill_purge_required) AND new.skill_purge_required) OR ((old.skill_extraction_state <> 'permission_blocked'::text) AND (new.skill_extraction_state = 'permission_blocked'::text)) OR (old.source_id IS DISTINCT FROM new.source_id) OR (old.job_id IS DISTINCT FROM new.job_id))) EXECUTE FUNCTION skill_epoch_suspect_trigger()
+TRG job_occurrence trg_occurrence_stale_mark_delete en=O CREATE TRIGGER trg_occurrence_stale_mark_delete AFTER DELETE ON public.job_occurrence FOR EACH ROW EXECUTE FUNCTION occurrence_stale_mark()
+TRG job_occurrence trg_occurrence_stale_mark_insert en=O CREATE TRIGGER trg_occurrence_stale_mark_insert AFTER INSERT ON public.job_occurrence FOR EACH ROW EXECUTE FUNCTION occurrence_stale_mark()
+TRG job_occurrence trg_occurrence_stale_mark_update en=O CREATE TRIGGER trg_occurrence_stale_mark_update AFTER UPDATE OF is_live, skill_ids_enc, skill_dict_version, skill_extraction_state, skill_description_hash, skill_purge_required, apply_urls, job_id, source_id ON public.job_occurrence FOR EACH ROW EXECUTE FUNCTION occurrence_stale_mark()
+TRG publication_approval_record publication_approval_record_no_update_delete en=O CREATE TRIGGER publication_approval_record_no_update_delete BEFORE DELETE OR UPDATE ON public.publication_approval_record FOR EACH ROW EXECUTE FUNCTION publication_approval_record_immutable()
+TRG publication_approval_record trg_publication_approval_epoch_suspect en=O CREATE TRIGGER trg_publication_approval_epoch_suspect AFTER INSERT ON public.publication_approval_record FOR EACH ROW WHEN ((new.decision = 'revoke'::text)) EXECUTE FUNCTION skill_epoch_suspect_trigger()
+TRG publication_approval_record trg_publication_approval_stale_mark en=O CREATE TRIGGER trg_publication_approval_stale_mark AFTER INSERT ON public.publication_approval_record FOR EACH ROW EXECUTE FUNCTION skill_approval_stale_mark()
+TRG skill_approval_record skill_approval_record_no_update_delete en=O CREATE TRIGGER skill_approval_record_no_update_delete BEFORE DELETE OR UPDATE ON public.skill_approval_record FOR EACH ROW EXECUTE FUNCTION skill_approval_record_immutable()
+TRG skill_approval_record trg_skill_approval_epoch_suspect en=O CREATE TRIGGER trg_skill_approval_epoch_suspect AFTER INSERT ON public.skill_approval_record FOR EACH ROW WHEN ((new.decision = 'revoke'::text)) EXECUTE FUNCTION skill_epoch_suspect_trigger()
+TRG skill_approval_record trg_skill_approval_stale_mark en=O CREATE TRIGGER trg_skill_approval_stale_mark AFTER INSERT ON public.skill_approval_record FOR EACH ROW EXECUTE FUNCTION skill_approval_stale_mark()
+TRG skill_dictionary_version trg_dict_flip_stale_mark en=O CREATE TRIGGER trg_dict_flip_stale_mark AFTER UPDATE OF status ON public.skill_dictionary_version FOR EACH ROW EXECUTE FUNCTION dict_flip_stale_mark()
+TRG skill_dictionary_version trg_skill_dictionary_version_guard en=O CREATE TRIGGER trg_skill_dictionary_version_guard BEFORE INSERT OR DELETE OR UPDATE ON public.skill_dictionary_version FOR EACH ROW EXECUTE FUNCTION skill_dictionary_version_guard()
+TRG skill_id_registry trg_skill_id_registry_guard en=O CREATE TRIGGER trg_skill_id_registry_guard BEFORE DELETE OR UPDATE ON public.skill_id_registry FOR EACH ROW EXECUTE FUNCTION skill_id_registry_guard()
+TRG skill_weights_epoch trg_skill_weights_epoch_guard en=O CREATE TRIGGER trg_skill_weights_epoch_guard BEFORE INSERT OR DELETE OR UPDATE ON public.skill_weights_epoch FOR EACH ROW EXECUTE FUNCTION skill_weights_epoch_guard()
+TRG skill_weights_epoch trg_skill_weights_epoch_publish_guard en=O CREATE TRIGGER trg_skill_weights_epoch_publish_guard BEFORE UPDATE OF status ON public.skill_weights_epoch FOR EACH ROW EXECUTE FUNCTION skill_weights_epoch_publish_guard()
+TRG skill_weights_epoch trg_skill_weights_epoch_retention en=O CREATE TRIGGER trg_skill_weights_epoch_retention AFTER UPDATE OF status ON public.skill_weights_epoch FOR EACH ROW EXECUTE FUNCTION skill_weights_epoch_retention()
+TRG source trg_source_basis_epoch_suspect en=O CREATE TRIGGER trg_source_basis_epoch_suspect AFTER UPDATE OF skill_permission_basis ON public.source FOR EACH ROW WHEN (((old.skill_permission_basis = 'permitted'::text) AND (new.skill_permission_basis <> 'permitted'::text))) EXECUTE FUNCTION skill_epoch_suspect_trigger()
+TRG source trg_source_permission_stale_mark en=O CREATE TRIGGER trg_source_permission_stale_mark AFTER UPDATE OF skill_permission_basis ON public.source FOR EACH ROW WHEN ((old.skill_permission_basis IS DISTINCT FROM new.skill_permission_basis)) EXECUTE FUNCTION source_permission_stale_mark()
+VIEW job_closure_candidates 71796899ca7e2e5ed8a43e04ec18085e
+VIEW job_occurrence_decoded_skill_ids a7e998d9ae094eeed5538a8eac8c315f
+VIEW match_candidate_job 5ce9cb7a03232924df450bfe576c89dd
+VIEW match_eligible_job 1991c4c486fbb9924c91eb2a515feb07
+VIEW publication_effective_policy bc0441ea871491ce7f4f81d0503f3413

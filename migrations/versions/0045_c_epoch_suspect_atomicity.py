@@ -311,6 +311,22 @@ UPGRADE_STATEMENTS = (
       RETURN n;
     END $$
     """,
+    # Data API roles hold nothing on the re-created functions either
+    # (SEC-2026-12-11-01; CREATE OR REPLACE preserves ACLs, and
+    # hosted default ACLs would otherwise re-grant at creation).
+    """
+    DO $$
+    DECLARE r text;
+    BEGIN
+        FOREACH r IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+                EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', r);
+                EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', r);
+                EXECUTE format('REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM %I', r);
+            END IF;
+        END LOOP;
+    END $$
+    """,
 )
 
 DOWNGRADE_STATEMENTS = (

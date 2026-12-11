@@ -15,10 +15,13 @@ posture reproducible from lineage:
   NOLOGIN roles when absent. LOGIN/password provisioning stays an
   operator step (hosted roles already exist as LOGIN; CI creates them
   LOGIN before migrations' grants run — the DO block is a no-op then).
-- PUBLIC and Data API roles (``anon``/``authenticated``, when they
-  exist) hold nothing: schema/table/sequence/function privileges
-  revoked, default privileges revoked so future objects do not
-  re-open PUBLIC access.
+- PUBLIC and Data API roles (``anon``/``authenticated``/
+  ``service_role``, when they exist) hold nothing: schema/table/
+  sequence/function privileges revoked, and Data API default
+  privileges revoked so future objects do not re-open Data API
+  access (SEC-2026-12-11-01: hosted platforms pre-grant Data API
+  roles through default ACLs; revoking only existing objects left
+  every post-0039 object granted).
 - ``search_reader``: schema USAGE + the exact column-scoped SELECT
   projection (platform/source/job/job_occurrence), statement_timeout
   10s, idle_in_transaction_session_timeout 60s. Base-table denial on
@@ -71,18 +74,46 @@ $$
 """
 
 # Data API roles exist only on Supabase-hosted clusters; revoke where
-# present, never fail where absent.
+# present, never fail where absent. service_role is included: the
+# application never connects through the Data API, so the hosted
+# service key must hold no public-schema privileges either
+# (SEC-2026-12-11-01; 0041 already revoked it on scheduler tables).
 _DATA_API_REVOKE = """
 DO $$
 DECLARE
     r text;
 BEGIN
-    FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+    FOREACH r IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
             EXECUTE format('REVOKE ALL ON SCHEMA public FROM %I', r);
             EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', r);
             EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', r);
             EXECUTE format('REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM %I', r);
+        END IF;
+    END LOOP;
+END
+$$
+"""
+
+# Hosted platforms pre-grant Data API roles on future objects through
+# pg_default_acl. Revoke those entry-based default grants so objects
+# created by later migrations start denied (SEC-2026-12-11-01).
+_DATA_API_DEFAULT_PRIVILEGES = """
+DO $$
+DECLARE
+    r text;
+BEGIN
+    FOREACH r IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+            EXECUTE format(
+                'ALTER DEFAULT PRIVILEGES IN SCHEMA public '
+                'REVOKE ALL ON TABLES FROM %I', r);
+            EXECUTE format(
+                'ALTER DEFAULT PRIVILEGES IN SCHEMA public '
+                'REVOKE ALL ON SEQUENCES FROM %I', r);
+            EXECUTE format(
+                'ALTER DEFAULT PRIVILEGES IN SCHEMA public '
+                'REVOKE ALL ON FUNCTIONS FROM %I', r);
         END IF;
     END LOOP;
 END
@@ -102,12 +133,18 @@ UPGRADE_STATEMENTS = (
     "ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM PUBLIC",
     "ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM PUBLIC",
     # PostgreSQL quirk: REVOKE against the implicit default ACL
-    # does not materialize a pg_default_acl row, so future
-    # functions would still receive PUBLIC EXECUTE. Granting to
-    # the owner first materializes the ACL; the revoke then
-    # removes PUBLIC from it.
+    # does not materialize a pg_default_acl row. Granting to the
+    # owner first materializes the entry so the entry-based Data
+    # API revokes below persist. NOTE (SEC-2026-12-11-01, verified
+    # PG16.16/PG17.12): PostgreSQL re-merges the built-in
+    # acldefault PUBLIC EXECUTE into every new function's ACL at
+    # CREATE FUNCTION time, so no default-privilege statement can
+    # strip PUBLIC EXECUTE from future functions. The control is
+    # the explicit REVOKE in every function-creating migration,
+    # asserted by test_no_public_execute_on_functions.
     "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO postgres",
     "ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC",
+    _DATA_API_DEFAULT_PRIVILEGES,
     # --- search_reader: column-scoped search projection ------------------
     "GRANT USAGE ON SCHEMA public TO search_reader",
     "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM search_reader",

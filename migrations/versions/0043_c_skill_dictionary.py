@@ -444,6 +444,22 @@ UPGRADE_STATEMENTS = (
     "REVOKE ALL ON FUNCTION public.skill_weights_epoch_retention() FROM PUBLIC",
     "REVOKE ALL ON FUNCTION public.skill_approval_record_immutable() FROM PUBLIC",
     "GRANT EXECUTE ON FUNCTION public.skill_epoch_cursor_state(integer, integer, timestamptz) TO search_reader, skill_worker",
+    # Data API roles hold nothing on the new objects either
+    # (SEC-2026-12-11-01; hosted default ACLs would otherwise grant
+    # anon/authenticated/service_role at creation time).
+    """
+    DO $$
+    DECLARE r text;
+    BEGIN
+        FOREACH r IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+                EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', r);
+                EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', r);
+                EXECUTE format('REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM %I', r);
+            END IF;
+        END LOOP;
+    END $$
+    """,
 )
 
 DOWNGRADE_STATEMENTS = (

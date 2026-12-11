@@ -192,6 +192,10 @@ UPGRADE_STATEMENTS = (
             REVOKE ALL ON TABLE public.publication_effective_policy
                 FROM authenticated;
         END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+            REVOKE ALL ON TABLE public.publication_effective_policy
+                FROM service_role;
+        END IF;
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'search_reader') THEN
             GRANT SELECT ON TABLE public.publication_effective_policy
                 TO search_reader;

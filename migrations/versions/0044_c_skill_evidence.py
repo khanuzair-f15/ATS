@@ -567,6 +567,23 @@ UPGRADE_STATEMENTS = (
     # Reader surface re-asserted after the new objects exist.
     "REVOKE ALL ON public.job_occurrence_decoded_skill_ids FROM PUBLIC, search_reader",
     "REVOKE ALL ON public.skill_approval_record FROM PUBLIC, search_reader",
+    # Data API roles hold nothing on the new views/functions either
+    # (SEC-2026-12-11-01; hosted default ACLs would otherwise grant
+    # anon/authenticated/service_role at creation time, including
+    # EXECUTE on the SECURITY DEFINER recompute path).
+    """
+    DO $$
+    DECLARE r text;
+    BEGIN
+        FOREACH r IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+                EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', r);
+                EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', r);
+                EXECUTE format('REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM %I', r);
+            END IF;
+        END LOOP;
+    END $$
+    """,
 )
 
 DOWNGRADE_STATEMENTS = (

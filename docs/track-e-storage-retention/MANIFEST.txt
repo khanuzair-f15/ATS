@@ -4,7 +4,7 @@ e7c7a2fc1f6c3da8fe8c3d12a620439c3762ccb8  01-approval-transfer.md
 24fce05fe8ad2fa4063cf547ffb3d7b0ac87bfca  03-crosstrack-dependencies.md
 48c29315bfcce304ed804a7ce3a5100772aec292  04-evidence-requirements-trace.md
 fb468ed500885394e90ef6369aae9d0cebaf56c5  05-superseded-chat-handoff.md
-9ffa961cdabaf4428e9ba148a777e819b00a2e51  06-decision-register.md
+1cbdf26df5a18b5465e455b53ede588b68c0c8ba  06-decision-register.md
 40762345fa2418c7d4aa7cd86c102fef6db6b349  07-harness-restoration.md
 01811f9b5c76c4079d96ddf040fd76afca433c7d  08-pg17-harness.md
 197145b900b0f4166168c2f47d0d4a8619d7655a  09-gate0-pin-record.md
@@ -51,6 +51,14 @@ be6fc49513a9e57ec4a56ad7f35bb958de5dce23  45-suset-mirror.md
 46e4230942a592a424c799c54163eef51c7257b4  46-final-overnight-report.md
 69531e35222bf81cf6d9a147865ae94af09aef07  47-push13-refresh.md
 5cc561859b584749b190d10eaf7515e3523d8d60  48-push13-landed.md
+5496d94fbd7b40b78a97e1ec42c38af8a18a9f75  49-step0-safety-verification.md
+23e295347565b6b114bf4209b18b80aa076e3eca  50-head-allocation-reconciliation.md
+e30e643dfe69268a0dbd8cdc03f18eb54e514d8f  51-b-merge-resolution.md
+00fccc647e4beef57dae0635cc25f52a3b6495ce  52-candidate-verification.md
+08f6840feb6556e4dc0e511f25e89a40dbbf8b44  53-s1-package.md
+561a3490e5e3392bccc04693f360110aa2febb49  54-final-report-draft.md
+4fa87589890066c6b88bcbfe73e8c886a4169886  55-preservation-package.md
+f7f7beda372b2c9e1fb55e171f4d1f08425edbc4  56-gate5-consumption-g5.md
 08e9a9f0aac1a0cea1eedfc6ea6ca60b4c0d53d5  README.md
 296b0a7f2d747f3a6ddf42a11aeaa28f93f87e5d  cross-track-dependency-register.md
 c690b2962b71ae44dba581f31dc5b887e01b49b2  safeguards-design.md
