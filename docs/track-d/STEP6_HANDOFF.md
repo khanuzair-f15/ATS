@@ -75,7 +75,7 @@ Hosted state untouched throughout.
 | G15 cumulative operator patch | **blocked** | Draft ready; finalize on integrated candidate (below) |
 | G16 S1 dispatch | **blocked** | Uzair only, after G15; no duplicate dispatch; S4 not dispatched |
 | G17 blob read-back + sync record | **pass** | 349/349 @ `34389aad`; cleanup tree proof @ `a070b3f6`; sync record advanced with this batch |
-| G18 checkpoint/register appends | **partial** | Register at 187 entries, checkpoints updated with this batch; integrated-slice preservation at landing |
+| G18 checkpoint/register appends | **partial** | Register refreshed to 207 entries @a597c5c (INT-05, 2026-12-11; supersedes the 187-entry acceptance record below, which is retained as history); checkpoints updated; integrated-slice preservation at landing |
 
 ## Integrated-candidate verification procedure
 
@@ -229,3 +229,7 @@ Binding carry-overs to the main coordinator:
 - Track D is in integration-support status: no implementation restart,
   no repeated investigations, no independent integration operations;
   remaining decisions route through the main coordinator.
+
+## INT-05 refresh 2026-12-11 (JI-PROMPT-2026-12-11-02)
+
+Register: 207 entries (ERR-D-2026-153/202 VERIFIED; ERR-D-2026-144/044/207 FIXED; ERR-D-2026-183 OPEN, 60 s assertion unweakened). D-resume code deltas integrated narrowly (EnumerationCache/SharedDocumentCache, pre-group robots in 10 evaluators, iCIMS carried-id revalidation) with regression tests; baselines connectors-3269 / broad-3940 / shared-security-306. Contract pin: GATE5_CONTRACTS V3.2 (ad028552). The 383 D-candidate guard basis above is historical D-basis only; the integrated guard is re-measured on the landed tree (see int-05-conformance-2026-12-11.md). B77-dependent cells await INT-02 (0046).

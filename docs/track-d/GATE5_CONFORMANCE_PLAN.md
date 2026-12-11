@@ -345,7 +345,7 @@ is binding (ERR-D-2026-192). No §7 execution has occurred yet.
 ## Contract pin update 2026-12-10 — V2
 
 GATE5_CONTRACTS_V3.md (B59 `88c38d7`, SHA-256
-`9747214c309f498817e72c2d64baba13b0dff94f61f91b53cef85b711a6ddc03`)
+`ad028552009c589d86cf2ab143808dd5e872b22fe5320f8310f8789e2121c882`)
 supersedes V1 (`e2c78dae…`) as the §7 execution pin. Verified by D:
 §7 is byte-identical between V1 and V2 (6,185 chars; cells M1–M20
 unchanged), so all cell mappings, test verdicts and the M4 design in
@@ -361,3 +361,6 @@ GATE5_CONTRACTS_V3 (SHA-256 9688ee29...) supersedes V2. D-verified: SHA matches;
 
 ## 10. Contract V3.1 pin (2026-12-10, B73 3492041)
 GATE5_CONTRACTS_V3.md amended to V3.1 in place (SHA-256 9747214c...; supersedes 9688ee29). D-verified: §7 byte-identical to V2/V3 (6,186 chars) — 16/20 D-side results and trace harness remain valid. B final candidate regression: offline 1,434/1,434, DB 418/420 PG16+PG17 (timing-class only). Step 6 checklist: TRACK_B_FINAL_REPORT.md. Integrated §7 execution against V3.1 remains coordinator-gated.
+
+## 11. Contract V3.2 pin (2026-12-10, B78; B closed @d659d051) — INT-05 re-pin 2026-12-11
+GATE5_CONTRACTS_V3.md amended to V3.2 (SHA-256 ad028552...; supersedes V3.1 9747214c). INT-05 verified on candidate 9a4f44d: §7 byte-identical V3.1→V3.2 (6,186 chars, SHA-256 prefix 45b7a779) and §2A byte-identical (8,271 chars incl. heading, prefix a048e550) — M1–M20 cells and §2A sizing unchanged. V3.2 deltas: B77 Retry-After fail-closed quarantine (§1, migration 0036 provisional → candidate 0046 via INT-02), B53 preserved-experimental disposition (§2B/§4B), B76 restart-spacing harness verdict, base-state/matrix updates. Integrated §7 execution against V3.2: docs/track-d/int-05-conformance-2026-12-11.md.
