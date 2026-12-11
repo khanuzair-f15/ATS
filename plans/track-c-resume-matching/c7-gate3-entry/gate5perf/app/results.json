@@ -1,0 +1,1561 @@
+{
+ "label": "Track C app-side local/disposable (cloud VM, CPython 3.12, real loader @HEAD 49d9674); hosted/Vercel NOT measured",
+ "host_load_start": [
+  2.74462890625,
+  1.91845703125,
+  2.24853515625
+ ],
+ "runs_per_format": 6,
+ "bundle": {
+  "files": {
+   "dictionary_v1.json": {
+    "raw_bytes": 21661302,
+    "gz9_bytes": 1277499
+   },
+   "id_registry.json": {
+    "raw_bytes": 2558410,
+    "gz9_bytes": 284888
+   },
+   "manifest_v1.json": {
+    "raw_bytes": 759,
+    "gz9_bytes": 441
+   },
+   "weights_v1_e1.json": {
+    "raw_bytes": 107638,
+    "gz9_bytes": 28099
+   },
+   "weights_v1_e2.json": {
+    "raw_bytes": 107647,
+    "gz9_bytes": 28048
+   }
+  },
+  "total_raw_bytes": 24435756,
+  "total_gz9_bytes": 1618975,
+  "total_gz9_mib": 1.544,
+  "note": "dictionary + id_registry + manifest + weights epochs 1-2"
+ },
+ "compact_estimates": {
+  "label": "SIZING ESTIMATE ONLY - no adoption, no format decision",
+  "dictionary_minified_json": {
+   "raw_bytes": 18833173,
+   "gz9_bytes": 1258722
+  },
+  "dictionary_columnar_json_columns_gz9": {
+   "per_column_gz9_bytes": {
+    "skill_ids": 15635,
+    "labels": 60467,
+    "labels_normalized": 57716,
+    "domains": 725,
+    "alias_forms": 206273,
+    "alias_skill_ids": 14455,
+    "alias_match_modes": 1786
+   },
+   "total_gz9_bytes": 357057,
+   "note": "columns omit some artefact fields (provenance/review metadata); lower bound, not a drop-in format"
+  },
+  "current_dictionary_gz9_bytes": 1277499
+ },
+ "cold_runs": {
+  "raw": {
+   "runs": [
+    {
+     "format": "raw",
+     "worker_start_epoch": 1796941709.7847006,
+     "stages_ms": {
+      "read_sha256_dict_registry_ms": 26.95,
+      "json_parse_dictionary_ms": 306.5,
+      "load_dictionary_verify_parse_index_ms": 621.47,
+      "picker_index_rebuild_ms": 31.73,
+      "load_weights_verify_ms": 13.6
+     },
+     "load_to_first_lookup_ms": 635.07,
+     "first_lookup_ms": 0.007,
+     "first_picker_query_linear_ms": 16.018,
+     "first_lookup_epoch": 1796941710.958455,
+     "rss": {
+      "baseline_kb": 18336,
+      "after_decompress_kb": 18336,
+      "after_dictionary_kb": 127724,
+      "after_weights_kb": 127728,
+      "after_trigram_index_kb": 225664,
+      "steady_state_kb": 228444
+     },
+     "rss_delta_dictionary_kb": 109388,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 97936,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 12.97,
+       "p95_ms": 17.704,
+       "p99_ms": 18.168,
+       "max_ms": 18.245,
+       "mean_ms": 10.672
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 17.598,
+       "p95_ms": 20.872,
+       "p99_ms": 23.207,
+       "max_ms": 24.148,
+       "mean_ms": 17.108
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 16.934,
+       "p95_ms": 18.795,
+       "p99_ms": 19.441,
+       "max_ms": 19.599,
+       "mean_ms": 16.67
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.655,
+       "p95_ms": 10.926,
+       "p99_ms": 11.878,
+       "max_ms": 15.395,
+       "mean_ms": 5.172
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.942,
+       "p95_ms": 12.505,
+       "p99_ms": 27.068,
+       "max_ms": 34.787,
+       "mean_ms": 5.356
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 20.313,
+       "p95_ms": 34.251,
+       "p99_ms": 37.213,
+       "max_ms": 45.903,
+       "mean_ms": 20.339
+      }
+     },
+     "trigram_build_ms": 776.29,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 75.66,
+     "spawn_to_first_lookup_ms": 1249.41
+    },
+    {
+     "format": "raw",
+     "worker_start_epoch": 1796941723.4275174,
+     "stages_ms": {
+      "read_sha256_dict_registry_ms": 28.8,
+      "json_parse_dictionary_ms": 262.53,
+      "load_dictionary_verify_parse_index_ms": 624.04,
+      "picker_index_rebuild_ms": 32.01,
+      "load_weights_verify_ms": 14.2
+     },
+     "load_to_first_lookup_ms": 638.25,
+     "first_lookup_ms": 0.009,
+     "first_picker_query_linear_ms": 17.016,
+     "first_lookup_epoch": 1796941724.503089,
+     "rss": {
+      "baseline_kb": 18520,
+      "after_decompress_kb": 18520,
+      "after_dictionary_kb": 127908,
+      "after_weights_kb": 127912,
+      "after_trigram_index_kb": 225828,
+      "steady_state_kb": 228600
+     },
+     "rss_delta_dictionary_kb": 109388,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 97916,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 14.116,
+       "p95_ms": 18.802,
+       "p99_ms": 19.34,
+       "max_ms": 20.353,
+       "mean_ms": 12.041
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 18.142,
+       "p95_ms": 21.931,
+       "p99_ms": 22.976,
+       "max_ms": 23.154,
+       "mean_ms": 17.455
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 17.095,
+       "p95_ms": 19.646,
+       "p99_ms": 20.101,
+       "max_ms": 24.074,
+       "mean_ms": 17.248
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.352,
+       "p95_ms": 9.243,
+       "p99_ms": 12.797,
+       "max_ms": 13.013,
+       "mean_ms": 4.761
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.639,
+       "p95_ms": 10.713,
+       "p99_ms": 13.453,
+       "max_ms": 14.908,
+       "mean_ms": 4.439
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 21.75,
+       "p95_ms": 33.585,
+       "p99_ms": 37.412,
+       "max_ms": 50.562,
+       "mean_ms": 20.909
+      }
+     },
+     "trigram_build_ms": 762.7,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 71.56,
+     "spawn_to_first_lookup_ms": 1147.13
+    },
+    {
+     "format": "raw",
+     "worker_start_epoch": 1796941737.4997127,
+     "stages_ms": {
+      "read_sha256_dict_registry_ms": 26.93,
+      "json_parse_dictionary_ms": 259.2,
+      "load_dictionary_verify_parse_index_ms": 648.14,
+      "picker_index_rebuild_ms": 37.43,
+      "load_weights_verify_ms": 14.03
+     },
+     "load_to_first_lookup_ms": 662.17,
+     "first_lookup_ms": 0.009,
+     "first_picker_query_linear_ms": 17.82,
+     "first_lookup_epoch": 1796941738.5979996,
+     "rss": {
+      "baseline_kb": 18312,
+      "after_decompress_kb": 18312,
+      "after_dictionary_kb": 127704,
+      "after_weights_kb": 127708,
+      "after_trigram_index_kb": 225560,
+      "steady_state_kb": 228328
+     },
+     "rss_delta_dictionary_kb": 109392,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 97852,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 16.326,
+       "p95_ms": 20.372,
+       "p99_ms": 21.3,
+       "max_ms": 21.348,
+       "mean_ms": 13.251
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 17.27,
+       "p95_ms": 20.325,
+       "p99_ms": 24.235,
+       "max_ms": 24.578,
+       "mean_ms": 16.989
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 18.253,
+       "p95_ms": 20.616,
+       "p99_ms": 23.942,
+       "max_ms": 24.161,
+       "mean_ms": 18.39
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.596,
+       "p95_ms": 9.976,
+       "p99_ms": 11.937,
+       "max_ms": 14.499,
+       "mean_ms": 4.965
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.89,
+       "p95_ms": 12.849,
+       "p99_ms": 13.952,
+       "max_ms": 20.315,
+       "mean_ms": 4.989
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 21.257,
+       "p95_ms": 32.916,
+       "p99_ms": 34.492,
+       "max_ms": 34.822,
+       "mean_ms": 20.507
+      }
+     },
+     "trigram_build_ms": 767.27,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 76.14,
+     "spawn_to_first_lookup_ms": 1174.42
+    },
+    {
+     "format": "raw",
+     "worker_start_epoch": 1796941751.50006,
+     "stages_ms": {
+      "read_sha256_dict_registry_ms": 26.73,
+      "json_parse_dictionary_ms": 299.81,
+      "load_dictionary_verify_parse_index_ms": 676.89,
+      "picker_index_rebuild_ms": 41.8,
+      "load_weights_verify_ms": 14.91
+     },
+     "load_to_first_lookup_ms": 691.8,
+     "first_lookup_ms": 0.009,
+     "first_picker_query_linear_ms": 18.329,
+     "first_lookup_epoch": 1796941752.6746488,
+     "rss": {
+      "baseline_kb": 18572,
+      "after_decompress_kb": 18572,
+      "after_dictionary_kb": 127960,
+      "after_weights_kb": 127964,
+      "after_trigram_index_kb": 225908,
+      "steady_state_kb": 228676
+     },
+     "rss_delta_dictionary_kb": 109388,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 97944,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 13.925,
+       "p95_ms": 19.663,
+       "p99_ms": 20.788,
+       "max_ms": 21.055,
+       "mean_ms": 12.003
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 19.066,
+       "p95_ms": 25.016,
+       "p99_ms": 36.995,
+       "max_ms": 39.361,
+       "mean_ms": 19.452
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 17.863,
+       "p95_ms": 20.938,
+       "p99_ms": 24.67,
+       "max_ms": 27.782,
+       "mean_ms": 17.799
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.36,
+       "p95_ms": 9.448,
+       "p99_ms": 11.757,
+       "max_ms": 14.161,
+       "mean_ms": 4.736
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.747,
+       "p95_ms": 12.282,
+       "p99_ms": 14.027,
+       "max_ms": 14.2,
+       "mean_ms": 4.682
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 20.994,
+       "p95_ms": 33.357,
+       "p99_ms": 40.192,
+       "max_ms": 41.782,
+       "mean_ms": 20.442
+      }
+     },
+     "trigram_build_ms": 780.33,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 70.76,
+     "spawn_to_first_lookup_ms": 1245.35
+    },
+    {
+     "format": "raw",
+     "worker_start_epoch": 1796941765.6645997,
+     "stages_ms": {
+      "read_sha256_dict_registry_ms": 26.72,
+      "json_parse_dictionary_ms": 252.96,
+      "load_dictionary_verify_parse_index_ms": 615.3,
+      "picker_index_rebuild_ms": 33.26,
+      "load_weights_verify_ms": 13.47
+     },
+     "load_to_first_lookup_ms": 628.78,
+     "first_lookup_ms": 0.009,
+     "first_picker_query_linear_ms": 14.472,
+     "first_lookup_epoch": 1796941766.716694,
+     "rss": {
+      "baseline_kb": 18312,
+      "after_decompress_kb": 18312,
+      "after_dictionary_kb": 127704,
+      "after_weights_kb": 127708,
+      "after_trigram_index_kb": 225588,
+      "steady_state_kb": 228360
+     },
+     "rss_delta_dictionary_kb": 109392,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 97880,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 13.336,
+       "p95_ms": 17.675,
+       "p99_ms": 18.214,
+       "max_ms": 19.361,
+       "mean_ms": 11.623
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 15.372,
+       "p95_ms": 27.283,
+       "p99_ms": 45.67,
+       "max_ms": 77.917,
+       "mean_ms": 17.486
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 15.461,
+       "p95_ms": 18.235,
+       "p99_ms": 18.789,
+       "max_ms": 23.642,
+       "mean_ms": 15.731
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.066,
+       "p95_ms": 9.248,
+       "p99_ms": 11.338,
+       "max_ms": 13.69,
+       "mean_ms": 4.62
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.826,
+       "p95_ms": 12.347,
+       "p99_ms": 18.201,
+       "max_ms": 31.38,
+       "mean_ms": 5.045
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 20.653,
+       "p95_ms": 30.818,
+       "p99_ms": 34.506,
+       "max_ms": 39.353,
+       "mean_ms": 19.72
+      }
+     },
+     "trigram_build_ms": 739.0,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 70.11,
+     "spawn_to_first_lookup_ms": 1122.2
+    },
+    {
+     "format": "raw",
+     "worker_start_epoch": 1796941779.0327516,
+     "stages_ms": {
+      "read_sha256_dict_registry_ms": 27.21,
+      "json_parse_dictionary_ms": 267.19,
+      "load_dictionary_verify_parse_index_ms": 629.29,
+      "picker_index_rebuild_ms": 37.69,
+      "load_weights_verify_ms": 15.13
+     },
+     "load_to_first_lookup_ms": 644.43,
+     "first_lookup_ms": 0.011,
+     "first_picker_query_linear_ms": 17.441,
+     "first_lookup_epoch": 1796941780.1261063,
+     "rss": {
+      "baseline_kb": 18480,
+      "after_decompress_kb": 18480,
+      "after_dictionary_kb": 127796,
+      "after_weights_kb": 127848,
+      "after_trigram_index_kb": 225752,
+      "steady_state_kb": 228536
+     },
+     "rss_delta_dictionary_kb": 109316,
+     "rss_delta_weights_kb": 52,
+     "rss_delta_trigram_kb": 97904,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 14.457,
+       "p95_ms": 22.781,
+       "p99_ms": 51.958,
+       "max_ms": 60.955,
+       "mean_ms": 14.091
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 16.766,
+       "p95_ms": 19.018,
+       "p99_ms": 34.425,
+       "max_ms": 45.482,
+       "mean_ms": 16.838
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 17.959,
+       "p95_ms": 20.757,
+       "p99_ms": 45.374,
+       "max_ms": 52.149,
+       "mean_ms": 18.746
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.58,
+       "p95_ms": 12.155,
+       "p99_ms": 20.005,
+       "max_ms": 21.313,
+       "mean_ms": 5.49
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.879,
+       "p95_ms": 12.995,
+       "p99_ms": 32.892,
+       "max_ms": 34.873,
+       "mean_ms": 5.449
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 19.455,
+       "p95_ms": 30.638,
+       "p99_ms": 32.896,
+       "max_ms": 33.271,
+       "mean_ms": 19.108
+      }
+     },
+     "trigram_build_ms": 800.91,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 75.41,
+     "spawn_to_first_lookup_ms": 1168.77
+    }
+   ],
+   "summary": {
+    "load_to_first_lookup_ms": {
+     "median": 638.25,
+     "p95": 691.8,
+     "min": 628.78,
+     "max": 691.8
+    },
+    "spawn_to_first_lookup_ms": {
+     "median": 1168.77,
+     "p95": 1249.41,
+     "min": 1122.2,
+     "max": 1249.41
+    },
+    "spawn_to_worker_start_ms": {
+     "median": 71.56,
+     "p95": 76.14,
+     "min": 70.11,
+     "max": 76.14
+    },
+    "stages_ms": {
+     "read_sha256_dict_registry_ms": {
+      "median": 26.93,
+      "p95": 28.8,
+      "min": 26.72,
+      "max": 28.8
+     },
+     "json_parse_dictionary_ms": {
+      "median": 262.53,
+      "p95": 306.5,
+      "min": 252.96,
+      "max": 306.5
+     },
+     "load_dictionary_verify_parse_index_ms": {
+      "median": 624.04,
+      "p95": 676.89,
+      "min": 615.3,
+      "max": 676.89
+     },
+     "picker_index_rebuild_ms": {
+      "median": 33.26,
+      "p95": 41.8,
+      "min": 31.73,
+      "max": 41.8
+     },
+     "load_weights_verify_ms": {
+      "median": 14.03,
+      "p95": 15.13,
+      "min": 13.47,
+      "max": 15.13
+     }
+    },
+    "rss_delta_dictionary_kb": {
+     "median": 109388,
+     "p95": 109392,
+     "min": 109316,
+     "max": 109392
+    },
+    "rss_delta_weights_kb": {
+     "median": 4,
+     "p95": 52,
+     "min": 4,
+     "max": 52
+    },
+    "rss_delta_trigram_kb": {
+     "median": 97904,
+     "p95": 97944,
+     "min": 97852,
+     "max": 97944
+    },
+    "rss_steady_state_kb": {
+     "median": 228444,
+     "p95": 228676,
+     "min": 228328,
+     "max": 228676
+    },
+    "trigram_build_ms": {
+     "median": 767.27,
+     "p95": 800.91,
+     "min": 739.0,
+     "max": 800.91
+    },
+    "picker_linear_median_run": {
+     "prefix": {
+      "n": 100,
+      "p50_ms": 13.925,
+      "p95_ms": 19.663,
+      "p99_ms": 20.788,
+      "max_ms": 21.055,
+      "mean_ms": 12.003
+     },
+     "substring": {
+      "n": 100,
+      "p50_ms": 19.066,
+      "p95_ms": 25.016,
+      "p99_ms": 36.995,
+      "max_ms": 39.361,
+      "mean_ms": 19.452
+     },
+     "typo": {
+      "n": 100,
+      "p50_ms": 17.863,
+      "p95_ms": 20.938,
+      "p99_ms": 24.67,
+      "max_ms": 27.782,
+      "mean_ms": 17.799
+     }
+    },
+    "picker_trigram_median_run": {
+     "prefix": {
+      "n": 100,
+      "p50_ms": 4.36,
+      "p95_ms": 9.448,
+      "p99_ms": 11.757,
+      "max_ms": 14.161,
+      "mean_ms": 4.736
+     },
+     "substring": {
+      "n": 100,
+      "p50_ms": 3.747,
+      "p95_ms": 12.282,
+      "p99_ms": 14.027,
+      "max_ms": 14.2,
+      "mean_ms": 4.682
+     },
+     "typo": {
+      "n": 100,
+      "p50_ms": 20.994,
+      "p95_ms": 33.357,
+      "p99_ms": 40.192,
+      "max_ms": 41.782,
+      "mean_ms": 20.442
+     }
+    },
+    "picker_linear_p95_across_runs": {
+     "prefix": {
+      "median": 18.8,
+      "p95": 22.78,
+      "min": 17.68,
+      "max": 22.78
+     },
+     "substring": {
+      "median": 20.87,
+      "p95": 27.28,
+      "min": 19.02,
+      "max": 27.28
+     },
+     "typo": {
+      "median": 19.65,
+      "p95": 20.94,
+      "min": 18.23,
+      "max": 20.94
+     }
+    },
+    "picker_trigram_p95_across_runs": {
+     "prefix": {
+      "median": 9.45,
+      "p95": 12.15,
+      "min": 9.24,
+      "max": 12.15
+     },
+     "substring": {
+      "median": 12.35,
+      "p95": 12.99,
+      "min": 10.71,
+      "max": 12.99
+     },
+     "typo": {
+      "median": 32.92,
+      "p95": 34.25,
+      "min": 30.64,
+      "max": 34.25
+     }
+    },
+    "typo_recall_median_run": {
+     "trigram_top1": 1.0,
+     "trigram_top20": 1.0,
+     "linear_top20": 0.0
+    },
+    "first_picker_query_linear_ms": {
+     "median": 17.02,
+     "p95": 18.33,
+     "min": 14.47,
+     "max": 18.33
+    }
+   }
+  },
+  "gz": {
+   "runs": [
+    {
+     "format": "gz",
+     "worker_start_epoch": 1796941793.14664,
+     "stages_ms": {
+      "decompress_bundle_ms": 119.47,
+      "read_sha256_dict_registry_ms": 27.81,
+      "json_parse_dictionary_ms": 264.11,
+      "load_dictionary_verify_parse_index_ms": 622.68,
+      "picker_index_rebuild_ms": 35.03,
+      "load_weights_verify_ms": 14.66
+     },
+     "load_to_first_lookup_ms": 756.81,
+     "first_lookup_ms": 0.009,
+     "first_picker_query_linear_ms": 15.813,
+     "first_lookup_epoch": 1796941794.335912,
+     "rss": {
+      "baseline_kb": 18200,
+      "after_decompress_kb": 26284,
+      "after_dictionary_kb": 126568,
+      "after_weights_kb": 126572,
+      "after_trigram_index_kb": 225568,
+      "steady_state_kb": 228336
+     },
+     "rss_delta_dictionary_kb": 108368,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 98996,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 12.23,
+       "p95_ms": 17.068,
+       "p99_ms": 17.68,
+       "max_ms": 17.998,
+       "mean_ms": 10.775
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 15.903,
+       "p95_ms": 31.341,
+       "p99_ms": 64.104,
+       "max_ms": 79.786,
+       "mean_ms": 18.057
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 14.035,
+       "p95_ms": 17.846,
+       "p99_ms": 18.679,
+       "max_ms": 30.507,
+       "mean_ms": 14.743
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.25,
+       "p95_ms": 9.593,
+       "p99_ms": 11.24,
+       "max_ms": 12.743,
+       "mean_ms": 4.755
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.921,
+       "p95_ms": 11.639,
+       "p99_ms": 15.357,
+       "max_ms": 17.121,
+       "mean_ms": 4.585
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 20.915,
+       "p95_ms": 32.115,
+       "p99_ms": 35.514,
+       "max_ms": 39.226,
+       "mean_ms": 19.95
+      }
+     },
+     "trigram_build_ms": 763.93,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 77.91,
+     "spawn_to_first_lookup_ms": 1267.18
+    },
+    {
+     "format": "gz",
+     "worker_start_epoch": 1796941806.3567388,
+     "stages_ms": {
+      "decompress_bundle_ms": 133.02,
+      "read_sha256_dict_registry_ms": 27.44,
+      "json_parse_dictionary_ms": 258.73,
+      "load_dictionary_verify_parse_index_ms": 622.85,
+      "picker_index_rebuild_ms": 34.02,
+      "load_weights_verify_ms": 13.92
+     },
+     "load_to_first_lookup_ms": 769.8,
+     "first_lookup_ms": 0.009,
+     "first_picker_query_linear_ms": 17.754,
+     "first_lookup_epoch": 1796941807.5502481,
+     "rss": {
+      "baseline_kb": 18476,
+      "after_decompress_kb": 26560,
+      "after_dictionary_kb": 126848,
+      "after_weights_kb": 126852,
+      "after_trigram_index_kb": 225876,
+      "steady_state_kb": 228660
+     },
+     "rss_delta_dictionary_kb": 108372,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 99024,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 13.413,
+       "p95_ms": 17.856,
+       "p99_ms": 23.821,
+       "max_ms": 25.043,
+       "mean_ms": 11.522
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 16.53,
+       "p95_ms": 18.587,
+       "p99_ms": 19.295,
+       "max_ms": 19.763,
+       "mean_ms": 15.967
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 17.645,
+       "p95_ms": 20.49,
+       "p99_ms": 23.114,
+       "max_ms": 23.29,
+       "mean_ms": 17.784
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.393,
+       "p95_ms": 11.252,
+       "p99_ms": 12.498,
+       "max_ms": 13.052,
+       "mean_ms": 4.964
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.523,
+       "p95_ms": 10.681,
+       "p99_ms": 12.312,
+       "max_ms": 12.871,
+       "mean_ms": 4.345
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 21.291,
+       "p95_ms": 32.974,
+       "p99_ms": 43.841,
+       "max_ms": 53.76,
+       "mean_ms": 20.737
+      }
+     },
+     "trigram_build_ms": 770.83,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 74.97,
+     "spawn_to_first_lookup_ms": 1268.48
+    },
+    {
+     "format": "gz",
+     "worker_start_epoch": 1796941819.981058,
+     "stages_ms": {
+      "decompress_bundle_ms": 134.34,
+      "read_sha256_dict_registry_ms": 26.94,
+      "json_parse_dictionary_ms": 260.12,
+      "load_dictionary_verify_parse_index_ms": 660.22,
+      "picker_index_rebuild_ms": 33.87,
+      "load_weights_verify_ms": 13.6
+     },
+     "load_to_first_lookup_ms": 808.17,
+     "first_lookup_ms": 0.008,
+     "first_picker_query_linear_ms": 17.394,
+     "first_lookup_epoch": 1796941821.2128248,
+     "rss": {
+      "baseline_kb": 18412,
+      "after_decompress_kb": 26492,
+      "after_dictionary_kb": 126776,
+      "after_weights_kb": 126780,
+      "after_trigram_index_kb": 225820,
+      "steady_state_kb": 228600
+     },
+     "rss_delta_dictionary_kb": 108364,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 99040,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 15.314,
+       "p95_ms": 23.93,
+       "p99_ms": 59.441,
+       "max_ms": 124.784,
+       "mean_ms": 15.023
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 18.158,
+       "p95_ms": 20.894,
+       "p99_ms": 24.431,
+       "max_ms": 25.014,
+       "mean_ms": 17.584
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 16.351,
+       "p95_ms": 18.022,
+       "p99_ms": 19.183,
+       "max_ms": 19.628,
+       "mean_ms": 16.164
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.719,
+       "p95_ms": 10.141,
+       "p99_ms": 12.414,
+       "max_ms": 14.797,
+       "mean_ms": 5.002
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 4.138,
+       "p95_ms": 11.482,
+       "p99_ms": 13.849,
+       "max_ms": 19.225,
+       "mean_ms": 4.979
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 19.429,
+       "p95_ms": 30.457,
+       "p99_ms": 32.815,
+       "max_ms": 33.959,
+       "mean_ms": 18.92
+      }
+     },
+     "trigram_build_ms": 753.97,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 78.39,
+     "spawn_to_first_lookup_ms": 1310.16
+    },
+    {
+     "format": "gz",
+     "worker_start_epoch": 1796941833.9737027,
+     "stages_ms": {
+      "decompress_bundle_ms": 131.06,
+      "read_sha256_dict_registry_ms": 26.91,
+      "json_parse_dictionary_ms": 268.35,
+      "load_dictionary_verify_parse_index_ms": 664.48,
+      "picker_index_rebuild_ms": 33.84,
+      "load_weights_verify_ms": 13.84
+     },
+     "load_to_first_lookup_ms": 809.39,
+     "first_lookup_ms": 0.009,
+     "first_picker_query_linear_ms": 15.706,
+     "first_lookup_epoch": 1796941835.2155964,
+     "rss": {
+      "baseline_kb": 18200,
+      "after_decompress_kb": 26284,
+      "after_dictionary_kb": 126568,
+      "after_weights_kb": 126572,
+      "after_trigram_index_kb": 225596,
+      "steady_state_kb": 228364
+     },
+     "rss_delta_dictionary_kb": 108368,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 99024,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 15.409,
+       "p95_ms": 37.146,
+       "p99_ms": 52.242,
+       "max_ms": 56.635,
+       "mean_ms": 14.234
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 19.077,
+       "p95_ms": 21.034,
+       "p99_ms": 22.115,
+       "max_ms": 25.861,
+       "mean_ms": 18.38
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 17.054,
+       "p95_ms": 18.764,
+       "p99_ms": 19.192,
+       "max_ms": 19.218,
+       "mean_ms": 17.028
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.056,
+       "p95_ms": 8.711,
+       "p99_ms": 10.503,
+       "max_ms": 13.264,
+       "mean_ms": 4.396
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.781,
+       "p95_ms": 11.219,
+       "p99_ms": 12.58,
+       "max_ms": 13.933,
+       "mean_ms": 4.534
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 21.312,
+       "p95_ms": 32.312,
+       "p99_ms": 34.171,
+       "max_ms": 36.954,
+       "mean_ms": 20.16
+      }
+     },
+     "trigram_build_ms": 756.92,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 73.04,
+     "spawn_to_first_lookup_ms": 1314.94
+    },
+    {
+     "format": "gz",
+     "worker_start_epoch": 1796941848.0281775,
+     "stages_ms": {
+      "decompress_bundle_ms": 124.21,
+      "read_sha256_dict_registry_ms": 26.95,
+      "json_parse_dictionary_ms": 260.87,
+      "load_dictionary_verify_parse_index_ms": 654.84,
+      "picker_index_rebuild_ms": 33.78,
+      "load_weights_verify_ms": 14.01
+     },
+     "load_to_first_lookup_ms": 793.06,
+     "first_lookup_ms": 0.008,
+     "first_picker_query_linear_ms": 17.68,
+     "first_lookup_epoch": 1796941849.2455032,
+     "rss": {
+      "baseline_kb": 18424,
+      "after_decompress_kb": 26508,
+      "after_dictionary_kb": 126796,
+      "after_weights_kb": 126800,
+      "after_trigram_index_kb": 225752,
+      "steady_state_kb": 228524
+     },
+     "rss_delta_dictionary_kb": 108372,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 98952,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 14.062,
+       "p95_ms": 18.285,
+       "p99_ms": 21.274,
+       "max_ms": 25.806,
+       "mean_ms": 11.646
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 15.605,
+       "p95_ms": 18.609,
+       "p99_ms": 25.096,
+       "max_ms": 40.496,
+       "mean_ms": 15.776
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 18.733,
+       "p95_ms": 21.473,
+       "p99_ms": 22.825,
+       "max_ms": 24.888,
+       "mean_ms": 18.767
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.87,
+       "p95_ms": 11.563,
+       "p99_ms": 12.364,
+       "max_ms": 15.087,
+       "mean_ms": 5.438
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.8,
+       "p95_ms": 11.922,
+       "p99_ms": 13.298,
+       "max_ms": 15.373,
+       "mean_ms": 4.691
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 21.415,
+       "p95_ms": 34.092,
+       "p99_ms": 46.929,
+       "max_ms": 54.426,
+       "mean_ms": 21.465
+      }
+     },
+     "trigram_build_ms": 739.84,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 70.72,
+     "spawn_to_first_lookup_ms": 1288.04
+    },
+    {
+     "format": "gz",
+     "worker_start_epoch": 1796941861.6856534,
+     "stages_ms": {
+      "decompress_bundle_ms": 122.85,
+      "read_sha256_dict_registry_ms": 26.82,
+      "json_parse_dictionary_ms": 257.35,
+      "load_dictionary_verify_parse_index_ms": 640.08,
+      "picker_index_rebuild_ms": 32.9,
+      "load_weights_verify_ms": 13.72
+     },
+     "load_to_first_lookup_ms": 776.65,
+     "first_lookup_ms": 0.007,
+     "first_picker_query_linear_ms": 22.102,
+     "first_lookup_epoch": 1796941862.8824792,
+     "rss": {
+      "baseline_kb": 18256,
+      "after_decompress_kb": 26336,
+      "after_dictionary_kb": 126528,
+      "after_weights_kb": 126532,
+      "after_trigram_index_kb": 225648,
+      "steady_state_kb": 228432
+     },
+     "rss_delta_dictionary_kb": 108272,
+     "rss_delta_weights_kb": 4,
+     "rss_delta_trigram_kb": 99116,
+     "skills": 6309,
+     "picker_forms": 38885,
+     "aliases": 32576,
+     "picker_linear": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 12.817,
+       "p95_ms": 18.118,
+       "p99_ms": 19.551,
+       "max_ms": 19.83,
+       "mean_ms": 11.109
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 16.685,
+       "p95_ms": 19.248,
+       "p99_ms": 19.468,
+       "max_ms": 20.1,
+       "mean_ms": 16.254
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 17.55,
+       "p95_ms": 19.775,
+       "p99_ms": 20.227,
+       "max_ms": 20.477,
+       "mean_ms": 17.56
+      }
+     },
+     "picker_trigram": {
+      "prefix": {
+       "n": 100,
+       "p50_ms": 4.337,
+       "p95_ms": 12.496,
+       "p99_ms": 20.76,
+       "max_ms": 25.404,
+       "mean_ms": 5.528
+      },
+      "substring": {
+       "n": 100,
+       "p50_ms": 3.551,
+       "p95_ms": 12.177,
+       "p99_ms": 12.935,
+       "max_ms": 14.723,
+       "mean_ms": 4.61
+      },
+      "typo": {
+       "n": 100,
+       "p50_ms": 21.026,
+       "p95_ms": 32.941,
+       "p99_ms": 33.721,
+       "max_ms": 33.771,
+       "mean_ms": 20.869
+      }
+     },
+     "trigram_build_ms": 806.15,
+     "trigram_distinct": 6147,
+     "typo_recall": {
+      "trigram_top1": 1.0,
+      "trigram_top20": 1.0,
+      "linear_top20": 0.0
+     },
+     "spawn_to_worker_start_ms": 71.99,
+     "spawn_to_first_lookup_ms": 1268.82
+    }
+   ],
+   "summary": {
+    "load_to_first_lookup_ms": {
+     "median": 776.65,
+     "p95": 809.39,
+     "min": 756.81,
+     "max": 809.39
+    },
+    "spawn_to_first_lookup_ms": {
+     "median": 1268.82,
+     "p95": 1314.94,
+     "min": 1267.18,
+     "max": 1314.94
+    },
+    "spawn_to_worker_start_ms": {
+     "median": 73.04,
+     "p95": 78.39,
+     "min": 70.72,
+     "max": 78.39
+    },
+    "stages_ms": {
+     "decompress_bundle_ms": {
+      "median": 124.21,
+      "p95": 134.34,
+      "min": 119.47,
+      "max": 134.34
+     },
+     "read_sha256_dict_registry_ms": {
+      "median": 26.94,
+      "p95": 27.81,
+      "min": 26.82,
+      "max": 27.81
+     },
+     "json_parse_dictionary_ms": {
+      "median": 260.12,
+      "p95": 268.35,
+      "min": 257.35,
+      "max": 268.35
+     },
+     "load_dictionary_verify_parse_index_ms": {
+      "median": 640.08,
+      "p95": 664.48,
+      "min": 622.68,
+      "max": 664.48
+     },
+     "picker_index_rebuild_ms": {
+      "median": 33.84,
+      "p95": 35.03,
+      "min": 32.9,
+      "max": 35.03
+     },
+     "load_weights_verify_ms": {
+      "median": 13.84,
+      "p95": 14.66,
+      "min": 13.6,
+      "max": 14.66
+     }
+    },
+    "rss_delta_dictionary_kb": {
+     "median": 108368,
+     "p95": 108372,
+     "min": 108272,
+     "max": 108372
+    },
+    "rss_delta_weights_kb": {
+     "median": 4,
+     "p95": 4,
+     "min": 4,
+     "max": 4
+    },
+    "rss_delta_trigram_kb": {
+     "median": 99024,
+     "p95": 99116,
+     "min": 98952,
+     "max": 99116
+    },
+    "rss_steady_state_kb": {
+     "median": 228432,
+     "p95": 228660,
+     "min": 228336,
+     "max": 228660
+    },
+    "trigram_build_ms": {
+     "median": 756.92,
+     "p95": 806.15,
+     "min": 739.84,
+     "max": 806.15
+    },
+    "picker_linear_median_run": {
+     "prefix": {
+      "n": 100,
+      "p50_ms": 15.409,
+      "p95_ms": 37.146,
+      "p99_ms": 52.242,
+      "max_ms": 56.635,
+      "mean_ms": 14.234
+     },
+     "substring": {
+      "n": 100,
+      "p50_ms": 19.077,
+      "p95_ms": 21.034,
+      "p99_ms": 22.115,
+      "max_ms": 25.861,
+      "mean_ms": 18.38
+     },
+     "typo": {
+      "n": 100,
+      "p50_ms": 17.054,
+      "p95_ms": 18.764,
+      "p99_ms": 19.192,
+      "max_ms": 19.218,
+      "mean_ms": 17.028
+     }
+    },
+    "picker_trigram_median_run": {
+     "prefix": {
+      "n": 100,
+      "p50_ms": 4.056,
+      "p95_ms": 8.711,
+      "p99_ms": 10.503,
+      "max_ms": 13.264,
+      "mean_ms": 4.396
+     },
+     "substring": {
+      "n": 100,
+      "p50_ms": 3.781,
+      "p95_ms": 11.219,
+      "p99_ms": 12.58,
+      "max_ms": 13.933,
+      "mean_ms": 4.534
+     },
+     "typo": {
+      "n": 100,
+      "p50_ms": 21.312,
+      "p95_ms": 32.312,
+      "p99_ms": 34.171,
+      "max_ms": 36.954,
+      "mean_ms": 20.16
+     }
+    },
+    "picker_linear_p95_across_runs": {
+     "prefix": {
+      "median": 18.12,
+      "p95": 37.15,
+      "min": 17.07,
+      "max": 37.15
+     },
+     "substring": {
+      "median": 19.25,
+      "p95": 31.34,
+      "min": 18.59,
+      "max": 31.34
+     },
+     "typo": {
+      "median": 18.76,
+      "p95": 21.47,
+      "min": 17.85,
+      "max": 21.47
+     }
+    },
+    "picker_trigram_p95_across_runs": {
+     "prefix": {
+      "median": 10.14,
+      "p95": 12.5,
+      "min": 8.71,
+      "max": 12.5
+     },
+     "substring": {
+      "median": 11.48,
+      "p95": 12.18,
+      "min": 10.68,
+      "max": 12.18
+     },
+     "typo": {
+      "median": 32.31,
+      "p95": 34.09,
+      "min": 30.46,
+      "max": 34.09
+     }
+    },
+    "typo_recall_median_run": {
+     "trigram_top1": 1.0,
+     "trigram_top20": 1.0,
+     "linear_top20": 0.0
+    },
+    "first_picker_query_linear_ms": {
+     "median": 17.39,
+     "p95": 22.1,
+     "min": 15.71,
+     "max": 22.1
+    }
+   }
+  }
+ },
+ "codec": {
+  "density_5.911": {
+   "rows": 55000,
+   "mean_skills_per_row": 5.438,
+   "empty_rows": 2847,
+   "encoded_bytes_total": 559131,
+   "encoded_bytes_per_row": 10.17,
+   "encode_rows_per_s": 400218,
+   "encode_us_per_row": 2.5,
+   "decode_rows_per_s": 212549,
+   "decode_us_per_row": 4.7,
+   "note": "synthetic ids uniform 1..6309, counts ~N(mean,3) clipped [0,60]; per-row encode = extraction write-path codec cost per occurrence row"
+  },
+  "density_8.494": {
+   "rows": 55000,
+   "mean_skills_per_row": 8.019,
+   "empty_rows": 333,
+   "encoded_bytes_total": 807594,
+   "encoded_bytes_per_row": 14.68,
+   "encode_rows_per_s": 290720,
+   "encode_us_per_row": 3.44,
+   "decode_rows_per_s": 156825,
+   "decode_us_per_row": 6.38,
+   "note": "synthetic ids uniform 1..6309, counts ~N(mean,3) clipped [0,60]; per-row encode = extraction write-path codec cost per occurrence row"
+  }
+ },
+ "host_load_end": [
+  1.48876953125,
+  1.70947265625,
+  2.10791015625
+ ]
+}

@@ -181,7 +181,7 @@
     {
       "id": "SEG-within-reserve",
       "pass": true,
-      "detail": "elapsed=0.789s reserve=4.391s S=500 N=44"
+      "detail": "elapsed=0.425s reserve=4.391s S=500 N=44"
     },
     {
       "id": "SEG-durable-checkpoints",
@@ -191,17 +191,17 @@
     {
       "id": "VA-decode-measured",
       "pass": true,
-      "detail": "va=0.0095s baseline=0.0006s ratio=16.88x"
+      "detail": "va=0.0048s baseline=0.0003s ratio=18.64x"
     },
     {
       "id": "SCALE-pool-1000",
       "pass": true,
-      "detail": "S=500 elapsed=5.577s reserve=11.407s"
+      "detail": "S=500 elapsed=2.746s reserve=11.407s"
     },
     {
       "id": "SCALE-pool-5000",
       "pass": true,
-      "detail": "S=134 elapsed=2.071s reserve=11.987s"
+      "detail": "S=134 elapsed=0.956s reserve=11.987s"
     }
   ],
   "measurements": {
@@ -209,35 +209,35 @@
       "pool_size": 44,
       "segment_size": 500,
       "reserve_s": 4.390832790697675,
-      "elapsed_s": 0.7885736870002802,
+      "elapsed_s": 0.42458101800002623,
       "density": 0.022727272727272707,
       "segments": 1,
-      "wall_s": 0.8195482979999724,
-      "peak_memory_mb": 2.292402,
+      "wall_s": 0.451764741000261,
+      "peak_memory_mb": 2.291554,
       "within_reserve": true
     },
     "va_decode": {
-      "va_s_per_2000": 0.009496583999862196,
-      "int_list_baseline_s_per_2000": 0.0005625129997497424,
-      "ratio": 16.882425835646732
+      "va_s_per_2000": 0.004837912999846594,
+      "int_list_baseline_s_per_2000": 0.00025953900012609665,
+      "ratio": 18.640408560933427
     },
     "pool_1000": {
       "pool_size": 1044,
       "segment_size": 500,
       "reserve_s": 11.406635714285716,
-      "elapsed_s": 5.577307457000643,
+      "elapsed_s": 2.7458221189999676,
       "recomputed": 500,
       "within_reserve": true,
-      "wall_s": 5.616758409000795
+      "wall_s": 2.7681740590001027
     },
     "pool_5000": {
       "pool_size": 6044,
       "segment_size": 134,
       "reserve_s": 11.986566334975365,
-      "elapsed_s": 2.0711099999998623,
+      "elapsed_s": 0.9564084879998518,
       "recomputed": 134,
       "within_reserve": true,
-      "wall_s": 2.134385863000716
+      "wall_s": 0.9912575029998152
     }
   }
 }

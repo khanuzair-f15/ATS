@@ -1,0 +1,21 @@
+--- a/migrations/versions/0035_c_epoch_suspect_atomicity.py
++++ b/migrations/versions/0045_c_epoch_suspect_atomicity.py
+@@ -75,8 +75,8 @@
+ 
+ from alembic import op
+ 
+-revision = "0035_c_epoch_suspect_atomicity"
+-down_revision = "0034_c_skill_evidence"
++revision = "0045_c_epoch_suspect_atomicity"
++down_revision = "0044_c_skill_evidence"
+ branch_labels = None
+ depends_on = None
+ 
+@@ -144,6 +144,7 @@
+       EXECUTE FUNCTION public.skill_epoch_suspect_trigger()
+     """,
+     "REVOKE ALL ON FUNCTION public.skill_epoch_suspect_mark() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.skill_epoch_suspect_trigger() FROM PUBLIC",
+     # --- RM-C-SEC-17: source_id reassignment stale-marks -----------------
+     "DROP TRIGGER trg_occurrence_stale_mark_update ON public.job_occurrence",
+     """

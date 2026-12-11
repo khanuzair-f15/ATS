@@ -37,29 +37,32 @@ normative text; where this document and B's text ever disagree, **B's
 text governs** and the disagreement is a finding, never a silent fork.
 
 - **Document:** `GATE5_CONTRACTS_V3.md` §2 (adaptive segment-sizing
-  contract), amendment **V3.1** published 2026-12-10 (B74).
-  **V3.1 supersedes V3** (B70 `dd1ce47`, SHA-256
+  contract), amendment **V3.2** published 2026-12-10 (B78).
+  **V3.2 supersedes V3.1** (B74 `42da6a6`, SHA-256
+  `9747214c309f498817e72c2d64baba13b0dff94f61f91b53cef85b711a6ddc03`),
+  which superseded V3 (B70 `dd1ce47`, SHA-256
   `9688ee2920ef62353aed343fdaf33830279ab4b4cfb403501d18ea73b1a7f1ab`),
   which superseded V2 (`GATE5_CONTRACTS_V2.md`, SHA-256
   `30b7a8174b2de5573f8a988d4c517b29a83feef18ec61c8b193778cfea1bb922`,
-  B59 `88c38d7`), which superseded V1 (`e2c78dae…`, B56); V1/V2/V3
-  are retained for audit and must not be pinned (V3 §9: "Consumers
-  pin V3.1"). The §22 alignment register (Appendix A) was performed
-  against V1 §2.
-- **SHA-256:** `9747214c309f498817e72c2d64baba13b0dff94f61f91b53cef85b711a6ddc03`
+  B59 `88c38d7`), which superseded V1 (`e2c78dae…`, B56);
+  V1/V2/V3/V3.1 are retained for audit and must not be pinned
+  (V3.2 §9: "Consumers pin **V3.2**; V3.1 is superseded"). The §22
+  alignment register (Appendix A) was performed against V1 §2.
+- **SHA-256:** `ad028552009c589d86cf2ab143808dd5e872b22fe5320f8310f8789e2121c882`
   (recomputed locally 2026-12-10 against the file in B's worktree
-  at B74 `42da6a6`, Gate 5 integration harness PIN-01; and
-  re-verified remotely 2026-12-10: `get_file_contents` at remote
-  `2fbe7437` returns blob `7b2a55df1299e73f469aef87e78bbcd7724ff9b8`
-  whose bytes hash to this SHA-256).
-- **Commit:** B74 `42da6a6` (branch `ji-2026-12-08-01-gate5`;
-  final candidate B73 `3492041`), **remotely preserved and
-  verified @ `2fbe74374f4b26faf20f02a79f96c0ebac798dea`**
-  (B75 `a5c406e`: B60–B74 batch 53/53 blobs via verify_tree,
-  stale-migration deletions `c981a814` + `2fbe7437` landed; C
-  independently confirmed the remote commit and the contracts
-  blob hash via the read path, 2026-12-10). This pin is therefore
-  the remotely verified SHA.
+  at B78 `64b16a7`; and re-verified remotely 2026-12-10:
+  `get_file_contents` at remote `d659d051` returns blob
+  `c671da0251536abd37d60678f6ac0c94f0685568`, byte-identical to
+  the B78 local blob, whose bytes hash to this SHA-256).
+- **Commit:** B78 `64b16a7` (branch `ji-2026-12-08-01-gate5`;
+  candidate B76 `aba40c6` + B77 `53acebf` merged `fc74cc6` + B78
+  closeout; B final `933b234`), **remotely preserved and verified
+  @ `d659d051093134e42c624444ecfe272b2618c722`** (B75–B78 batch
+  landed on `track-b/gate2-limiter-2026-12-08`; C confirmed via
+  `list_commits` read path 2026-12-10: remote HEAD `d659d051`,
+  direct successor of `2fbe7437`). This pin is therefore the
+  remotely verified SHA. The V3.1 pin @ `2fbe7437` above is
+  superseded, retained for audit.
 - **§2 drift check (2026-12-10, Gate 5 integration):** V3.1 §2 is
   **byte-identical** to V3 §2 (15,011 bytes including headings;
   §2A 8,365 bytes including its heading, 8,234 bytes body — the
@@ -70,6 +73,21 @@ text governs** and the disagreement is a finding, never a silent fork.
   surgical amendment confined to the amendment note, the
   base-state candidate line, §8 and §9 (B's own statement, verified
   by diff `dd1ce47..42da6a6`).
+- **§2 drift check V3.1→V3.2 (2026-12-10, final-completion
+  reconciliation):** §2A is **byte-identical** V3.1→V3.2 (8,365
+  bytes including heading, SHA-256 prefix `a048e55099061c98` both
+  versions; section diff empty — reserve formula, coefficients,
+  `choose_segment_size` search order, 12 s/15 s/64 MB limits and
+  oversized-pool classification unchanged). §2 total grew
+  15,011 → 15,384 bytes solely from §2B status/prerequisite text
+  (B53 disposition, below). The full V3.1→V3.2 diff
+  (`42da6a6..64b16a7`, 268 lines) is confined to: amendment notes
+  and base-state line; §1 Retry-After quarantine policy (B77);
+  §2B/§4B B53 status + adoption prerequisites; §8 remote-tree
+  state (deletions landed; provisional `0036_retry_after_quarantine`
+  recorded); §9 version entry. **Verdict: §2 sizing unchanged;
+  the §22 alignment (AL-1…AL-9) and C's `sizing.py` consumption
+  carry over without logic change.**
 - **V3.1 deltas recorded (PERF-2026-12-10-10…13, B69–B73
   Workstream F repairs):** -10 harness teardown (no C impact);
   -11 staged claim revalidation in `_lock_generation` (lock order
@@ -87,8 +105,9 @@ text governs** and the disagreement is a finding, never a silent fork.
 - **B acceptance matrix (46 rows: 31 PASS local / 11 PARTIAL /
   1 BLOCKED / 3 NOT MEASURED at B75 — "Remote chain integrity"
   moved BLOCKED → PASS on the landed deletions; the sole
-  remaining BLOCKED row is B35 timing) — C-owned row state at
-  V3.1:**
+  remaining BLOCKED row is B35 timing; unchanged at V3.2) —
+  C-owned row state at V3.1, carried to V3.2 (only the B53 row
+  disposition changed, below):**
   DEP-C-32 PARTIAL → segment-level re-proof is this Gate 5
   integration run (X3/X4 + segment sizing evidence; hosted
   coefficient re-measurement retained at activation); DEP-C-33
@@ -100,16 +119,25 @@ text governs** and the disagreement is a finding, never a silent fork.
   X3/X4 here; PERF-2026-12-07-07 PARTIAL → oversized-pool relief
   gated on B53 adoption (below); PERF-2026-12-07-08 PARTIAL →
   integrated Step 6 conformance (X3 fairness/convergence evidence
-  feeds it); B53 `R_part` PARTIAL → adoption PENDING Uzair, C does
-  not adopt; B35 timing BLOCKED → controlled-load integrated run
+  feeds it); B53 `R_part` PARTIAL → decided 2026-12-10 (V3.2):
+  approved as preserved experimental research only, permanent
+  adoption NOT approved, flag OFF for beta — C does not adopt;
+  B35 timing BLOCKED → controlled-load integrated run
   (coordinator; C Gate 5 corpora available as conflict-freedom
   inputs); Migration chain PASS (local) → central renumbering
   incl. C provisional 0035 after B `0035_reconcile_sweep`.
 - **§2B/§4B experimental — NOT adopted by C:** B53's fitted
   partitioned reserve `R_part = 1.25 × (0.5 + 0.1651·S +
   0.002378·F + 0.1834·T + 0.03387·P_est)` with frontier-closure
-  admission and `node_cap` revalidation is **flag OFF, adoption
-  PENDING Uzair's approval** (V3 §2B/§4B). C sizes with §2A only
+  admission and `node_cap` revalidation is **flag OFF — decided
+  2026-12-10 (V3.2 §2B/§4B): approved as preserved experimental
+  research only; permanent adoption NOT approved; OFF for beta**.
+  Future adoption requires wall-clock reserve validation,
+  fail-closed unstable/truncated-frontier handling, deadline +
+  memory enforcement during expansion, component-signature memory
+  bounds, exactness + interruption-safety verification, Track E
+  storage accounting, and integrated + hosted verification. C
+  sizes with §2A only
   (`choose_segment_size`, pairs 0.001, 12 s/15 s, T=S fallback,
   64 MB, fail-closed deferral, oversized liveness retained) and
   does not consume `R_part`, the frontier-closure estimate, or
@@ -150,14 +178,24 @@ text governs** and the disagreement is a finding, never a silent fork.
   `0034_e_s1_contract.py` deletions landed (`c981a814`,
   `2fbe7437`), so the remote B tree is a runnable chain
   (B matrix "Remote chain integrity" PASS at B75).
-- **Remote status (verified 2026-12-10):** B milestones B1–B74
+- **Remote status (verified 2026-12-10):** B milestones B1–B78
   are remotely preserved and verified @
-  `2fbe74374f4b26faf20f02a79f96c0ebac798dea` (B1–B50 @
+  `d659d051093134e42c624444ecfe272b2618c722` (B1–B50 @
   `3bb9c3a7dc182c969b608080d7200c1dfe8cac64`, B51–B62 @
   `734b22b9579f78e09cb8398e5598e19a2e968fb2`, B60–B74 batch +
-  deletions @ `2fbe7437`, 53/53 blobs). The Gate 5 contracts V3.1
-  document at that remote commit is byte-identical to the pinned
-  text (blob `7b2a55df…`, SHA-256 above; C read-path verified).
+  deletions @ `2fbe7437`, 53/53 blobs; B75–B78 batch @
+  `d659d051`, remote HEAD on `track-b/gate2-limiter-2026-12-08`,
+  C read-path verified via `list_commits`). The Gate 5 contracts
+  V3.2 document at that remote commit is byte-identical to the
+  pinned text (blob `c671da0…`, SHA-256 above; C read-path
+  verified). B acceptance matrix at V3.2: 46 rows — 31 PASS
+  local / 11 PARTIAL / 1 BLOCKED (B35 timing) / 3 NOT MEASURED /
+  0 FAIL classifications (distinct from B's four retained
+  regression timing failures). B77 adds provisional migration
+  `0036_retry_after_quarantine` (§1 quarantine; C workers do not
+  consume limiter cooldown state — no C impact; the provisional
+  0036 number collides with E's candidate 0036 slot and is a
+  coordinator allocation item at landing, checkpoint §34).
   Remotely preserved ≠ integrated ≠ hosted: C's Gate 5
   integration evidence remains local/disposable, and integration
   (Step 6 assembly, renumbering, S1) stays coordinator/Uzair-gated.
@@ -386,12 +424,13 @@ never writes back unconditionally.
 
 `choose_segment_size` is the only segment-sizing authority. B has
 published the normative contract (§2.0 pin: `GATE5_CONTRACTS_V3.md`
-§2A at amendment V3.1, SHA-256 `9747214c…`, B74 `42da6a6` /
-candidate B73 `3492041`, remotely verified @ `2fbe7437`;
-V3.1 §2 verified byte-identical to V3 §2 at Gate 5 integration
-(PIN-01), as V3 §2A was to V2 §2A, so the §22 alignment carries
-unchanged; §2B `R_part` is flag-OFF experimental and C does not
-adopt it); C consumes
+§2A at amendment V3.2, SHA-256 `ad028552…`, B78 `64b16a7`,
+remotely verified @ `d659d051`; §2A verified byte-identical
+V3.1→V3.2 at the final-completion reconciliation, as V3.1 §2 was
+to V3 §2 (PIN-01) and V3 §2A was to V2 §2A, so the §22 alignment
+carries unchanged; §2B `R_part` is flag-OFF experimental research
+(permanent adoption NOT approved, V3.2) and C does not adopt it);
+C consumes
 the published contract (§2, B-1…B-9) and does not fork, copy, or
 re-derive the logic. Any local sizing shortcut is a violation. On
 every B contract version bump C re-aligns and records the alignment
@@ -532,13 +571,14 @@ in this contract is promoted beyond "locally supported":
 ## 8. Open items
 
 1. **B Gate 5 contract pin — remote verification DONE (2026-12-10).**
-   B published V3.1 (§2.0: B74 `42da6a6`, candidate B73 `3492041`,
-   SHA-256 `9747214c…`; V3 superseded, §2 byte-identical — Gate 5
-   integration PIN-01; §2B `R_part` adoption pending Uzair — C
-   does not adopt). B's B60–B74 preservation batch landed and the
-   §2.0 pin now records the remotely verified SHA
-   `2fbe74374f4b26faf20f02a79f96c0ebac798dea` (contracts blob
-   `7b2a55df…` hash-verified via the read path). Standing duty
+   B published V3.2 (§2.0: B78 `64b16a7`, SHA-256 `ad028552…`;
+   V3.1 superseded, §2A byte-identical V3.1→V3.2 — final-completion
+   reconciliation; §2B `R_part` decided experimental-research-only,
+   permanent adoption NOT approved — C does not adopt). B's
+   B75–B78 preservation batch landed and the §2.0 pin now records
+   the remotely verified SHA
+   `d659d051093134e42c624444ecfe272b2618c722` (contracts blob
+   `c671da0…` hash-verified via the read path). Standing duty
    retained: on any B contract version bump, re-align §2 and
    record the alignment in the checkpoint. C does not fork the
    logic at any point.

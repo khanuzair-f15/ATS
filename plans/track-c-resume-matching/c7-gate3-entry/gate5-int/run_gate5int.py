@@ -1,6 +1,6 @@
 """Track C Gate 5 integration verification: X3 + X4 + end-to-end.
 
-Overnight directive section 9. Disposable PG16 :55591 / PG17 :55592
+Overnight directive section 9. Disposable PG16 :55621 / PG17 :55622 (final-assembly re-run, 2026-12-11; originally :55591/:55592)
 only; synthetic data only (M23: 0 classes permitted for real
 capture/derivation/retention). Hosted production never touched;
 dictionary activation in this harness is a disposable-cluster
@@ -70,28 +70,36 @@ sys.path.insert(0, str(WT / "src"))
 
 import run_chain as rc  # noqa: E402
 
-rc.SCRATCH = Q22 / "gate5int-scratch"
-rc.PORTS = {16: 55591, 17: 55592}
+rc.SCRATCH = Q22 / "final-assembly-scratch"
+rc.PORTS = {16: 55621, 17: 55622}
 rc.DB = "gate5int"
 # Gate 5 integrated chain: run_chain's assembled chain stops B at
 # 0033_staging_bound, but B's V3.1 candidate head is
 # 0036_reconcile_sweep (B61; B60 0035_poll_anchor adds
 # rate_domain.last_poll_at, which B's limiter code at candidate
 # 3492041 requires). The integrated order per V3 section 8 is
-# E 0025 -> B 0026..0035 -> F -> C 0033/0034 -> C provisional 0035.
+# E 0025 -> B 0026..0035 -> F -> C 0033/0034 -> C provisional
+# 0035 + 0036 singleton + 0037 epoch manager (final assembly).
 # assemble35 extends the assembled tree copy accordingly (F mf2
 # relinked 0032 -> 0036_reconcile_sweep in the copy only).
+# B77 0036_retry_after_quarantine (C final-assembly B_HEAD
+# extension) is NOT in the candidate tree yet (INT-B77
+# parallel); coordinator re-runs after merge.
 B_HEAD = ["0034_lone_reservation_token", "0035_poll_anchor",
           "0036_reconcile_sweep"]
 _base_chain = list(rc.CHAIN)
-CHAIN35 = (_base_chain[:_base_chain.index("0033_staging_bound") + 1]
+CHAIN37 = (_base_chain[:_base_chain.index("0033_staging_bound") + 1]
            + B_HEAD
            + _base_chain[_base_chain.index("0033_staging_bound") + 1:]
-           + ["0045_c_epoch_suspect_atomicity"])
+           + ["0045_c_epoch_suspect_atomicity",
+              "0046_retry_after_quarantine",
+              "0047_worker_grant_completion",
+              "0048_c_singleton_self_canonical",
+              "0049_c_epoch_manager"])
 _orig_assemble = rc.assemble
 
 
-def assemble35() -> Path:
+def assemble37() -> Path:
     saved = rc.CHAIN
     rc.CHAIN = list(_base_chain)
     try:
@@ -106,13 +114,18 @@ def assemble35() -> Path:
     assert 'down_revision = "0033_staging_bound"' in text
     mf2.write_text(text.replace('down_revision = "0033_staging_bound"',
                                 'down_revision = "0036_reconcile_sweep"'))
-    shutil.copy(WT / "migrations/versions/0045_c_epoch_suspect_atomicity.py",
-                tree / "migrations/versions/0045_c_epoch_suspect_atomicity.py")
+    for _mig in ("0045_c_epoch_suspect_atomicity.py",
+                 "0046_retry_after_quarantine.py",
+                 "0047_worker_grant_completion.py",
+                 "0048_c_singleton_self_canonical.py",
+                 "0049_c_epoch_manager.py"):
+        shutil.copy(WT / "migrations/versions" / _mig,
+                    tree / "migrations/versions" / _mig)
     return tree
 
 
-rc.assemble = assemble35
-rc.CHAIN = list(CHAIN35)
+rc.assemble = assemble37
+rc.CHAIN = list(CHAIN37)
 
 CHECKS: list[dict] = []
 MEAS: dict = {}
@@ -125,7 +138,7 @@ def check(cid: str, ok: bool, detail: str = "") -> None:
 
 
 def build_db(engine: int) -> tuple[str, str]:
-    tree = assemble35()
+    tree = assemble37()
     rc.cluster(engine, "stop")
     rc.cluster(engine, "init")
     rc.psql(engine, "postgres", "-c", f"CREATE DATABASE {rc.DB}")
@@ -140,27 +153,46 @@ def build_db(engine: int) -> tuple[str, str]:
         "IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='search_limiter') THEN CREATE ROLE search_limiter NOLOGIN; END IF; "
         "END $$",
     )
-    for rev in CHAIN35:
+    for rev in CHAIN37:
         rc.alembic(tree, engine, "upgrade", rev)
     applied = rc.applied(engine)
-    assert applied == ["0045_c_epoch_suspect_atomicity"], applied
+    assert applied == ["0049_c_epoch_manager"], applied
     n = rc.psql(engine, rc.DB, "-c",
                 "SELECT count(*) FROM pg_trigger WHERE tgname LIKE '%epoch_suspect%'")
     assert n == "5", n
+    nfn = rc.psql(engine, rc.DB, "-c",
+                  "SELECT count(*) FROM pg_proc WHERE proname IN ('skill_live_df','skill_epoch_resolve_suspect','skill_epoch_publish_fresh')")
+    assert nfn == "3", nfn
     rc.alembic(tree, engine, "downgrade", "0044_c_skill_evidence")
     n = rc.psql(engine, rc.DB, "-c",
                 "SELECT count(*) FROM pg_trigger WHERE tgname LIKE '%epoch_suspect%'")
     assert n == "0", n
-    rc.alembic(tree, engine, "upgrade", "0045_c_epoch_suspect_atomicity")
+    nfn = rc.psql(engine, rc.DB, "-c",
+                  "SELECT count(*) FROM pg_proc WHERE proname IN ('skill_live_df','skill_epoch_resolve_suspect','skill_epoch_publish_fresh')")
+    assert nfn == "0", nfn
+    for rev in ("0045_c_epoch_suspect_atomicity",
+                "0046_retry_after_quarantine",
+                "0047_worker_grant_completion",
+                "0048_c_singleton_self_canonical",
+                "0049_c_epoch_manager"):
+        rc.alembic(tree, engine, "upgrade", rev)
     applied = rc.applied(engine)
-    assert applied == ["0045_c_epoch_suspect_atomicity"], applied
+    assert applied == ["0049_c_epoch_manager"], applied
     url = f"postgresql+asyncpg://postgres@127.0.0.1:{rc.PORTS[engine]}/{rc.DB}"
     dsn = f"postgresql://postgres@127.0.0.1:{rc.PORTS[engine]}/{rc.DB}"
     return url, dsn
 
 
 def pin_check() -> None:
-    """PIN-01: B V3.1 section 2 byte-identical to V3 (offline)."""
+    """PIN-01: B contracts pin (offline).
+
+    V3.1 section 2 byte-identical to V3 (historical), and the
+    consumed pin is V3.2 (checkpoint section 34.1): section 2A
+    byte-identical V3->V3.2 and the B worktree contracts file
+    hashes to the preserved V3.2 blob (git blob c671da02...,
+    sha256 ad028552...). Updated at final assembly 2026-12-11:
+    the V3.1 file-hash assertion went stale when B78 landed V3.2.
+    """
     import re
     import subprocess
 
@@ -175,25 +207,26 @@ def pin_check() -> None:
         e = re.search(end, text[s.end():], re.M)
         return text[s.start(): s.end() + e.start()]
 
-    v3, v31 = show("dd1ce47"), show("42da6a6")
+    v3, v31, v32 = show("dd1ce47"), show("42da6a6"), show("933b234")
     sec2_v3 = section(v3, r"^## 2\.", r"^## 3\.")
     sec2_v31 = section(v31, r"^## 2\.", r"^## 3\.")
     sec2a_v3 = section(v3, r"^### 2A\.", r"^### 2B\.")
     sec2a_v31 = section(v31, r"^### 2A\.", r"^### 2B\.")
+    sec2a_v32 = section(v32, r"^### 2A\.", r"^### 2B\.")
     sha = hashlib.sha256(
         (BWT / "docs/track-b-evidence-2026-12-08/GATE5_CONTRACTS_V3.md").read_bytes()
     ).hexdigest()
     MEAS["pin"] = {
-        "v31_sha256": sha,
+        "v32_sha256": sha,
         "sec2_bytes": len(sec2_v31.encode()),
         "sec2_identical": sec2_v3 == sec2_v31,
-        "sec2a_bytes_incl_heading": len(sec2a_v31.encode()),
-        "sec2a_identical": sec2a_v3 == sec2a_v31,
+        "sec2a_bytes_incl_heading": len(sec2a_v32.encode()),
+        "sec2a_identical": sec2a_v3 == sec2a_v31 == sec2a_v32,
     }
-    check("PIN-01-v31-sec2-identical",
-          sec2_v3 == sec2_v31 and sec2a_v3 == sec2a_v31
-          and sha == "9747214c309f498817e72c2d64baba13b0dff94f61f91b53cef85b711a6ddc03",
-          f"sec2={len(sec2_v31.encode())}B identical; sha={sha[:12]}")
+    check("PIN-01-v32-pin",
+          sec2_v3 == sec2_v31 and sec2a_v3 == sec2a_v31 == sec2a_v32
+          and sha == "ad028552009c589d86cf2ab143808dd5e872b22fe5320f8310f8789e2121c882",
+          f"sec2a={len(sec2a_v32.encode())}B identical V3/V3.1/V3.2; sha={sha[:12]}")
 
 
 async def run_engine(engine: int) -> dict:

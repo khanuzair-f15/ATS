@@ -1,0 +1,13 @@
+--- a/migrations/versions/0036_c_singleton_self_canonical.py
++++ b/migrations/versions/0046_c_singleton_self_canonical.py
+@@ -47,8 +47,8 @@
+ 
+ from alembic import op
+ 
+-revision = "0036_c_singleton_self_canonical"
+-down_revision = "0035_c_epoch_suspect_atomicity"
++revision = "0046_c_singleton_self_canonical"
++down_revision = "0045_c_epoch_suspect_atomicity"
+ branch_labels = None
+ depends_on = None
+ 

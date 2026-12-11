@@ -1,0 +1,29 @@
+--- a/migrations/versions/0034_c_skill_evidence.py
++++ b/migrations/versions/0044_c_skill_evidence.py
+@@ -66,8 +66,8 @@
+ 
+ from alembic import op
+ 
+-revision = "0034_c_skill_evidence"
+-down_revision = "0033_c_skill_dictionary"
++revision = "0044_c_skill_evidence"
++down_revision = "0043_c_skill_dictionary"
+ branch_labels = None
+ depends_on = None
+ 
+@@ -536,6 +536,15 @@
+     "REVOKE ALL ON FUNCTION public.skill_stale_mark_source(text) FROM PUBLIC",
+     "REVOKE ALL ON FUNCTION public.skill_ids_enc_decode(bytea) FROM PUBLIC",
+     "REVOKE ALL ON FUNCTION public.skill_ids_enc_encode(integer[]) FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.skill_ids_registry_check() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.job_occurrence_skill_ids_enc_registry_check() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.skill_approval_stale_mark() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.source_permission_stale_mark() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.occurrence_stale_mark() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.job_hash_stale_mark() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.dict_flip_stale_mark() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.job_canonical_seam() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.job_epoch_guard() FROM PUBLIC",
+     "GRANT EXECUTE ON FUNCTION public.skill_ids_enc_decode(bytea) TO skill_worker",
+     "GRANT EXECUTE ON FUNCTION public.skill_ids_enc_encode(integer[]) TO skill_worker",
+     # --- worker grants + RLS policies on mf2-enabled tables --------------

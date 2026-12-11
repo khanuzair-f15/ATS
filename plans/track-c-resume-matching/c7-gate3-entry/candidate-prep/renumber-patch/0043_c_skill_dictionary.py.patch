@@ -1,0 +1,42 @@
+--- a/migrations/versions/0033_c_skill_dictionary.py
++++ b/migrations/versions/0043_c_skill_dictionary.py
+@@ -54,8 +54,8 @@
+ 
+ from alembic import op
+ 
+-revision = "0033_c_skill_dictionary"
+-down_revision = "f06_mf1_publication_policy"
++revision = "0043_c_skill_dictionary"
++down_revision = "0042_f06_mf1_publication_policy"
+ branch_labels = None
+ depends_on = None
+ 
+@@ -437,6 +437,12 @@
+     "CREATE POLICY skill_approval_record_worker ON public.skill_approval_record FOR SELECT TO skill_worker USING (true)",
+     "GRANT USAGE ON SCHEMA public TO skill_worker",
+     "REVOKE ALL ON FUNCTION public.skill_epoch_cursor_state(integer, integer, timestamptz) FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.skill_dictionary_version_guard() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.skill_id_registry_guard() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.skill_weights_epoch_guard() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.skill_weights_epoch_publish_guard() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.skill_weights_epoch_retention() FROM PUBLIC",
++    "REVOKE ALL ON FUNCTION public.skill_approval_record_immutable() FROM PUBLIC",
+     "GRANT EXECUTE ON FUNCTION public.skill_epoch_cursor_state(integer, integer, timestamptz) TO search_reader, skill_worker",
+ )
+ 
+@@ -466,7 +472,14 @@
+     DO $$ BEGIN
+       IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'skill_worker') THEN
+         EXECUTE 'DROP OWNED BY skill_worker';
+-        DROP ROLE skill_worker;
++        BEGIN
++          DROP ROLE skill_worker;
++        EXCEPTION WHEN dependent_objects_still_exist THEN
++          -- Roles are cluster-global: another database on a shared
++          -- cluster may still reference skill_worker. Retain the
++          -- NOLOGIN role; re-upgrade reuses it (CREATE guarded).
++          RAISE NOTICE 'skill_worker role retained: dependent objects exist';
++        END;
+       END IF;
+     END $$
+     """,

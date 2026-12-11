@@ -1,0 +1,241 @@
+{
+ "engine": 16,
+ "chain": [
+  "0001_baseline",
+  "0002_seed_platforms",
+  "0003_occurrence_fetch_run",
+  "0004_serverless_execution",
+  "0005_fetch_run_attempt",
+  "0006_greenhouse_ingestion",
+  "0007_strategy_coordination",
+  "0008_optimize_liveness_triggers",
+  "0009_dispatcher_insert_conflict",
+  "0010_search_approved_vector",
+  "0011_live_occurrence_counter",
+  "0012_hydration_indexes",
+  "0013_source_directory_indexes",
+  "0014_keyword_trgm_indexes",
+  "0015_dead_column_removal",
+  "0016_transient_descriptions",
+  "0017_search_performance_indexes",
+  "0019_combined_filter_index",
+  "0020_retire_0018",
+  "0021_search_rate_limit_bucket",
+  "0022_publication_approval_record",
+  "0023_greenhouse_coverage",
+  "0024_s7_coverage",
+  "0025_storage_retention",
+  "0026_fetch_run_deferred_overflow",
+  "0027_limiter",
+  "0028_enrichment",
+  "0029_cluster_canonical_fix",
+  "0030_limiter_wal_opt",
+  "0031_staged_ingestion",
+  "0032_partitioned_dedup_proto",
+  "0033_staging_bound",
+  "0034_lone_reservation_token",
+  "0035_poll_anchor",
+  "0036_reconcile_sweep",
+  "0037_change_event_index_diet",
+  "0038_wave1a_coverage",
+  "0039_f06_mf2_privilege_hardening",
+  "0040_f06_mf4_operational_roles",
+  "0041_scheduler_secret",
+  "0042_f06_mf1_publication_policy",
+  "0043_c_skill_dictionary",
+  "0044_c_skill_evidence",
+  "0045_c_epoch_suspect_atomicity",
+  "0046_c_singleton_self_canonical",
+  "0047_c_epoch_manager"
+ ],
+ "steps": [
+  {
+   "upgrade": "0001_baseline",
+   "ok": true
+  },
+  {
+   "upgrade": "0002_seed_platforms",
+   "ok": true
+  },
+  {
+   "upgrade": "0003_occurrence_fetch_run",
+   "ok": true
+  },
+  {
+   "upgrade": "0004_serverless_execution",
+   "ok": true
+  },
+  {
+   "upgrade": "0005_fetch_run_attempt",
+   "ok": true
+  },
+  {
+   "upgrade": "0006_greenhouse_ingestion",
+   "ok": true
+  },
+  {
+   "upgrade": "0007_strategy_coordination",
+   "ok": true
+  },
+  {
+   "upgrade": "0008_optimize_liveness_triggers",
+   "ok": true
+  },
+  {
+   "upgrade": "0009_dispatcher_insert_conflict",
+   "ok": true
+  },
+  {
+   "upgrade": "0010_search_approved_vector",
+   "ok": true
+  },
+  {
+   "upgrade": "0011_live_occurrence_counter",
+   "ok": true
+  },
+  {
+   "upgrade": "0012_hydration_indexes",
+   "ok": true
+  },
+  {
+   "upgrade": "0013_source_directory_indexes",
+   "ok": true
+  },
+  {
+   "upgrade": "0014_keyword_trgm_indexes",
+   "ok": true
+  },
+  {
+   "upgrade": "0015_dead_column_removal",
+   "ok": true
+  },
+  {
+   "upgrade": "0016_transient_descriptions",
+   "ok": true
+  },
+  {
+   "upgrade": "0017_search_performance_indexes",
+   "ok": true
+  },
+  {
+   "upgrade": "0019_combined_filter_index",
+   "ok": true
+  },
+  {
+   "upgrade": "0020_retire_0018",
+   "ok": true
+  },
+  {
+   "upgrade": "0021_search_rate_limit_bucket",
+   "ok": true
+  },
+  {
+   "upgrade": "0022_publication_approval_record",
+   "ok": true
+  },
+  {
+   "upgrade": "0023_greenhouse_coverage",
+   "ok": true
+  },
+  {
+   "upgrade": "0024_s7_coverage",
+   "ok": true
+  },
+  {
+   "upgrade": "0025_storage_retention",
+   "ok": true
+  },
+  {
+   "upgrade": "0026_fetch_run_deferred_overflow",
+   "ok": true
+  },
+  {
+   "upgrade": "0027_limiter",
+   "ok": true
+  },
+  {
+   "upgrade": "0028_enrichment",
+   "ok": true
+  },
+  {
+   "upgrade": "0029_cluster_canonical_fix",
+   "ok": true
+  },
+  {
+   "upgrade": "0030_limiter_wal_opt",
+   "ok": true
+  },
+  {
+   "upgrade": "0031_staged_ingestion",
+   "ok": true
+  },
+  {
+   "upgrade": "0032_partitioned_dedup_proto",
+   "ok": true
+  },
+  {
+   "upgrade": "0033_staging_bound",
+   "ok": true
+  },
+  {
+   "upgrade": "0034_lone_reservation_token",
+   "ok": true
+  },
+  {
+   "upgrade": "0035_poll_anchor",
+   "ok": true
+  },
+  {
+   "upgrade": "0036_reconcile_sweep",
+   "ok": true
+  },
+  {
+   "upgrade": "0037_change_event_index_diet",
+   "ok": true
+  },
+  {
+   "upgrade": "0038_wave1a_coverage",
+   "ok": true
+  },
+  {
+   "upgrade": "0039_f06_mf2_privilege_hardening",
+   "ok": true
+  },
+  {
+   "upgrade": "0040_f06_mf4_operational_roles",
+   "ok": true
+  },
+  {
+   "upgrade": "0041_scheduler_secret",
+   "ok": true
+  },
+  {
+   "upgrade": "0042_f06_mf1_publication_policy",
+   "ok": true
+  },
+  {
+   "upgrade": "0043_c_skill_dictionary",
+   "ok": true
+  },
+  {
+   "upgrade": "0044_c_skill_evidence",
+   "ok": true
+  },
+  {
+   "upgrade": "0045_c_epoch_suspect_atomicity",
+   "ok": true
+  },
+  {
+   "upgrade": "0046_c_singleton_self_canonical",
+   "ok": true
+  },
+  {
+   "upgrade": "0047_c_epoch_manager",
+   "ok": true
+  }
+ ],
+ "structural_parity_AB": "0-diff",
+ "acl_parity_AB": "DIFF (candidate REVOKE hardening)",
+ "cycle_parity_A": "0-diff",
+ "verdict": "PASS"
+}

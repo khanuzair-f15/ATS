@@ -46,12 +46,12 @@
     {
       "id": "X3-05-transient-reeligibility",
       "pass": true,
-      "detail": "poison state=unavailable_retryable att=0; b0000:att=1,run=16,b0001:att=1,run=9,b0002:att=1,run=21"
+      "detail": "poison state=unavailable_retryable att=0; b0000:att=1,run=14,b0001:att=1,run=12,b0002:att=1,run=16"
     },
     {
       "id": "X3-06-deadline-exhaustion-defers",
       "pass": true,
-      "detail": "run7 fetches=0 backlog 566->571"
+      "detail": "run7 fetches=0 backlog 563->568"
     },
     {
       "id": "X3-07-repeated-refresh-skips",
@@ -66,12 +66,12 @@
     {
       "id": "X3-09-segment-sizing-v31",
       "pass": true,
-      "detail": "backlog=200 segments=1 starved_reason=budget_deferred S=[500] max_elapsed=2.52s max_reserve=5.82s"
+      "detail": "backlog=200 segments=1 starved_reason=budget_deferred S=[500] max_elapsed=1.41s max_reserve=5.82s"
     },
     {
       "id": "X3-10-oversized-pool-blocking",
       "pass": true,
-      "detail": "pool=19000 blocked=oversized_pool_reserve retry_at=2026-12-10 09:06:45.000311+00:00 eligible=False"
+      "detail": "pool=19000 blocked=oversized_pool_reserve retry_at=2026-12-11 00:10:27.690348+00:00 eligible=False"
     },
     {
       "id": "X3-11-tier-initial-cohort",
@@ -126,7 +126,7 @@
     {
       "id": "X4-07-c-admission-zero-b-per-job",
       "pass": true,
-      "detail": "rows delta=0 sizes 172032->172032 WAL/admission=0B vs limiter=5245B"
+      "detail": "rows delta=0 sizes 172032->172032 WAL/admission=0B vs limiter=2675B"
     },
     {
       "id": "E2E-01-va-occurrence-and-canonical-union",
@@ -211,7 +211,7 @@
   ],
   "measurements": {
     "pin": {
-      "v31_sha256": "9747214c309f498817e72c2d64baba13b0dff94f61f91b53cef85b711a6ddc03",
+      "v32_sha256": "ad028552009c589d86cf2ab143808dd5e872b22fe5320f8310f8789e2121c882",
       "sec2_bytes": 15011,
       "sec2_identical": true,
       "sec2a_bytes_incl_heading": 8365,
@@ -229,7 +229,7 @@
           "D": 5
         },
         "total_fetches": 20,
-        "backlog": 630
+        "backlog": 628
       },
       {
         "run": 2,
@@ -240,7 +240,7 @@
           "A": 5
         },
         "total_fetches": 20,
-        "backlog": 619
+        "backlog": 615
       },
       {
         "run": 3,
@@ -251,7 +251,7 @@
           "B": 5
         },
         "total_fetches": 20,
-        "backlog": 606
+        "backlog": 602
       },
       {
         "run": 4,
@@ -262,7 +262,7 @@
           "C": 5
         },
         "total_fetches": 20,
-        "backlog": 593
+        "backlog": 589
       },
       {
         "run": 5,
@@ -273,7 +273,7 @@
           "D": 5
         },
         "total_fetches": 20,
-        "backlog": 580
+        "backlog": 577
       },
       {
         "run": 6,
@@ -284,13 +284,13 @@
           "A": 5
         },
         "total_fetches": 20,
-        "backlog": 566
+        "backlog": 563
       },
       {
         "run": 7,
         "fetches": {},
         "total_fetches": 0,
-        "backlog": 571
+        "backlog": 568
       },
       {
         "run": 8,
@@ -300,7 +300,7 @@
           "A": 6
         },
         "total_fetches": 20,
-        "backlog": 558
+        "backlog": 554
       },
       {
         "run": 9,
@@ -310,7 +310,7 @@
           "B": 6
         },
         "total_fetches": 20,
-        "backlog": 544
+        "backlog": 540
       },
       {
         "run": 10,
@@ -320,7 +320,7 @@
           "D": 6
         },
         "total_fetches": 20,
-        "backlog": 529
+        "backlog": 526
       },
       {
         "run": 11,
@@ -330,7 +330,7 @@
           "A": 6
         },
         "total_fetches": 20,
-        "backlog": 509
+        "backlog": 508
       },
       {
         "run": 12,
@@ -341,7 +341,7 @@
           "D": 5
         },
         "total_fetches": 20,
-        "backlog": 489
+        "backlog": 490
       },
       {
         "run": 13,
@@ -352,7 +352,7 @@
           "R": 5
         },
         "total_fetches": 20,
-        "backlog": 469
+        "backlog": 471
       },
       {
         "run": 14,
@@ -363,7 +363,7 @@
           "A": 5
         },
         "total_fetches": 20,
-        "backlog": 451
+        "backlog": 452
       },
       {
         "run": 15,
@@ -396,7 +396,7 @@
           "R": 5
         },
         "total_fetches": 20,
-        "backlog": 393
+        "backlog": 395
       },
       {
         "run": 18,
@@ -407,7 +407,7 @@
           "A": 5
         },
         "total_fetches": 20,
-        "backlog": 373
+        "backlog": 377
       },
       {
         "run": 19,
@@ -418,7 +418,7 @@
           "B": 5
         },
         "total_fetches": 20,
-        "backlog": 354
+        "backlog": 357
       },
       {
         "run": 20,
@@ -428,7 +428,7 @@
           "A": 6
         },
         "total_fetches": 20,
-        "backlog": 336
+        "backlog": 338
       },
       {
         "run": 21,
@@ -438,7 +438,7 @@
           "B": 6
         },
         "total_fetches": 20,
-        "backlog": 317
+        "backlog": 319
       },
       {
         "run": 22,
@@ -448,7 +448,7 @@
           "D": 6
         },
         "total_fetches": 20,
-        "backlog": 297
+        "backlog": 299
       },
       {
         "run": 23,
@@ -458,7 +458,7 @@
           "A": 6
         },
         "total_fetches": 20,
-        "backlog": 277
+        "backlog": 279
       },
       {
         "run": 24,
@@ -468,7 +468,7 @@
           "B": 6
         },
         "total_fetches": 20,
-        "backlog": 258
+        "backlog": 259
       },
       {
         "run": 25,
@@ -606,8 +606,8 @@
         "success": 350
       },
       "B": {
-        "success": 130,
-        "unavailable_retryable": 1
+        "unavailable_retryable": 1,
+        "success": 130
       },
       "C": {
         "success": 30
@@ -629,19 +629,19 @@
         "touched": 200,
         "density": 0.0,
         "reserve_s": 5.820625,
-        "elapsed_s": 2.5177649760000804,
+        "elapsed_s": 1.410253757999726,
         "recomputed": 200,
         "remaining_stale": 0
       }
     ],
-    "x3_segment_wall_s": 2.5513593149998997,
+    "x3_segment_wall_s": 1.4319407810003213,
     "x3_oversized": {
       "classify_20000": "oversized_pool_reserve",
       "classify_40000": "oversized_pool_memory",
       "choose_20000": null,
       "blocked_reason": "oversized_pool_reserve",
       "pool_size": 19000,
-      "next_retry_at": "2026-12-10 09:06:45.000311+00:00"
+      "next_retry_at": "2026-12-11 00:10:27.690348+00:00"
     },
     "x3_tiers": {
       "A": {
@@ -789,7 +789,7 @@
       "sizes_before": 172032,
       "sizes_after": 172032,
       "wal_100_match_admissions_bytes": 0.0,
-      "wal_3_limiter_admissions_bytes": 15736.0
+      "wal_3_limiter_admissions_bytes": 8024.0
     },
     "e2e_epoch1": {
       "eligible": 817,
