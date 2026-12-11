@@ -1032,7 +1032,7 @@ def _orm_index_definitions() -> dict[str, dict[str, IndexDefinition]]:
 # Integrated-lineage bridge: maps an absent external revision to the
 # in-tree ancestor its chain descends from, so _lineage_chain reaches
 # the integrated head. Candidate assembly (2026-12-10) landed every
-# E/B/D/F/C revision in this tree (head 0045_c_epoch_suspect_atomicity),
+# E/B/D/F/C revision in this tree (head 0049_c_epoch_manager),
 # so no bridge entries remain.
 _EXTERNAL_LINEAGE_BRIDGE: dict[str, str] = {}
 

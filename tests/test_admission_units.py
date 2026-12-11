@@ -45,17 +45,17 @@ NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
 
 def test_estimate_formula_matches_design() -> None:
     cfg = AdmissionConfig()
-    # Phase 4 E-R01/E-R06, VA re-based 2026-12-09: (2026 job + 189
-    # skill planning (C VA final measured W1 s(1) 188.42 B/job at
-    # 8.494 skills/job; 159.42 at 5.911) + 771 occurrence + 416
-    # change event) * 1.55 ceil + 256 churn = 5,530 retained-basis;
-    # E-R01 correction #2 adds the measured VA skill-population
-    # transient 2,404 B/job post-multiplier (raw population cost
-    # 2,593 B/job measured PG17 W1 n=2,000 minus retained 189):
-    # admission marginal = 7,934.
+    # Gate 5 freeze 2026-12-11 (file 56): (2026 job + 194 frozen
+    # skill charge (ceil of C Gate 5 packed W1 worst 193.92 B/job
+    # at 8.497 skills/job; eligibility-basis worst 187.37) + 771
+    # occurrence + 416 change event) * 1.55 ceil + 256 churn =
+    # 5,537 retained-basis; E-R01 correction #2 adds the measured
+    # VA skill-population transient 2,404 B/job post-multiplier:
+    # admission marginal = 7,941 (was 7,934 at the 189 charge;
+    # the +5 B/job charge increase only raises coverage).
     assert estimate_admission_bytes(
         new_jobs=1, new_occurrences=1, deferred=0, accepted_count=1, config=cfg
-    ) == 7934
+    ) == 7941
     # Deferred-only charge: ceil(936*1.55) + 256 (no change event:
     # a deferred posting writes a tombstone, not an event).
     assert estimate_admission_bytes(
@@ -70,7 +70,7 @@ def test_estimate_formula_matches_design() -> None:
     # posting; events = 2 new x1 + 2 updates x2 = 6.
     assert estimate_admission_bytes(
         new_jobs=2, new_occurrences=2, deferred=1, accepted_count=5, config=cfg
-    ) == -(-((2 * 3402 + 936 + 4 * 416) * 155) // 100) + 5 * 256 + 2 * 2404
+    ) == -(-((2 * 3407 + 936 + 4 * 416) * 155) // 100) + 5 * 256 + 2 * 2404
 
 
 def test_estimate_covers_measured_slopes() -> None:
@@ -98,7 +98,7 @@ def test_estimate_covers_measured_slopes() -> None:
     assert current_schema_marginal >= 4927.488  # batch-1 bulk slope, measured
     assert current_schema_marginal >= 4857.856  # 2k-4k bulk slope, measured
     assert current_schema_marginal >= 3911.7  # E-R01 real-path slope, measured
-    assert marginal >= 4857.856 + 189  # covers slope + skill planning
+    assert marginal >= 4857.856 + 194  # covers slope + frozen skill charge
     # Batch coverage: 1,000-posting reservation covers slope x N.
     batch = estimate_admission_bytes(
         new_jobs=1000, new_occurrences=1000, deferred=0,
@@ -123,35 +123,36 @@ def test_estimate_covers_measured_slopes() -> None:
 
 
 def test_skill_planning_guard_e_r06() -> None:
-    """E-R06: unmeasured-zero skill bytes cannot support claims."""
+    """E-R06: Gate 5 measured set frozen; density guard fail-closed."""
     cfg = AdmissionConfig()
-    assert cfg.skill_bytes_per_job == 0
-    assert cfg.skill_measured is False
-    # Capacity paths charge the planning allowance, never zero.
-    # VA re-based 2026-12-09: 189 B/job = ceil of C VA final
-    # measured W1 s(1) 188.42 B/job (159.42 at 5.911 skills/job).
-    assert cfg.effective_skill_bytes_per_job == 189
-    assert retention.SKILL_PLANNING_BYTES_PER_JOB == 189
-    # D-2 ceilings unchanged and binding. The planning allowance is
-    # a conservative reserve charge, not a measured claim, so it
-    # may exceed the per-job ceiling; the freeze guard below is
-    # what enforces the ceilings on measured values.
+    # Gate 5 freeze 2026-12-11 (file 56): measured slot = 194
+    # (ceil of packed W1 worst 193.92 B/job at 8.497 skills/job;
+    # eligibility-basis worst 187.37, 5.916-density worst 163.84).
+    assert cfg.skill_bytes_per_job == 194
+    assert cfg.skill_measured is True
+    assert cfg.effective_skill_bytes_per_job == 194
+    assert retention.SKILL_PLANNING_BYTES_PER_JOB == 194
+    # D-2 ceilings unchanged and binding.
     assert retention.SKILL_D2_PER_JOB_CEILING_BYTES == 200
     assert retention.SKILL_D2_FIXED_CEILING_BYTES == 8 * MIB
-    # Planning reserve: variable + S11 measured fixed
-    # (0.625 MiB @2 epochs, C S11; PASS vs D-2 8 MiB).
+    # Planning reserve: variable + Gate 5 measured fixed
+    # (0.711 MiB @2 epochs; PASS vs D-2 8 MiB).
     reserve = retention.skill_planning_reserve_bytes(1000)
-    assert reserve == 1000 * 189 + retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL
-    assert retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL == int(0.625 * MIB)
-    assert retention.SKILL_PLANNING_FIXED_BYTES_COEXISTENCE == int(0.633 * MIB)
+    assert reserve == 1000 * 194 + retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL
+    assert retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL == int(0.711 * MIB)
+    assert retention.SKILL_PLANNING_FIXED_BYTES_COEXISTENCE == int(0.719 * MIB)
     reserve_coex = retention.skill_planning_reserve_bytes(1000, coexistence=True)
     assert reserve_coex > reserve
-    assert retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL < 8 * MIB  # S11 pass state
-    # Hard guard: trigger constants cannot freeze while unmeasured.
+    assert retention.SKILL_PLANNING_FIXED_BYTES_CENTRAL < 8 * MIB  # Gate 5 pass
+    # E-R06 disarmed via the intended mechanism: the frozen
+    # measured set passes the freeze guard.
+    retention.assert_trigger_constants_freezable(cfg)
+    retention.assert_trigger_constants_freezable()
+    # Unmeasured-zero still cannot support claims.
+    unmeasured = AdmissionConfig(skill_measured=False, skill_bytes_per_job=0)
     with pytest.raises(RuntimeError, match="unmeasured"):
-        retention.assert_trigger_constants_freezable(cfg)
-    with pytest.raises(RuntimeError, match="unmeasured"):
-        retention.assert_trigger_constants_freezable()
+        retention.assert_trigger_constants_freezable(unmeasured)
+    assert unmeasured.effective_skill_bytes_per_job == 194  # planning binds
     # Claiming measured with a zero value is rejected at config level.
     with pytest.raises(ValueError, match="skill_measured"):
         AdmissionConfig(skill_measured=True, skill_bytes_per_job=0)
@@ -159,7 +160,7 @@ def test_skill_planning_guard_e_r06() -> None:
     ok = AdmissionConfig(
         skill_measured=True, skill_bytes_per_job=150, skill_fixed_bytes=4 * MIB
     )
-    assert ok.effective_skill_bytes_per_job == 150
+    assert ok.effective_skill_bytes_per_job == 194  # density floor binds
     retention.assert_trigger_constants_freezable(ok)
     breach_job = AdmissionConfig(
         skill_measured=True, skill_bytes_per_job=201, skill_fixed_bytes=4 * MIB
@@ -171,6 +172,31 @@ def test_skill_planning_guard_e_r06() -> None:
     )
     with pytest.raises(RuntimeError, match="D-2"):
         retention.assert_trigger_constants_freezable(breach_fixed)
+
+
+def test_skill_density_guard_boundaries() -> None:
+    """Density guard: charge escalates; >~9.43 skills/job fails closed."""
+    charge = retention.skill_density_charge_bytes
+    # At/below the W1 basis the frozen 194 floor binds.
+    assert charge(5.916) == 194
+    assert charge(8.497) == 194
+    # Escalation on the packed-basis fit above W1.
+    assert charge(9.0) == 197
+    assert charge(9.43) == 200  # last density inside the ceiling
+    assert charge(9.44) == 201  # first density breaching it
+    assert charge(12.013) == 222  # C sensitivity density: fail-closed
+    with pytest.raises(ValueError, match="density"):
+        charge(0)
+    # Guard: W1 density passes; sensitivity density stop-and-decides.
+    retention.assert_trigger_constants_freezable(
+        AdmissionConfig(skill_density_per_job=8.497)
+    )
+    with pytest.raises(RuntimeError, match="density guard"):
+        retention.assert_trigger_constants_freezable(
+            AdmissionConfig(skill_density_per_job=12.013)
+        )
+    # Effective charge follows measured density.
+    assert AdmissionConfig(skill_density_per_job=9.0).effective_skill_bytes_per_job == 197
 
 
 def test_gate_a_bands_and_ceilings() -> None:

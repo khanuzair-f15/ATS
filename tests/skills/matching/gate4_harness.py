@@ -48,13 +48,28 @@ CREATE TABLE job (
   skill_match_eligible boolean NOT NULL DEFAULT false,
   status text NOT NULL DEFAULT 'open',
   is_canonical boolean NOT NULL DEFAULT true,
+  cluster_id uuid,
+  merged_into_job_id uuid,
   remote_status text, employment_type text,
   sort_at timestamptz,
   job_skill_count int GENERATED ALWAYS AS (coalesce(cardinality(skill_ids), 0)) STORED
 );
 CREATE INDEX job_skill_ids_gin ON job USING gin (skill_ids gin__int_ops)
   WHERE skill_provenance_state = 'current' AND skill_match_eligible
-    AND status = 'open' AND is_canonical;
+    AND status = 'open'
+    AND (is_canonical OR (cluster_id IS NULL AND merged_into_job_id IS NULL));
+-- Mirror of migration 0049's match_candidate_job (self-canonical
+-- predicate + cluster columns the service eligibility fragment
+-- references; final-assembly reconciliation, 2026-12-11).
+CREATE VIEW match_candidate_job WITH (security_barrier = true) AS
+  SELECT id, sort_at, remote_status, employment_type, status, is_canonical,
+         cluster_id, merged_into_job_id,
+         skill_ids, skill_dict_version, skill_provenance_state,
+         skill_match_eligible, job_skill_count
+    FROM job
+   WHERE skill_provenance_state = 'current' AND skill_match_eligible
+     AND status = 'open'
+     AND (is_canonical OR (cluster_id IS NULL AND merged_into_job_id IS NULL));
 """
 
 

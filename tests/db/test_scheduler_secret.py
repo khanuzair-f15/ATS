@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+import uuid
 
 import pytest
 from sqlalchemy import text
@@ -103,7 +104,7 @@ async def test_scheduler_role_cannot_write_secret(db_session: AsyncSession) -> N
 
 
 async def test_nonce_replay_semantics(db_session: AsyncSession) -> None:
-    nonce = "a" * 32
+    nonce = uuid.uuid4().hex
     assert await record_nonce(db_session, nonce=nonce, body=BODY) == "new"
     # Legitimate retry: same nonce, same body.
     assert await record_nonce(db_session, nonce=nonce, body=BODY) == "retry"
@@ -116,7 +117,9 @@ async def test_nonce_concurrent_insert_single_winner(db_engine) -> None:
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
     factory = async_sessionmaker(db_engine, expire_on_commit=False)
-    nonce = "b" * 32
+    # Unique per run: a fixed nonce collides with rows left by prior
+    # runs on a reused disposable DB (both attempts then read "retry").
+    nonce = uuid.uuid4().hex
 
     async def attempt() -> str:
         async with factory() as session:

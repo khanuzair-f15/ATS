@@ -410,16 +410,23 @@ async def test_storage_rls_and_revokes(db_engine: AsyncEngine) -> None:
         for row in rls_rows:
             assert row.relrowsecurity, f"{row.relname}: RLS not enabled"
 
-        policy_count = (
+        # 0047 (INT-06b RLS decision): storage tables carry deny-by-grant
+        # worker policies as a second wall; no policy may name PUBLIC or
+        # a Data API role. (Supersedes the 0025-era zero-policy pin.)
+        policy_rows = (
             await conn.execute(
                 text(
-                    "SELECT count(*) FROM pg_policies "
+                    "SELECT tablename, policyname, roles FROM pg_policies "
                     "WHERE schemaname = 'public' AND tablename = ANY(:tables)"
                 ),
                 {"tables": list(STORAGE_TABLES)},
             )
-        ).scalar_one()
-        assert policy_count == 0, "0025 tables must have no RLS policies"
+        ).all()
+        for prow in policy_rows:
+            roles = {str(r) for r in prow.roles}
+            assert roles <= {"jobindex_worker"}, (
+                f"{prow.tablename}/{prow.policyname}: unexpected roles {roles}"
+            )
 
         public_grants = (
             await conn.execute(
