@@ -16,9 +16,28 @@ tree.
   lifecycle, secret scan, README audit, fresh-checkout reproduction.
 - `GATE6_HANDOFF_PREP.md` — landing sequence, R-a/R-b renumber
   procedure, S1 dispatch instructions (Uzair manual), operator
-  patch notes, open items.
-- `PROBLEM_REGISTER_CONSOLIDATED.md` — RM-01…19 + F-series findings
-  with dispositions and sources.
+  patch notes, open items. Superseded where INTEGRATION_HANDOFF.md
+  differs (three C slots 0042–0044, B head `0035_reconcile_sweep`,
+  V3.2 pin).
+- `ACCEPTANCE_MATRIX.md` — every Track C acceptance criterion
+  (Gates 0–6, D-1…D-8, M13–M26, V1/V6/V8 slots, D-2 ceilings,
+  M24 41 IDs) × status × evidence pointer; Gate 5 storage rows are
+  PENDING-PERF slots for the coordinator to fill from gate5perf.
+- `DEPENDENCY_REGISTER.md` — DEP-C-FIN-01…10 final form (§34.4 +
+  gate5-int delta) + activation-phase BLOCKED_APPROVAL items +
+  cross-track carry-overs.
+- `RECOVERY_INSTRUCTIONS.md` — GitHub-only recovery (branches/SHAs/
+  manifests, rebuild-from-preserved-inputs, fresh-checkout steps),
+  verified against remote `257bd70b` 2026-12-11; works before and
+  after package `cbf5c510` lands.
+- `INTEGRATION_HANDOFF.md` — landing sequence (B 0027–0035 → E 0036
+  → D 0037 → F 0038–0041 → C 0042/0043/0044), renumber pointer +
+  checklist, S1 dispatch (Uzair's step), operator patch contents.
+- `FINAL_REPORT_STRUCTURE.md` — final-report skeleton with
+  classification rules, ready for the coordinator to fill.
+- `PROBLEM_REGISTER_CONSOLIDATED.md` — RM-01…19 + F-series +
+  RM-C-3C/G4/G5I/SEC/MERGE/F findings with dispositions and
+  sources (folded 2026-12-11).
 - `CHECKPOINT_S30_DRAFT.md` — authoring draft for checkpoint §31 (folded at the overnight merge) for coordinator
   insertion.
 - `run_lifecycle.py` — assembled-tree migration lifecycle harness
@@ -74,3 +93,10 @@ HEADs recorded in the baseline; disposable PG16.16/PG17.12.
 ## Change history
 
 - 2026-12-10: created by Track C Workstream F (baseline 69585f4).
+- 2026-12-11: Gate 6 closure package completed (JI-PROMPT-2026-12-10
+  parallel completion directive): ACCEPTANCE_MATRIX,
+  DEPENDENCY_REGISTER, RECOVERY_INSTRUCTIONS, INTEGRATION_HANDOFF,
+  FINAL_REPORT_STRUCTURE added; PROBLEM_REGISTER_CONSOLIDATED folded
+  RM-C-3C/G4/G5I/SEC/MERGE + M24/RM-05/F-3B-4 supersessions.
+  Package is prep-complete; Gate 6 acceptance pending Gate 5 final
+  + integrated candidate.

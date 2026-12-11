@@ -1,0 +1,199 @@
+{
+  "secret_source": "synthetic (local-scope only, not activation proof)",
+  "cursor_vectors": [
+    {
+      "id": "CV-01",
+      "kind": "valid_current",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "CV-02",
+      "kind": "tamper_field",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-03",
+      "kind": "tamper_field",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-04",
+      "kind": "tamper_field",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-05",
+      "kind": "tamper_field",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-06",
+      "kind": "tamper_field",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-07",
+      "kind": "tamper_field",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-08",
+      "kind": "tamper_field",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-09",
+      "kind": "kid_confusion",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-10",
+      "kind": "unknown_kid",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-11",
+      "kind": "cross_session",
+      "expected": "MATCH_CURSOR_SKILL_SET_CHANGED",
+      "observed": "MATCH_CURSOR_SKILL_SET_CHANGED",
+      "pass": true
+    },
+    {
+      "id": "CV-12",
+      "kind": "skill_set_changed",
+      "expected": "MATCH_CURSOR_SKILL_SET_CHANGED",
+      "observed": "MATCH_CURSOR_SKILL_SET_CHANGED",
+      "pass": true
+    },
+    {
+      "id": "CV-13",
+      "kind": "filter_changed",
+      "expected": "MATCH_CURSOR_SKILL_SET_CHANGED",
+      "observed": "MATCH_CURSOR_SKILL_SET_CHANGED",
+      "pass": true
+    },
+    {
+      "id": "CV-14",
+      "kind": "epoch_state",
+      "expected": "MATCH_CURSOR_EPOCH_UNSAFE",
+      "observed": "MATCH_CURSOR_EPOCH_UNSAFE",
+      "pass": true
+    },
+    {
+      "id": "CV-15",
+      "kind": "epoch_state",
+      "expected": "MATCH_CURSOR_EPOCH_UNSAFE",
+      "observed": "MATCH_CURSOR_EPOCH_UNSAFE",
+      "pass": true
+    },
+    {
+      "id": "CV-16",
+      "kind": "epoch_state",
+      "expected": "MATCH_CURSOR_EPOCH_RETIRED",
+      "observed": "MATCH_CURSOR_EPOCH_RETIRED",
+      "pass": true
+    },
+    {
+      "id": "CV-17",
+      "kind": "epoch_state",
+      "expected": "MATCH_CURSOR_EPOCH_RETIRED",
+      "observed": "MATCH_CURSOR_EPOCH_RETIRED",
+      "pass": true
+    },
+    {
+      "id": "CV-18",
+      "kind": "epoch_state",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "CV-19",
+      "kind": "dict_retired",
+      "expected": "MATCH_CURSOR_DICT_RETIRED",
+      "observed": "MATCH_CURSOR_DICT_RETIRED",
+      "pass": true
+    },
+    {
+      "id": "CV-20",
+      "kind": "previous_kid_in_window",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "CV-21",
+      "kind": "previous_kid_after_window",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-22",
+      "kind": "noncanonical_encoding",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "id": "CV-23",
+      "kind": "mac_bitflip",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    }
+  ],
+  "kill_switch_vectors": [
+    {
+      "id": "KS-01",
+      "status": "not_run_by_this_runner",
+      "runner": "tests/skills/m24res/test_kill_switch_vectors_pg.py"
+    },
+    {
+      "id": "KS-02",
+      "status": "not_run_by_this_runner",
+      "runner": "tests/skills/m24res/test_kill_switch_vectors_pg.py"
+    },
+    {
+      "id": "KS-03",
+      "status": "not_run_by_this_runner",
+      "runner": "tests/skills/m24res/test_kill_switch_vectors_pg.py"
+    },
+    {
+      "id": "KS-04",
+      "status": "not_run_by_this_runner",
+      "runner": "tests/skills/m24res/test_kill_switch_vectors_pg.py"
+    },
+    {
+      "id": "KS-05",
+      "status": "not_run_by_this_runner",
+      "runner": "tests/skills/m24res/test_kill_switch_vectors_pg.py"
+    },
+    {
+      "id": "KS-06",
+      "status": "not_run_by_this_runner",
+      "runner": "tests/skills/m24res/test_kill_switch_vectors_pg.py"
+    }
+  ],
+  "verdict": "PASS"
+}

@@ -204,6 +204,7 @@ def _robots_allows(text: str, path: str) -> bool:
     best_len = -1
     allowed = True
     in_star_group = False
+    seen_user_agent = False  # pre-group rules bind as * rules (ERR-D-2026-153)
     group_has_rules = False
     for raw_line in text.splitlines():
         line = raw_line.split("#", 1)[0].strip()
@@ -213,6 +214,7 @@ def _robots_allows(text: str, path: str) -> bool:
         field_name = field_name.strip().lower()
         value = value.strip()
         if field_name == "user-agent":
+            seen_user_agent = True
             if group_has_rules:
                 in_star_group = value == "*"
                 group_has_rules = False
@@ -222,7 +224,7 @@ def _robots_allows(text: str, path: str) -> bool:
         if field_name not in {"allow", "disallow"} or not value:
             continue
         group_has_rules = True
-        if not in_star_group:
+        if not in_star_group and seen_user_agent:
             continue
         pattern = re.escape(value).replace(r"\*", ".*")
         if pattern.endswith(r"\$"):

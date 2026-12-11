@@ -81,3 +81,14 @@ integration. Each step preserves per milestone (one consolidated
 push-files call per verified milestone + checkpoint, per
 write-optimization). Gate 6a integration push requires its own
 explicit approval.
+
+## 5. Addendum (2026-12-10, checkpoint §34.2)
+
+C now owns THREE provisional migrations (R-a, R-b, plus
+`0035_c_epoch_suspect_atomicity` from the §30 security remediation).
+Landing targets under the E-candidate allocation: R-a → 0042,
+R-b → 0043, suspect-atomicity → **0044 (third slot requested from
+the coordinator)**. Files are not renumbered until landing; the
+head-relative renumber map, procedure, and re-verification
+checklist are in checkpoint §34.2, and the allocation decision is
+D-1 in `../DECISIONS_PACKET.md`.

@@ -1,15 +1,28 @@
-"""Track C overnight-merge DB verification (disposable PG16 :55581 / PG17 :55582).
+"""Track C DB verification (disposable PG16 :55621 / PG17 :55622).
 
-Assembled integrated chain (run_chain.assemble) extended with
-provisional 0045_c_epoch_suspect_atomicity; fresh DB per segment:
+Final-assembly re-run (2026-12-11) of the overnight-merge DB
+verification on the merged tree, integrated into the candidate
+as INT-04 (JI-PROMPT-2026-12-11-02): assembled integrated chain
+(run_chain.assemble) extended with
+0045_c_epoch_suspect_atomicity + 0046_retry_after_quarantine
++ 0047_worker_grant_completion + 0048_c_singleton_self_canonical
++ 0049_c_epoch_manager; fresh DB per segment:
   A canonical db suite (-m db minus Gate 4 harness files and the sec
     PG battery, whose harness schemas are incompatible with a shared
     migrated DB) on merged_db
   B Gate 4 DB suite (test_match_api_db + test_quota_pg) on gate4_db
     (harness mirror schema, labelled)
-  C sec PG battery (test_sec_pg) on sec_db (migrated chain to 0035)
-0035 upgrade/downgrade-to-0034/re-upgrade lifecycle asserted per
-migrated DB. Disposable only; hosted never touched.
+  C sec PG battery (test_sec_pg) on sec_db (migrated chain to 0047)
+  D m24res PG proofs (tests/skills/m24res/*_pg.py) on m24res_db —
+    isolated fresh DB: the m24res proofs and the s11_m24 retention
+    proofs mutually pollute shared dict-11 epoch state when run in
+    one DB (final-assembly finding, 2026-12-11: segment A with
+    m24res collected = 15 failures across both suites; each suite
+    passes on its own fresh DB). Same isolation principle as
+    segments B/C; no test dropped.
+0045->0049 upgrade/downgrade-to-0044/re-upgrade lifecycle
+asserted per migrated DB (epoch-suspect triggers + epoch-manager
+functions counted at each stage). Disposable only; hosted never touched.
 Usage: venv python run_merged_db.py [--engine 16|17|both] [--segment A|B|C|all]
 Writes merged_db_results_pg{16,17}.json next to this file.
 """
@@ -26,7 +39,11 @@ import run_chain as rc  # noqa: E402
 
 rc.SCRATCH = Q22 / "overnight-merge-scratch"
 rc.PORTS = {16: 55581, 17: 55582}
-CHAIN35 = rc.CHAIN + ["0045_c_epoch_suspect_atomicity"]
+CHAIN37 = rc.CHAIN + ["0045_c_epoch_suspect_atomicity",
+                      "0046_retry_after_quarantine",
+                      "0047_worker_grant_completion",
+                      "0048_c_singleton_self_canonical",
+                      "0049_c_epoch_manager"]
 GRANTS = """
 ALTER ROLE search_reader LOGIN PASSWORD 'search_reader';
 ALTER ROLE search_limiter LOGIN PASSWORD 'search_limiter';
@@ -79,21 +96,30 @@ def build_migrated(engine, db, tree, grants=True):
         "IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='search_limiter') THEN CREATE ROLE search_limiter NOLOGIN; END IF; "
         "END $$")
     psql(engine,"postgres",f"ALTER DATABASE {db} SET jit = off")
-    for rev in CHAIN35:
+    for rev in CHAIN37:
         alembic(tree,engine,db,"upgrade",rev)
     applied = psql(engine,db,"SELECT version_num FROM alembic_version")
-    assert "0045_c_epoch_suspect_atomicity" in applied, applied
+    assert "0049_c_epoch_manager" in applied, applied
     n = psql(engine,db,"SELECT count(*) FROM pg_trigger WHERE tgname LIKE '%epoch_suspect%'")
     assert n == "5", n
+    nfn = psql(engine,db,"SELECT count(*) FROM pg_proc WHERE proname IN ('skill_live_df','skill_epoch_resolve_suspect','skill_epoch_publish_fresh')")
+    assert nfn == "3", nfn
     alembic(tree,engine,db,"downgrade","0044_c_skill_evidence")
     n = psql(engine,db,"SELECT count(*) FROM pg_trigger WHERE tgname LIKE '%epoch_suspect%'")
     assert n == "0", n
-    alembic(tree,engine,db,"upgrade","0045_c_epoch_suspect_atomicity")
+    nfn = psql(engine,db,"SELECT count(*) FROM pg_proc WHERE proname IN ('skill_live_df','skill_epoch_resolve_suspect','skill_epoch_publish_fresh')")
+    assert nfn == "0", nfn
+    for rev in ("0045_c_epoch_suspect_atomicity",
+                "0046_retry_after_quarantine",
+                "0047_worker_grant_completion",
+                "0048_c_singleton_self_canonical",
+                "0049_c_epoch_manager"):
+        alembic(tree,engine,db,"upgrade",rev)
     applied = psql(engine,db,"SELECT version_num FROM alembic_version")
-    assert "0045_c_epoch_suspect_atomicity" in applied, applied
+    assert "0049_c_epoch_manager" in applied, applied
     if grants:
         psql(engine,db,GRANTS)
-    print(f"[{engine}] {db} migrated to 0035, lifecycle OK")
+    print(f"[{engine}] {db} migrated to 0049, lifecycle OK")
 
 def pytest_run(engine, db, args, label):
     env = dict(os.environ)
@@ -116,7 +142,12 @@ EXTRA_A: list[str] = []
 
 def run_engine(engine, segments):
     tree = rc.assemble()
-    shutil.copy(WT/"migrations/versions/0045_c_epoch_suspect_atomicity.py", tree/"migrations/versions/0045_c_epoch_suspect_atomicity.py")
+    for _mig in ("0045_c_epoch_suspect_atomicity.py",
+                 "0046_retry_after_quarantine.py",
+                 "0047_worker_grant_completion.py",
+                 "0048_c_singleton_self_canonical.py",
+                 "0049_c_epoch_manager.py"):
+        shutil.copy(WT/"migrations/versions"/_mig, tree/"migrations/versions"/_mig)
     rc.cluster(engine,"stop"); rc.cluster(engine,"init")
     out = {"engine":engine,"port":rc.PORTS[engine],"segments":{}}
     try:
@@ -125,7 +156,8 @@ def run_engine(engine, segments):
             out["segments"]["A"] = pytest_run(engine,"merged_db",
                 EXTRA_A or ["-m","db","--ignore=tests/skills/matching/test_match_api_db.py",
                  "--ignore=tests/skills/matching/test_quota_pg.py",
-                 "--ignore=tests/skills/security/test_sec_pg.py"],"canonical db suite")
+                 "--ignore=tests/skills/security/test_sec_pg.py",
+                 "--ignore=tests/skills/m24res"],"canonical db suite")
         if "B" in segments:
             psql(engine,"postgres","CREATE DATABASE gate4_db")
             psql(engine,"postgres","ALTER DATABASE gate4_db SET jit = off")
@@ -135,6 +167,15 @@ def run_engine(engine, segments):
             build_migrated(engine,"sec_db",tree,grants=False)
             out["segments"]["C"] = pytest_run(engine,"sec_db",
                 ["tests/skills/security/test_sec_pg.py"],"sec pg battery")
+        if "D" in segments:
+            build_migrated(engine,"m24res_db",tree,grants=False)
+            out["segments"]["D"] = pytest_run(engine,"m24res_db",
+                ["tests/skills/m24res/test_epoch_manager_pg.py",
+                 "tests/skills/m24res/test_definer_derivation_pg.py",
+                 "tests/skills/m24res/test_snapshot_concurrency_pg.py",
+                 "tests/skills/m24res/test_kill_switch_vectors_pg.py",
+                 "tests/skills/m24res/test_singleton_epoch_base_pg.py"],
+                "m24res pg proofs")
     finally:
         # Persist whatever segments completed, even on failure.
         (HERE/f"merged_db_results_pg{engine}.json").write_text(json.dumps(out,indent=2))
@@ -148,7 +189,7 @@ def main():
     a = ap.parse_args()
     if a.only_a: EXTRA_A.extend(a.only_a.split(","))
     engines = [16,17] if a.engine=="both" else [int(a.engine)]
-    segments = ["A","B","C"] if a.segment=="all" else [a.segment]
+    segments = ["A","B","C","D"] if a.segment=="all" else [a.segment]
     for e in engines: run_engine(e,segments)
 
 if __name__=="__main__": main()

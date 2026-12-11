@@ -1,7 +1,7 @@
 {
   "engine": 17,
   "pg_version": "PostgreSQL 17.12 (Ubuntu 17.12-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
-  "schema": "migrated 0035_c_epoch_suspect_atomicity (integrated chain, merged tree)",
+  "schema": "migrated 0037_c_epoch_manager (integrated chain, final-assembly merged tree)",
   "harness_notes": [
     "spec-API serving: frozen cursor/keyset/IDF code over match_eligible_job + migrated epoch registry; weights artefacts are harness df snapshots per published epoch",
     "cursor job_id carries uuid.int (F-3B-7: production uuid<->cursor encoding to pin at Gate 3c)",
@@ -185,7 +185,7 @@
           "case": "P11_generation_fencing",
           "check": "current generation write lands (exactly one durable write)",
           "verdict": "PASS",
-          "detail": "e4ffeda9-f607-4d14-a55d-79123dfe08ea"
+          "detail": "3623533c-b7a8-4f12-9f8f-1138667613dc"
         },
         {
           "case": "P11_generation_fencing",
@@ -221,7 +221,7 @@
           "case": "P11_generation_fencing",
           "check": "schema CHECK backstop: attempts=6 rejected",
           "verdict": "PASS",
-          "detail": "new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_attempts\"\nDETAIL:  Failing row contains (4bf881e7-001a-42e0-be78-73a4f943368c, 1a6b4d9f-90d0-5542-ab9b-efef4d54"
+          "detail": "new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_attempts\"\nDETAIL:  Failing row contains (1305ea28-f3fb-4bf3-bee9-4238aa85dc48, 1a6b4d9f-90d0-5542-ab9b-efef4d54"
         }
       ]
     },
@@ -245,13 +245,13 @@
           "case": "P9_tombstones",
           "check": "kind conflation rejected: closed_evicted + deferred_reason",
           "verdict": "PASS",
-          "detail": "new row for relation \"job_tombstone\" violates check constraint \"ck_job_tombstone_closed_evicted_fields\"\nDETAIL:  Failing row contains (9d9aebcb-03b2-4ac7-9c2a-861437d05a69, x1, closed_evicted, active,"
+          "detail": "new row for relation \"job_tombstone\" violates check constraint \"ck_job_tombstone_closed_evicted_fields\"\nDETAIL:  Failing row contains (6a84ad7c-4cd7-4eb7-b27f-0a895cc2efbc, x1, closed_evicted, active,"
         },
         {
           "case": "P9_tombstones",
           "check": "kind conflation rejected: quota_deferred + closure evidence",
           "verdict": "PASS",
-          "detail": "new row for relation \"job_tombstone\" violates check constraint \"ck_job_tombstone_quota_deferred_fields\"\nDETAIL:  Failing row contains (9d9aebcb-03b2-4ac7-9c2a-861437d05a69, x2, quota_deferred, active,"
+          "detail": "new row for relation \"job_tombstone\" violates check constraint \"ck_job_tombstone_quota_deferred_fields\"\nDETAIL:  Failing row contains (6a84ad7c-4cd7-4eb7-b27f-0a895cc2efbc, x2, quota_deferred, active,"
         },
         {
           "case": "P9_tombstones",
@@ -281,7 +281,7 @@
           "case": "P9_tombstones",
           "check": "shed stage1 with description_hash retained rejected",
           "verdict": "PASS",
-          "detail": "new row for relation \"job_tombstone\" violates check constraint \"ck_job_tombstone_shed_stage1_drops_description\"\nDETAIL:  Failing row contains (9d9aebcb-03b2-4ac7-9c2a-861437d05a69, p9a-1, closed_evict"
+          "detail": "new row for relation \"job_tombstone\" violates check constraint \"ck_job_tombstone_shed_stage1_drops_description\"\nDETAIL:  Failing row contains (6a84ad7c-4cd7-4eb7-b27f-0a895cc2efbc, p9a-1, closed_evict"
         },
         {
           "case": "P9_tombstones",
@@ -359,13 +359,13 @@
           "case": "X1_transitions",
           "check": "unknown state rejected by CHECK",
           "verdict": "PASS",
-          "detail": "new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_state\"\nDETAIL:  Failing row contains (3219d15c-189b-48f4-9489-9f5c3574bb1c, 5780b690-c742-5741-8349-271293aef6d"
+          "detail": "new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_state\"\nDETAIL:  Failing row contains (d9e637a3-d28e-427e-b9f1-83f39e50b0b9, 5780b690-c742-5741-8349-271293aef6d"
         },
         {
           "case": "X1_transitions",
           "check": "success without evidence rejected (shape CHECK)",
           "verdict": "PASS",
-          "detail": "new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_success_shape\"\nDETAIL:  Failing row contains (3219d15c-189b-48f4-9489-9f5c3574bb1c, 5780b690-c742-5741-8349-271"
+          "detail": "new row for relation \"job_occurrence\" violates check constraint \"ck_job_occurrence_skill_success_shape\"\nDETAIL:  Failing row contains (d9e637a3-d28e-427e-b9f1-83f39e50b0b9, 5780b690-c742-5741-8349-271"
         }
       ]
     },
@@ -491,7 +491,7 @@
           "case": "C1_tamper",
           "check": "parameter enumeration: all result-affecting params bound",
           "verdict": "PASS",
-          "detail": "{'formula_version', 'weight_epoch', 'filters', 'dict_version', 'skill_ids', 'sort_mode'}"
+          "detail": "{'weight_epoch', 'filters', 'sort_mode', 'skill_ids', 'dict_version', 'formula_version'}"
         },
         {
           "case": "C1_tamper",
@@ -663,9 +663,9 @@
         },
         {
           "case": "C7_deep_page_parity",
-          "check": "deep-page buffers 5884 <= 1.5x first-page buffers 16135 (M21)",
+          "check": "deep-page buffers 10408 <= 1.5x first-page buffers 29986 (M21)",
           "verdict": "PASS",
-          "detail": "first=16135 deep=5884"
+          "detail": "first=29986 deep=10408"
         },
         {
           "case": "C7_deep_page_parity",

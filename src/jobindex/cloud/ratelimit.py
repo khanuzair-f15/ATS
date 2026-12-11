@@ -71,6 +71,7 @@ dispatch. Hosted behaviour is not measured by this module's tests
 from __future__ import annotations
 
 import asyncio
+import math
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -120,11 +121,45 @@ WAITER_RETENTION_S = 300.0
 # slots return (prune + the cap-blocked revalidation path).
 DISPATCH_TTL_S = 120.0
 DEFAULT_RATE_RPS = 0.5
-# Persisted-cooldown sanity cap (Decision 3, 2026-12-08): the full
-# upstream Retry-After is persisted on the domain so no worker
-# sharing the domain can dispatch early; the cap only guards
-# against absurd/malformed values locking a domain indefinitely.
-MAX_COOLDOWN_S = 86400.0
+# Retry-After quarantine (Uzair Decision 3, 2026-12-10;
+# PERF-2026-12-10-15): a shared domain must never resume before a
+# valid upstream Retry-After expires. The former 86,400 s sanity
+# cap silently truncated valid longer values. A valid value beyond
+# the threshold now persists in full as a fail-closed quarantine
+# (cooldown_until = now + value, quarantine_reason recorded);
+# values beyond 30 days additionally flag operator review. The
+# quarantine duration is the upstream value itself — no arbitrary
+# truncation — and nothing releases it before expiry.
+RETRY_AFTER_QUARANTINE_THRESHOLD_S = 86400.0
+QUARANTINE_REVIEW_THRESHOLD_S = 30 * 86400.0
+QUARANTINE_REASON_RETRY_AFTER = "retry_after_exceeds_sanity_cap"
+# Bounded cooldown for absent/malformed Retry-After values:
+# malformed input never quarantines and never locks a domain.
+MALFORMED_RETRY_AFTER_COOLDOWN_S = 1.0
+
+
+def classify_retry_after(
+    retry_after_s: float | None,
+) -> tuple[float, str | None, bool]:
+    """Classify a parsed Retry-After into (cooldown_s, reason, review).
+
+    ``retry_after_s`` is the output of
+    ``parse_retry_after`` (delta-seconds or HTTP-date already
+    converted to seconds). Valid positive values persist in full:
+    beyond the quarantine threshold they quarantine the domain
+    (reason set), beyond 30 days they also flag operator review.
+    Absent, non-positive or non-finite values are malformed input:
+    they map to the bounded default cooldown and never quarantine.
+    """
+    if retry_after_s is None or not math.isfinite(retry_after_s) or retry_after_s <= 0:
+        return MALFORMED_RETRY_AFTER_COOLDOWN_S, None, False
+    if retry_after_s > RETRY_AFTER_QUARANTINE_THRESHOLD_S:
+        return (
+            retry_after_s,
+            QUARANTINE_REASON_RETRY_AFTER,
+            retry_after_s > QUARANTINE_REVIEW_THRESHOLD_S,
+        )
+    return retry_after_s, None, False
 
 
 class RateLimitRejected(Exception):
@@ -361,6 +396,7 @@ class LimiterStats:
     poll_prechecks: int = 0
     revalidation_txns: int = 0
     cooldowns_set: int = 0
+    quarantines_set: int = 0
     dispatches: int = 0
     stale_fences: int = 0
     transactions: int = 0
@@ -1301,10 +1337,19 @@ class PgRateLimiter:
         full Retry-After is persisted on every applicable domain, so
         no worker sharing the domain can dispatch before it elapses;
         the value is also returned as the caller's run deferral.
-        MAX_COOLDOWN_S is only a sanity cap against absurd values.
+
+        PERF-2026-12-10-15 (Uzair Decision 3, 2026-12-10): valid
+        values beyond the 86,400 s threshold are NOT truncated.
+        They persist in full as a fail-closed quarantine
+        (quarantine_reason recorded; >30 days also flags operator
+        review) and release only at expiry. Malformed values
+        (absent, non-positive, non-finite) take the bounded
+        default cooldown and never quarantine. A later shorter
+        cooldown never shortens an active quarantine: the
+        quarantine fields follow whichever expiry wins the
+        GREATEST, exactly like cooldown_until itself.
         """
-        requested = max(retry_after_s or 1.0, 0.1)
-        seconds = min(requested, MAX_COOLDOWN_S)
+        seconds, qreason, qreview = classify_retry_after(retry_after_s)
         keys = [f"host:{host_of(url)}"]
         if self.platform_key not in SELF_HOSTED_PLATFORMS:
             # Route-distinct (R2/R3): a public-route 429 cools the
@@ -1318,19 +1363,37 @@ class PgRateLimiter:
                 await session.execute(
                 text(
                     """
-                    UPDATE rate_domain
+                    WITH cand AS (
+                        SELECT clock_timestamp()
+                               + make_interval(secs => :secs) AS until
+                    )
+                    UPDATE rate_domain d
                     SET cooldown_until = GREATEST(
-                            COALESCE(cooldown_until, '-infinity'::timestamptz),
-                            clock_timestamp() + make_interval(secs => :secs)),
-                        generation = generation + 1
-                    WHERE domain_key = ANY(CAST(:keys AS text[]))
+                            COALESCE(d.cooldown_until, '-infinity'::timestamptz),
+                            cand.until),
+                        quarantine_reason = CASE
+                            WHEN cand.until
+                                 >= COALESCE(d.cooldown_until, '-infinity'::timestamptz)
+                            THEN CAST(:qreason AS text)
+                            ELSE d.quarantine_reason END,
+                        quarantine_review_required = CASE
+                            WHEN cand.until
+                                 >= COALESCE(d.cooldown_until, '-infinity'::timestamptz)
+                            THEN :qreview
+                            ELSE d.quarantine_review_required END,
+                        generation = d.generation + 1
+                    FROM cand
+                    WHERE d.domain_key = ANY(CAST(:keys AS text[]))
                     """
                 ),
-                {"secs": seconds, "keys": keys},
+                {"secs": seconds, "keys": keys,
+                 "qreason": qreason, "qreview": qreview},
                 )
         self.stats.transactions += 1
         self.stats.cooldowns_set += 1
-        return requested
+        if qreason is not None:
+            self.stats.quarantines_set += 1
+        return seconds
 
     async def snapshot(self, url: str) -> tuple[float, float, float]:
         """(available_tokens, rate, burst) for the URL's host domain."""
@@ -1352,6 +1415,55 @@ class PgRateLimiter:
         avail = _avail(row["now"], float(row["tokens"]), row["updated_at"],
                        float(row["rate_rps"]), int(row["burst"]))
         return avail, float(row["rate_rps"]), float(row["burst"])
+
+    async def domain_status(self, url: str) -> list[dict[str, Any]]:
+        """Operator-visible cooldown/quarantine state for the URL's domains.
+
+        One entry per applicable domain (host, platform route,
+        shared), computed against the database clock. ``quarantined``
+        is effective state: a recorded quarantine whose expiry has
+        passed reports False (admission already honours
+        ``cooldown_until`` directly; prune clears the stale fields).
+        """
+        await self.ensure_domains(self._configs_for(url))
+        keys = sorted(c.key for c in self._configs_for(url))
+        async with self._factory() as session:
+            rows = [
+                dict(r)
+                for r in (
+                    await session.execute(
+                        text(
+                            """
+                            SELECT domain_key, cooldown_until,
+                                   quarantine_reason,
+                                   quarantine_review_required,
+                                   clock_timestamp() AS now
+                            FROM rate_domain
+                            WHERE domain_key = ANY(CAST(:keys AS text[]))
+                            ORDER BY domain_key
+                            """
+                        ),
+                        {"keys": keys},
+                    )
+                ).mappings()
+            ]
+        self.stats.transactions += 1
+        status = []
+        for r in rows:
+            until = r["cooldown_until"]
+            remaining = (
+                max(0.0, (until - r["now"]).total_seconds())
+                if until is not None else 0.0
+            )
+            status.append({
+                "domain_key": r["domain_key"],
+                "cooldown_until": until,
+                "cooldown_remaining_s": remaining,
+                "quarantined": r["quarantine_reason"] is not None and remaining > 0,
+                "quarantine_reason": r["quarantine_reason"],
+                "quarantine_review_required": bool(r["quarantine_review_required"]),
+            })
+        return status
 
     async def prune(self) -> dict[str, int]:
         """Expire stale reservations and delete aged history (storage bound)."""
@@ -1386,10 +1498,25 @@ class PgRateLimiter:
                     ),
                     {"ret": WAITER_RETENTION_S},
                 )
+                # PERF-2026-12-10-15: clear quarantine bookkeeping
+                # only after expiry (never an early release;
+                # admission honours cooldown_until directly).
+                quarantines_cleared = await session.execute(
+                    text(
+                        "UPDATE rate_domain "
+                        "SET quarantine_reason = NULL, "
+                        "    quarantine_review_required = false "
+                        "WHERE quarantine_reason IS NOT NULL "
+                        "AND cooldown_until <= clock_timestamp()"
+                    )
+                )
         self.stats.transactions += 1
         return {
             "expired": cast("CursorResult[Any]", expired).rowcount or 0,
             "stale_dispatched_expired": stale_dispatched,
             "deleted": cast("CursorResult[Any]", deleted).rowcount or 0,
             "waiters_deleted": cast("CursorResult[Any]", waiters).rowcount or 0,
+            "quarantines_cleared": (
+                cast("CursorResult[Any]", quarantines_cleared).rowcount or 0
+            ),
         }

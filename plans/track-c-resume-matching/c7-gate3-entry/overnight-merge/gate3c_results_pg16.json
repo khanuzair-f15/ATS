@@ -131,12 +131,12 @@
     {
       "id": "X13-epoch-exactly-plus-one",
       "pass": true,
-      "detail": "epoch 7->8"
+      "detail": "epoch 5->6"
     },
     {
       "id": "X12-rollback-no-partial",
       "pass": true,
-      "detail": "epoch=9 eligible=True status=open"
+      "detail": "epoch=7 eligible=True status=open"
     },
     {
       "id": "X6-merge-loser-cleared",
@@ -181,7 +181,7 @@
     {
       "id": "SEG-within-reserve",
       "pass": true,
-      "detail": "elapsed=0.596s reserve=4.391s S=500 N=44"
+      "detail": "elapsed=0.457s reserve=4.391s S=500 N=44"
     },
     {
       "id": "SEG-durable-checkpoints",
@@ -191,17 +191,17 @@
     {
       "id": "VA-decode-measured",
       "pass": true,
-      "detail": "va=0.0051s baseline=0.0005s ratio=10.30x"
+      "detail": "va=0.0048s baseline=0.0002s ratio=20.87x"
     },
     {
       "id": "SCALE-pool-1000",
       "pass": true,
-      "detail": "S=500 elapsed=2.815s reserve=11.407s"
+      "detail": "S=500 elapsed=2.701s reserve=11.407s"
     },
     {
       "id": "SCALE-pool-5000",
       "pass": true,
-      "detail": "S=134 elapsed=1.492s reserve=11.987s"
+      "detail": "S=134 elapsed=0.950s reserve=11.987s"
     }
   ],
   "measurements": {
@@ -209,35 +209,35 @@
       "pool_size": 44,
       "segment_size": 500,
       "reserve_s": 4.390832790697675,
-      "elapsed_s": 0.596179667999877,
+      "elapsed_s": 0.45728723100000934,
       "density": 0.022727272727272707,
       "segments": 1,
-      "wall_s": 0.6234379160000572,
-      "peak_memory_mb": 2.299678,
+      "wall_s": 0.4830045949997839,
+      "peak_memory_mb": 2.301327,
       "within_reserve": true
     },
     "va_decode": {
-      "va_s_per_2000": 0.00510090499983562,
-      "int_list_baseline_s_per_2000": 0.0004950300003656594,
-      "ratio": 10.304234078879626
+      "va_s_per_2000": 0.004791454000041995,
+      "int_list_baseline_s_per_2000": 0.00022961500008022995,
+      "ratio": 20.867338799154275
     },
     "pool_1000": {
       "pool_size": 1044,
       "segment_size": 500,
       "reserve_s": 11.406635714285716,
-      "elapsed_s": 2.815180545000203,
+      "elapsed_s": 2.700725521000095,
       "recomputed": 500,
       "within_reserve": true,
-      "wall_s": 2.8662460840000676
+      "wall_s": 2.7228503699998328
     },
     "pool_5000": {
       "pool_size": 6044,
       "segment_size": 134,
       "reserve_s": 11.986566334975365,
-      "elapsed_s": 1.4916723870001078,
+      "elapsed_s": 0.9499761239999316,
       "recomputed": 134,
       "within_reserve": true,
-      "wall_s": 1.576138957999774
+      "wall_s": 0.9860478730001887
     }
   }
 }

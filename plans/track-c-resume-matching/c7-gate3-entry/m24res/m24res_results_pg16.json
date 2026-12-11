@@ -1,0 +1,175 @@
+{
+  "engine": 16,
+  "server_version": "16.16 (Ubuntu 16.16-1.pgdg24.04+1)",
+  "port": 55621,
+  "chain_head": "0037_c_epoch_manager",
+  "lifecycle_0036_0037": "PASS",
+  "sec_battery": {
+    "label": "sec_battery",
+    "tests": 21,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "name": "test_reader_surface_denials",
+        "status": "passed"
+      },
+      {
+        "name": "test_reader_view_exposes_only_eligible",
+        "status": "passed"
+      },
+      {
+        "name": "test_worker_surface_denials_and_grants",
+        "status": "passed"
+      },
+      {
+        "name": "test_unprivileged_role_epoch_state_fails_closed",
+        "status": "passed"
+      },
+      {
+        "name": "test_restricted_vs_absent_differential",
+        "status": "passed"
+      },
+      {
+        "name": "test_revocation_suspect_atomic_differential",
+        "status": "passed"
+      },
+      {
+        "name": "test_suspect_marking_event_matrix",
+        "status": "passed"
+      },
+      {
+        "name": "test_revoke_vs_recompute_cas_both_orders",
+        "status": "passed"
+      },
+      {
+        "name": "test_mixed_snapshot_recompute_race_closed",
+        "status": "passed"
+      },
+      {
+        "name": "test_basis_flip_and_occurrence_reassignment",
+        "status": "passed"
+      },
+      {
+        "name": "test_pagination_revocation_and_epoch_kill",
+        "status": "passed"
+      },
+      {
+        "name": "test_f_vectors_against_sql_epoch_state",
+        "status": "passed"
+      },
+      {
+        "name": "test_definer_recompute_hardening",
+        "status": "passed"
+      },
+      {
+        "name": "test_derivation_hash_pin_is_16_byte_prefix",
+        "status": "passed"
+      },
+      {
+        "name": "test_definer_stale_mark_direct_call_denied",
+        "status": "passed"
+      },
+      {
+        "name": "test_admission_pg_races_and_cancellation",
+        "status": "passed"
+      },
+      {
+        "name": "test_admission_connection_loss_frees_slot",
+        "status": "passed"
+      },
+      {
+        "name": "test_keyset_sql_matches_python_adversarial",
+        "status": "passed"
+      },
+      {
+        "name": "test_oversized_user_array_sql_sanity",
+        "status": "passed"
+      },
+      {
+        "name": "test_codec_sql_python_parity_adversarial",
+        "status": "passed"
+      },
+      {
+        "name": "test_error_messages_carry_no_evidence_bytes",
+        "status": "passed"
+      }
+    ],
+    "pytest_tail": ".....................                                                    [100%]\n21 passed in 5.13s"
+  },
+  "m24res": {
+    "label": "m24res",
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "name": "test_live_df_sql_matches_python",
+        "status": "passed"
+      },
+      {
+        "name": "test_revoke_then_automated_resolution_publishes_fresh",
+        "status": "passed"
+      },
+      {
+        "name": "test_revoke_without_df_change_clears",
+        "status": "passed"
+      },
+      {
+        "name": "test_worker_cannot_bypass_definer",
+        "status": "passed"
+      },
+      {
+        "name": "test_stop2_guard_satisfied_by_resolution_not_manual_clearing",
+        "status": "passed"
+      },
+      {
+        "name": "test_concurrent_resolvers_converge_single_current",
+        "status": "passed"
+      },
+      {
+        "name": "test_publication_ambiguity_fails_closed",
+        "status": "passed"
+      },
+      {
+        "name": "test_skill_fold_latest_recorded_seq_wins",
+        "status": "passed"
+      },
+      {
+        "name": "test_occurrence_gates_exclude_from_derivation",
+        "status": "passed"
+      },
+      {
+        "name": "test_hash_pin_wrong_half_excluded",
+        "status": "passed"
+      },
+      {
+        "name": "test_cluster_restricted_member_excluded_cross_cluster_rejected",
+        "status": "passed"
+      },
+      {
+        "name": "test_snapshot_pause_after_epoch_state_read",
+        "status": "passed"
+      },
+      {
+        "name": "test_snapshot_pause_after_candidate_count",
+        "status": "passed"
+      },
+      {
+        "name": "test_cursor_page_after_revoke_restarts_epoch_unsafe",
+        "status": "passed"
+      },
+      {
+        "name": "test_kill_switch_vectors",
+        "status": "passed"
+      },
+      {
+        "name": "test_singleton_in_epoch_base_and_candidate_view",
+        "status": "passed"
+      }
+    ],
+    "pytest_tail": "................                                                         [100%]\n16 passed in 8.65s"
+  }
+}

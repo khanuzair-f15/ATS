@@ -1,0 +1,62 @@
+{
+  "t0": 1800000000.0,
+  "window_seconds": 86400,
+  "steps": [
+    {
+      "step": "pre_rotation_cursor_validates",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "step": "dual_verify_window_at_most_24h",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "step": "dual_verify_inside_window",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "step": "old_kid_rejected_after_window",
+      "expected": "MATCH_CURSOR_INVALID",
+      "observed": "MATCH_CURSOR_INVALID",
+      "pass": true
+    },
+    {
+      "step": "old_kid_accepted_at_deadline",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "step": "salt_changes_on_rotation",
+      "expected": "changed",
+      "observed": "changed",
+      "pass": true
+    },
+    {
+      "step": "service_path_restart_on_rotation",
+      "expected": "MATCH_CURSOR_SKILL_SET_CHANGED",
+      "observed": "MATCH_CURSOR_SKILL_SET_CHANGED",
+      "pass": true
+    },
+    {
+      "step": "post_rotation_cursor_validates",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "step": "token_rotation_restarts_cursor",
+      "expected": "MATCH_CURSOR_SKILL_SET_CHANGED",
+      "observed": "MATCH_CURSOR_SKILL_SET_CHANGED",
+      "pass": true
+    }
+  ],
+  "verdict": "PASS",
+  "secret_source": "synthetic (local-scope only, not activation proof)"
+}
