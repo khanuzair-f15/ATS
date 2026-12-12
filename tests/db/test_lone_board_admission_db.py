@@ -671,16 +671,13 @@ async def _make_staging_tables(factory: async_sessionmaker[AsyncSession]) -> str
 async def _seed_staged_bytes(
     factory: async_sessionmaker[AsyncSession], source_id: UUID, mode: str
 ) -> None:
-    async with factory() as session:
-        if mode == "dummy":
-            await session.execute(
-                text(
-                    "INSERT INTO ingest_staged_posting "
-                    "SELECT g, repeat('x', 1000) FROM generate_series(1, 6000) g"
-                )
-            )
-        else:
-            gen_id = uuid4()
+    # Chunked commits (1000): bound each fixture statement/COMMIT
+    # under the 30 s conftest cap (JI-PROMPT-2026-12-12-01 audit;
+    # 6,000-row single-transaction seed). Rows identical (seq and
+    # external ids 1..6000 via offset ranges).
+    gen_id = uuid4()
+    if mode != "dummy":
+        async with factory() as session:
             await session.execute(
                 text(
                     "INSERT INTO ingest_generation "
@@ -688,18 +685,32 @@ async def _seed_staged_bytes(
                 ),
                 {"id": gen_id, "sid": source_id},
             )
-            await session.execute(
-                text(
-                    "INSERT INTO ingest_staged_posting "
-                    "(generation_id, external_id, seq, payload, content_hash) "
-                    "SELECT :gen, 'seed-' || g, g, "
-                    "jsonb_build_object('x', repeat('x', 1000)), "
-                    "decode(md5(g::text), 'hex') "
-                    "FROM generate_series(1, 6000) g"
-                ),
-                {"gen": gen_id},
-            )
-        await session.commit()
+            await session.commit()
+    for lo in range(1, 6001, 1000):
+        hi = lo + 999
+        async with factory() as session:
+            if mode == "dummy":
+                await session.execute(
+                    text(
+                        "INSERT INTO ingest_staged_posting "
+                        "SELECT g, repeat('x', 1000) "
+                        "FROM generate_series(CAST(:lo AS int), CAST(:hi AS int)) g"
+                    ),
+                    {"lo": lo, "hi": hi},
+                )
+            else:
+                await session.execute(
+                    text(
+                        "INSERT INTO ingest_staged_posting "
+                        "(generation_id, external_id, seq, payload, content_hash) "
+                        "SELECT :gen, 'seed-' || g, g, "
+                        "jsonb_build_object('x', repeat('x', 1000)), "
+                        "decode(md5(g::text), 'hex') "
+                        "FROM generate_series(CAST(:lo AS int), CAST(:hi AS int)) g"
+                    ),
+                    {"gen": gen_id, "lo": lo, "hi": hi},
+                )
+            await session.commit()
 
 
 async def _drop_staging_tables(

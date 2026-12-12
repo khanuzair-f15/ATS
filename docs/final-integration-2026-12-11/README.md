@@ -8,3 +8,5 @@ package record, final acceptance report. Operation: coordinator
 assembles worktree deltas into repo-integration-candidate;
 verification on disposable PG16+PG17 only. Testing: see INT-07/08
 evidence. Change history: 2026-12-11 INT-01 freeze.
+
+Change history: 2026-12-12 S1 stability repair (JI-PROMPT-2026-12-12-01) preservation manifest CI-STABILITY-PRESERVATION-MANIFEST.txt; targeted scope operator-reported PASS 100/100 (raw evidence unavailable); full rehearsal unverified pending S1 R4.

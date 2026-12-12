@@ -462,23 +462,32 @@ async def test_signature_grouping_no_false_edges(db_session_commit):
 
 
 async def _bulk_seed(session, source: Source, rows: list[dict]) -> list[UUID]:
-    """Bulk-insert jobs (+live occurrences); returns job ids in row order."""
+    """Bulk-insert jobs (+live occurrences); returns job ids in row order.
+
+    Commits per 1000-row chunk: a single-transaction 5,000-row
+    load fires ~10k deferred liveness-guard triggers inside one
+    COMMIT (30 s conftest cap; stale statistics flip guard plans
+    ~12x, JI-PROMPT-2026-12-12-01). Rows/ids are identical;
+    callers already commit immediately after seeding.
+    """
     ids = [r["id"] for r in rows]
-    await session.execute(insert(Job), rows)
-    await session.execute(
-        insert(JobOccurrence),
-        [
-            {
-                "id": uuid4(), "job_id": r["id"], "source_id": source.id,
-                "external_id": r["origin_external_id"],
-                "source_url": f"https://jobs.fakeats.example/acme/jobs/{r['origin_external_id']}",
-                "apply_urls": [], "is_live": True, "last_seen_at": NOW,
-                "title_as_posted": r["title"], "location_as_posted": r["location_raw"],
-            }
-            for r in rows
-        ],
-    )
-    await session.flush()
+    for start in range(0, len(rows), 1000):
+        chunk = rows[start : start + 1000]
+        await session.execute(insert(Job), chunk)
+        await session.execute(
+            insert(JobOccurrence),
+            [
+                {
+                    "id": uuid4(), "job_id": r["id"], "source_id": source.id,
+                    "external_id": r["origin_external_id"],
+                    "source_url": f"https://jobs.fakeats.example/acme/jobs/{r['origin_external_id']}",
+                    "apply_urls": [], "is_live": True, "last_seen_at": NOW,
+                    "title_as_posted": r["title"], "location_as_posted": r["location_raw"],
+                }
+                for r in chunk
+            ],
+        )
+        await session.commit()
     return ids
 
 

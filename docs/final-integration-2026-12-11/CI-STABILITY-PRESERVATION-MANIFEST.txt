@@ -1,0 +1,21 @@
+# CI stability preservation manifest (JI-PROMPT-2026-12-12-01)
+# Parent (preserved): 6fc43cd4408f6bafeaa02ddfdd16c8027d5b1744
+# Local base d3025306; verified fix 92f22b6; extended cad6adf;
+# docs 8a952e8. Targeted scope OPERATOR-REPORTED PASS 100/100
+# (worst commit 0.327s; raw evidence on unavailable laptop,
+# NOT independently inspected). Full rehearsal UNVERIFIED;
+# amendment proposed: transfer to S1 R4 CI (Uzair approval).
+# PRESERVATION-READY pending Uzair approval.
+# Files: 10 (+ this manifest). Listed bytes: 1117658.
+# Workflow files: 0. Deletions: 0. Secret scan: clean.
+# Guard 880; operator patch unchanged; command_timeout=30.
+29d662004c4af16ed7d7218b06cf65d1c16f1421  IMPLEMENTATION_CHECKPOINT.md
+23b4b02dce96799c862ea66f4013ee6d9682f82c  docs/track-d/ERROR_AND_DEFECT_REGISTER.md
+f0809febd2bcf5522880f8e0c2597936c0c2b74f  docs/final-integration-2026-12-11/README.md
+48447849ce3b7082ef15b76b21746104f3fd16eb  docs/final-integration-2026-12-11/s1-r4-dispatch-instructions.md
+eb17605f6122f80fef153dbf2d2613698e4a8e61  tests/db/test_partition_reserve_db.py
+73a4636a1f390aa313680ac8c918df849178f280  tests/db/test_partitioned_dedup_db.py
+8b36d3aa8ed00f421bfd4ceef3312ec3611f2dfa  tests/db/test_dedup_adversarial_db.py
+ed58a01a10b17d183fbc5099ccad2d1eeb593bec  tests/db/test_lone_board_admission_db.py
+306d3e916b8073836a93439cc21db2229864f127  tests/db/test_reconciliation_db.py
+7610784588dcdf63500cb5d164b5397fd2acd264  tests/db/test_tombstone_pressure_db.py

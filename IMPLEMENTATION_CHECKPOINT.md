@@ -5427,3 +5427,102 @@ files; mypy context.py clean. DB suite not re-run (CI-proven
 RECONCILED; closure = S1 rerun green). Preservation package
 prepared parent 9f78dce4; push + S1 rerun remain Uzair's.
 Hosted/main/final-backend-integration/workflow untouched.
+
+## §70. S1 CI stability repair JI-PROMPT-2026-12-12-01 (2026-12-12)
+
+S1 R3 (run 48948006816, operator 0d44a6ba on preserved 6fc43cd4)
+failed DB suite pass2: PG16 880->878, PG17 879, commit timeouts
+in test_oversized_pool_blocking,
+test_partitioned_progresses_25k_new_admission,
+test_partitioned_progresses_oversized_pool. Root cause (measured,
+Agents 1-3): _bulk_jobs loaded 18.4k/25k Job+Occurrence rows in ONE
+transaction; 36.8k/50k deferred liveness-guard triggers (0011) fire
+in the single COMMIT capped by asyncpg command_timeout=30. Healthy
+local commit 3.4-4.8s (Agent2) / 7.6-8.2s (Agent1); after TRUNCATE
+cleanup + autoanalyze on empty table, stale job statistics
+(reltuples~0) flip guard lookups from pkey to status_sort scan
+(~12x per guard), degraded commit 50-93s local -> CI pass1-green /
+pass2-red. Production persist commits <=0.034s: harness-size
+problem, production-real mechanism (latent cliff for large
+single-txn ingest; guard plan-stability recorded as follow-up,
+not redesigned here). partitioned_dedup stays OFF; no production
+default, timeout, fixture-size, assertion or deadline change.
+
+Fix (test-only, 92f22b6): _bulk_jobs gains offset=0; opt-in
+_bulk_jobs_chunked(factory, source, specs, chunk=1000) used by
+exactly the 3 large-pool call sites. Other callers unchanged.
+
+Verification (all LOCAL, Python 3.12.16, disposable
+jobindex-superuser PG16.16/PG17.12 @0049; local != CI, CI
+acceptance NOT claimed): targeted 5 consecutive executions of
+the 3 tests per engine, same database, ANALYZE-empty
+(reltuples=0) before each rep: 5/5 pass both engines, isolation
+job/occ/source=0, worst fixture commit PG16 0.548s / PG17
+0.619s vs M2 bar 15s (plugin-timed explicit commits);
+pre-production aggregates identical every load (18,400/tok
+55,200; 25,000/tok 124,023), production outcomes unchanged
+(n_eff 262, reserve 11.113, fetched 277 per Agent2 equivalence).
+Full S1 rehearsal, fresh checkout @92f22b6 (raw dictionary
+removed to mirror preserved tree), fresh venv, patched-workflow
+steps: upgrade/extensions/roles/inspect/index pass both engines;
+DB suite pass1 PG16 879/880 twice attempted (sole failure
+ERR-183 scale ingest 64.4s vs 60s, functional assertions pass),
+PG17 878/880 (ERR-183 63.5s + test_t_s1_08 10k single-txn
+fixture commit TimeoutError, same mechanism, out of this
+prompt's 3-site scope, flagged for coordinator); pass2 not
+reached locally (workflow aborts on pass1 failure) — rehearsal
+PARTIAL, not 880/880x2. Read-only, search-vector, Figma (PG16,
+1 passed), downgrade/re-upgrade, readiness 200/503 pass both
+engines. Offline 4560 passed/9 skipped/952 deselected (one
+env-gated DB test ran because local rehearsal env sets
+JOBINDEX_DATABASE_URL; CI expectation 4559/10), ruff clean,
+mypy 162 clean, Phase 0 pass. Guard re-measured 880; operator
+patch unchanged, no regeneration (M4). Register:
+CI-2026-12-12-05 FIXED locally (closure = S1 green on landed
+tree). Preservation manifest
+docs/final-integration-2026-12-11/CI-STABILITY-PRESERVATION-MANIFEST.txt
+parent 6fc43cd4. Push + S1 dispatch remain Uzair's. Hosted/main/
+final-backend-integration/workflow untouched.
+
+### §70 addendum — change of plan (2026-12-12 19:06 IST, Uzair)
+Heavy cloud verification stopped by directive; remaining
+verification moves to Uzair's Windows machine (operator pack:
+workspace/jobindex-q22/s1-stability-2026-12-12/operator-pack/).
+Extended chunking committed cad6adf (UNVERIFIED pending operator
+run; syntax/ruff clean): test_reconciliation_db
+(_bulk_insert_jobs 10k t_s1_08 / 3k batches),
+test_dedup_adversarial_db (5k), test_lone_board_admission_db
+(6k), test_tombstone_pressure_db — same deferred-guard commit
+mechanism. Original 3 sites remain verified 5x2 (worst commit
+0.548s PG16 / 0.619s PG17 vs 15s M2 bar). Rehearsal PARTIAL
+(ERR-183 local contention; t_s1_08 fix unverified; DB pass2 not
+reached locally). Preservation package extended to 8 files,
+checkpoint-only pending operator evidence. No GitHub writes, no
+S1 dispatch.
+
+### §70 addendum 2 — operator handover resume (2026-12-12 22:59 IST, Uzair)
+Operator laptop unavailable; remaining work returned to Muse.
+OPERATOR-REPORTED PASS (raw JUnit/timing/server evidence remains
+on the unavailable laptop; NOT independently inspected): WSL
+Ubuntu 12 CPU/13 GiB, Python 3.12.16, PG16.16/PG17.12 disposable
+55716/55717, head 0049, base 6fc43cd4, candidate.patch applied,
+all six test-file blob hashes matched, DB collection 880.
+Targeted 10 node IDs x5 reps/engine sequential, degraded-stats
+prep each rep: 100/100 pass, 0 fail/error/skip; worst commits
+PG16 0.302/0.327/0.311/0.294/0.295s, PG17
+0.306/0.320/0.297/0.290/0.319s; worst 0.327s, headroom 29.673s
+(98.91%) vs unchanged 30s command_timeout; M2 <=15s all reps;
+771s aggregate. cad6adf extension targeted scope thereby
+operator-reported verified (not repeated in cloud). Full
+regression rehearsal remains UNVERIFIED; prior local rehearsal
+PARTIAL (PG16 879/880, PG17 878/880, ERR-183 local contention
+63.5-64.4s vs 60s). ERR-183 stays OPEN, closes only on CI
+evidence; never rerun-looped. Lightweight cloud checks on
+resume: guard re-collected 880 (collect-only, Python 3.12.16),
+ruff clean on 6 changed test files, manifest blobs 8/8 match
+HEAD, secret scan clean. Amendment proposed to Uzair (not
+waived silently): transfer remaining full rehearsal (DB 880x2/
+engine + offline 4559/10/952) to authoritative S1 R4 GitHub
+Actions instead of 4 local suites on 1.5-CPU VM. Preservation
+package finalized preservation-ready pending Uzair approval;
+no GitHub writes, no S1 dispatch, partitioned_dedup OFF.

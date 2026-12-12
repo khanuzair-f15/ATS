@@ -225,30 +225,41 @@ async def _sync_budget_to_physical(factory: async_sessionmaker[AsyncSession]) ->
 async def _bulk_insert_jobs(
     factory: async_sessionmaker[AsyncSession], source_id: UUID, n: int, prefix: str
 ) -> None:
-    async with factory() as session:
-        await session.execute(
-            text(
-                "INSERT INTO job (id, origin_source_id, origin_external_id, title, "
-                "company, company_normalized, content_hash, status) "
-                "SELECT gen_random_uuid(), :sid, :prefix || g, 'Bulk Role ' || g, "
-                "'Bulk Co', 'bulk co', '\\x01'::bytea, 'open' "
-                "FROM generate_series(1, :n) AS g"
-            ),
-            {"sid": source_id, "prefix": prefix, "n": n},
-        )
-        await session.execute(
-            text(
-                "INSERT INTO job_occurrence (id, job_id, source_id, external_id, "
-                "source_url, apply_urls, title_as_posted, last_seen_at, is_live) "
-                "SELECT gen_random_uuid(), j.id, :sid, j.origin_external_id, "
-                "'https://recon.example.com/jobs/' || j.origin_external_id, "
-                "ARRAY[]::text[], j.title, now(), true "
-                "FROM job j WHERE j.origin_source_id = :sid "
-                "AND j.origin_external_id LIKE :like"
-            ),
-            {"sid": source_id, "like": prefix + "%"},
-        )
-        await session.commit()
+    # Chunked commits (1000): a single-transaction 10k load fires
+    # ~20k deferred liveness-guard triggers inside one COMMIT,
+    # which the conftest engine caps at 30 s; stale statistics
+    # (ANALYZE on near-empty tables) flip guard plans ~12x
+    # (JI-PROMPT-2026-12-12-01; t_s1_08 TimeoutError in rehearsal).
+    # Rows are identical: same external ids prefix+1..prefix+n,
+    # one live occurrence each (occurrence insert is range-bound
+    # to the chunk so earlier chunks are not duplicated).
+    for lo in range(1, n + 1, 1000):
+        hi = min(lo + 999, n)
+        async with factory() as session:
+            await session.execute(
+                text(
+                    "INSERT INTO job (id, origin_source_id, origin_external_id, title, "
+                    "company, company_normalized, content_hash, status) "
+                    "SELECT gen_random_uuid(), :sid, :prefix || g, 'Bulk Role ' || g, "
+                    "'Bulk Co', 'bulk co', '\\x01'::bytea, 'open' "
+                    "FROM generate_series(CAST(:lo AS int), CAST(:hi AS int)) AS g"
+                ),
+                {"sid": source_id, "prefix": prefix, "lo": lo, "hi": hi},
+            )
+            await session.execute(
+                text(
+                    "INSERT INTO job_occurrence (id, job_id, source_id, external_id, "
+                    "source_url, apply_urls, title_as_posted, last_seen_at, is_live) "
+                    "SELECT gen_random_uuid(), j.id, :sid, j.origin_external_id, "
+                    "'https://recon.example.com/jobs/' || j.origin_external_id, "
+                    "ARRAY[]::text[], j.title, now(), true "
+                    "FROM job j JOIN generate_series(CAST(:lo AS int), CAST(:hi AS int)) AS g "
+                    "ON j.origin_external_id = :prefix || g "
+                    "WHERE j.origin_source_id = :sid"
+                ),
+                {"sid": source_id, "prefix": prefix, "lo": lo, "hi": hi},
+            )
+            await session.commit()
 
 
 async def _relation_bytes(factory: async_sessionmaker[AsyncSession]) -> int:

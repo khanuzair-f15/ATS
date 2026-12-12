@@ -15,6 +15,7 @@ from sqlalchemy import func, select, text
 from tests.db.test_partitioned_dedup_db import (
     COMPANY_NORM,
     _bulk_jobs,
+    _bulk_jobs_chunked,
     _factory,
     _posting,
     _reset_clusters,
@@ -346,9 +347,7 @@ async def test_partitioned_progresses_25k_new_admission(db_session_commit) -> No
          "source_id": pool_source.id}
         for i in range(25000)
     ]
-    async with factory() as s:
-        async with s.begin():
-            await _bulk_jobs(s, source, specs)
+    await _bulk_jobs_chunked(factory, source, specs)
     async with factory() as s:
         async with s.begin():
             gen = await create_generation(s, source=source, run=run, claim_token=None)

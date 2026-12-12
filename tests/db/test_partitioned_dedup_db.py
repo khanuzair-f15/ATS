@@ -114,12 +114,13 @@ async def _bulk_jobs(
     specs: list[dict],
     *,
     backfill_prefix: bool = True,
+    offset: int = 0,
 ) -> list:
     """Insert Job+Occurrence rows directly; returns job ids in order."""
     job_rows = []
     occ_rows = []
     ids = []
-    for i, spec in enumerate(specs):
+    for i, spec in enumerate(specs, start=offset):
         jid = uuid4()
         ids.append(jid)
         title = spec["title"]
@@ -160,6 +161,27 @@ async def _bulk_jobs(
         await session.execute(insert(Job), job_rows[start : start + 1000])
         await session.execute(insert(JobOccurrence), occ_rows[start : start + 1000])
     await session.flush()
+    return ids
+
+
+async def _bulk_jobs_chunked(factory, source, specs, *, chunk=1000):
+    """Load a large pool with one commit per chunk.
+
+    A single-transaction 18k-25k pool fires 37k-50k deferred
+    constraint triggers inside one COMMIT command, which the
+    conftest engine caps at 30 s (S1 R3 commit timeouts; stale
+    statistics after TRUNCATE+autoanalyze can flip guard lookups
+    to a status_sort scan, ~12x per guard). Chunked commits bound
+    each COMMIT to ~chunk rows; the final state is identical
+    (same specs, same index-derived fields via offset).
+    """
+    ids = []
+    for start in range(0, len(specs), chunk):
+        async with factory() as s:
+            async with s.begin():
+                ids += await _bulk_jobs(
+                    s, source, specs[start : start + chunk], offset=start
+                )
     return ids
 
 
@@ -227,9 +249,7 @@ async def test_oversized_pool_blocking(db_session_commit) -> None:
     factory = _factory(session)
     # Pool beyond the touched liveness bound (18,253).
     specs = [{"title": f"Role {i} Specialist"} for i in range(18400)]
-    async with factory() as s:
-        async with s.begin():
-            await _bulk_jobs(s, source, specs)
+    await _bulk_jobs_chunked(factory, source, specs)
     # Stage a generation with new postings (touched > 0).
     async with factory() as s:
         async with s.begin():
@@ -463,9 +483,7 @@ async def test_partitioned_progresses_oversized_pool(db_session_commit) -> None:
          "source_id": pool_source.id}
         for i in range(25000)
     ]
-    async with factory() as s:
-        async with s.begin():
-            await _bulk_jobs(s, source, specs)
+    await _bulk_jobs_chunked(factory, source, specs)
     # Default path blocks on this pool.
     async with factory() as s:
         async with s.begin():

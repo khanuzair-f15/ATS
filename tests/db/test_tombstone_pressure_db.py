@@ -169,31 +169,38 @@ async def _seed_closed_evicted(
     created_at: datetime | None = None,
 ) -> None:
     created = created_at or datetime.now(UTC)
-    async with factory() as session:
-        await session.execute(
-            text(
-                "INSERT INTO job_tombstone (origin_source_id, origin_external_id, "
-                "kind, state, content_hash, description_hash, cluster_id, "
-                "was_canonical, closure_evidence_kind, closure_evidence_at, "
-                "first_seen_at, change_event_count, last_change_at, expires_at, "
-                "created_at, updated_at) "
-                "SELECT :sid, :prefix || g, 'closed_evicted', 'active', "
-                "'\\x01'::bytea, '\\x02'::bytea, NULL, true, "
-                "'absent_from_full_listing', :closed_at, :first_seen, 1, :closed_at, "
-                ":expires, :created, :created "
-                "FROM generate_series(1, :n) AS g"
-            ),
-            {
-                "sid": source_id,
-                "prefix": prefix,
-                "n": n,
-                "closed_at": created - timedelta(days=100),
-                "first_seen": created - timedelta(days=200),
-                "expires": created + timedelta(days=900),
-                "created": created,
-            },
-        )
-        await session.commit()
+    # Chunked commits (1000): bound each fixture COMMIT/statement
+    # under the 30 s conftest cap (JI-PROMPT-2026-12-12-01 audit;
+    # 3,000-row single-transaction seed). Rows identical:
+    # external ids prefix+1..prefix+n via offset ranges.
+    for lo in range(1, n + 1, 1000):
+        hi = min(lo + 999, n)
+        async with factory() as session:
+            await session.execute(
+                text(
+                    "INSERT INTO job_tombstone (origin_source_id, origin_external_id, "
+                    "kind, state, content_hash, description_hash, cluster_id, "
+                    "was_canonical, closure_evidence_kind, closure_evidence_at, "
+                    "first_seen_at, change_event_count, last_change_at, expires_at, "
+                    "created_at, updated_at) "
+                    "SELECT :sid, :prefix || g, 'closed_evicted', 'active', "
+                    "'\\x01'::bytea, '\\x02'::bytea, NULL, true, "
+                    "'absent_from_full_listing', :closed_at, :first_seen, 1, :closed_at, "
+                    ":expires, :created, :created "
+                    "FROM generate_series(CAST(:lo AS int), CAST(:hi AS int)) AS g"
+                ),
+                {
+                    "sid": source_id,
+                    "prefix": prefix,
+                    "lo": lo,
+                    "hi": hi,
+                    "closed_at": created - timedelta(days=100),
+                    "first_seen": created - timedelta(days=200),
+                    "expires": created + timedelta(days=900),
+                    "created": created,
+                },
+            )
+            await session.commit()
 
 
 async def _tombstone_total(factory: async_sessionmaker[AsyncSession]) -> int:
