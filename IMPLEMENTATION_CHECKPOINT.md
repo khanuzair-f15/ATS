@@ -5379,3 +5379,51 @@ Not measured: actual GitHub CI run, hosted application. S1
 re-dispatch remains Uzair's, against the preserved repair tree
 with the regenerated operator patch. Hosted/main/
 final-backend-integration untouched.
+
+## §69. S1 result + clean-checkout CI rehearsal/repair CI-2026-12-12-02/03/04 (2026-12-12)
+
+S1 dispatched by Uzair on preserved repair tree 9f78dce4 + operator
+workflow commit. Result: DB suite 880/880 passed TWICE on both PG16
+and PG17 legs, skipped=0 — CI-2026-12-12-01 database repair CLOSED.
+Offline suite FAILED (both legs identical): 15 failed, 2 errors,
+4514 passed, 21 skipped, 952 deselected (Python 3.12.16). Overall CI
+remains FAILED; CI acceptance NOT achieved.
+
+Clean-checkout rehearsal (Uzair directive): fresh clone @c015069
+minus the 5 files absent from remote 9f78dce4 (dictionary_v1.json,
+both ESCO jsonl.gz, db_31_0_text.zip, Software Skills.txt.gz;
+2044 common paths blob-identical), Python 3.12.16 exact (uv), fresh
+venv, pip install -e ".[dev]", CI-exact commands. Pre-fix targeted
+reproduction verbatim: 15 failed/46 passed/2 errors (14 dictionary
+FAILED + 2 ERROR + 1 IP FAILED), canonical-v1 3 skipped.
+
+Fixes (three workstreams): (1) CI-02 dictionary provisioning —
+provenance byte-verified (local == canonical v1 sha256 3b9f3598…984e
+== decoded preserved gz.b64); scripts/skills/
+provision_dictionary_v1.py materializes build/dictionary_v1.json
+from preserved wrapper, manifest+SHA256SUMS cross-checked,
+fail-closed, never overwrites drift; wired pytest_sessionstart in
+tests/conftest.py; .gitignore prevents raw commit; raw 21.6 MB NOT
+pushed. Provisioning ≠ activation: DO NOT ACTIVATE unchanged.
+(2) CI-03 embedded-IP rejection in connectors/context.py
+_ip_is_public: mapped/6to4/Teredo/SIIT/NAT64/IPv4-compatible/scoped
+rejected table-independently (3.12.16 tables admitted
+::ffff:8.8.8.8); +13 regression cases; strengthen-only. Residual
+noted: ORCHIDv2/Drone-ID classified global by CPython (follow-up).
+(3) CI-04 skip reconciliation: 21 = 3 canonical (CI-02, now run) +
+8 Gate-5 stubs (merged context exists; coverage in DB-marked
+test_gate5_int05_db.py; reasons reworded) + 8 S11 artifact-loader
+(now run+pass post-provisioning) + 2 env-gated DB (legitimate).
+
+Post-fix clean-checkout full offline rehearsal (proxy env unset,
+CI-equivalent; first run's 37 ConnectorContext failures traced to
+local no_proxy [::1] httpx parse artifact, absent in CI):
+4559 passed, 10 skipped, 952 deselected, 0 failed, 0 errors
+(803.61s). Skips = 8 Gate-5 stubs + 2 env-gated. DB guard
+re-collected 880 (unchanged; new tests offline-only) — operator
+patch unchanged, no regeneration needed. Ruff clean on changed
+files; mypy context.py clean. DB suite not re-run (CI-proven
+880/880 x2). Register 212 entries (CI-02/03 FIXED locally, CI-04
+RECONCILED; closure = S1 rerun green). Preservation package
+prepared parent 9f78dce4; push + S1 rerun remain Uzair's.
+Hosted/main/final-backend-integration/workflow untouched.

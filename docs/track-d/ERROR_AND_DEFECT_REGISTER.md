@@ -6280,6 +6280,37 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - **Verification:** patched-S1 rehearsal on jobindex-superuser clusters: PG16 full two-pass 880/880 ×2, snapshot diffs empty, Figma pass (persist 0.92s), downgrade/re-upgrade pass, readiness pass; PG17 targeted 112/112 + cycles pass. Evidence: workspace ci-repair-2026-12-12/investigation-b/EVIDENCE.md (phase 1 reproduction + phase 2 rehearsal).
 - **Closure condition:** S1 PG16+PG17 green on the preserved repair tree; hosted application of 0039 remains separately gated (hosted at 0021, 0039 corrected pre-hosted).
 
+### CI-2026-12-12-02 — Dictionary v1 artefact absent from preserved tree; clean-checkout offline suite fails (14 FAILED + 2 ERROR, 3 canonical tests silently skipped)
+
+- **Discovered:** 2026-12-12 (S1 run on preserved repair tree 9f78dce4 + operator workflow commit; both legs identical offline: 15 failed, 2 errors, 4514 passed, 21 skipped, 952 deselected; DB 880/880 x2 both legs — CI-2026-12-12-01 database repair CLOSED by that evidence)
+- **Component:** data/skill_dictionary/build/dictionary_v1.json (21,661,302 B, sha256 3b9f3598...984e) excluded from preserved tree by recorded snapshot-ceiling decision (§39/§65); loader requires build_manifest.json + dictionary_v1.json hash-verified fail-closed
+- **Severity / priority:** high / P1 — blocks S1 CI acceptance
+- **Classification:** confirmed defect (reproduced verbatim in fresh checkout, Python 3.12.16: 15 failed/46 passed/2 errors targeted; canonical 3 skipped)
+- **Status:** FIXED locally (closure = S1 green on landed tree)
+- **Root cause:** canonical artefact tracked only in dev workspace; preserved tree carries preserved/dictionary_v1.json.gz.b64 + SHA256SUMS + manifest, but nothing materialized build/dictionary_v1.json in a clean checkout. Local untracked/tracked artefact masked CI failure. Provenance verified byte-for-byte: local == canonical v1 == decoded preserved wrapper (cmp identical).
+- **Fix:** scripts/skills/provision_dictionary_v1.py (stdlib; hashes read from manifest+SHA256SUMS cross-checked; existing mismatch fails without overwriting; absent -> decode/verify/atomic-write/re-verify, fail-closed) wired via pytest_sessionstart in tests/conftest.py (before collection, so canonical skipif sees file; session aborts on mismatch, never skips); .gitignore entry prevents accidental 21.6 MB commit; raw artefact NOT pushed (single-file transport ceiling; 413 already at 9.1 MB). Provisioning is NOT activation: v1 remains DO NOT ACTIVATE, activation flags untouched.
+- **Regression tests:** tests/skills/dictionary/test_provisioning.py (materialize+no-op, drifted-target refusal, corrupt-wrapper fail-closed, manifest/sums disagreement fail-closed).
+- **Closure condition:** S1 PG16+PG17 green on landed tree; canonical-v1 3 tests run (not skipped) in CI.
+
+### CI-2026-12-12-03 — IPv4-mapped IPv6 admitted by IP validator under Python 3.12.16 classification tables
+
+- **Discovered:** 2026-12-12 (same S1 run; tests/connectors/test_o4_o5_audit.py::test_embedded_and_special_ips_rejected[::ffff:8.8.8.8] assert True is False)
+- **Component:** src/jobindex/connectors/context.py _ip_is_public
+- **Severity / priority:** high / P1 — SSRF-class embedded-form bypass, version-dependent
+- **Classification:** confirmed defect (reproduced in fresh checkout Python 3.12.16; local 3.12.3 rejected only incidentally via is_reserved ::/8 table)
+- **Status:** FIXED locally (closure = S1 green on landed tree)
+- **Root cause:** validator relied solely on CPython is_global/is_private/is_reserved tables; mapped addresses inherit embedded IPv4 classification, so ::ffff:8.8.8.8 is "global" and table differences across patch versions flipped admission. Same fragility: NAT64-public, SIIT-public, IPv4-compatible.
+- **Fix:** table-independent outright rejection of embedded/scoped forms before unchanged classification conjunction: scope_id, ipv4_mapped, sixtofour, teredo, 64:ff9b::/96, 64:ff9b:1::/48, ::ffff:0:0:0/96 (SIIT), ::/96 (IPv4-compatible). Strengthen-only; plain public v4/v6 unchanged. Residual noted, out of scope: ORCHIDv2 2001:20::/28 + Drone-ID 2001:30::/28 classified global by CPython (follow-up candidate).
+- **Regression tests:** test_embedded_ipv4_forms_rejected_outright (13 cases) in test_o4_o5_audit.py; file 55 passed, +test_shared_security 102 passed.
+- **Closure condition:** S1 green on landed tree.
+
+### CI-2026-12-12-04 — Offline skip reconciliation (21 skipped): 3 dictionary-masked, 8 stale Gate-5 stub rationales, 8 S11 unstaged fixtures, 2 env-gated DB
+
+- **Discovered:** 2026-12-12 (same S1 run; skip sets byte-identical both legs)
+- **Status:** RECONCILED locally (closure = S1 green; S11 staging decision remains Uzair's)
+- **Findings:** 3 canonical-v1 skips = CI-2026-12-12-02 root cause, must run post-fix. 8 Gate-5 integrated-only stubs: merged ConnectorContext exists, bodies are pass stubs, real coverage is DB-marked tests/db/test_gate5_int05_db.py — skip reasons reworded to point there (un-skipping would fake-pass). 2 env-gated DB (JOBINDEX_DATABASE_URL, S11_PG16_SMOKE_DSN) legitimate. 8 S11 artifact-loader: fixtures not staged on runner, legitimate gate but file unexercised in CI — coverage gap recorded, staging is operator decision. No skip masks a failing assertion; 11/21 left dictionary/artifact coverage unexercised via explicit gates.
+- **Closure condition:** S1 run shows canonical 3 running; remaining 18 skips as reconciled.
+
 ## Change history
 
 - 2026-12-09: register seeded with 26 entries (ERR-D-2026-001…026) by Team D-H; sync check pass.
@@ -6300,3 +6331,4 @@ Lifecycle: `DISCOVERED → TRIAGED → INVESTIGATING → FIXED → VERIFIED → 
 - 2026-12-11 (INT-05, JI-PROMPT-2026-12-11-02): ERR-D-2026-208 filed+FIXED (distributed send path bypassed A21/A24; §7 M1/M2/M4/M12/M13/M14 admission halves); ERR-183 occurrences 27->29 (integrated candidate @0045: PG16 75.69s, PG17 68.89s vs 60s, contended cell, assertion unweakened, stays OPEN). Register 208 entries.
 - 2026-12-10 (JI-PROMPT-2026-12-10-02 final integration): ERR-144 TRIAGED -> FIXED (per-run EnumerationCache, 3f4649a/8b8d906; closure = integrated verification); ERR-044 INVESTIGATING -> FIXED D-local (SharedDocumentCache platform-sitemap sharing; closure = hosted fit + cross-process decision, not closable on synthetic). Register 207 entries.
 - 2026-12-12 (CI repair, Uzair directive): CI-2026-12-12-01 filed+FIXED locally (0039 literal `TO postgres` -> CURRENT_USER; F1-F5 downstream S1 incompatibilities fixed in code/operator patch; guard 880; patched-S1 rehearsal green PG16 full + PG17 targeted; closure = S1 green on landed tree). Register 209 entries.
+- 2026-12-12 (S1 on 9f78dce4 + clean-checkout rehearsal, Uzair directive): DB 880/880 x2 both legs — CI-2026-12-12-01 database repair CLOSED; overall CI FAILED offline (15F/2E/4514P/21S/952D). CI-2026-12-12-02 (dictionary provisioning), -03 (embedded-IP rejection), -04 (skip reconciliation) filed+FIXED/RECONCILED locally; closure = S1 green on landed tree. Register 212 entries.

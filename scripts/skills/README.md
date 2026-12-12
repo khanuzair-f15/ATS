@@ -8,6 +8,7 @@ Dictionary build tooling for Gate 2 workstream T1: upstream download, dictionary
 
 - `download_upstream.py` — fetch pinned ESCO v1.2.1 (official API) and O*NET 31.0 files; write provenance and licence snapshots.
 - `build_dictionary.py` — segregation classification, wave-1 curation, alias generation, ID allocation, gates, manifest and handoffs.
+- `provision_dictionary_v1.py` — materialize canonical dictionary v1 from preserved gz.b64 wrapper, hash-verified fail-closed (clean-checkout/CI provisioning; not activation).
 - `pilot_curation.py` — timed 200-skill pilot checks and review queue.
 
 ## Subdirectories and their responsibilities

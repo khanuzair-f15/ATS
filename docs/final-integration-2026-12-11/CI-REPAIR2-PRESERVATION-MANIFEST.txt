@@ -1,0 +1,13 @@
+9078fb3debea6b61be2fb47ac49e4b341b3ec526  .gitignore
+a7db8673af97b1136c6d4f18b48aa4e81c451bc5  IMPLEMENTATION_CHECKPOINT.md
+47c29d945b052bcf836d893bcfe4ff3b9c552129  data/skill_dictionary/build/README.md
+d461c292749b711eba0821223361f65ba632a02f  docs/final-integration-2026-12-11/acceptance-matrix.md
+b99b48d29e79363f8272d39799e51b9fa8ad810b  docs/track-d/ERROR_AND_DEFECT_REGISTER.md
+40f9d13cf7b796436880213b9b06de105d2e78ec  scripts/skills/README.md
+4dfe8c9561cb02d0d7807a0d3229fb391d5e1e0e  scripts/skills/provision_dictionary_v1.py
+cd8ee33e5c66aa806532782b0cdaee9b17994358  src/jobindex/connectors/context.py
+d3c43666b8f0ceb195b63e8a2ad2b2f4aa663d3c  tests/conftest.py
+07e1b9d96dcb10bead53ae4c50cb99d339266cec  tests/connectors/test_gate5_conformance.py
+e8d8068e3cbcc88d2ac983ef360fdb74381f953b  tests/connectors/test_gate5_traces.py
+b94ec1745edcfba9189686674687814b0d0dcdc7  tests/connectors/test_o4_o5_audit.py
+792aafabe8e6fcc8432976902899ab76ba9393d2  tests/skills/dictionary/test_provisioning.py

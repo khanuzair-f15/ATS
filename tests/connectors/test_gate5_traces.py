@@ -52,8 +52,9 @@ from jobindex.connectors.context import (
 from jobindex.connectors.registry import get_registry, list_connectors
 
 INTEGRATED_ONLY = (
-    "integrated-only: distributed admission accounting requires the "
-    "Step 6 merged ConnectorContext (GATE5_CONTRACTS_V2.md §7.2)"
+    "integrated-only stub: merged ConnectorContext exists; real coverage "
+    "is DB-marked tests/db/test_gate5_int05_db.py (skip reconciled "
+    "2026-12-12, CI-2026-12-12-04)"
 )
 
 PLATFORMS = list_connectors()

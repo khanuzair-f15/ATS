@@ -380,11 +380,38 @@ class DestinationBlockedError(httpx.HTTPError):
     """The destination failed SSRF/DNS-rebinding validation (A24)."""
 
 
+# IPv6 forms that embed/translate an IPv4 address but are not exposed by
+# the ipv4_mapped/sixtofour/teredo properties: NAT64 well-known prefix,
+# NAT64 local-use prefix, SIIT translation, and deprecated IPv4-compatible.
+_EMBEDDED_IPV4_NETWORKS = tuple(
+    ipaddress.IPv6Network(network)
+    for network in ("64:ff9b::/96", "64:ff9b:1::/48", "::ffff:0:0:0/96", "::/96")
+)
+
+
 def _ip_is_public(ip_text: str) -> bool:
-    """True only for globally routable unicast addresses (v4 and v6)."""
+    """True only for globally routable unicast addresses (v4 and v6).
+
+    Embedded/translation IPv6 forms (IPv4-mapped, 6to4, Teredo, NAT64,
+    SIIT, IPv4-compatible) are rejected outright, whatever IPv4 address
+    they embed: a connector destination must be a plain public address.
+    This must not rely on ``is_global``/``is_reserved`` classification
+    tables, whose special-registry contents vary between CPython patch
+    releases -- e.g. ``::ffff:8.8.8.8`` inherits ``is_global`` from the
+    embedded IPv4 address and was admitted on Python 3.12.16 (S1 CI)
+    while 3.12.3 rejected it only via the ``::/8`` reserved range.
+    """
     try:
         ip = ipaddress.ip_address(ip_text)
     except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and (
+        ip.scope_id is not None
+        or ip.ipv4_mapped is not None
+        or ip.sixtofour is not None
+        or ip.teredo is not None
+        or any(ip in network for network in _EMBEDDED_IPV4_NETWORKS)
+    ):
         return False
     return bool(
         ip.is_global

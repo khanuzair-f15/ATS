@@ -13,6 +13,33 @@ import pytest
 # limiter unavailable". This MUST be set before any jobindex import that
 # reads it (jobindex.api.rate_limit is only imported inside test modules).
 os.environ["JOBINDEX_SEARCH_LIMITER_MODE"] = "local"
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """Provision canonical dictionary v1 from its preserved wrapper.
+
+    The 21.6 MB artefact is excluded from the preserved tree; without
+    provisioning, dictionary tests fail (and canonical tests silently
+    skip) in a clean checkout. Fail-closed: any hash mismatch aborts the
+    session instead of masking coverage. Provisioning is not activation
+    (v1 remains DO NOT ACTIVATE).
+    """
+    import importlib.util
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    script = root / "scripts" / "skills" / "provision_dictionary_v1.py"
+    spec = importlib.util.spec_from_file_location("provision_dictionary_v1", script)
+    if spec is None or spec.loader is None:
+        raise pytest.UsageError(f"cannot load {script}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    try:
+        module.provision(root)
+    except Exception as exc:
+        raise pytest.UsageError(
+            f"dictionary v1 provisioning failed (fail-closed): {exc}"
+        ) from exc
 print(
     "conftest.py: Set JOBINDEX_SEARCH_LIMITER_MODE="
     f"{os.environ.get('JOBINDEX_SEARCH_LIMITER_MODE')}"

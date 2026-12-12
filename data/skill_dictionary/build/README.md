@@ -44,3 +44,7 @@ v1 is not activatable while pending-review aliases remain in included skills (se
 ## Change history
 
 - 2026-12-08 — Created at Gate 2 workstream T1 (JI-PROMPT-2026-12-08-05).
+
+## Provisioning in a clean checkout
+
+`dictionary_v1.json` (21.6 MB) is excluded from the preserved tree. Run `python scripts/skills/provision_dictionary_v1.py` (pytest does this automatically at session start) to materialize it from `../preserved/dictionary_v1.json.gz.b64`, verified against `build_manifest.json` + `../preserved/SHA256SUMS.txt`, fail-closed. Provisioning is not activation: v1 remains DO NOT ACTIVATE.

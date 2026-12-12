@@ -48,8 +48,9 @@ from jobindex.connectors.context import (
 from jobindex.connectors.html_engine import RobotsGate, robots_crawl_delay
 
 INTEGRATED_ONLY = (
-    "integrated-only: requires the Step 6 merged ConnectorContext with "
-    "B's distributed limiter active (GATE5_CONTRACTS_V1.md §7.1)"
+    "integrated-only stub: merged ConnectorContext exists; real coverage "
+    "is DB-marked tests/db/test_gate5_int05_db.py (skip reconciled "
+    "2026-12-12, CI-2026-12-12-04)"
 )
 
 BODY = b'{"jobs": [{"id": 1, "title": "Engineer"}]}'

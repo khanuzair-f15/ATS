@@ -2,7 +2,9 @@
 
 Categories: PASS / FAIL / PARTIAL / BLOCKED / NOT RUN / NOT MEASURED.
 Evidence scopes kept distinct: local integrated-disposable (this
-matrix) ≠ CI (S1, not dispatched) ≠ hosted (0021, untouched).
+matrix) ≠ CI (S1 dispatched 2026-12-12: DB 880/880 x2 both legs,
+offline FAILED 15F/2E — CI-2026-12-12-02/03/04 fixed locally,
+closure = S1 rerun green) ≠ hosted (0021, untouched).
 Candidate head at matrix freeze: see checkpoint §67. Migration
 head 0049_c_epoch_manager. DB collection 878 (re-measured,
 db-node-ids-final.txt); total collection 5,502.
@@ -36,11 +38,11 @@ db-node-ids-final.txt); total collection 5,502.
 | 25 | Ruff/mypy | PASS | clean (INT-08) |
 | 26 | 125K W1 storage/latency basis | PASS (measured) | INT-04 Task C W1 125K; §66 freeze stands |
 | 27 | 500K workload | NOT MEASURED | existing plan gates 500K to S4/hosted stage; not run under -02 local scope |
-| 28 | S1 CI PG16+PG17 | NOT RUN | operator patch ready (guard 878); dispatch = Uzair |
+| 28 | S1 CI PG16+PG17 | FAIL | 2026-12-12 run on 9f78dce4: DB 880/880 x2 both legs (CI-01 closed); offline 15F/2E/4514P/21S (dictionary provisioning + embedded-IP + skips, CI-02/03/04 fixed locally, clean-checkout rehearsal §69); rerun = Uzair, not yet dispatched |
 | 29 | Hosted acceptance (SEC-08 etc.) | BLOCKED | hosted set separately gated; zero hosted contact |
 | 30 | Preservation (candidate branch) | PARTIAL | package prepared INT-09; push awaits fresh approval |
 | 31 | G6-PUSH (C set) | BLOCKED | manifest 26dbf07a… 132 files prepared; approval separate |
 
 Readiness: implementation COMPLETE (local); integration COMPLETE
-(local integrated-disposable); CI acceptance NOT RUN; hosted
+(local integrated-disposable); CI acceptance FAILED (DB proven; offline fixes local, rerun pending); hosted
 readiness NOT MEASURED; production readiness NO.

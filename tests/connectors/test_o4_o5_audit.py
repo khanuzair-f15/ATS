@@ -454,6 +454,34 @@ def test_embedded_and_special_ips_rejected(ip: str) -> None:
     assert _ip_is_public(ip) is False
 
 
+@pytest.mark.parametrize(
+    "ip",
+    [
+        "::ffff:192.168.1.1",  # IPv4-mapped private
+        "::ffff:127.0.0.1",  # IPv4-mapped loopback
+        "::ffff:169.254.1.1",  # IPv4-mapped link-local
+        "::ffff:240.0.0.1",  # IPv4-mapped reserved
+        "::ffff:0:8.8.8.8",  # SIIT translation of a public address
+        "::8.8.8.8",  # deprecated IPv4-compatible, public embedded
+        "::10.0.0.1",  # deprecated IPv4-compatible, private embedded
+        "2002:0808:0808::",  # 6to4 embedding public 8.8.8.8
+        "2002:c0a8:0101::",  # 6to4 embedding private 192.168.1.1
+        # Teredo (2001::/32): server IPv4 in bits 32-63, client IPv4
+        # XOR-obfuscated in the last 32 bits.
+        "2001:0:808:808:0:8000:f5ff:fffe",  # server 8.8.8.8, client 10.0.0.1
+        "2001:0:808:808:0:8000:f7f7:fbfb",  # server 8.8.8.8, client 8.8.4.4
+        "2001:0:a00:1:0:8000:f7f7:f7f7",  # server 10.0.0.1, client 8.8.8.8
+        "2606:4700:4700::1111%eth0",  # scoped form of a public address
+    ],
+)
+def test_embedded_ipv4_forms_rejected_outright(ip: str) -> None:
+    # Regression (S1 CI, Python 3.12.16): ::ffff:8.8.8.8 was admitted
+    # because mapped addresses inherit is_global from the embedded IPv4
+    # address and the reserved-range table no longer covered ::ffff:0:0/96.
+    # Embedded forms are rejected regardless of the embedded address.
+    assert _ip_is_public(ip) is False
+
+
 @pytest.mark.parametrize("ip", ["1.1.1.1", "2606:4700:4700::1111"])
 def test_public_ips_still_accepted(ip: str) -> None:
     assert _ip_is_public(ip) is True

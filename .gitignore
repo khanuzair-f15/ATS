@@ -84,3 +84,7 @@ package.json
 .idea/
 .DS_Store
 Thumbs.db
+
+# Canonical dictionary v1 artefact (21.6 MB): provisioned from preserved/
+# wrapper by scripts/skills/provision_dictionary_v1.py; never commit raw.
+data/skill_dictionary/build/dictionary_v1.json
